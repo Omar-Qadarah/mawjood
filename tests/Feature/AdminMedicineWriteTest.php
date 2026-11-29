@@ -23,7 +23,9 @@ class AdminMedicineWriteTest extends TestCase
     {
         $this->actingAs($this->admin(), 'web');
         $first = $this->postJson(self::INGREDIENTS, ['name_en' => 'Alpha ingredient', 'name_ar' => 'مكوّن ألفا'])
-            ->assertCreated()->json('data.id');
+            ->assertCreated()
+            ->assertJsonPath('data.medicine_ingredients_count', 0)
+            ->json('data.id');
         $second = $this->postJson(self::INGREDIENTS, ['name_en' => 'Beta ingredient'])
             ->assertCreated()->json('data.id');
 
@@ -40,6 +42,10 @@ class AdminMedicineWriteTest extends TestCase
             ->assertJsonPath('data.currency', 'JOD')
             ->json('data.id');
 
+        $this->getJson(self::INGREDIENTS.'/'.$second)
+            ->assertOk()
+            ->assertJsonPath('data.medicine_ingredients_count', 1);
+
         $this->deleteJson(self::INGREDIENTS.'/'.$first)->assertConflict();
         $this->patchJson(self::MEDICINES.'/'.$id, ['name_en' => 'Updated demo package', 'ingredients' => [
             $this->ingredientComponent($first, '30.125'),
@@ -48,6 +54,9 @@ class AdminMedicineWriteTest extends TestCase
             ->assertJsonPath('data.strength_text', '30.125 mg per 5 mL');
 
         $this->assertDatabaseMissing('medicine_ingredients', ['medicine_id' => $id, 'active_ingredient_id' => $second]);
+        $this->getJson(self::INGREDIENTS.'/'.$second)
+            ->assertOk()
+            ->assertJsonPath('data.medicine_ingredients_count', 0);
         $this->deleteJson(self::INGREDIENTS.'/'.$second)->assertNoContent();
         $this->deleteJson(self::MEDICINES.'/'.$id)->assertNoContent();
         $this->assertDatabaseMissing('medicine_ingredients', ['medicine_id' => $id]);

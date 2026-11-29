@@ -42,7 +42,11 @@ class InventoryBatch extends Model
 
     public function availableQuantityOn(string $date): int
     {
-        if ($this->status !== InventoryBatchStatus::Active || $this->expiry_date->toDateString() < $date) {
+        $expiryDate = $this->expiry_date instanceof \DateTimeInterface
+            ? $this->expiry_date->format('Y-m-d')
+            : (string) $this->expiry_date;
+
+        if ($this->status !== InventoryBatchStatus::Active || $expiryDate < $date) {
             return 0;
         }
 

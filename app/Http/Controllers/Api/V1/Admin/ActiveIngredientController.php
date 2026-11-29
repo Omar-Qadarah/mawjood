@@ -53,7 +53,9 @@ class ActiveIngredientController extends Controller
 
     public function store(SaveActiveIngredientRequest $request): JsonResponse
     {
-        return ActiveIngredientResource::make(ActiveIngredient::create($request->validated()))
+        $activeIngredient = ActiveIngredient::create($request->validated());
+
+        return ActiveIngredientResource::make($activeIngredient->loadCount('medicineIngredients'))
             ->response()->setStatusCode(201);
     }
 
