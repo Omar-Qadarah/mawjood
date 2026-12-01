@@ -70,6 +70,8 @@ Route::prefix('v1')
             ->group(function () {
                 Route::post('profile', [AdminProfileController::class, 'update'])->name('profile.update');
                 Route::get('profile/avatar', [AdminProfileController::class, 'avatar'])->name('profile.avatar');
+                Route::get('profile/avatar/original', [AdminProfileController::class, 'originalAvatar'])
+                    ->name('profile.avatar.original');
                 Route::patch('profile/password', AdminPasswordController::class)
                     ->middleware('throttle:10,1')->name('profile.password');
                 Route::get('pharmacy-sites', PharmacyMapController::class)->name('pharmacy-sites');

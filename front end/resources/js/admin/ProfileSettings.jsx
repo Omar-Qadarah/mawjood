@@ -14,6 +14,7 @@ export function ProfileSettings({ user, onUpdated }) {
     const [enlarged, setEnlarged] = useState(false);
     const [cropping, setCropping] = useState(false);
     const [crop, setCrop] = useState(null);
+    const [usingOriginal, setUsingOriginal] = useState(false);
     const photoUrl = useRef(null);
     const photoInput = useRef(null);
     const previewButton = useRef(null);
@@ -28,6 +29,7 @@ export function ProfileSettings({ user, onUpdated }) {
 
     function previewPhoto(file) {
         setCrop(null);
+        setUsingOriginal(false);
         if (photoUrl.current) URL.revokeObjectURL(photoUrl.current);
         photoUrl.current = file ? URL.createObjectURL(file) : null;
         setPreviewUrl(photoUrl.current);
@@ -50,8 +52,15 @@ export function ProfileSettings({ user, onUpdated }) {
         closeEnlargedPreview();
     }
 
-    const displayedPreview = crop?.url ?? previewUrl;
+    function useOriginal() {
+        setCrop(null);
+        setUsingOriginal(!previewUrl && Boolean(user.avatar_crop_settings));
+    }
+
+    const original = previewUrl ?? user.avatar_original_url ?? user.avatar_url;
+    const displayedPreview = crop?.url ?? previewUrl ?? (usingOriginal ? original : null);
     const viewingSavedPhoto = !displayedPreview && Boolean(user.avatar_url);
+    const canUseOriginal = Boolean(crop || (!previewUrl && !usingOriginal && user.avatar_crop_settings));
 
     async function save(event, section) {
         event.preventDefault();
@@ -63,8 +72,18 @@ export function ProfileSettings({ user, onUpdated }) {
         setFeedback({});
         try {
             if (section === 'profile') {
-                if (crop) data.set('avatar', crop.file);
-                else if (!data.get('avatar')?.size) data.delete('avatar');
+                if (!data.get('avatar')?.size) data.delete('avatar');
+                if (crop) {
+                    data.set('avatar_crop', crop.file);
+                    for (const [key, value] of Object.entries(crop.settings)) {
+                        data.set('avatar_crop_settings[' + key + ']', value);
+                    }
+                } else if (usingOriginal) {
+                    data.set('avatar_use_original', '1');
+                }
+                if (!data.has('avatar') && (crop || usingOriginal)) {
+                    data.set('avatar_source_version', user.avatar_source_version);
+                }
                 const { data: updated } = await api('/admin/profile', { method: 'POST', body: data });
                 onUpdated(updated);
                 previewPhoto(null);
@@ -118,11 +137,13 @@ export function ProfileSettings({ user, onUpdated }) {
         {enlarged && (displayedPreview || user.avatar_url) && <Modal
             title={cropping ? "Crop photo" : viewingSavedPhoto ? "Current profile photo" : "Photo preview"}
             onClose={closeEnlargedPreview}>
-            {cropping ? <ProfilePhotoCrop source={previewUrl ?? user.avatar_url} initialCrop={crop?.settings}
+            {cropping ? <ProfilePhotoCrop source={original}
+                initialCrop={crop?.settings ?? (!previewUrl && !usingOriginal ? user.avatar_crop_settings : null)}
                 onApply={applyCrop} onBack={() => setCropping(false)} /> : <>
                 <img className={viewingSavedPhoto ? "profile-current-image" : "profile-preview-image"}
                     src={displayedPreview ?? user.avatar_url} alt={viewingSavedPhoto ? "Current profile photo" : "New profile photo"} />
                 <footer className="form-actions">
+                    {canUseOriginal && <button className="button secondary" type="button" onClick={useOriginal}>Use original</button>}
                     <button className="button secondary" type="button" onClick={() => setCropping(true)}>Crop photo</button>
                 </footer>
             </>}

@@ -25,6 +25,8 @@ class User extends Authenticatable
         'password',
         'remember_token',
         'avatar_path',
+        'avatar_original_path',
+        'avatar_crop_settings',
     ];
 
     protected function casts(): array
@@ -36,7 +38,13 @@ class User extends Authenticatable
             'password' => 'hashed',
             'platform_role' => PlatformRole::class,
             'is_active' => 'boolean',
+            'avatar_crop_settings' => 'array',
         ];
+    }
+
+    public function avatarSourcePath(): ?string
+    {
+        return $this->avatar_original_path ?? $this->avatar_path;
     }
 
     public function memberships(): HasMany

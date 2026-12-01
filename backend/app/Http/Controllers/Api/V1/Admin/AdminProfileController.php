@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
@@ -15,40 +16,67 @@ class AdminProfileController extends Controller
 {
     public function update(Request $request): UserResource
     {
+        $photoRules = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:min_width=1,min_height=1'];
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:min_width=1,min_height=1'],
+            'avatar' => $photoRules,
+            'avatar_crop' => $photoRules,
+            'avatar_use_original' => ['sometimes', 'accepted', 'prohibits:avatar,avatar_crop'],
+            'avatar_source_version' => [
+                Rule::requiredIf(fn () => ! $request->hasFile('avatar') && ($request->hasFile('avatar_crop') || $request->boolean('avatar_use_original'))),
+                'nullable', 'string', 'size:64', 'regex:/^[a-f0-9]+$/D',
+            ],
+            'avatar_crop_settings' => ['required_with:avatar_crop', 'array:zoom,horizontal,vertical'],
+            'avatar_crop_settings.zoom' => ['required_with:avatar_crop', 'numeric', 'between:1,3'],
+            'avatar_crop_settings.horizontal' => ['required_with:avatar_crop', 'integer', 'between:0,100'],
+            'avatar_crop_settings.vertical' => ['required_with:avatar_crop', 'integer', 'between:0,100'],
         ]);
 
         $disk = Storage::disk('local');
-        $path = null;
-        if (isset($data['avatar'])) {
-            $path = $disk->putFile('admin-avatars', $data['avatar']);
-            abort_if($path === false, 503, 'Could not store the profile photo.');
-        }
-
+        $stored = [];
         try {
-            [$user, $oldPath] = DB::transaction(function () use ($request, $data, $path): array {
+            foreach (['avatar', 'avatar_crop'] as $field) {
+                if (isset($data[$field])) {
+                    $path = $disk->putFile('admin-avatars', $data[$field]);
+                    abort_if($path === false, 503, 'Could not store the profile photo.');
+                    $stored[$field] = $path;
+                }
+            }
+
+            [$user, $unused] = DB::transaction(function () use ($request, $data, $stored, $disk): array {
                 $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
-                $oldPath = $user->avatar_path;
+                $previous = array_filter([$user->avatar_path, $user->avatar_original_path]);
+                $source = $stored['avatar'] ?? $user->avatarSourcePath();
+                $restore = isset($data['avatar_use_original']);
+                if (!isset($stored['avatar']) && (isset($stored['avatar_crop']) || $restore)) {
+                    abort_unless($source && hash_equals(hash('sha256', $source), $data['avatar_source_version'])
+                        && $disk->exists($source), 409, 'The original profile photo changed or is unavailable. Reload your profile or upload the photo again.');
+                }
+
                 $user->name = $data['name'];
-                if ($path !== null) {
-                    $user->avatar_path = $path;
+                if (isset($stored['avatar_crop'])) {
+                    $user->avatar_path = $stored['avatar_crop'];
+                    $user->avatar_original_path = $source;
+                    $user->avatar_crop_settings = $data['avatar_crop_settings'];
+                } elseif (isset($stored['avatar']) || $restore) {
+                    $user->avatar_path = $source;
+                    $user->avatar_original_path = null;
+                    $user->avatar_crop_settings = null;
                 }
                 $user->save();
 
-                return [$user, $oldPath];
+                return [$user, array_values(array_unique(array_diff($previous, [$user->avatar_path, $user->avatar_original_path])))];
             }, attempts: 3);
         } catch (Throwable $exception) {
-            if ($path !== null) {
-                $disk->delete($path);
+            if ($stored !== []) {
+                $disk->delete(array_values($stored));
             }
 
             throw $exception;
         }
 
-        if ($path !== null && $oldPath !== null) {
-            $disk->delete($oldPath);
+        if ($unused !== []) {
+            $disk->delete($unused);
         }
 
         $request->user()->setRawAttributes($user->getAttributes(), true);
@@ -58,7 +86,16 @@ class AdminProfileController extends Controller
 
     public function avatar(Request $request): StreamedResponse
     {
-        $path = $request->user()->avatar_path;
+        return $this->photo($request->user()->avatar_path);
+    }
+
+    public function originalAvatar(Request $request): StreamedResponse
+    {
+        return $this->photo($request->user()->avatarSourcePath());
+    }
+
+    private function photo(?string $path): StreamedResponse
+    {
         $disk = Storage::disk('local');
         abort_unless($path && $disk->exists($path), 404);
 

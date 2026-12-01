@@ -8,7 +8,9 @@ const clampZoom = value => Math.round(Math.max(1, Math.min(3, value)) * 20) / 20
 const touchDistance = ([first, second]) => Math.hypot(first.x - second.x, first.y - second.y);
 
 export function ProfilePhotoCrop({ source, initialCrop, onApply, onBack }) {
-    const [crop, setCrop] = useState(initialCrop ?? centered);
+    const [crop, setCrop] = useState(() => initialCrop ? {
+        zoom: Number(initialCrop.zoom), horizontal: Number(initialCrop.horizontal), vertical: Number(initialCrop.vertical),
+    } : centered);
     const [image, setImage] = useState(null);
     const [error, setError] = useState('');
     const [applying, setApplying] = useState(false);

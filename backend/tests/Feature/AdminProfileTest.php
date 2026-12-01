@@ -36,6 +36,68 @@ class AdminProfileTest extends TestCase
         $this->assertSame($path, $admin->fresh()->avatar_path);
     }
 
+    public function test_cropping_preserves_the_original_and_can_be_reversed(): void
+    {
+        $disk = Storage::fake('local');
+        $admin = $this->admin();
+        $this->actingAs($admin, 'web');
+        $originalBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAADUlEQVR4nGMQy0gCIgAFjwHBEJPBbgAAAABJRU5ErkJggg==');
+        $cropBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGMQy0gCAAF4AOEFVMKDAAAAAElFTkSuQmCC');
+        $originalFile = fn () => UploadedFile::fake()->createWithContent('original.png', $originalBytes);
+        $cropFile = fn () => UploadedFile::fake()->createWithContent('crop.png', $cropBytes);
+        $request = ['name' => $admin->name];
+        $settings = ['zoom' => '1.5', 'horizontal' => '60', 'vertical' => '40'];
+
+        $saved = $this->post(self::URL, $request + [
+            'avatar' => $originalFile(),
+            'avatar_crop' => $cropFile(),
+            'avatar_crop_settings' => $settings,
+        ], ['Accept' => 'application/json'])->assertOk()
+            ->assertJsonPath('data.avatar_crop_settings', $settings)
+            ->assertJsonMissingPath('data.avatar_original_path');
+        $source = $admin->fresh()->avatar_original_path;
+        $firstCrop = $admin->fresh()->avatar_path;
+        $this->assertNotSame($source, $firstCrop);
+        $this->assertSame($cropBytes, $this->get($saved->json('data.avatar_url'))->assertOk()->streamedContent());
+        $this->assertSame($originalBytes, $this->get($saved->json('data.avatar_original_url'))->assertOk()->streamedContent());
+
+        $this->post(self::URL, $request + [
+            'avatar_crop' => $cropFile(),
+            'avatar_crop_settings' => $settings,
+            'avatar_source_version' => str_repeat('0', 64),
+        ], ['Accept' => 'application/json'])->assertConflict();
+        $disk->assertExists([$source, $firstCrop]);
+        $this->assertCount(2, $disk->allFiles('admin-avatars'));
+
+        $version = $saved->json('data.avatar_source_version');
+        $this->post(self::URL, $request + [
+            'avatar_crop' => $cropFile(),
+            'avatar_crop_settings' => $settings,
+            'avatar_source_version' => $version,
+        ], ['Accept' => 'application/json'])->assertOk()->assertJsonPath('data.avatar_source_version', $version);
+        $secondCrop = $admin->fresh()->avatar_path;
+        $disk->assertExists([$source, $secondCrop]);
+        $disk->assertMissing($firstCrop);
+
+        $restored = $this->postJson(self::URL, $request + ['avatar_use_original' => '1', 'avatar_source_version' => $version])
+            ->assertOk()->assertJsonPath('data.avatar_crop_settings', null);
+        $this->assertSame($source, $admin->fresh()->avatar_path);
+        $this->assertNull($admin->fresh()->avatar_original_path);
+        $disk->assertMissing($secondCrop);
+        $this->assertSame($originalBytes, $this->get($restored->json('data.avatar_url'))->assertOk()->streamedContent());
+
+        $this->post(self::URL, $request + [
+            'avatar_crop' => $cropFile(),
+            'avatar_crop_settings' => $settings,
+            'avatar_source_version' => $version,
+        ], ['Accept' => 'application/json'])->assertOk();
+        $thirdCrop = $admin->fresh()->avatar_path;
+        $this->post(self::URL, $request + ['avatar' => $originalFile()], ['Accept' => 'application/json'])
+            ->assertOk()->assertJsonPath('data.avatar_crop_settings', null);
+        $disk->assertMissing([$source, $thirdCrop]);
+        $disk->assertExists($admin->fresh()->avatar_path);
+    }
+
     public function test_password_change_requires_current_password_and_matching_confirmation(): void
     {
         $admin = $this->admin();
@@ -61,6 +123,7 @@ class AdminProfileTest extends TestCase
         $this->actingAs(User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]), 'web');
         $this->postJson(self::URL, ['name' => 'Unauthorized'])->assertForbidden();
         $this->getJson(self::URL.'/avatar')->assertForbidden();
+        $this->getJson(self::URL.'/avatar/original')->assertForbidden();
         $this->patchJson(self::URL.'/password')->assertForbidden();
     }
 
