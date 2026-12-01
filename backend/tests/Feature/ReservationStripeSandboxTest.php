@@ -1,0 +1,211 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\PlatformRole;
+use App\Enums\ReservationStatus;
+use App\Models\Pharmacy;
+use App\Models\Reservation;
+use App\Models\ReservationSandboxPayment;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Stripe\ApiRequestor;
+use Stripe\HttpClient\ClientInterface;
+use Tests\TestCase;
+
+class ReservationStripeSandboxTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const WEBHOOK = '/api/v1/stripe/reservation-webhook';
+
+    private ClientInterface $previousClient;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['services.stripe_reservations' => [
+            'enabled' => true,
+            'secret' => 'sk_test_fixture',
+            'webhook_secret' => 'whsec_fixture',
+        ]]);
+        $this->previousClient = ApiRequestor::httpClient();
+    }
+
+    protected function tearDown(): void
+    {
+        ApiRequestor::setHttpClient($this->previousClient);
+        parent::tearDown();
+    }
+
+    public function test_checkout_reuses_open_session_and_replaces_expired_unpaid_session(): void
+    {
+        [$customer, $reservation] = $this->fixture();
+        $http = $this->createMock(ClientInterface::class);
+        $calls = 0;
+        $firstKey = null;
+        $http->expects($this->exactly(4))->method('request')->willReturnCallback(
+            function ($method, $url, $headers, $params) use (&$calls, &$firstKey, $reservation) {
+                $calls++;
+                $payment = ReservationSandboxPayment::sole();
+                if ($method === 'post') {
+                    $this->assertStringEndsWith('/v1/checkout/sessions', $url);
+                    $this->assertSame('usd', $params['line_items'][0]['price_data']['currency']);
+                    $this->assertSame(592, $params['line_items'][0]['price_data']['unit_amount']);
+                    $this->assertSame($payment->checkout_key, $params['metadata']['mawjood_checkout_key']);
+                    $this->assertStringContainsString('/reserve?reservation='.$reservation->id.'&checkout=returned', $params['success_url']);
+                    $this->assertNotEmpty(array_filter($headers, fn ($header) => str_contains($header, $payment->checkout_key)));
+                    if ($calls === 1) {
+                        $firstKey = $payment->checkout_key;
+                    } else {
+                        $this->assertNotSame($firstKey, $payment->checkout_key);
+                    }
+                } else {
+                    $this->assertSame('get', $method);
+                    $this->assertStringEndsWith('/cs_test_initial', $url);
+                }
+
+                $id = $calls === 4 ? 'cs_test_replacement' : 'cs_test_initial';
+                $session = $this->checkoutSession($payment, $id, [
+                    'status' => $calls === 3 ? 'expired' : 'open',
+                    'url' => 'https://checkout.stripe.com/c/pay/'.$id,
+                    'payment_status' => 'unpaid',
+                ]);
+
+                return [json_encode($session, JSON_THROW_ON_ERROR), 200, []];
+            },
+        );
+        ApiRequestor::setHttpClient($http);
+
+        $path = $this->path($reservation);
+        $this->actingAs($customer)->postJson($path)->assertOk()
+            ->assertJsonPath('data.url', 'https://checkout.stripe.com/c/pay/cs_test_initial');
+        $this->postJson($path)->assertOk()->assertJsonPath('data.url', 'https://checkout.stripe.com/c/pay/cs_test_initial');
+        $this->postJson($path)->assertOk()->assertJsonPath('data.url', 'https://checkout.stripe.com/c/pay/cs_test_replacement');
+        $this->assertDatabaseCount('reservation_sandbox_payments', 1);
+        $this->assertDatabaseHas('reservation_sandbox_payments', ['stripe_session_id' => 'cs_test_replacement', 'usd_cents' => 592, 'paid_at' => null]);
+        $this->assertSame(ReservationStatus::Confirmed, $reservation->fresh()->status);
+    }
+
+    public function test_signed_webhook_requires_saved_test_session_and_amount_and_is_idempotent(): void
+    {
+        [$customer, $reservation] = $this->fixture();
+        $payment = $this->pendingPayment($reservation);
+        $session = $this->checkoutSession($payment, 'cs_test_saved');
+
+        $this->webhook($session, false)->assertBadRequest();
+        $this->webhook(array_replace($session, ['livemode' => true]))->assertNoContent();
+        $this->webhook(array_replace($session, ['amount_total' => 590]))->assertNoContent();
+        $this->webhook(array_replace($session, ['id' => 'cs_test_unrelated']))->assertNoContent();
+        $this->webhook(array_replace($session, ['currency' => 'eur']))->assertNoContent();
+        $this->assertNull($payment->fresh()->paid_at);
+
+        $this->webhook($session)->assertNoContent();
+        $paidAt = $payment->fresh()->paid_at;
+        $this->assertNotNull($paidAt);
+        $this->travel(2)->minutes();
+        $this->webhook($session)->assertNoContent();
+        $this->assertTrue($paidAt->equalTo($payment->fresh()->paid_at));
+        $this->assertSame(ReservationStatus::Confirmed, $reservation->fresh()->status);
+        $this->actingAs($customer)->getJson('/api/v1/reservations/'.$reservation->id)->assertOk()
+            ->assertJsonPath('data.stripe_sandbox.paid', true)
+            ->assertJsonPath('data.pricing.service_fee', '0.200')
+            ->assertJsonPath('data.pricing.total', '4.200')->assertJsonPath('data.receipt', null);
+    }
+
+    public function test_only_synthetic_customer_and_demo_pharmacy_can_use_checkout(): void
+    {
+        [$customer, $reservation] = $this->fixture();
+        $http = $this->createMock(ClientInterface::class);
+        $http->expects($this->never())->method('request');
+        ApiRequestor::setHttpClient($http);
+
+        $this->postJson($this->path($reservation))->assertUnauthorized();
+        $this->actingAs(User::factory()->create())->postJson($this->path($reservation))->assertNotFound();
+
+        $this->actingAs($customer);
+        config(['services.stripe_reservations.secret' => 'sk_live_placeholder']);
+        $this->postJson($this->path($reservation))->assertNotFound();
+        $this->postJson(self::WEBHOOK)->assertNotFound();
+        $this->getJson('/api/v1/reservations/'.$reservation->id)->assertOk()
+            ->assertJsonPath('data.stripe_sandbox', null)->assertJsonPath('data.pricing.total', '4.200');
+
+        config(['services.stripe_reservations.secret' => 'sk_test_fixture']);
+        $reservation->pharmacy->update(['license_no' => 'OTHER-PHARMACY']);
+        $this->postJson($this->path($reservation))->assertNotFound();
+        $this->assertDatabaseCount('reservation_sandbox_payments', 0);
+    }
+
+    public function test_checkout_return_retrieves_payment_from_stripe_before_marking_paid(): void
+    {
+        [$customer, $reservation] = $this->fixture();
+        $payment = $this->pendingPayment($reservation);
+
+        $http = $this->createMock(ClientInterface::class);
+        $http->expects($this->once())->method('request')->willReturnCallback(function ($method, $url) use ($payment) {
+            $this->assertSame('get', $method);
+            $this->assertStringEndsWith('/cs_test_saved', $url);
+
+            return [json_encode($this->checkoutSession($payment, 'cs_test_saved'), JSON_THROW_ON_ERROR), 200, []];
+        });
+        ApiRequestor::setHttpClient($http);
+
+        $this->actingAs($customer)->getJson('/api/v1/reservations/'.$reservation->id.'?checkout=returned')
+            ->assertOk()->assertJsonPath('data.stripe_sandbox.paid', false);
+        $this->postJson($this->path($reservation).'/status', ['paid' => true])->assertOk()->assertJsonPath('data.paid', true);
+        $this->assertNotNull($payment->fresh()->paid_at);
+    }
+
+    private function fixture(): array
+    {
+        $customer = User::factory()->create(['email' => 'stripe-demo@example.test', 'platform_role' => PlatformRole::Customer, 'is_active' => true]);
+        $pharmacy = Pharmacy::create([
+            'name_en' => 'Demo Pharmacy', 'name_ar' => 'صيدلية تجريبية',
+            'license_no' => 'MAWJOOD-DEMO-STOCK', 'address' => 'Fixture address',
+            'city' => 'Amman', 'governorate' => 'Amman', 'latitude' => 31.95, 'longitude' => 35.91,
+        ]);
+
+        $reservation = Reservation::create([
+            'user_id' => $customer->id, 'pharmacy_id' => $pharmacy->id, 'status' => ReservationStatus::Confirmed,
+            'code' => 'SANDTEST01', 'status_changed_at' => now(), 'idempotency_key' => 'sandbox',
+            'response_deadline' => now()->addMinutes(30),
+            'subtotal' => '4.000', 'service_fee' => '0.200', 'pricing_currency' => 'JOD',
+        ]);
+        $reservation->forceFill(['pickup_deadline' => now()->addHours(2)])->save();
+
+        return [$customer, $reservation];
+    }
+
+    private function path(Reservation $reservation): string
+    {
+        return '/api/v1/reservations/'.$reservation->id.'/stripe-sandbox';
+    }
+
+    private function pendingPayment(Reservation $reservation): ReservationSandboxPayment
+    {
+        return ReservationSandboxPayment::create([
+            'reservation_id' => $reservation->id, 'checkout_key' => '5bfe95d6-aedd-4fae-9b4e-db27201300e1',
+            'stripe_session_id' => 'cs_test_saved', 'usd_cents' => 592, 'expires_at' => now()->addHour(),
+        ]);
+    }
+
+    private function checkoutSession(ReservationSandboxPayment $payment, string $id, array $changes = []): array
+    {
+        return $changes + [
+            'object' => 'checkout.session', 'mode' => 'payment', 'id' => $id, 'status' => 'complete',
+            'livemode' => false, 'payment_status' => 'paid', 'currency' => 'usd', 'amount_total' => $payment->usd_cents,
+            'metadata' => ['mawjood_checkout_key' => $payment->checkout_key],
+        ];
+    }
+
+    private function webhook(array $session, bool $validSignature = true)
+    {
+        $body = json_encode(['type' => 'checkout.session.completed', 'livemode' => false, 'data' => ['object' => $session]], JSON_THROW_ON_ERROR);
+        $timestamp = time();
+        $signature = hash_hmac('sha256', $timestamp.'.'.$body, $validSignature ? 'whsec_fixture' : 'whsec_incorrect');
+
+        return $this->call('POST', self::WEBHOOK, server: [
+            'CONTENT_TYPE' => 'application/json', 'HTTP_STRIPE_SIGNATURE' => "t=$timestamp,v1=$signature",
+        ], content: $body);
+    }
+}

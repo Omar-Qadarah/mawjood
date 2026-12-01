@@ -1,0 +1,8 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # XAMPP serves htdocs by default. Only Laravel's public folder is web-facing.
+    RewriteRule ^backend(?:$|/(?!public(?:/|$))) - [F,L,NC]
+    RewriteRule "^front end(?:/|$)" - [F,L,NC]
+    RewriteRule ^\.git(?:/|$) - [F,L,NC]
+</IfModule>

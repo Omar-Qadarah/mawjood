@@ -1,0 +1,66 @@
+.reservation-page {
+    width: min(100% - 2rem, 52rem);
+    margin: 2rem auto;
+    display: grid;
+    gap: 1rem;
+}
+.reservation-brand {
+    display: inline-block;
+    margin-bottom: .5rem;
+    color: var(--accent);
+    font-weight: 750;
+}
+.reservation-panel {
+    display: grid;
+    gap: .75rem;
+    padding: clamp(.875rem, 3vw, 1.5rem);
+    justify-items: start;
+}
+.reservation-panel form, .reservation-lines, .reservation-totals {
+    width: 100%;
+}
+.reservation-panel form {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: .75rem;
+}
+.reservation-search .field {
+    flex: 1 1 15rem;
+}
+.reservation-lines {
+    display: grid;
+    gap: .625rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+.reservation-lines li, .reservation-totals > div {
+    display: flex;
+    gap: .625rem;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.reservation-lines li {
+    border-bottom: 1px solid var(--line);
+    padding-block: .5rem;
+}
+.reservation-totals {
+    margin: 0;
+    padding: .875rem;
+    display: grid;
+    gap: .5rem;
+    background: var(--accent-soft);
+    border-radius: .5rem;
+}
+.reservation-totals div:last-child {
+    font-weight: 750;
+    border-top: 1px solid var(--line);
+    padding-top: .5rem;
+}
+.reservation-totals dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+

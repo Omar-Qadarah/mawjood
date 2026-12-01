@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Support;
+
+use App\Enums\PlatformRole;
+use App\Enums\ReservationStatus;
+use App\Models\Reservation;
+use App\Models\ReservationSandboxPayment;
+use App\Models\User;
+use Brick\Math\BigDecimal;
+use Brick\Math\RoundingMode;
+
+final class StripeReservationSandbox
+{
+    public const DEMO_PHARMACY = 'MAWJOOD-DEMO-STOCK';
+
+    public static function enabled(): bool
+    {
+        return app()->environment('local', 'testing')
+            && config('services.stripe_reservations.enabled') === true
+            && str_starts_with((string) config('services.stripe_reservations.secret'), 'sk_test_')
+            && str_starts_with((string) config('services.stripe_reservations.webhook_secret'), 'whsec_');
+    }
+
+    public static function allows(Reservation $reservation, User $user): bool
+    {
+        return self::enabled()
+            && $user->is_active && $user->platform_role === PlatformRole::Customer
+            && (int) $reservation->user_id === (int) $user->id
+            && str_ends_with(strtolower((string) $user->email), '.test')
+            && $reservation->pharmacy->license_no === self::DEMO_PHARMACY;
+    }
+
+    public static function canStart(Reservation $reservation): bool
+    {
+        return $reservation->status === ReservationStatus::Confirmed
+            && $reservation->pickup_deadline?->gt(now()->addMinutes(31));
+    }
+
+    public static function usdCents(Reservation $reservation): ?int
+    {
+        $pricing = $reservation->pricing();
+        if (($pricing['currency'] ?? null) !== 'JOD') {
+            return null;
+        }
+
+        // Convene's fixed conversion is only used to display and charge fictional USD in the sandbox.
+        $amount = BigDecimal::of($pricing['total'])->multipliedBy('141')->toScale(0, RoundingMode::HalfUp);
+
+        return $amount->isLessThan(50) || $amount->isGreaterThan(99999999) ? null : $amount->toInt();
+    }
+
+    public static function summary(Reservation $reservation, User $customer): ?array
+    {
+        if (! self::allows($reservation, $customer) || ($cents = self::usdCents($reservation)) === null) {
+            return null;
+        }
+
+        $payment = ReservationSandboxPayment::where('reservation_id', $reservation->id)->first();
+        $cents = $payment?->usd_cents ?? $cents;
+
+        return [
+            'can_start' => self::canStart($reservation) && ! $payment?->paid_at,
+            'can_refresh' => $payment?->stripe_session_id !== null && ! $payment?->paid_at,
+            'paid' => $payment?->paid_at !== null,
+            'amount_usd' => sprintf('%d.%02d', intdiv($cents, 100), $cents % 100),
+        ];
+    }
+}

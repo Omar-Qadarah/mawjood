@@ -1,0 +1,1929 @@
+{
+  "sources": {
+    "pharmacy_registry": "https://jfda.jo/AR/List/%D9%82%D9%88%D8%A7%D8%A6%D9%85",
+    "medicine_prices": "https://drugapplication.jfda.jo/PRep/publicDrugSearch",
+    "medicine_registration": "https://jfda.jo/AR/List/%D9%82%D9%88%D8%A7%D8%A6%D9%85",
+    "map_attribution": "Plan Jordan, OpenStreetMap contributors and Overture Maps Foundation"
+  },
+  "pharmacies": [
+    {
+      "record": {
+        "name_en": "Al Narjes Pharmacy",
+        "name_ar": "صيدلية النرجس",
+        "license_no": "UNVERIFIED-MAP-AMMAN-5",
+        "phone": "+962775371900",
+        "address": "Al-Jubaiha, Amman",
+        "city": "Amman",
+        "governorate": "Amman",
+        "latitude": 31.993776,
+        "longitude": 35.860907
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/amman/health/",
+        "registry_reference": null,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Drug Center Downtown Pharmacy",
+        "name_ar": "صيدلية مركز الدواء وسط البلد",
+        "license_no": "UNVERIFIED-MAP-AMMAN-8",
+        "phone": "+96262222088",
+        "address": "Downtown, Amman",
+        "city": "Amman",
+        "governorate": "Amman",
+        "latitude": 31.95,
+        "longitude": 35.9333
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/amman/health/",
+        "registry_reference": null,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Salma Al Qosous Pharmacy",
+        "name_ar": "صيدلية سلمى القسوس",
+        "license_no": "UNVERIFIED-REGISTRY-1167",
+        "phone": "+96264648333",
+        "address": "عمان - الدوار الثالث - مقابل عمارة التأمين الاردنية",
+        "city": "Amman",
+        "governorate": "Amman",
+        "latitude": 31.954796,
+        "longitude": 35.912039
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/amman/health/",
+        "registry_reference": 1167,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Theeb Pharmacy",
+        "name_ar": "صيدلية ذيب",
+        "license_no": "UNVERIFIED-MAP-IRBID-5",
+        "phone": "+962796000348",
+        "address": "Ar Ramtha, Irbid",
+        "city": "Ramtha",
+        "governorate": "Irbid",
+        "latitude": 32.544213,
+        "longitude": 36.002075
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/irbid/health/",
+        "registry_reference": null,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Tulip Pharmacy",
+        "name_ar": "صيدلية توليب",
+        "license_no": "UNVERIFIED-MAP-IRBID-6",
+        "phone": "+96227381001",
+        "address": "Ar Ramtha, Irbid",
+        "city": "Ramtha",
+        "governorate": "Irbid",
+        "latitude": 32.560704,
+        "longitude": 36.002267
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/irbid/health/",
+        "registry_reference": null,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Palladium Pharmacy",
+        "name_ar": "صيدلية بلاديوم",
+        "license_no": "UNVERIFIED-REGISTRY-2853",
+        "phone": "+962788796190",
+        "address": "محافظة اربد/الرمثا//مثلث المدينة الصناعية",
+        "city": "Ramtha",
+        "governorate": "Irbid",
+        "latitude": 32.55209,
+        "longitude": 36.016793
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/irbid/health/",
+        "registry_reference": 2853,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Al Qarawi Pharmacy",
+        "name_ar": "صيدلية القرعاوي",
+        "license_no": "UNVERIFIED-REGISTRY-1349",
+        "phone": "+96253861620",
+        "address": "Al Batrawi, Zarqa",
+        "city": "Zarqa",
+        "governorate": "Zarqa",
+        "latitude": 32.093363,
+        "longitude": 36.08078
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/zarqa/health/",
+        "registry_reference": 1349,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Tareq Abu Fares Pharmacy",
+        "name_ar": "صيدلية طارق أبو فارس",
+        "license_no": "UNVERIFIED-REGISTRY-2518",
+        "phone": "+962795920012",
+        "address": "انتقلت من الزرقاء/الزرقاء الجديدة/شارع الكرامة الى البتراوي الجنوبي بجانب مدرسة مؤته",
+        "city": "Zarqa",
+        "governorate": "Zarqa",
+        "latitude": 32.093845,
+        "longitude": 36.098981
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/zarqa/health/",
+        "registry_reference": 2518,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Family Al Iskan Pharmacy",
+        "name_ar": "صيدلية الأسرة فرع الإسكان",
+        "license_no": "UNVERIFIED-REGISTRY-3431",
+        "phone": "+96253650547",
+        "address": "مدينة الزرقاء /حي الاسكان",
+        "city": "Zarqa",
+        "governorate": "Zarqa",
+        "latitude": 32.086138,
+        "longitude": 36.104314
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/zarqa/health/",
+        "registry_reference": 3431,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Alaa Al Hasban Pharmacy",
+        "name_ar": "صيدلية آلاء الحسبان",
+        "license_no": "UNVERIFIED-REGISTRY-3356",
+        "phone": "+962786800685",
+        "address": "محافظة المفرق /الهاشمية /شارع ايدون",
+        "city": "Mafraq",
+        "governorate": "Mafraq",
+        "latitude": 32.324269,
+        "longitude": 36.191802
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/mafraq/health/",
+        "registry_reference": 3356,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Al Aaj Pharmacy",
+        "name_ar": "صيدلية العاج",
+        "license_no": "UNVERIFIED-REGISTRY-2343",
+        "phone": "+962795912742",
+        "address": "المفرق/شارع الجيش",
+        "city": "Mafraq",
+        "governorate": "Mafraq",
+        "latitude": 32.339999,
+        "longitude": 36.211161
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/mafraq/health/",
+        "registry_reference": 2343,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Al Yamani Pharmacy",
+        "name_ar": "صيدلية اليماني",
+        "license_no": "UNVERIFIED-REGISTRY-683",
+        "phone": "+96226230377",
+        "address": "المفرق - شارع الملك فيصل",
+        "city": "Mafraq",
+        "governorate": "Mafraq",
+        "latitude": 32.343075,
+        "longitude": 36.207217
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/mafraq/health/",
+        "registry_reference": 683,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Al Junaid Pharmacy",
+        "name_ar": "صيدلية الجنيد",
+        "license_no": "UNVERIFIED-REGISTRY-4476",
+        "phone": "+962776104091",
+        "address": "عجلون /صخره/قرب القضاء/الشارع الرئيسي",
+        "city": "Sakhrah",
+        "governorate": "Ajloun",
+        "latitude": 32.37476,
+        "longitude": 35.833562
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/ajloun/health/",
+        "registry_reference": 4476,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Dalil Al Shifa Pharmacy",
+        "name_ar": "صيدلية دليل الشفاء",
+        "license_no": "UNVERIFIED-REGISTRY-4239",
+        "phone": "+962776521373",
+        "address": "عجلون/كفرنجة/قرب التنمية الاجتماعية",
+        "city": "Kufranjah",
+        "governorate": "Ajloun",
+        "latitude": 32.297518,
+        "longitude": 35.699683
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/ajloun/health/",
+        "registry_reference": 4239,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Qalb Ajloun Pharmacy",
+        "name_ar": "صيدلية قلب عجلون",
+        "license_no": "UNVERIFIED-REGISTRY-3879",
+        "phone": "+96226422459",
+        "address": "محافظة عجلون/الشارع الرئيسي /بالقرب من الاتصالات",
+        "city": "Ajloun",
+        "governorate": "Ajloun",
+        "latitude": 32.326837,
+        "longitude": 35.751616
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/ajloun/health/",
+        "registry_reference": 3879,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Al Forqan Pharmacy",
+        "name_ar": "صيدلية الفرقان",
+        "license_no": "UNVERIFIED-REGISTRY-504",
+        "phone": "+96226620500",
+        "address": "جرش - شارع غرناطة",
+        "city": "Jerash",
+        "governorate": "Jerash",
+        "latitude": 32.278043,
+        "longitude": 35.895061
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/jerash/health/",
+        "registry_reference": 504,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Al Jabal Al Aswad Pharmacy",
+        "name_ar": "صيدلية الجبل الأسود",
+        "license_no": "UNVERIFIED-REGISTRY-5077",
+        "phone": "+962775173236",
+        "address": "جرش/منطقة جرش/قرب محطة محروقات الكنجي/شارع المفرق",
+        "city": "Jerash",
+        "governorate": "Jerash",
+        "latitude": 32.276645,
+        "longitude": 35.904638
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/jerash/health/",
+        "registry_reference": 5077,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Modern Sakib Pharmacy",
+        "name_ar": "صيدلية ساكب الحديثة",
+        "license_no": "UNVERIFIED-REGISTRY-4038",
+        "phone": "+962777729207",
+        "address": "انتقلت من محافظة جرش/منطقة ساكب/قرب البلدية الى مبنى مجاور على الشارع الرئيسي قرب البلدية",
+        "city": "Sakib",
+        "governorate": "Jerash",
+        "latitude": 32.283389,
+        "longitude": 35.81234
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/jerash/health/",
+        "registry_reference": 4038,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Sabeel Al Rashad Pharmacy",
+        "name_ar": "صيدلية سبيل الرشاد",
+        "license_no": "UNVERIFIED-REGISTRY-3502",
+        "phone": "+962798365757",
+        "address": "مادبا -حنينا الغربي-قرب مصنع الكولا",
+        "city": "Madaba",
+        "governorate": "Madaba",
+        "latitude": 31.728582,
+        "longitude": 35.802029
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/madaba/health/",
+        "registry_reference": 3502,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Al Bahja Pharmacy",
+        "name_ar": "صيدلية البهجة",
+        "license_no": "UNVERIFIED-REGISTRY-2305",
+        "phone": "+96253245050",
+        "address": "مادبا/حي بيت المقدس/شارع عمر بن الخطاب",
+        "city": "Madaba",
+        "governorate": "Madaba",
+        "latitude": 31.72274,
+        "longitude": 35.805031
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/madaba/health/",
+        "registry_reference": 2305,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Shams Al Afia Pharmacy",
+        "name_ar": "صيدلية شمس العافية",
+        "license_no": "UNVERIFIED-REGISTRY-4158",
+        "phone": "+962777702622",
+        "address": "محافظة مأدبا/المأمونية الوسطى/الشارع الرئيسي",
+        "city": "Madaba",
+        "governorate": "Madaba",
+        "latitude": 31.743568,
+        "longitude": 35.799649
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/madaba/health/",
+        "registry_reference": 4158,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Al Istishari Roum Pharmacy",
+        "name_ar": "صيدلية الاستشاري رؤوم",
+        "license_no": "UNVERIFIED-MAP-BALQA-5",
+        "phone": "+962788434400",
+        "address": "Al Salt, Balqa",
+        "city": "Salt",
+        "governorate": "Balqa",
+        "latitude": 32.052829,
+        "longitude": 35.743534
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/balqa/health/",
+        "registry_reference": null,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Samawi Pharmacy",
+        "name_ar": "صيدلية السماوي",
+        "license_no": "UNVERIFIED-MAP-BALQA-10",
+        "phone": "+962776962000",
+        "address": "Al Fuhays, Balqa",
+        "city": "Fuheis",
+        "governorate": "Balqa",
+        "latitude": 32.001399,
+        "longitude": 35.781521
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/balqa/health/",
+        "registry_reference": null,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Al Bayt Al Saeed Pharmacy",
+        "name_ar": "صيدلية البيت السعيد",
+        "license_no": "UNVERIFIED-REGISTRY-1481",
+        "phone": "+96264721526",
+        "address": "الفحيص - دوار شاكر - بجانب المركز الطبي الجراحي",
+        "city": "Fuheis",
+        "governorate": "Balqa",
+        "latitude": 32.004523,
+        "longitude": 35.785089
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/balqa/health/",
+        "registry_reference": 1481,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Hayat Al Karak Pharmacy",
+        "name_ar": "صيدلية حياة الكرك",
+        "license_no": "UNVERIFIED-REGISTRY-163",
+        "phone": "+96232352815",
+        "address": "الشارع الايطالي - الكرك",
+        "city": "Karak",
+        "governorate": "Karak",
+        "latitude": 31.185882,
+        "longitude": 35.702744
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/karak/health/",
+        "registry_reference": 163,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Mazar Gate Pharmacy",
+        "name_ar": "صيدلية بوابة المزار",
+        "license_no": "UNVERIFIED-REGISTRY-3419",
+        "phone": "+962772904425",
+        "address": "محافظة الكرك / منطقة المزار الجنوبي /الشارع الرئيسي",
+        "city": "Al Mazar Al Janubi",
+        "governorate": "Karak",
+        "latitude": 31.070779,
+        "longitude": 35.695197
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/karak/health/",
+        "registry_reference": 3419,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Shams Al Qasr Pharmacy",
+        "name_ar": "صيدلية شمس القصر",
+        "license_no": "UNVERIFIED-REGISTRY-4059",
+        "phone": "+962791535483",
+        "address": "محافظة الكرك/القصر/الشارع الرئيسي",
+        "city": "Qasr",
+        "governorate": "Karak",
+        "latitude": 31.301221,
+        "longitude": 35.742569
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/karak/health/",
+        "registry_reference": 4059,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Rawabi Tafila Pharmacy",
+        "name_ar": "صيدلية روابي الطفيلة",
+        "license_no": "UNVERIFIED-REGISTRY-4354",
+        "phone": "+962777874935",
+        "address": "الطفيله",
+        "city": "Al Sil",
+        "governorate": "Tafileh",
+        "latitude": 30.771016,
+        "longitude": 35.58326
+      },
+      "source": {
+        "location": "https://planjordan.com/en/p/od77b52a2-99cb/",
+        "registry_reference": 4354,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Noor Al Iman Pharmacy",
+        "name_ar": "صيدلية نور الإيمان",
+        "license_no": "UNVERIFIED-REGISTRY-3674",
+        "phone": "+962775996185",
+        "address": "الطفيلة - بصيرا - مقابل المدرسة الثانوية للبنات الى مثلث ريعا-قرب المؤسسة الاستهلاكية العسكرية",
+        "city": "Busaira",
+        "governorate": "Tafileh",
+        "latitude": 30.726538,
+        "longitude": 35.626913
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/tafilah/health/",
+        "registry_reference": 3674,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Umm Al Qura Pharmacy",
+        "name_ar": "صيدلية أم القرى",
+        "license_no": "UNVERIFIED-REGISTRY-612",
+        "phone": "+96232242633",
+        "address": "الطفيلة - سوق البلدية الجديد - الشارع الرئيسي",
+        "city": "Tafileh",
+        "governorate": "Tafileh",
+        "latitude": 30.8368215,
+        "longitude": 35.6087812
+      },
+      "source": {
+        "location": "https://jo.near-place.com/pharmacy-nearby-sydlyt-am-alqry-at-tafilah",
+        "registry_reference": 612,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "H Two O Pharmacy",
+        "name_ar": "صيدلية الماء",
+        "license_no": "UNVERIFIED-REGISTRY-2066",
+        "phone": "+96232157157",
+        "address": "وادي موسى/الشارع الرئيسي/مقابل بنك الاسكان",
+        "city": "Wadi Musa",
+        "governorate": "Maan",
+        "latitude": 30.321442,
+        "longitude": 35.480604
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/maan/health/",
+        "registry_reference": 2066,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Qamar Al Wadi Pharmacy",
+        "name_ar": "صيدلية قمر الوادي",
+        "license_no": "UNVERIFIED-REGISTRY-1704",
+        "phone": "+96232157188",
+        "address": "معان - وادي موسى",
+        "city": "Wadi Musa",
+        "governorate": "Maan",
+        "latitude": 30.319933,
+        "longitude": 35.481293
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/maan/health/",
+        "registry_reference": 1704,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Abu Tawileh Pharmacy",
+        "name_ar": "صيدلية أبو طويلة",
+        "license_no": "UNVERIFIED-REGISTRY-210",
+        "phone": "+96232132301",
+        "address": "معان - شارع الملك حسين",
+        "city": "Maan",
+        "governorate": "Maan",
+        "latitude": 30.197219,
+        "longitude": 35.73523
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/maan/health/",
+        "registry_reference": 210,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Haya Pharmacy",
+        "name_ar": "صيدلية هيا",
+        "license_no": "UNVERIFIED-REGISTRY-253",
+        "phone": "+96232014454",
+        "address": "العقبة - مقابل مستشفى الاميرة هيا",
+        "city": "Aqaba",
+        "governorate": "Aqaba",
+        "latitude": 29.531098,
+        "longitude": 35.007176
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/aqaba/health/",
+        "registry_reference": 253,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Nader Pharmacy",
+        "name_ar": "صيدلية نادر",
+        "license_no": "UNVERIFIED-REGISTRY-261",
+        "phone": "+96232015522",
+        "address": "العقبة - شارع الجامع الكبير",
+        "city": "Aqaba",
+        "governorate": "Aqaba",
+        "latitude": 29.524804,
+        "longitude": 35.00371
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/aqaba/health/",
+        "registry_reference": 261,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    },
+    {
+      "record": {
+        "name_en": "Aqaba Pharmacy",
+        "name_ar": "صيدلية العقبة",
+        "license_no": "UNVERIFIED-REGISTRY-41",
+        "phone": "+96232012237",
+        "address": "العقبة - السوق المركزي التجاري -",
+        "city": "Aqaba",
+        "governorate": "Aqaba",
+        "latitude": 29.526341,
+        "longitude": 35.003364
+      },
+      "source": {
+        "location": "https://planjordan.com/en/gov/aqaba/health/",
+        "registry_reference": 41,
+        "licence_number_verified": false,
+        "english_name_may_be_transliterated": true
+      }
+    }
+  ],
+  "medicines": [
+    {
+      "record": {
+        "generic_name_en": "Paracetamol and Caffeine",
+        "generic_name_ar": "باراسيتامول وكافيين",
+        "name_en": "Panadol Extra Tablet",
+        "name_ar": "بانادول إكسترا أقراص",
+        "dosage_form": "tablet",
+        "route": "oral",
+        "strength_text": "500 mg, 65 mg",
+        "brand_name": "Panadol Extra",
+        "manufacturer_name": "Haleon Ireland Dungarvan Limited",
+        "pack_size": 24,
+        "pack_unit": "tablet",
+        "barcode": null,
+        "jfda_registration_no": null,
+        "registration_status": "registered",
+        "official_price": 2.18,
+        "currency": "JOD",
+        "dispensing_class": "otc",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Paracetamol",
+          "name_ar": "باراسيتامول",
+          "strength_value": "500",
+          "strength_unit": "mg",
+          "per_value": null,
+          "per_unit": null
+        },
+        {
+          "name_en": "Caffeine",
+          "name_ar": "كافيين",
+          "strength_value": "65",
+          "strength_unit": "mg",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 85441,
+        "public_product_name": "Panadol Extra With Optizorb (500 mg,65mg)",
+        "published_pack": "24",
+        "registered_workbook_match": true,
+        "atc_code": "N02BE01"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Paracetamol",
+        "generic_name_ar": "باراسيتامول",
+        "name_en": "Panadol Tablet",
+        "name_ar": "بانادول أقراص",
+        "dosage_form": "tablet",
+        "route": "oral",
+        "strength_text": "500 mg",
+        "brand_name": "Panadol",
+        "manufacturer_name": "GlaxoSmithKline Dungarvan Ltd",
+        "pack_size": 24,
+        "pack_unit": "tablet",
+        "barcode": "5010006100715",
+        "jfda_registration_no": null,
+        "registration_status": "registered",
+        "official_price": 1.03,
+        "currency": "JOD",
+        "dispensing_class": "otc",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Paracetamol",
+          "name_ar": "باراسيتامول",
+          "strength_value": "500",
+          "strength_unit": "mg",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 22581,
+        "public_product_name": "Panadol 500 Tab",
+        "published_pack": "24",
+        "registered_workbook_match": true,
+        "atc_code": "N02BE01"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Ibuprofen",
+        "generic_name_ar": "إيبوبروفين",
+        "name_en": "Brufen Tablet",
+        "name_ar": "بروفين أقراص",
+        "dosage_form": "tablet",
+        "route": "oral",
+        "strength_text": "400 mg",
+        "brand_name": "Brufen",
+        "manufacturer_name": "FAMAR S.A ANTHOUSSA/GREECE",
+        "pack_size": 30,
+        "pack_unit": "tablet",
+        "barcode": "5281019903567",
+        "jfda_registration_no": null,
+        "registration_status": "registered",
+        "official_price": 2.59,
+        "currency": "JOD",
+        "dispensing_class": "otc",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Ibuprofen",
+          "name_ar": "إيبوبروفين",
+          "strength_value": "400",
+          "strength_unit": "mg",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 307316,
+        "public_product_name": "BRUFEN 400MG TAB",
+        "published_pack": "30",
+        "registered_workbook_match": true,
+        "atc_code": "M01AE01"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Acetylsalicylic Acid",
+        "generic_name_ar": "حمض أسيتيل الساليسيليك",
+        "name_en": "Aspirin Protect Tablet",
+        "name_ar": "أسبرين بروتكت أقراص",
+        "dosage_form": "tablet",
+        "route": "oral",
+        "strength_text": "100 mg",
+        "brand_name": "Aspirin Protect",
+        "manufacturer_name": "BAYER PHARMA AG (LEVERKUSEN) /GERMANY",
+        "pack_size": 30,
+        "pack_unit": "tablet",
+        "barcode": "06285074003643",
+        "jfda_registration_no": null,
+        "registration_status": "registered",
+        "official_price": 2.04,
+        "currency": "JOD",
+        "dispensing_class": "otc",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Acetylsalicylic Acid",
+          "name_ar": "حمض أسيتيل الساليسيليك",
+          "strength_value": "100",
+          "strength_unit": "mg",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 23794,
+        "public_product_name": "Aspirin Protect EC Tabs",
+        "published_pack": "30",
+        "registered_workbook_match": true,
+        "atc_code": "N02BA01"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Cetirizine",
+        "generic_name_ar": "سيتريزين",
+        "name_en": "Zyrtec Tablet",
+        "name_ar": "زيرتك أقراص",
+        "dosage_form": "tablet",
+        "route": "oral",
+        "strength_text": "10 mg",
+        "brand_name": "Zyrtec",
+        "manufacturer_name": "UCB FARCHIM/SWITZ",
+        "pack_size": 10,
+        "pack_unit": "tablet",
+        "barcode": "7612711521366",
+        "jfda_registration_no": null,
+        "registration_status": "registered",
+        "official_price": 3.02,
+        "currency": "JOD",
+        "dispensing_class": "otc",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Cetirizine",
+          "name_ar": "سيتريزين",
+          "strength_value": "10",
+          "strength_unit": "mg",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 3099,
+        "public_product_name": "Zyrtec Tablets",
+        "published_pack": "10",
+        "registered_workbook_match": true,
+        "atc_code": "R06AE07"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Loratadine",
+        "generic_name_ar": "لوراتادين",
+        "name_en": "Claritine Tablet",
+        "name_ar": "كلاريتين أقراص",
+        "dosage_form": "tablet",
+        "route": "oral",
+        "strength_text": "10 mg",
+        "brand_name": "Claritine",
+        "manufacturer_name": "Bayer Bitterfeld GmbH",
+        "pack_size": 30,
+        "pack_unit": "tablet",
+        "barcode": "6251623000630",
+        "jfda_registration_no": null,
+        "registration_status": null,
+        "official_price": 8.92,
+        "currency": "JOD",
+        "dispensing_class": "otc",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Loratadine",
+          "name_ar": "لوراتادين",
+          "strength_value": "10",
+          "strength_unit": "mg",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 4289476,
+        "public_product_name": "CLARITINE Tablets",
+        "published_pack": "30",
+        "registered_workbook_match": false,
+        "atc_code": "R06AX13"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Omeprazole",
+        "generic_name_ar": "أوميبرازول",
+        "name_en": "Gasec Capsule",
+        "name_ar": "جازيك كبسولات",
+        "dosage_form": "capsule",
+        "route": "oral",
+        "strength_text": "20 mg",
+        "brand_name": "Gasec",
+        "manufacturer_name": "Acino Pharma AG",
+        "pack_size": 14,
+        "pack_unit": "capsule",
+        "barcode": "7640118190519",
+        "jfda_registration_no": null,
+        "registration_status": null,
+        "official_price": 3.38,
+        "currency": "JOD",
+        "dispensing_class": "otc",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Omeprazole",
+          "name_ar": "أوميبرازول",
+          "strength_value": "20",
+          "strength_unit": "mg",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 4272456,
+        "public_product_name": "Gasec Gastro resistant 20 mg Cap",
+        "published_pack": "14",
+        "registered_workbook_match": false,
+        "atc_code": "A02BC01"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Pantoprazole",
+        "generic_name_ar": "بانتوبرازول",
+        "name_en": "Controloc Tablet",
+        "name_ar": "كونترولوك أقراص",
+        "dosage_form": "tablet",
+        "route": "oral",
+        "strength_text": "40 mg",
+        "brand_name": "Controloc",
+        "manufacturer_name": "Nycomed GmbH",
+        "pack_size": 14,
+        "pack_unit": "tablet",
+        "barcode": "6251605002287",
+        "jfda_registration_no": null,
+        "registration_status": "registered",
+        "official_price": 6.62,
+        "currency": "JOD",
+        "dispensing_class": "prescription",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Pantoprazole",
+          "name_ar": "بانتوبرازول",
+          "strength_value": "40",
+          "strength_unit": "mg",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 4995,
+        "public_product_name": "Controloc Gastro-Resistant Tab",
+        "published_pack": "14",
+        "registered_workbook_match": true,
+        "atc_code": "A02BC02"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Metformin",
+        "generic_name_ar": "ميتفورمين",
+        "name_en": "Glucophage Tablet",
+        "name_ar": "جلوكوفاج أقراص",
+        "dosage_form": "tablet",
+        "route": "oral",
+        "strength_text": "500 mg",
+        "brand_name": "Glucophage",
+        "manufacturer_name": "MERCK SANTE S.A.S(SEMOY)/FRANCE",
+        "pack_size": 50,
+        "pack_unit": "tablet",
+        "barcode": "04054839506253",
+        "jfda_registration_no": null,
+        "registration_status": "registered",
+        "official_price": 2.37,
+        "currency": "JOD",
+        "dispensing_class": "prescription",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Metformin",
+          "name_ar": "ميتفورمين",
+          "strength_value": "500",
+          "strength_unit": "mg",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 720,
+        "public_product_name": "GLUCOPHAGE 500MG",
+        "published_pack": "50 Tab",
+        "registered_workbook_match": true,
+        "atc_code": "A10BA02"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Amoxicillin",
+        "generic_name_ar": "أموكسيسيلين",
+        "name_en": "Amoxil Capsule",
+        "name_ar": "أموكسيل كبسولات",
+        "dosage_form": "capsule",
+        "route": "oral",
+        "strength_text": "500 mg",
+        "brand_name": "Amoxil",
+        "manufacturer_name": "سميث كلاين بيجم",
+        "pack_size": 20,
+        "pack_unit": "capsule",
+        "barcode": "6251621000045",
+        "jfda_registration_no": null,
+        "registration_status": null,
+        "official_price": 1.25,
+        "currency": "JOD",
+        "dispensing_class": "prescription",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Amoxicillin",
+          "name_ar": "أموكسيسيلين",
+          "strength_value": "500",
+          "strength_unit": "mg",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 60440,
+        "public_product_name": "Amoxil Caps.",
+        "published_pack": "20",
+        "registered_workbook_match": false,
+        "atc_code": "J01CA04"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Amoxicillin and Clavulanic Acid",
+        "generic_name_ar": "أموكسيسيلين وحمض الكلافولانيك",
+        "name_en": "Augmentin Tablet",
+        "name_ar": "أوجمنتين أقراص",
+        "dosage_form": "tablet",
+        "route": "oral",
+        "strength_text": "875 mg/1 tab, 125 mg/1 tab",
+        "brand_name": "Augmentin",
+        "manufacturer_name": "SmithKline Beecham  LTD/UK (Trading as SmithKline Beecham Pharmaceutical /UK)",
+        "pack_size": 14,
+        "pack_unit": "tablet",
+        "barcode": "05054290007787",
+        "jfda_registration_no": null,
+        "registration_status": "registered",
+        "official_price": 7.42,
+        "currency": "JOD",
+        "dispensing_class": "prescription",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Amoxicillin",
+          "name_ar": "أموكسيسيلين",
+          "strength_value": "875",
+          "strength_unit": "mg",
+          "per_value": "1",
+          "per_unit": "tab"
+        },
+        {
+          "name_en": "Clavulanic Acid",
+          "name_ar": "حمض الكلافولانيك",
+          "strength_value": "125",
+          "strength_unit": "mg",
+          "per_value": "1",
+          "per_unit": "tab"
+        }
+      ],
+      "source": {
+        "product_code": 962283,
+        "public_product_name": "Augmentin 1 gm FC Tablet",
+        "published_pack": "14 TAB /1 BOX",
+        "registered_workbook_match": true,
+        "atc_code": "J01CR02"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Azithromycin",
+        "generic_name_ar": "أزيثروميسين",
+        "name_en": "Zomax Tablet",
+        "name_ar": "زوماكس أقراص",
+        "dosage_form": "tablet",
+        "route": "oral",
+        "strength_text": "500 mg",
+        "brand_name": "Zomax",
+        "manufacturer_name": "HIKMA PHARMACEUTICALS.IND/JORDAN",
+        "pack_size": 3,
+        "pack_unit": "tablet",
+        "barcode": "6251065015100",
+        "jfda_registration_no": null,
+        "registration_status": null,
+        "official_price": 4.18,
+        "currency": "JOD",
+        "dispensing_class": "prescription",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Azithromycin",
+          "name_ar": "أزيثروميسين",
+          "strength_value": "500",
+          "strength_unit": "mg",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 4933,
+        "public_product_name": "Zomax F.C Tablets",
+        "published_pack": "3",
+        "registered_workbook_match": false,
+        "atc_code": "J01FA10"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Losartan Potassium",
+        "generic_name_ar": "لوسارتان بوتاسيوم",
+        "name_en": "Lacine Tablet",
+        "name_ar": "لاسين أقراص",
+        "dosage_form": "tablet",
+        "route": "oral",
+        "strength_text": "50 mg",
+        "brand_name": "Lacine",
+        "manufacturer_name": "JORDANIAN.PHARM.MANUFACTURING CO.(JPM)./JORDAN",
+        "pack_size": 30,
+        "pack_unit": "tablet",
+        "barcode": "6251154102025",
+        "jfda_registration_no": null,
+        "registration_status": null,
+        "official_price": 3.4,
+        "currency": "JOD",
+        "dispensing_class": "prescription",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Losartan Potassium",
+          "name_ar": "لوسارتان بوتاسيوم",
+          "strength_value": "50",
+          "strength_unit": "mg",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 886,
+        "public_product_name": "Lacine 50mg tablet",
+        "published_pack": "30",
+        "registered_workbook_match": false,
+        "atc_code": "C09CA01"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Amlodipine",
+        "generic_name_ar": "أملوديبين",
+        "name_en": "Norvasc Capsule",
+        "name_ar": "نورفاسك كبسولات",
+        "dosage_form": "capsule",
+        "route": "oral",
+        "strength_text": "5 mg",
+        "brand_name": "Norvasc",
+        "manufacturer_name": "FAREVA AMBOISE/FRANCE",
+        "pack_size": 30,
+        "pack_unit": "capsule",
+        "barcode": "05415062007990",
+        "jfda_registration_no": null,
+        "registration_status": "registered",
+        "official_price": 4.36,
+        "currency": "JOD",
+        "dispensing_class": "prescription",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Amlodipine",
+          "name_ar": "أملوديبين",
+          "strength_value": "5",
+          "strength_unit": "mg",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 1102,
+        "public_product_name": "Norvasc Caps",
+        "published_pack": "30",
+        "registered_workbook_match": true,
+        "atc_code": "C08CA01"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Atorvastatin",
+        "generic_name_ar": "أتورفاستاتين",
+        "name_en": "Lipitor Tablet",
+        "name_ar": "ليبيتور أقراص",
+        "dosage_form": "tablet",
+        "route": "oral",
+        "strength_text": "10 mg",
+        "brand_name": "Lipitor",
+        "manufacturer_name": "viatris Pharmaceuticals LLC",
+        "pack_size": 30,
+        "pack_unit": "tablet",
+        "barcode": "05415062304266",
+        "jfda_registration_no": null,
+        "registration_status": "registered",
+        "official_price": 20.56,
+        "currency": "JOD",
+        "dispensing_class": "prescription",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Atorvastatin",
+          "name_ar": "أتورفاستاتين",
+          "strength_value": "10",
+          "strength_unit": "mg",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 101092,
+        "public_product_name": "Lipitor",
+        "published_pack": "30",
+        "registered_workbook_match": true,
+        "atc_code": "C10AA05"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Salbutamol",
+        "generic_name_ar": "سالبيوتامول",
+        "name_en": "Ventolin Evohaler",
+        "name_ar": "فنتولين بخاخ للاستنشاق",
+        "dosage_form": "inhaler",
+        "route": "inhalation",
+        "strength_text": "100 mcg/dose",
+        "brand_name": "Ventolin",
+        "manufacturer_name": "GLAXO WELLCOME PRODUCTION/FRANCE",
+        "pack_size": 200,
+        "pack_unit": "dose",
+        "barcode": "05054290004915",
+        "jfda_registration_no": null,
+        "registration_status": "registered",
+        "official_price": 3.28,
+        "currency": "JOD",
+        "dispensing_class": "prescription",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Salbutamol",
+          "name_ar": "سالبيوتامول",
+          "strength_value": "100",
+          "strength_unit": "mcg",
+          "per_value": "1",
+          "per_unit": "dose"
+        }
+      ],
+      "source": {
+        "product_code": 60305,
+        "public_product_name": "Ventolin Evohaler",
+        "published_pack": "200 Actuations",
+        "registered_workbook_match": true,
+        "atc_code": "R03AC02"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Sodium Chloride",
+        "generic_name_ar": "كلوريد الصوديوم",
+        "name_en": "Salinose Nasal Spray",
+        "name_ar": "سالينوز بخاخ أنفي",
+        "dosage_form": "spray",
+        "route": "nasal",
+        "strength_text": "0.9 %w/v",
+        "brand_name": "Salinose",
+        "manufacturer_name": "شركة الشرق الاوسط للصناعات الدوائية المحدودة",
+        "pack_size": 30,
+        "pack_unit": "ml",
+        "barcode": null,
+        "jfda_registration_no": null,
+        "registration_status": null,
+        "official_price": null,
+        "currency": "JOD",
+        "dispensing_class": "otc",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Sodium Chloride",
+          "name_ar": "كلوريد الصوديوم",
+          "strength_value": "0.9",
+          "strength_unit": "%",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 975695,
+        "public_product_name": "Salinose Nasal Spray",
+        "published_pack": "30ml",
+        "registered_workbook_match": false,
+        "atc_code": null
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Paracetamol",
+        "generic_name_ar": "باراسيتامول",
+        "name_en": "Remedol Suspension",
+        "name_ar": "ريميدول معلق فموي",
+        "dosage_form": "suspension",
+        "route": "oral",
+        "strength_text": "120 mg/5ml",
+        "brand_name": "Remedol",
+        "manufacturer_name": "ريميديكا",
+        "pack_size": 100,
+        "pack_unit": "ml",
+        "barcode": "6251639000280",
+        "jfda_registration_no": null,
+        "registration_status": null,
+        "official_price": 0.57,
+        "currency": "JOD",
+        "dispensing_class": "otc",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Paracetamol",
+          "name_ar": "باراسيتامول",
+          "strength_value": "120",
+          "strength_unit": "mg",
+          "per_value": "5",
+          "per_unit": "ml"
+        }
+      ],
+      "source": {
+        "product_code": 4110,
+        "public_product_name": "REMEDOL SUSPENSION",
+        "published_pack": "100ml",
+        "registered_workbook_match": false,
+        "atc_code": "N02BE01"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Clotrimazole",
+        "generic_name_ar": "كلوتريمازول",
+        "name_en": "Canesten Cream",
+        "name_ar": "كانستين كريم",
+        "dosage_form": "cream",
+        "route": "topical",
+        "strength_text": "1 %",
+        "brand_name": "Canesten",
+        "manufacturer_name": "G.P GRENZACH PRODUCTION GMBH Previuos (Roche)/GERMANY",
+        "pack_size": 20,
+        "pack_unit": "g",
+        "barcode": "6251605000146",
+        "jfda_registration_no": null,
+        "registration_status": "registered",
+        "official_price": 2.84,
+        "currency": "JOD",
+        "dispensing_class": "otc",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Clotrimazole",
+          "name_ar": "كلوتريمازول",
+          "strength_value": "1",
+          "strength_unit": "%",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 4268755,
+        "public_product_name": "CANESTEN CREAM",
+        "published_pack": "20 g",
+        "registered_workbook_match": true,
+        "atc_code": "D01AC01"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Hydrocortisone",
+        "generic_name_ar": "هيدروكورتيزون",
+        "name_en": "Alfacort Cream",
+        "name_ar": "ألفاكورت كريم",
+        "dosage_form": "cream",
+        "route": "topical",
+        "strength_text": "1 %",
+        "brand_name": "Alfacort",
+        "manufacturer_name": "Gulf Pharmaceutical Industries- Julphar/UAE",
+        "pack_size": 15,
+        "pack_unit": "g",
+        "barcode": "6291100081059",
+        "jfda_registration_no": null,
+        "registration_status": "registered",
+        "official_price": 0.84,
+        "currency": "JOD",
+        "dispensing_class": "otc",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Hydrocortisone",
+          "name_ar": "هيدروكورتيزون",
+          "strength_value": "1",
+          "strength_unit": "%",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 3328,
+        "public_product_name": "Alfacort Cream",
+        "published_pack": "15g",
+        "registered_workbook_match": true,
+        "atc_code": "D07AA02"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Ibuprofen",
+        "generic_name_ar": "إيبوبروفين",
+        "name_en": "Brufen Suspension",
+        "name_ar": "بروفين معلق فموي",
+        "dosage_form": "suspension",
+        "route": "oral",
+        "strength_text": "100 mg/5ml",
+        "brand_name": "Brufen",
+        "manufacturer_name": "Abbott S.r.l",
+        "pack_size": 100,
+        "pack_unit": "ml",
+        "barcode": "8023813092187",
+        "jfda_registration_no": null,
+        "registration_status": "registered",
+        "official_price": 2.23,
+        "currency": "JOD",
+        "dispensing_class": "otc",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Ibuprofen",
+          "name_ar": "إيبوبروفين",
+          "strength_value": "100",
+          "strength_unit": "mg",
+          "per_value": "5",
+          "per_unit": "ml"
+        }
+      ],
+      "source": {
+        "product_code": 5496,
+        "public_product_name": "BRUFEN Suspension",
+        "published_pack": "100ml",
+        "registered_workbook_match": true,
+        "atc_code": "M01AE01"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Metformin",
+        "generic_name_ar": "ميتفورمين",
+        "name_en": "Glucophage XR Tablet",
+        "name_ar": "جلوكوفاج ممتد المفعول أقراص",
+        "dosage_form": "tablet",
+        "route": "oral",
+        "strength_text": "500 mg",
+        "brand_name": "Glucophage XR",
+        "manufacturer_name": "MERCK SANTE S.A.S(SEMOY)/FRANCE",
+        "pack_size": 30,
+        "pack_unit": "tablet",
+        "barcode": "04054839745188",
+        "jfda_registration_no": null,
+        "registration_status": "registered",
+        "official_price": 2.95,
+        "currency": "JOD",
+        "dispensing_class": "prescription",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Metformin",
+          "name_ar": "ميتفورمين",
+          "strength_value": "500",
+          "strength_unit": "mg",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 19678,
+        "public_product_name": "Glucophage XR",
+        "published_pack": "30 Tablet",
+        "registered_workbook_match": true,
+        "atc_code": "A10BA02"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Amoxicillin",
+        "generic_name_ar": "أموكسيسيلين",
+        "name_en": "Amoxil Forte Suspension",
+        "name_ar": "أموكسيل فورت معلق فموي",
+        "dosage_form": "suspension",
+        "route": "oral",
+        "strength_text": "250 mg/5ml",
+        "brand_name": "Amoxil Forte",
+        "manufacturer_name": "سميث كلاين بيجم",
+        "pack_size": 100,
+        "pack_unit": "ml",
+        "barcode": "6251621000069",
+        "jfda_registration_no": null,
+        "registration_status": null,
+        "official_price": 1.03,
+        "currency": "JOD",
+        "dispensing_class": "prescription",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Amoxicillin",
+          "name_ar": "أموكسيسيلين",
+          "strength_value": "250",
+          "strength_unit": "mg",
+          "per_value": "5",
+          "per_unit": "ml"
+        }
+      ],
+      "source": {
+        "product_code": 60454,
+        "public_product_name": "Amoxil Forte Suspension",
+        "published_pack": "100ml",
+        "registered_workbook_match": false,
+        "atc_code": "J01CA04"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Amoxicillin and Clavulanic Acid",
+        "generic_name_ar": "أموكسيسيلين وحمض الكلافولانيك",
+        "name_en": "Augmentin Suspension",
+        "name_ar": "أوجمنتين معلق فموي",
+        "dosage_form": "suspension",
+        "route": "oral",
+        "strength_text": "400 mg/5ml, 57 mg/5ml",
+        "brand_name": "Augmentin",
+        "manufacturer_name": "Glaxo Wellcome Production (Mayenne)/France",
+        "pack_size": 70,
+        "pack_unit": "ml",
+        "barcode": "05054290007701",
+        "jfda_registration_no": null,
+        "registration_status": "registered",
+        "official_price": 4.17,
+        "currency": "JOD",
+        "dispensing_class": "prescription",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Amoxicillin",
+          "name_ar": "أموكسيسيلين",
+          "strength_value": "400",
+          "strength_unit": "mg",
+          "per_value": "5",
+          "per_unit": "ml"
+        },
+        {
+          "name_en": "Clavulanic Acid",
+          "name_ar": "حمض الكلافولانيك",
+          "strength_value": "57",
+          "strength_unit": "mg",
+          "per_value": "5",
+          "per_unit": "ml"
+        }
+      ],
+      "source": {
+        "product_code": 60397,
+        "public_product_name": "Augmentin 457 Susp.",
+        "published_pack": "70ml",
+        "registered_workbook_match": true,
+        "atc_code": "J01CR02"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Rosuvastatin",
+        "generic_name_ar": "روسوفاستاتين",
+        "name_en": "Crestor Tablet",
+        "name_ar": "كريستور أقراص",
+        "dosage_form": "tablet",
+        "route": "oral",
+        "strength_text": "10 mg",
+        "brand_name": "Crestor",
+        "manufacturer_name": "اي بي ار فارماسيوتيكلز",
+        "pack_size": 28,
+        "pack_unit": "tablet",
+        "barcode": "5000455017771",
+        "jfda_registration_no": null,
+        "registration_status": null,
+        "official_price": 11.96,
+        "currency": "JOD",
+        "dispensing_class": "prescription",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Rosuvastatin",
+          "name_ar": "روسوفاستاتين",
+          "strength_value": "10",
+          "strength_unit": "mg",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 5560,
+        "public_product_name": "Crestor Tablet",
+        "published_pack": "28",
+        "registered_workbook_match": false,
+        "atc_code": "C10AA07"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Esomeprazole",
+        "generic_name_ar": "إيزوميبرازول",
+        "name_en": "Nexium Tablet",
+        "name_ar": "نيكسيوم أقراص",
+        "dosage_form": "tablet",
+        "route": "oral",
+        "strength_text": "20 mg",
+        "brand_name": "Nexium",
+        "manufacturer_name": "AstraZeneca AB/sweden",
+        "pack_size": 28,
+        "pack_unit": "tablet",
+        "barcode": "05000456069656",
+        "jfda_registration_no": null,
+        "registration_status": "registered",
+        "official_price": 8.47,
+        "currency": "JOD",
+        "dispensing_class": "prescription",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Esomeprazole",
+          "name_ar": "إيزوميبرازول",
+          "strength_value": "20",
+          "strength_unit": "mg",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 1622,
+        "public_product_name": "Nexium Tablet",
+        "published_pack": "28",
+        "registered_workbook_match": true,
+        "atc_code": "A02BC05"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Desloratadine",
+        "generic_name_ar": "ديسلوراتادين",
+        "name_en": "Aerius Tablet",
+        "name_ar": "إيريوس أقراص",
+        "dosage_form": "tablet",
+        "route": "oral",
+        "strength_text": "5 mg",
+        "brand_name": "Aerius",
+        "manufacturer_name": "Organon Heist bv",
+        "pack_size": 30,
+        "pack_unit": "tablet",
+        "barcode": "00366582505679",
+        "jfda_registration_no": null,
+        "registration_status": null,
+        "official_price": 4.15,
+        "currency": "JOD",
+        "dispensing_class": "otc",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Desloratadine",
+          "name_ar": "ديسلوراتادين",
+          "strength_value": "5",
+          "strength_unit": "mg",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 91692,
+        "public_product_name": "Aerius Tab",
+        "published_pack": "30 Tab",
+        "registered_workbook_match": false,
+        "atc_code": "R06AX27"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Fexofenadine",
+        "generic_name_ar": "فيكسوفينادين",
+        "name_en": "Telfast Tablet",
+        "name_ar": "تلفاست أقراص",
+        "dosage_form": "tablet",
+        "route": "oral",
+        "strength_text": "180 mg",
+        "brand_name": "Telfast",
+        "manufacturer_name": "Sanofi Winthrop Industrie",
+        "pack_size": 15,
+        "pack_unit": "tablet",
+        "barcode": "03582910080442",
+        "jfda_registration_no": null,
+        "registration_status": "registered",
+        "official_price": 2.58,
+        "currency": "JOD",
+        "dispensing_class": "otc",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Fexofenadine",
+          "name_ar": "فيكسوفينادين",
+          "strength_value": "180",
+          "strength_unit": "mg",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 100193,
+        "public_product_name": "Telfast Tabs",
+        "published_pack": "15",
+        "registered_workbook_match": true,
+        "atc_code": "R06AX26"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Diclofenac Diethylamine",
+        "generic_name_ar": "ديكلوفيناك ثنائي إيثيل أمين",
+        "name_en": "Voltaren Emulgel",
+        "name_ar": "فولتارين إمولجيل جل",
+        "dosage_form": "gel",
+        "route": "topical",
+        "strength_text": "1.16 %",
+        "brand_name": "Voltaren Emulgel",
+        "manufacturer_name": "Haleon CH SARL, Nyon/ Switzerland",
+        "pack_size": 50,
+        "pack_unit": "g",
+        "barcode": "6251609001545",
+        "jfda_registration_no": null,
+        "registration_status": "registered",
+        "official_price": 3.2,
+        "currency": "JOD",
+        "dispensing_class": "otc",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Diclofenac Diethylamine",
+          "name_ar": "ديكلوفيناك ثنائي إيثيل أمين",
+          "strength_value": "1.16",
+          "strength_unit": "%",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 352885,
+        "public_product_name": "Voltaren Emulgel 50gm",
+        "published_pack": "50g",
+        "registered_workbook_match": true,
+        "atc_code": "M02AA15"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Fusidic Acid",
+        "generic_name_ar": "حمض الفيوسيديك",
+        "name_en": "Fucidin Cream",
+        "name_ar": "فيوسيدين كريم",
+        "dosage_form": "cream",
+        "route": "topical",
+        "strength_text": "2 %",
+        "brand_name": "Fucidin",
+        "manufacturer_name": "Leo Laboratories Ltd",
+        "pack_size": 15,
+        "pack_unit": "g",
+        "barcode": "5702191005400",
+        "jfda_registration_no": null,
+        "registration_status": "registered",
+        "official_price": 2.18,
+        "currency": "JOD",
+        "dispensing_class": "prescription",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Fusidic Acid",
+          "name_ar": "حمض الفيوسيديك",
+          "strength_value": "2",
+          "strength_unit": "%",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 3675,
+        "public_product_name": "FUCIDIN CREAM",
+        "published_pack": "15g",
+        "registered_workbook_match": true,
+        "atc_code": "D06AX01"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Paracetamol",
+        "generic_name_ar": "باراسيتامول",
+        "name_en": "Adol Suspension",
+        "name_ar": "أدول معلق فموي",
+        "dosage_form": "suspension",
+        "route": "oral",
+        "strength_text": "250 mg/5ml",
+        "brand_name": "Adol",
+        "manufacturer_name": "Gulf Pharmaceutical Industries- Julphar/UAE",
+        "pack_size": 100,
+        "pack_unit": "ml",
+        "barcode": "6291100080021",
+        "jfda_registration_no": null,
+        "registration_status": "registered",
+        "official_price": 0.98,
+        "currency": "JOD",
+        "dispensing_class": "otc",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Paracetamol",
+          "name_ar": "باراسيتامول",
+          "strength_value": "250",
+          "strength_unit": "mg",
+          "per_value": "5",
+          "per_unit": "ml"
+        }
+      ],
+      "source": {
+        "product_code": 3378,
+        "public_product_name": "Adol Susp.",
+        "published_pack": "100 ml",
+        "registered_workbook_match": true,
+        "atc_code": "N02BE01"
+      }
+    }
+  ]
+}
