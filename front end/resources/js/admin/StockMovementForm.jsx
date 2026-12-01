@@ -2,11 +2,13 @@ import { useRef, useState } from 'react';
 import { api } from './api';
 import { Field, Notice } from './ui';
 
-export function StockMovementForm({ item, batch, onCancel, onSaved, onBusyChange }) {
+export function StockMovementForm({ item, batch, endpoint, onCancel, onSaved, onBusyChange }) {
     const requestKey = useRef(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const adjustment = Boolean(batch);
+    const [type, setType] = useState('adjustment');
+    const writeOff = adjustment && type === 'write_off';
 
     async function save(event) {
         event.preventDefault();
@@ -14,13 +16,17 @@ export function StockMovementForm({ item, batch, onCancel, onSaved, onBusyChange
         onBusyChange(true);
         setError('');
         const body = Object.fromEntries(new FormData(event.currentTarget));
-        const base = '/admin/inventory-items/' + item.id;
+        const base = endpoint + '/' + item.id;
         try {
             requestKey.current ??= crypto.randomUUID();
             body.request_key = requestKey.current;
+            if (writeOff) {
+                body.type = 'write_off';
+                body.quantity = -Number(body.quantity);
+            }
             const path = adjustment ? '/batches/' + batch.id + '/adjustments' : '/receipts';
             await api(base + path, { method: 'POST', body });
-            onSaved(adjustment ? 'Stock adjustment recorded.' : 'Stock receipt recorded.');
+            onSaved(writeOff ? 'Stock write-off recorded.' : adjustment ? 'Stock adjustment recorded.' : 'Stock receipt recorded.');
         } catch (exception) {
             setError(exception.message);
         } finally {
@@ -37,15 +43,18 @@ export function StockMovementForm({ item, batch, onCancel, onSaved, onBusyChange
                 <Field label="Batch number"><input name="batch_no" maxLength={60} required /></Field>
                 <Field label="Expiry date"><input name="expiry_date" type="date" required /></Field>
             </>}
-            <Field label={adjustment ? 'Quantity change' : 'Packages received'}>
-                <input name="quantity" type="number" step="1" min={adjustment ? '-2147483648' : '1'} max="2147483647" required
-                    placeholder={adjustment ? 'Use a negative number to reduce stock' : undefined} />
+            {adjustment && <Field label="Movement type"><select value={type} onChange={(event) => setType(event.target.value)} disabled={busy}>
+                <option value="adjustment">Count correction</option><option value="write_off">Write off stock</option>
+            </select></Field>}
+            <Field label={writeOff ? 'Packages to write off' : adjustment ? 'Quantity change' : 'Packages received'}>
+                <input name="quantity" type="number" step="1" min={adjustment && !writeOff ? '-2147483648' : '1'} max="2147483647" required
+                    placeholder={adjustment && !writeOff ? 'Use a negative number to reduce stock' : undefined} />
             </Field>
             <Field label={adjustment ? 'Reason' : 'Reason (optional)'}><input name="reason" maxLength={255} required={adjustment} /></Field>
         </div>
         <footer className="form-actions">
             <button className="button secondary" type="button" disabled={busy} onClick={onCancel}>Cancel</button>
-            <button className="button primary" disabled={busy}>{busy ? 'Saving…' : adjustment ? 'Save adjustment' : 'Record receipt'}</button>
+            <button className="button primary" disabled={busy}>{busy ? 'Saving…' : writeOff ? 'Record write-off' : adjustment ? 'Save adjustment' : 'Record receipt'}</button>
         </footer>
     </form>;
 }

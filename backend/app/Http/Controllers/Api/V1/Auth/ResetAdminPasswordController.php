@@ -22,7 +22,7 @@ class ResetAdminPasswordController extends Controller
         $data = $request->validate([
             'email' => ['required', 'string', 'email', 'max:190'],
             'token' => ['required', 'string', 'max:255'],
-            'password' => AccountPassword::adminRules(),
+            'password' => AccountPassword::changeRules(),
         ]);
         $account = [
             'email' => Str::lower($data['email']),

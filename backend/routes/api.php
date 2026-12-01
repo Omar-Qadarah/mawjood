@@ -1,12 +1,13 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Admin\ActiveIngredientController;
-use App\Http\Controllers\Api\V1\Admin\AdminPasswordController;
+use App\Http\Controllers\Api\V1\Auth\ChangePasswordController;
 use App\Http\Controllers\Api\V1\Admin\AdminPharmacyController;
-use App\Http\Controllers\Api\V1\Admin\AdminProfileController;
+use App\Http\Controllers\Api\V1\Auth\AccountProfileController;
 use App\Http\Controllers\Api\V1\Admin\AdminReservationController;
 use App\Http\Controllers\Api\V1\Admin\AuditLogController;
 use App\Http\Controllers\Api\V1\Admin\CustomerController;
+use App\Http\Controllers\Api\V1\Admin\AnonymizeCustomerController;
 use App\Http\Controllers\Api\V1\Admin\DashboardSummaryController;
 use App\Http\Controllers\Api\V1\Admin\ExpiringInventoryBatchController;
 use App\Http\Controllers\Api\V1\Admin\InventoryController;
@@ -23,13 +24,17 @@ use App\Http\Controllers\Api\V1\Auth\ResetAdminPasswordController;
 use App\Http\Controllers\Api\V1\Auth\SendAdminPasswordResetController;
 use App\Http\Controllers\Api\V1\Medicine\MedicineSearchController;
 use App\Http\Controllers\Api\V1\Medicine\SmartMedicineSearchController;
+use App\Http\Controllers\Api\V1\Pharmacy\InventoryCatalogController;
 use App\Http\Controllers\Api\V1\Pharmacy\OwnedPharmaciesController;
+use App\Http\Controllers\Api\V1\Pharmacy\OwnerPharmacyDetailsController;
+use App\Http\Controllers\Api\V1\Pharmacy\OwnerOverviewController;
 use App\Http\Controllers\Api\V1\Pharmacy\PharmacyController;
 use App\Http\Controllers\Api\V1\Prescription\PrescriptionController;
 use App\Http\Controllers\Api\V1\Reservation\ReservationController;
 use App\Http\Controllers\Api\V1\Reservation\SandboxCheckoutController;
 use App\Http\Controllers\Api\V1\Reservation\StripeReservationWebhookController;
 use App\Http\Middleware\EnsurePharmacyOwner;
+use App\Http\Middleware\RejectAnonymizedAccount;
 use Illuminate\Support\Facades\Route;
 
 Route::pattern('medicine', '[0-9]+');
@@ -65,17 +70,21 @@ Route::prefix('v1')
         Route::post('medicines/smart-search', SmartMedicineSearchController::class)
             ->middleware('throttle:smart-search')->name('medicines.smart-search');
 
+        $profileRoutes = function () {
+            Route::post('profile', [AccountProfileController::class, 'update'])->name('profile.update');
+            Route::get('profile/avatar', [AccountProfileController::class, 'avatar'])->name('profile.avatar');
+            Route::get('profile/avatar/original', [AccountProfileController::class, 'originalAvatar'])
+                ->name('profile.avatar.original');
+            Route::patch('profile/password', ChangePasswordController::class)
+                ->middleware('throttle:10,1')->name('profile.password');
+        };
+
         // Administrator routes
-        Route::middleware(['auth:sanctum', 'admin'])
+        Route::middleware(['auth:sanctum', RejectAnonymizedAccount::class, 'admin'])
             ->prefix('admin')
             ->name('admin.')
-            ->group(function () {
-                Route::post('profile', [AdminProfileController::class, 'update'])->name('profile.update');
-                Route::get('profile/avatar', [AdminProfileController::class, 'avatar'])->name('profile.avatar');
-                Route::get('profile/avatar/original', [AdminProfileController::class, 'originalAvatar'])
-                    ->name('profile.avatar.original');
-                Route::patch('profile/password', AdminPasswordController::class)
-                    ->middleware('throttle:10,1')->name('profile.password');
+            ->group(function () use ($profileRoutes) {
+                Route::group([], $profileRoutes);
                 Route::get('pharmacy-sites', PharmacyMapController::class)->name('pharmacy-sites');
                 Route::get('pharmacies/{pharmacy}/review-summary', PharmacyApplicationSummaryController::class)
                     ->name('pharmacies.review-summary');
@@ -84,6 +93,8 @@ Route::prefix('v1')
                 Route::post('pharmacies/{pharmacy}/approve', PharmacyApprovalController::class)->name('pharmacies.approve');
                 Route::apiResource('pharmacies', AdminPharmacyController::class);
                 Route::apiResource('customers', CustomerController::class);
+                Route::post('customers/{customer}/anonymize', AnonymizeCustomerController::class)
+                    ->whereNumber('customer')->name('customers.anonymize');
                 Route::apiResource('medicines', MedicineController::class);
                 Route::apiResource('active-ingredients', ActiveIngredientController::class)
                     ->parameters(['active-ingredients' => 'activeIngredient']);
@@ -95,12 +106,22 @@ Route::prefix('v1')
                     ->name('dashboard.summary');
             });
         Route::get('pharmacy-operations/pharmacies', OwnedPharmaciesController::class)
-            ->middleware('auth:sanctum')->name('pharmacy-operations.pharmacies.index');
+            ->middleware(['auth:sanctum', RejectAnonymizedAccount::class])->name('pharmacy-operations.pharmacies.index');
 
-        Route::middleware(['auth:sanctum', EnsurePharmacyOwner::class])
+        Route::middleware(['auth:sanctum', RejectAnonymizedAccount::class, EnsurePharmacyOwner::class.':account'])
+            ->prefix('pharmacy-operations')->name('pharmacy-operations.')
+            ->group($profileRoutes);
+
+        Route::middleware(['auth:sanctum', RejectAnonymizedAccount::class, EnsurePharmacyOwner::class])
             ->prefix('pharmacy-operations')
             ->name('pharmacy-operations.')
             ->group(function () {
+                Route::get('overview', OwnerOverviewController::class)->name('overview');
+                Route::get('pharmacies/{pharmacy}', [OwnerPharmacyDetailsController::class, 'show'])
+                    ->whereNumber('pharmacy')->name('pharmacies.show');
+                Route::patch('pharmacies/{pharmacy}', [OwnerPharmacyDetailsController::class, 'update'])
+                    ->whereNumber('pharmacy')->name('pharmacies.update');
+                Route::get('inventory-catalog', InventoryCatalogController::class)->name('inventory-catalog');
                 Route::get('inventory-batches/expiring', ExpiringInventoryBatchController::class)->name('inventory-batches.expiring');
                 Route::apiResource('inventory-items', InventoryController::class)
                     ->parameters(['inventory-items' => 'inventoryItem']);
@@ -116,7 +137,7 @@ Route::prefix('v1')
             });
 
         // Authenticated routes
-        Route::middleware('auth:sanctum')->group(function () {
+        Route::middleware(['auth:sanctum', RejectAnonymizedAccount::class])->group(function () {
 
             Route::get('auth/me', MeController::class)
                 ->name('auth.me');

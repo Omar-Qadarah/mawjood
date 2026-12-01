@@ -7,7 +7,7 @@ use App\Models\Pharmacy;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
-class SaveAdminPharmacyAction
+class SavePharmacyAction
 {
     public function __construct(private RecordPharmacyActivityAction $activity) {}
 

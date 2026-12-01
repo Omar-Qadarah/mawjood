@@ -983,6 +983,13 @@ td .row-actions {
 .reservation-review {
     margin-top: 12px;
 }
+.reservation-prescription {
+    display: block;
+    max-inline-size: 100%;
+    max-block-size: 28rem;
+    object-fit: contain;
+    margin-block-start: .5rem;
+}
 .reservation-review textarea {
     font: inherit;
     resize: vertical;

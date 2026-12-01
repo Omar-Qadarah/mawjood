@@ -84,6 +84,25 @@ class AdminActivityLogTest extends TestCase
             ->assertJsonPath('recent_activity.2.action', 'pharmacy.approved');
     }
 
+    public function test_pharmacy_with_a_membership_cannot_be_deleted(): void
+    {
+        $admin = User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);
+        $owner = User::factory()->create();
+        $pharmacy = Pharmacy::create([
+            'name_ar' => 'صيدلية', 'name_en' => 'Protected Pharmacy', 'license_no' => 'PROTECTED-PHARMACY',
+            'address' => 'Test Address', 'city' => 'Amman', 'latitude' => 31.95, 'longitude' => 35.91,
+        ]);
+        $owner->pharmacies()->attach($pharmacy->id, ['role' => 'owner', 'is_active' => true]);
+
+        $this->actingAs($admin, 'web')->deleteJson(self::PHARMACIES.'/'.$pharmacy->id)->assertConflict();
+
+        $this->assertModelExists($pharmacy);
+        $this->assertDatabaseHas('memberships', ['pharmacy_id' => $pharmacy->id, 'user_id' => $owner->id, 'role' => 'owner']);
+        $this->assertDatabaseMissing('audit_logs', [
+            'subject_type' => Pharmacy::class, 'subject_id' => $pharmacy->id, 'action' => 'pharmacy.deleted',
+        ]);
+    }
+
     public function test_activity_log_requires_an_admin(): void
     {
         $this->getJson(self::LOG)->assertUnauthorized();

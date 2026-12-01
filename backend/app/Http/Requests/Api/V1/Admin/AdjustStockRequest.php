@@ -14,7 +14,9 @@ class AdjustStockRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'quantity' => ['required', 'integer', 'not_in:0', 'between:-2147483648,2147483647'],
+            'type' => ['sometimes', 'in:adjustment,write_off'],
+            'quantity' => ['required', 'integer', 'not_in:0', 'between:-2147483648,2147483647',
+                ...($this->input('type') === 'write_off' ? ['max:-1'] : [])],
             'reason' => ['required', 'string', 'max:255'],
             'request_key' => ['nullable', 'uuid'],
         ];

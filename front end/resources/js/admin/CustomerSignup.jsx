@@ -6,6 +6,8 @@ import { Field, Icon, Notice } from './ui';
 import { NewPasswordFields, useNewPassword } from './NewPasswordFields';
 import './admin.css';
 
+const ownerSignup = new URLSearchParams(window.location.search).get('from') === 'owner';
+
 function CustomerSignup() {
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
@@ -40,7 +42,8 @@ function CustomerSignup() {
         }
     }
 
-    return <AuthLayout title="Find medicine near you." subtitle="Search for medicines and reserve them at a pharmacy." brandSubtitle={null}>
+    return <AuthLayout title={ownerSignup ? 'Apply to list your pharmacy.' : 'Find medicine near you.'}
+        subtitle={ownerSignup ? 'Create an account to start your pharmacy application.' : 'Search for medicines and reserve them at a pharmacy.'} brandSubtitle={null}>
         {created ? <h2 ref={successHeading} tabIndex={-1}>Customer account created</h2> : <>
             <h2>Create a customer account</h2>
             <Notice error>{error}</Notice>
@@ -51,7 +54,9 @@ function CustomerSignup() {
                 <button className="button primary" disabled={busy || !passwordSetup.ready}>{busy ? 'Creating account…' : 'Create account'}<Icon name="arrow" /></button>
             </form>
         </>}
-        <a className="button secondary login-switch" href="/reserve">Reserve medicine</a>
+        <a className="button secondary login-switch" href={ownerSignup ? '/owner' : '/reserve'}>
+            {ownerSignup ? 'Go to pharmacy owner portal' : 'Reserve medicine'}
+        </a>
         <a className="text-button" href="/">Back to home</a>
     </AuthLayout>;
 }

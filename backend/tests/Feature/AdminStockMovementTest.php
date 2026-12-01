@@ -81,6 +81,30 @@ class AdminStockMovementTest extends TestCase
         $this->assertSame(1, $batch->movements()->where('type', 'adjustment')->count());
     }
 
+    public function test_owner_can_record_a_write_off_without_consuming_held_stock(): void
+    {
+        [$owner, $item] = $this->stock();
+        $this->actingAs($owner, 'web');
+        $batch = $item->batches()->where('batch_no', 'DEMO-PAR-01')->sole();
+        $batch->update(['quantity_held' => 12]);
+        $path = self::ENDPOINT.$item->id.'/batches/'.$batch->id.'/adjustments';
+        $payload = ['type' => 'write_off', 'quantity' => -5, 'reason' => 'Damaged packaging', 'request_key' => (string) Str::uuid()];
+
+        $movement = $this->postJson($path, $payload)->assertCreated()->assertJsonPath('data.type', 'write_off')
+            ->assertJsonPath('data.quantity', -5)->assertJsonPath('data.created_by', $owner->id)->json('data.id');
+        $this->postJson($path, $payload)->assertOk()->assertJsonPath('data.id', $movement);
+        unset($payload['request_key']);
+        $this->postJson($path, array_replace($payload, ['quantity' => 5]))
+            ->assertUnprocessable()->assertJsonValidationErrors('quantity');
+        $this->postJson($path, array_replace($payload, ['quantity' => -32]))
+            ->assertUnprocessable()->assertJsonValidationErrors('quantity');
+
+        $batch->refresh();
+        $this->assertSame(43, $batch->quantity_on_hand);
+        $this->assertSame(12, $batch->quantity_held);
+        $this->assertSame(1, $batch->movements()->where('type', 'write_off')->count());
+    }
+
     public function test_customers_cannot_record_movements(): void
     {
         [, $item] = $this->stock();

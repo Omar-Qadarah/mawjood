@@ -22,7 +22,7 @@ class AccountPassword
         ];
     }
 
-    public static function adminRules(): array
+    public static function changeRules(): array
     {
         return [
             ...self::rules(),

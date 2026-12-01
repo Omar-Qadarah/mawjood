@@ -1,21 +1,8 @@
-.owner-workspace {
-    max-width: 76rem;
-    margin-inline: auto;
-    padding: clamp(1rem, 3vw, 2.5rem);
-}
-.owner-header,
-.owner-header > div:last-child,
 .owner-pharmacy {
     display: flex;
     align-items: center;
     gap: .8rem;
     flex-wrap: wrap;
-}
-.owner-header {
-    justify-content: space-between;
-    padding-block-end: 1rem;
-    border-bottom: 1px solid var(--line);
-    margin-block-end: 1rem;
 }
 .owner-pharmacy {
     padding: .8rem 1rem;
@@ -25,8 +12,43 @@
     flex: 0 1 18rem;
     min-width: 0;
 }
-.owner-pharmacy p,
-.owner-header > div:last-child > span {
+.owner-registration {
+    display: flex;
+    justify-content: flex-end;
+    margin-block: 0.5rem 1rem;
+}
+.owner-overview-grid .stat {
+    text-align: start;
+    color: var(--ink);
+}
+@media (max-width: 560px) {
+    .owner-overview-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+.owner-pharmacy p {
     color: var(--muted);
     font-size: .85rem;
+}
+
+.owner-edit-pharmacy {
+    margin-inline-start: auto;
+}
+
+.dated-hours {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: .5rem;
+    align-items: end;
+    margin-block-end: .75rem;
+}
+
+.owner-workspace .profile-grid {
+    align-items: start;
+}
+
+.profile-sign-in p {
+    color: var(--ink);
+    margin: 0;
+    overflow-wrap: anywhere;
 }

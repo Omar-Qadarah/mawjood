@@ -58,7 +58,7 @@ export function RecordDetails({ entity, record, onClose, onApproved }) {
         Phone: record.phone, Email: record.email, Governorate: record.governorate,
         City: record.city, Address: record.address, 'Opening hours': formatHours(record.opening_hours), Memberships: memberships,
     } : {
-        Email: record.email, Status: record.is_active ? 'Active' : 'Inactive',
+        Email: record.email, Status: record.anonymized_at ? 'Anonymized' : record.is_active ? 'Active' : 'Inactive',
         Joined: new Date(record.created_at).toLocaleDateString(), 'Pharmacy memberships': memberships,
     };
 
@@ -139,9 +139,10 @@ export function Directory({ entity, initialStatus = '', initialGovernorate = '',
     async function remove() {
         setBusy(true);
         try {
-            await api(path + '/' + deletion.id, { method: 'DELETE' });
+            const target = path + '/' + deletion.id;
+            await api(pharmacy ? target : target + '/anonymize', { method: pharmacy ? 'DELETE' : 'POST' });
             setDeletion(null);
-            setMessage({ text: (pharmacy ? 'Pharmacy' : 'Customer') + ' deleted.' });
+            setMessage({ text: pharmacy ? 'Pharmacy deleted.' : 'Customer account anonymized.' });
             setRevision((value) => value + 1);
             onChanged();
         } catch (error) {
@@ -183,14 +184,16 @@ export function Directory({ entity, initialStatus = '', initialGovernorate = '',
                                 ? <td className="table-license-column"><LicensePopover pharmacy={entry.name_en} value={entry.license_no} /></td>
                                 : <td>{entry.email || '—'}</td>}
                             {pharmacy && <td className="table-cell-centered">{entry.city}</td>}
-                            <td><Status status={pharmacy ? entry.status : entry.is_active ? 'active' : 'inactive'} /></td>
+                            <td><Status status={pharmacy ? entry.status : entry.anonymized_at ? 'anonymized' : entry.is_active ? 'active' : 'inactive'} /></td>
                             <td className="table-cell-centered">{entry.memberships_count}</td>
                             <td className="table-action-column"><RowActions rowName={pharmacy ? entry.name_en : entry.name}>
                                 <TableAction icon={pharmacy && entry.status === 'pending' ? 'reservations' : 'view'}
                                     label={pharmacy && entry.status === 'pending' ? 'Review application for ' + entry.name_en : 'View ' + (pharmacy ? entry.name_en : entry.name)}
                                     onClick={() => onDetails(entity, entry.id)} />
-                                <TableAction icon="edit" label={'Edit ' + (pharmacy ? entry.name_en : entry.name)} onClick={() => setEditor(entry)} />
-                                <TableAction icon="delete" label={'Delete ' + (pharmacy ? entry.name_en : entry.name)} onClick={() => setDeletion(entry)} />
+                                {entry.anonymized_at ? [] : [
+                                    <TableAction key="edit" icon="edit" label={'Edit ' + (pharmacy ? entry.name_en : entry.name)} onClick={() => setEditor(entry)} />,
+                                    <TableAction key="remove" icon="delete" label={pharmacy ? 'Delete ' + entry.name_en : 'Anonymize ' + entry.name} onClick={() => setDeletion(entry)} />,
+                                ]}
                             </RowActions></td>
                         </tr>) : <tr><td className="empty" colSpan={pharmacy ? 6 : 5}>{results ? 'No matching ' + entity + '.' : 'Loading ' + entity + '…'}</td></tr>}
                     </tbody>
@@ -200,10 +203,10 @@ export function Directory({ entity, initialStatus = '', initialGovernorate = '',
                 onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} />}
         </div>
         {editor !== undefined && <TableForm pharmacy={editor} customer={editor} onClose={() => setEditor(undefined)} onSave={save} />}
-        {deletion && <Modal title={'Delete ' + singular + '?'} onClose={() => { if (!busy) setDeletion(null); }}>
-            <p>{pharmacy ? deletion.name_en + ' and its pharmacy memberships will be deleted.' : deletion.name + ' will be deleted if the account has no pharmacy memberships.'}</p>
+        {deletion && <Modal title={pharmacy ? 'Delete pharmacy?' : 'Anonymize customer account?'} onClose={() => { if (!busy) setDeletion(null); }}>
+            <p>{pharmacy ? deletion.name_en + ' can only be deleted if it has no memberships or operational records.' : 'This permanently clears ' + deletion.name + '’s personal details and disables sign-in. Reservations and audit history are kept.'}</p>
             <footer className="form-actions"><button className="button secondary" onClick={() => setDeletion(null)} disabled={busy}>Cancel</button>
-                <button className="button danger" onClick={remove} disabled={busy}>Delete {singular}</button></footer>
+                <button className="button danger" onClick={remove} disabled={busy}>{pharmacy ? 'Delete pharmacy' : 'Anonymize account'}</button></footer>
         </Modal>}
     </section>;
 }

@@ -15,7 +15,7 @@ class RecordStockMovementAction
     {
         return DB::transaction(function () use ($item, $actorId, $data, $batchId): InventoryMovement {
             $item = InventoryItem::query()->lockForUpdate()->findOrFail($item->id);
-            $type = $batchId === null ? 'receipt' : 'adjustment';
+            $type = $batchId === null ? 'receipt' : ($data['type'] ?? 'adjustment');
             $quantity = (int) $data['quantity'];
             $reason = $data['reason'] ?? null;
             $reference = isset($data['request_key']) ? 'admin-stock:'.strtolower($data['request_key']) : null;

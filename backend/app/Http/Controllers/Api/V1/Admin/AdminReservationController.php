@@ -88,7 +88,7 @@ class AdminReservationController extends Controller
 
         abort_if($reservation->status === ReservationStatus::Pending, 409, 'There is not enough eligible stock to confirm this reservation.');
 
-        return $this->show($reservation);
+        return $this->show($reservation, $request);
     }
 
     public function complete(
@@ -96,22 +96,22 @@ class AdminReservationController extends Controller
         Reservation $reservation,
         CompleteReservationAction $action,
     ): ReservationResource {
-        return $this->show($action->execute($reservation, $request->user(), $request->validated('pickup_code')));
+        return $this->show($action->execute($reservation, $request->user(), $request->validated('pickup_code')), $request);
     }
 
     public function cancel(Request $request, Reservation $reservation, CancelReservationAction $action): ReservationResource
     {
-        return $this->show($action->execute($reservation, $request->user()));
+        return $this->show($action->execute($reservation, $request->user()), $request);
     }
 
-    public function showForAdmin(Reservation $reservation): ReservationResource
+    public function showForAdmin(Reservation $reservation, Request $request): ReservationResource
     {
         $reservation->load('user:id,name');
 
-        return $this->show($reservation);
+        return $this->show($reservation, $request);
     }
 
-    public function show(Reservation $reservation): ReservationResource
+    public function show(Reservation $reservation, Request $request): ReservationResource
     {
         $reservation->load([
             'pharmacy:id,name_en',
@@ -119,6 +119,10 @@ class AdminReservationController extends Controller
             'items.allocations' => fn ($query) => $query->orderBy('id'),
             'items.allocations.batch:id,batch_no',
         ]);
+
+        if ($request->routeIs('api.v1.pharmacy-operations.*') && $reservation->prescription_id) {
+            $reservation->load('prescription:id,user_id,image_path,image_deleted_at');
+        }
 
         $heldQuantity = $reservation->items->sum(fn ($item) => $item->allocations
             ->whereStrict('status', BatchAllocationStatus::Held)->sum('quantity'));

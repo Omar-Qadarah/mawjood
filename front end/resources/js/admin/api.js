@@ -19,6 +19,7 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
     });
     const result = response.status === 204 ? null : await response.json().catch(() => null);
     if (!response.ok) {
+        if (response.status === 401) window.dispatchEvent(new Event('mawjood:unauthenticated'));
         const errors = Object.values(result?.errors ?? {}).flat();
         throw new Error(errors.join('\n') || result?.message || 'The request could not be completed.');
     }

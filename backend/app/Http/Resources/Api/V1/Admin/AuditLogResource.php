@@ -4,6 +4,7 @@ namespace App\Http\Resources\Api\V1\Admin;
 
 use App\Models\AuditLog;
 use App\Models\Pharmacy;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -11,7 +12,7 @@ class AuditLogResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        $type = class_basename($this->subject_type);
+        $type = $this->subject_type === User::class ? 'Customer' : class_basename($this->subject_type);
 
         return [
             'id' => $this->id,

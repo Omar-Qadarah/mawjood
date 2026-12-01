@@ -13,6 +13,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 
 class CustomerController extends Controller
 {
@@ -65,29 +66,39 @@ class CustomerController extends Controller
 
     public function update(SaveCustomerRequest $request, User $customer): CustomerResource
     {
-        $this->ensureCustomer($customer);
-        if ($request->has('is_active')) {
-            $customer->is_active = $request->boolean('is_active');
-        }
+        $customer = DB::transaction(function () use ($request, $customer): User {
+            $customer = User::query()->lockForUpdate()->findOrFail($customer->id);
+            $this->ensureCustomer($customer);
+            abort_if($customer->anonymized_at !== null, 409, 'An anonymized account cannot be edited.');
 
-        $customer->fill($request->safe()->except('is_active'))->save();
+            if ($request->has('is_active')) {
+                $customer->is_active = $request->boolean('is_active');
+            }
+
+            $customer->fill($request->safe()->except('is_active'))->save();
+
+            return $customer;
+        });
 
         return CustomerResource::make($customer->refresh()->loadCount('memberships'));
     }
 
     public function destroy(User $customer): Response
     {
-        $this->ensureCustomer($customer);
-        abort_if($customer->memberships()->exists(), 409, 'This customer has pharmacy memberships. Deactivate the account to preserve them.');
-
         try {
-            $customer->delete();
+            DB::transaction(function () use ($customer): void {
+                $customer = User::query()->lockForUpdate()->findOrFail($customer->id);
+                $this->ensureCustomer($customer);
+                abort_if($customer->anonymized_at !== null, 409, 'An anonymized account must be kept for its history.');
+                abort_if($customer->memberships()->exists(), 409, 'This customer has pharmacy memberships. Anonymize the account to preserve them.');
+                $customer->delete();
+            });
         } catch (QueryException $exception) {
             if (($exception->errorInfo[1] ?? null) !== 1451) {
                 throw $exception;
             }
 
-            abort(409, 'This customer has related records. Deactivate the account to preserve them.');
+            abort(409, 'This customer has related records. Anonymize the account to preserve them.');
         }
 
         return response()->noContent();

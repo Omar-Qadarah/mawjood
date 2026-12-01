@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Api\V1\Admin;
+namespace App\Http\Controllers\Api\V1\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
@@ -12,13 +12,13 @@ use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
-class AdminProfileController extends Controller
+class AccountProfileController extends Controller
 {
     public function update(Request $request): UserResource
     {
         $photoRules = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:min_width=1,min_height=1'];
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255'],
+            'name' => ['required', 'string', 'max:150'],
             'avatar' => $photoRules,
             'avatar_crop' => $photoRules,
             'avatar_use_original' => ['sometimes', 'accepted', 'prohibits:avatar,avatar_crop'],
@@ -37,7 +37,8 @@ class AdminProfileController extends Controller
         try {
             foreach (['avatar', 'avatar_crop'] as $field) {
                 if (isset($data[$field])) {
-                    $path = $disk->putFile('admin-avatars', $data[$field]);
+                    $folder = $request->routeIs('api.v1.admin.*') ? 'admin-avatars' : 'owner-avatars';
+                    $path = $disk->putFile($folder, $data[$field]);
                     abort_if($path === false, 503, 'Could not store the profile photo.');
                     $stored[$field] = $path;
                 }
@@ -45,6 +46,8 @@ class AdminProfileController extends Controller
 
             [$user, $unused] = DB::transaction(function () use ($request, $data, $stored, $disk): array {
                 $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+                abort_if($user->anonymized_at !== null, 401);
+                abort_unless($user->is_active, 403);
                 $previous = array_filter([$user->avatar_path, $user->avatar_original_path]);
                 $source = $stored['avatar'] ?? $user->avatarSourcePath();
                 $restore = isset($data['avatar_use_original']);

@@ -11,6 +11,7 @@
 <body>
     <div id="mawjood-owner"
         data-api-base="{{ url('/api/v1') }}"
-        data-csrf-url="{{ url('/sanctum/csrf-cookie') }}"></div>
+        data-csrf-url="{{ url('/sanctum/csrf-cookie') }}"
+        data-places="{{ json_encode(config('jordan'), JSON_THROW_ON_ERROR) }}"></div>
 </body>
 </html>

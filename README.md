@@ -39,10 +39,19 @@ On XAMPP, use `C:\xampp\php\php.exe` in place of `php` if PHP is missing from yo
 | Pharmacies | Search and filter, create, view, edit, approve, and delete eligible records. |
 | Customers | Search, filter, create, view, edit, and delete eligible customer records. |
 | Medicines | Search and manage medicine packages, active ingredients, and strengths. |
-| Inventory | Search and filter listings, add a medicine to a pharmacy, edit price or visibility, and delete unused listings. Inspect batches and record stock receipts and adjustments. |
-| Reservations | Filter by status, inspect allocations, and confirm, reject, cancel, or complete reservations. |
+| Reservations | Filter by status and review reservation details. |
 
 The React dashboard uses the session-authenticated Laravel APIs in `backend/routes/api.php`. Inventory listings with batch or reservation history can be unlisted. Their relationships preserve the historical records.
+
+## Pharmacy owner portal
+
+Open [the owner portal](http://127.0.0.1:8000/owner) and sign in with a customer account. Register a pharmacy if the account has no owner membership yet. Submitted pharmacies start as pending and require admin approval before they appear in public search.
+
+- **Overview** links to pending reservations, low-stock listings, and batches expiring within 30 days for the selected pharmacy.
+- **Reservations** lets owners inspect allocations, view attached prescriptions, confirm or reject pending requests, cancel reservations, and complete pickup with the customer's code.
+- **Inventory** lets owners manage package listings, record batch receipts, count corrections and write-offs, and check low stock and expiry. Listings with stock or reservation history can be unlisted.
+- **Edit pharmacy** updates the selected pharmacy’s contact details, map location and opening hours.
+- **Profile settings** in the account menu lets owners update their account name, profile photo and password.
 
 ## Test on MySQL
 

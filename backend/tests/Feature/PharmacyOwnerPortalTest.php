@@ -8,6 +8,9 @@ use App\Models\Pharmacy;
 use App\Models\Reservation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class PharmacyOwnerPortalTest extends TestCase
@@ -56,6 +59,127 @@ class PharmacyOwnerPortalTest extends TestCase
         foreach ([$customer, $admin, $inactiveOwner] as $user) {
             $this->actingAs($user, 'web')->getJson($path)->assertForbidden();
         }
+    }
+
+    public function test_customer_can_apply_to_own_a_pharmacy_without_approving_it(): void
+    {
+        $owner = User::factory()->create(['is_active' => true, 'platform_role' => PlatformRole::Customer]);
+        $registration = '/api/v1/pharmacies';
+        $payload = [
+            'name_en' => 'Owner Application Pharmacy', 'name_ar' => 'صيدلية المالك',
+            'license_no' => 'OWNER-APPLICATION', 'address' => 'Test address', 'city' => 'Amman', 'governorate' => 'Amman',
+            'phone' => '079 123 4567', 'latitude' => 31.95, 'longitude' => 35.91,
+            'opening_hours' => [['day' => 'monday', 'opens_at' => '09:00', 'closes_at' => '17:00']],
+        ];
+        $this->postJson($registration, $payload)->assertUnauthorized();
+        $this->actingAs($owner, 'web')->postJson($registration, $payload + ['status' => 'active'])
+            ->assertUnprocessable()->assertJsonValidationErrors('status');
+        $this->postJson($registration, array_replace($payload, ['city' => 'Irbid']))
+            ->assertUnprocessable()->assertJsonValidationErrors('city');
+        $this->postJson($registration, $payload)
+            ->assertCreated()->assertJsonPath('data.status', 'pending')
+            ->assertJsonPath('data.governorate', 'Amman')->assertJsonPath('data.phone', '+962791234567');
+
+        $pharmacy = Pharmacy::where('license_no', 'OWNER-APPLICATION')->sole();
+        $this->getJson(self::API.'/pharmacies')->assertOk()
+            ->assertJsonPath('data.0.id', $pharmacy->id)->assertJsonPath('data.0.status', 'pending');
+        $this->assertDatabaseHas('memberships', ['pharmacy_id' => $pharmacy->id, 'user_id' => $owner->id, 'role' => 'owner']);
+        $this->assertDatabaseHas('audit_logs', ['subject_id' => $pharmacy->id, 'actor_id' => $owner->id, 'action' => 'pharmacy.registered']);
+
+        $admin = User::factory()->create(['is_active' => true, 'platform_role' => PlatformRole::Admin]);
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($admin, 'web')->withServerVariables(['REMOTE_ADDR' => '192.0.2.10'])
+            ->postJson($registration, $payload)->assertForbidden();
+        $this->postJson('/api/v1/admin/pharmacies/'.$pharmacy->id.'/approve')->assertNoContent();
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($owner, 'web')->getJson(self::API.'/pharmacies')
+            ->assertOk()->assertJsonPath('data.0.status', 'active');
+    }
+
+    public function test_owner_can_update_only_their_pharmacy_details_and_hours(): void
+    {
+        $owner = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
+        $owned = $this->pharmacy('Owned details');
+        $other = $this->pharmacy('Other details');
+        $staff = $this->pharmacy('Staff details');
+        $inactive = $this->pharmacy('Inactive details');
+        $owner->pharmacies()->attach($owned->id, ['role' => MembershipRole::Owner->value, 'is_active' => true]);
+        $owner->pharmacies()->attach($staff->id, ['role' => MembershipRole::Staff->value, 'is_active' => true]);
+        $owner->pharmacies()->attach($inactive->id, ['role' => MembershipRole::Owner->value, 'is_active' => false]);
+        $path = self::API.'/pharmacies/'.$owned->id;
+
+        $this->getJson($path)->assertUnauthorized();
+        $this->actingAs($owner, 'web')->getJson($path)
+            ->assertOk()->assertJsonPath('data.license_no', $owned->license_no);
+        $this->patchJson($path, ['status' => 'active', 'license_no' => 'OTHER-LICENSE'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['status', 'license_no']);
+        $this->patchJson($path, ['opening_hours' => [
+            ['day' => 'monday', 'opens_at' => '09:00', 'closes_at' => '12:00'],
+            ['day' => 'monday', 'opens_at' => '11:00', 'closes_at' => '13:00'],
+        ]])->assertUnprocessable()->assertJsonValidationErrors('opening_hours');
+
+        $hours = [
+            ['day' => 'monday', 'opens_at' => '10:00', 'closes_at' => '18:00'],
+            ['date' => '2026-12-24', 'opens_at' => '10:00', 'closes_at' => '14:00'],
+        ];
+        $this->patchJson($path, ['phone' => '079 222 3456', 'address' => 'Updated address', 'opening_hours' => $hours])
+            ->assertOk()->assertJsonPath('data.status', 'pending')->assertJsonPath('data.phone', '+962792223456')
+            ->assertJsonPath('data.license_no', $owned->license_no);
+        $this->getJson($path)->assertOk()->assertJsonPath('data.address', 'Updated address')
+            ->assertJsonPath('data.opening_hours', $hours);
+        $this->assertDatabaseHas('audit_logs', ['subject_id' => $owned->id, 'actor_id' => $owner->id, 'action' => 'pharmacy.updated']);
+
+        foreach ([$other, $staff, $inactive] as $pharmacy) {
+            $denied = self::API.'/pharmacies/'.$pharmacy->id.'?pharmacy_id='.$owned->id;
+            $this->getJson($denied)->assertForbidden();
+            $this->patchJson($denied, ['address' => 'Denied update'])->assertForbidden();
+            $this->assertSame('Amman', $pharmacy->refresh()->address);
+        }
+    }
+
+    public function test_owner_profile_changes_only_the_signed_in_account(): void
+    {
+        $owner = User::factory()->create(['is_active' => true, 'platform_role' => PlatformRole::Customer, 'password' => 'Owner-before1!']);
+        $other = User::factory()->create(['is_active' => true, 'platform_role' => PlatformRole::Customer]);
+        $admin = User::factory()->create(['is_active' => true, 'platform_role' => PlatformRole::Admin]);
+        $pharmacy = $this->pharmacy('Profile');
+        $other->pharmacies()->attach($pharmacy->id, ['role' => MembershipRole::Staff->value, 'is_active' => true]);
+        $path = self::API.'/profile';
+
+        $this->postJson($path, ['name' => 'Owner profile'])->assertUnauthorized();
+        $this->actingAs($other, 'web')->postJson($path, ['name' => 'Staff account'])->assertForbidden();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($admin, 'web')->postJson($path, ['name' => 'Admin account'])->assertForbidden();
+
+        $owner->pharmacies()->attach($pharmacy->id, ['role' => MembershipRole::Owner->value, 'is_active' => true]);
+        $disk = Storage::fake('local');
+        $bytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aH1sAAAAASUVORK5CYII=');
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($owner, 'web')->postJson('/api/v1/admin/profile', ['name' => 'No admin access'])->assertForbidden();
+
+        $updated = $this->post($path, [
+            'name' => 'Updated Owner', 'user_id' => $other->id, 'pharmacy_id' => 999999, 'platform_role' => 'admin',
+            'avatar' => UploadedFile::fake()->createWithContent('owner.png', $bytes),
+        ], ['Accept' => 'application/json'])->assertOk()->assertJsonPath('data.id', $owner->id)
+            ->assertJsonPath('data.name', 'Updated Owner')->assertJsonPath('data.platform_role', 'customer');
+        $this->assertSame($other->name, $other->fresh()->name);
+        $this->assertSame('Profile', $pharmacy->fresh()->name_en);
+        $disk->assertExists($owner->fresh()->avatar_path);
+        $avatar = $updated->json('data.avatar_url');
+        $this->assertStringStartsWith($path.'/avatar?', $avatar);
+        $this->assertSame($bytes, $this->get($avatar)->assertOk()->streamedContent());
+        $this->assertSame($bytes, $this->get($updated->json('data.avatar_original_url'))->assertOk()->streamedContent());
+
+        $passwords = ['password' => 'Owner-after1!', 'password_confirmation' => 'Owner-after1!'];
+        $this->patchJson($path.'/password', ['current_password' => 'wrong'] + $passwords)
+            ->assertUnprocessable()->assertJsonValidationErrors('current_password');
+        $this->patchJson($path.'/password', ['current_password' => 'Owner-before1!'] + $passwords)->assertNoContent();
+        $this->assertTrue(Hash::check('Owner-after1!', $owner->fresh()->password));
+
+        $owner->pharmacies()->updateExistingPivot($pharmacy->id, ['is_active' => false]);
+        $this->getJson($avatar)->assertForbidden();
     }
 
     private function pharmacy(string $name): Pharmacy

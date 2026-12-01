@@ -53,22 +53,40 @@ function WeeklyHours({ schedule, onChange, hasLegacy }) {
     </fieldset>;
 }
 
+function DatedHours({ schedule, onChange }) {
+    return <fieldset className="wide fieldset weekly-hours"><legend>Hours for specific dates</legend>
+        {schedule.map((slot, index) => <div className="dated-hours" key={index}>
+            {[['date', 'Date'], ['opens_at', 'Opens'], ['closes_at', 'Closes']].map(([field, label]) => <Field key={field} label={label}>
+                <input type={field === 'date' ? 'date' : 'time'} aria-label={label + ' for date slot ' + (index + 1)} required
+                    value={slot[field]} onChange={(event) => onChange(schedule.map((entry, position) => position === index
+                        ? { ...entry, [field]: event.target.value } : entry))} />
+            </Field>)}
+            <button type="button" className="icon-button" aria-label={'Remove date slot ' + (index + 1)}
+                onClick={() => onChange(schedule.filter((_, position) => position !== index))}><Icon name="close" size={15} /></button>
+        </div>)}
+        <button type="button" className="button secondary" onClick={() => onChange([...schedule, { date: '', opens_at: '09:00', closes_at: '17:00' }])}>Add date slot</button>
+    </fieldset>;
+}
+
 const fields = [
     ['name_ar', 'Arabic name'], ['name_en', 'English name'], ['license_no', 'License number'],
     ['phone', 'Jordan phone'], ['email', 'Email'], ['address', 'Address'],
 ];
 
-export function PharmacyForm({ pharmacy, onClose, onSave }) {
+export function PharmacyForm({ pharmacy, registration = false, ownerEditing = false, onClose, onSave }) {
     const [governorate, setGovernorate] = useState(pharmacy?.governorate || '');
     const [city, setCity] = useState(pharmacy?.city || '');
     const [coordinates, setCoordinates] = useState(pharmacy ? { latitude: Number(pharmacy.latitude), longitude: Number(pharmacy.longitude) } : null);
     const [weekly, setWeekly] = useState(() => readWeeklyHours(pharmacy?.opening_hours));
+    const [dated, setDated] = useState(() => Array.isArray(pharmacy?.opening_hours)
+        ? pharmacy.opening_hours.filter((slot) => slot?.date)
+        : []);
     const [hoursChanged, setHoursChanged] = useState(false);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
     const cities = places[governorate]?.cities ?? [];
     const savedHours = pharmacy?.opening_hours;
-    const hasLegacy = savedHours != null && (!Array.isArray(savedHours) || savedHours.some((slot) => !slot?.day));
+    const hasLegacy = savedHours != null && (!Array.isArray(savedHours) || savedHours.some((slot) => !slot?.day && !slot?.date));
 
     async function submit(event) {
         event.preventDefault();
@@ -84,11 +102,12 @@ export function PharmacyForm({ pharmacy, onClose, onSave }) {
             setError('Place the pharmacy pin on the map before saving.');
             return;
         }
-        if (!governorate) delete body.governorate;
+        if (!governorate || (ownerEditing && governorate === pharmacy.governorate)) delete body.governorate;
+        if (ownerEditing && city === pharmacy.city) delete body.city;
 
         if (pharmacy) {
             for (const [key] of fields) {
-                if (body[key] === (pharmacy[key] ?? '')) delete body[key];
+                if (key in body && body[key] === (pharmacy[key] ?? '')) delete body[key];
             }
         }
 
@@ -102,16 +121,19 @@ export function PharmacyForm({ pharmacy, onClose, onSave }) {
         }
 
         if (hoursChanged || !pharmacy || JSON.stringify(schedule) !== JSON.stringify(weekly)) {
-            if (schedule.some((slot) => slot.closes_at <= slot.opens_at)) {
+            const openingHours = [...schedule, ...dated];
+            if (openingHours.some((slot) => slot.closes_at <= slot.opens_at)) {
                 setError('Each closing time must be later than its opening time.');
                 return;
             }
-            body.opening_hours = schedule;
+            body.opening_hours = openingHours;
         }
 
         setBusy(true);
         try {
-            await onSave({ ...body, ...coordinates });
+            if (!ownerEditing || coordinates.latitude !== Number(pharmacy.latitude)) body.latitude = coordinates.latitude;
+            if (!ownerEditing || coordinates.longitude !== Number(pharmacy.longitude)) body.longitude = coordinates.longitude;
+            await onSave(body);
             onClose();
         } catch (exception) {
             setError(exception.message);
@@ -120,11 +142,11 @@ export function PharmacyForm({ pharmacy, onClose, onSave }) {
         }
     }
 
-    return <Modal title={pharmacy ? 'Edit pharmacy' : 'Add pharmacy'} onClose={() => { if (!busy) onClose(); }} wide>
+    return <Modal title={registration ? 'Register a pharmacy' : pharmacy ? 'Edit pharmacy' : 'Add pharmacy'} onClose={() => { if (!busy) onClose(); }} wide>
         <form className="form-grid" onSubmit={submit}>
             <div className="wide"><Notice error>{error}</Notice></div>
             {fields.map(([key, label]) => <Field label={label} key={key} wide={key === 'address'}>
-                <input name={key} dir={key === 'name_ar' ? 'rtl' : undefined} lang={key === 'name_ar' ? 'ar' : undefined}
+                <input name={ownerEditing && key === 'license_no' ? undefined : key} readOnly={ownerEditing && key === 'license_no'} dir={key === 'name_ar' ? 'rtl' : undefined} lang={key === 'name_ar' ? 'ar' : undefined}
                     type={key === 'phone' ? 'tel' : key === 'email' ? 'email' : 'text'}
                     defaultValue={pharmacy?.[key] ?? ''} maxLength={key === 'address' ? 255 : key === 'license_no' ? 100 : key === 'phone' ? 30 : key === 'email' ? 190 : 150}
                     required={!['phone', 'email'].includes(key)} placeholder={key === 'phone' ? '079 123 4567' : undefined} />
@@ -138,11 +160,12 @@ export function PharmacyForm({ pharmacy, onClose, onSave }) {
                 {city && !cities.includes(city) && <option value={city}>{city} (existing)</option>}
             </select></Field>
             <LocationPicker coordinates={coordinates} governorate={governorate} center={places[governorate]?.center} onChange={setCoordinates} />
-            <Field label="Status"><select name="status" defaultValue={pharmacy?.status ?? 'pending'}>
+            {!registration && !ownerEditing && <Field label="Status"><select name="status" defaultValue={pharmacy?.status ?? 'pending'}>
                 {['pending', 'active', 'suspended'].map((status) => <option key={status} value={status}>{status[0].toUpperCase() + status.slice(1)}</option>)}
-            </select></Field>
+            </select></Field>}
             <WeeklyHours schedule={weekly} hasLegacy={hasLegacy && !hoursChanged} onChange={(next) => { setWeekly(next); setHoursChanged(true); }} />
-            <footer className="form-actions wide"><button type="button" className="button secondary" onClick={onClose} disabled={busy}>Cancel</button><button className="button primary" disabled={busy}>{busy ? 'Saving…' : pharmacy ? 'Save changes' : 'Create pharmacy'}</button></footer>
+            {ownerEditing && <DatedHours schedule={dated} onChange={(next) => { setDated(next); setHoursChanged(true); }} />}
+            <footer className="form-actions wide"><button type="button" className="button secondary" onClick={onClose} disabled={busy}>Cancel</button><button className="button primary" disabled={busy}>{busy ? 'Saving…' : registration ? 'Submit application' : pharmacy ? 'Save changes' : 'Create pharmacy'}</button></footer>
         </form>
     </Modal>;
 }

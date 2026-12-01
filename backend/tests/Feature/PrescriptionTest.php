@@ -54,8 +54,10 @@ class PrescriptionTest extends TestCase
         $reservation = $this->postJson('/api/v1/reservations', $payload)->assertCreated()
             ->assertJsonPath('data.prescription_id', $prescription->id);
         $id = $reservation->json('data.id');
+        $ownerDetails = '/api/v1/pharmacy-operations/reservations/'.$id;
         $url = '/api/v1/reservations/'.$id.'/prescription/image';
         $this->getJson($url)->assertNotFound();
+        $this->getJson($ownerDetails)->assertForbidden();
 
         $this->app['auth']->forgetGuards();
         $this->actingAs($viewer, 'web');
@@ -78,10 +80,13 @@ class PrescriptionTest extends TestCase
             'subject_type' => Prescription::class, 'subject_id' => $prescription->id,
         ]);
         $viewer->pharmacies()->updateExistingPivot($pharmacy->id, ['role' => 'owner']);
+        $this->getJson($ownerDetails)->assertOk()
+            ->assertJsonPath('data.prescription_image_url', $url)->assertJsonMissingPath('data.prescription');
         $this->assertSame($bytes, $this->get($url)->assertOk()->streamedContent());
         $this->assertSame(2, DB::table('audit_logs')->where('action', 'prescription.image_viewed')->count());
 
         $prescription->forceFill(['image_deleted_at' => now()])->save();
+        $this->getJson($ownerDetails)->assertOk()->assertJsonPath('data.prescription_image_url', null);
         $this->getJson($url)->assertNotFound();
     }
 

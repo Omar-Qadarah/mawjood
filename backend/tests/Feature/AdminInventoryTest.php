@@ -7,6 +7,7 @@ use App\Enums\PlatformRole;
 use App\Models\InventoryItem;
 use App\Models\Medicine;
 use App\Models\Pharmacy;
+use App\Models\Reservation;
 use App\Models\User;
 use Database\Seeders\DemoInventorySeeder;
 use Database\Seeders\DemoMedicineSeeder;
@@ -90,6 +91,37 @@ class AdminInventoryTest extends TestCase
         $this->getJson(self::ENDPOINT.'/999999')->assertNotFound();
     }
 
+    public function test_owner_overview_matches_the_selected_pharmacys_filtered_lists(): void
+    {
+        $owner = $this->seedInventory();
+        $this->actingAs($owner, 'web');
+        $item = InventoryItem::query()->firstOrFail();
+        $item->batches()->create([
+            'batch_no' => 'OVERVIEW-EXPIRY', 'expiry_date' => today('Asia/Amman')->addDays(30)->toDateString(),
+            'quantity_on_hand' => 2, 'status' => InventoryBatchStatus::Active,
+        ]);
+        $other = Pharmacy::create([
+            'name_en' => 'Other overview pharmacy', 'name_ar' => 'Other overview pharmacy', 'license_no' => 'OVERVIEW-OTHER',
+            'address' => 'Test address', 'city' => 'Amman', 'latitude' => 31.95, 'longitude' => 35.91,
+        ]);
+        foreach ([[$this->pharmacyId, 'PENDING-1', 'pending'], [$this->pharmacyId, 'CONFIRM-1', 'confirmed'], [$other->id, 'PENDING-2', 'pending']] as [$site, $code, $status]) {
+            Reservation::create([
+                'pharmacy_id' => $site, 'user_id' => $owner->id, 'code' => $code,
+                'idempotency_key' => $code, 'status' => $status,
+            ]);
+        }
+
+        $base = '/api/v1/pharmacy-operations';
+        $scope = '?pharmacy_id='.$this->pharmacyId;
+        $overview = $this->getJson($base.'/overview'.$scope)->assertOk()->json('data');
+        $this->assertSame(['pending_reservations' => 1, 'low_stock_listings' => 1, 'expiring_batches' => 1], $overview);
+        $this->getJson($base.'/reservations'.$scope.'&status=pending')->assertOk()->assertJsonPath('meta.total', $overview['pending_reservations']);
+        $this->getJson(self::ENDPOINT.$scope.'&stock=low')->assertOk()->assertJsonPath('meta.total', $overview['low_stock_listings']);
+        $this->getJson($base.'/inventory-batches/expiring'.$scope)->assertOk()->assertJsonPath('meta.total', $overview['expiring_batches']);
+        $this->getJson($base.'/overview?pharmacy_id='.$other->id)->assertForbidden();
+        $this->getJson($base.'/overview')->assertForbidden();
+    }
+
     public function test_low_stock_filter_uses_available_packages(): void
     {
         $this->actingAs($this->seedInventory(), 'web');
@@ -158,6 +190,29 @@ class AdminInventoryTest extends TestCase
         $this->assertDatabaseHas('inventory_items', ['id' => $existing->id]);
         $this->deleteJson(self::ENDPOINT.'/'.$id)->assertNoContent();
         $this->getJson(self::ENDPOINT.'/'.$id)->assertNotFound();
+    }
+
+    public function test_owner_catalog_lists_only_unlisted_packages_for_the_owned_pharmacy(): void
+    {
+        $owner = $this->seedInventory();
+        $this->actingAs($owner, 'web');
+        $existing = InventoryItem::query()->with('medicine')->firstOrFail();
+        $candidate = Medicine::query()->whereDoesntHave('inventoryItems')->firstOrFail();
+        $path = '/api/v1/pharmacy-operations/inventory-catalog?';
+        $this->getJson($path.http_build_query(['pharmacy_id' => $this->pharmacyId, 'search' => $candidate->name_en]))
+            ->assertOk()->assertJsonFragment(['id' => $candidate->id, 'name_en' => $candidate->name_en]);
+        $this->getJson($path.http_build_query(['pharmacy_id' => $this->pharmacyId, 'search' => $existing->medicine->name_en]))
+            ->assertOk()->assertJsonMissing(['id' => $existing->medicine_id]);
+
+        $other = Pharmacy::create([
+            'name_en' => 'Outside pharmacy', 'name_ar' => 'Outside pharmacy', 'license_no' => 'OUTSIDE-CATALOG',
+            'address' => 'Other address', 'city' => 'Amman', 'latitude' => 31.95, 'longitude' => 35.91,
+        ]);
+        $this->getJson($path.'pharmacy_id='.$other->id)->assertForbidden();
+        $this->postJson(self::ENDPOINT, [
+            'pharmacy_id' => $other->id, 'medicine_id' => $candidate->id,
+            'selling_price' => '1.750', 'is_listed' => true,
+        ])->assertForbidden();
     }
 
     public function test_customer_cannot_access_inventory_list_or_batch_details(): void

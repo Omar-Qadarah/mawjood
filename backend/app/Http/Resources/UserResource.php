@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Enums\PlatformRole;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -11,14 +12,15 @@ class UserResource extends JsonResource
     {
         $source = $this->avatarSourcePath();
         $sourceVersion = $source ? hash('sha256', $source) : null;
+        $profileRoute = $this->platform_role === PlatformRole::Admin ? 'api.v1.admin.profile' : 'api.v1.pharmacy-operations.profile';
 
         return [
             'id' => $this->id,
             'name' => $this->name,
-            'avatar_url' => $this->avatar_path ? route('api.v1.admin.profile.avatar', [
+            'avatar_url' => $this->avatar_path ? route($profileRoute.'.avatar', [
                 'v' => hash('sha256', $this->avatar_path),
             ], absolute: false) : null,
-            'avatar_original_url' => $source ? route('api.v1.admin.profile.avatar.original', [
+            'avatar_original_url' => $source ? route($profileRoute.'.avatar.original', [
                 'v' => $sourceVersion,
             ], absolute: false) : null,
             'avatar_source_version' => $sourceVersion,

@@ -17,12 +17,14 @@ function amount(value, currency) {
     return currency ? value + ' ' + currency : value;
 }
 
-export function ReservationDetails({ reservation, endpoint, onClose, onReviewed }) {
+export function ReservationDetails({ reservation, endpoint, onClose, onUpdated }) {
     const [data, setData] = useState(null);
     const [error, setError] = useState('');
-    const [rejecting, setRejecting] = useState(false);
+    const [decision, setDecision] = useState(null);
     const [saving, setSaving] = useState(false);
     const [message, setMessage] = useState('');
+    const [showPrescription, setShowPrescription] = useState(false);
+    const [prescriptionError, setPrescriptionError] = useState(false);
     const url = endpoint + '/' + reservation.id;
 
     useEffect(() => {
@@ -34,18 +36,16 @@ export function ReservationDetails({ reservation, endpoint, onClose, onReviewed 
         return () => request.abort();
     }, [url]);
 
-    async function review(status, reason = '') {
+    async function saveDecision(path, options, notice) {
         setSaving(true);
         setError('');
+        setMessage('');
         try {
-            const { data: updated } = await api(url, {
-                method: 'PATCH',
-                body: status === 'rejected' ? { status, rejection_reason: reason.trim() || null } : { status },
-            });
+            const { data: updated } = await api(path, options);
             setData(updated);
-            setRejecting(false);
-            setMessage(status === 'confirmed' ? 'Reservation confirmed.' : 'Reservation rejected.');
-            onReviewed();
+            setDecision(null);
+            setMessage(notice);
+            onUpdated();
         } catch (exception) {
             setError(exception.message);
             const current = await api(url).catch(() => null);
@@ -55,8 +55,24 @@ export function ReservationDetails({ reservation, endpoint, onClose, onReviewed 
         }
     }
 
+    function review(status, reason = '') {
+        const body = status === 'rejected' ? { status, rejection_reason: reason.trim() || null } : { status };
+        return saveDecision(url, { method: 'PATCH', body },
+            status === 'confirmed' ? 'Reservation confirmed.' : 'Reservation rejected.');
+    }
+
+    function complete(event) {
+        event.preventDefault();
+        const code = new FormData(event.currentTarget).get('pickup_code');
+        return saveDecision(url + '/complete', { method: 'POST', body: { pickup_code: code } }, 'Reservation completed.');
+    }
+
     const pricing = data?.pricing ?? data?.receipt;
-    const canReview = Boolean(onReviewed && data?.status === 'pending');
+    const canReview = Boolean(onUpdated && data?.status === 'pending');
+    const canComplete = Boolean(onUpdated && data?.status === 'confirmed' && data.pickup_deadline);
+    const canCancel = Boolean(onUpdated && ['pending', 'confirmed'].includes(data?.status));
+    const cancelButton = canCancel && <button className="button secondary" type="button" disabled={saving}
+        onClick={() => setDecision('cancel')}>Cancel reservation</button>;
 
     return <Modal title={'Reservation ' + reservation.code} onClose={() => { if (!saving) onClose(); }} wide>
         <Notice error>{error}</Notice>
@@ -75,6 +91,15 @@ export function ReservationDetails({ reservation, endpoint, onClose, onReviewed 
                 ...(data.attention_reason && { 'Needs attention': data.attention_reason.replaceAll('_', ' ') }),
                 ...(data.customer_note && { 'Customer note': data.customer_note }),
             }} />
+            {data.prescription_image_url && <div className="reservation-review">
+                <button className="button secondary small" type="button" aria-expanded={showPrescription} onClick={() => {
+                    setPrescriptionError(false);
+                    setShowPrescription(!showPrescription);
+                }}>{showPrescription ? 'Hide prescription' : 'View prescription'}</button>
+                {showPrescription && (prescriptionError ? <Notice error>The prescription image is unavailable.</Notice>
+                    : <img className="reservation-prescription" src={data.prescription_image_url} alt="Prescription attached to this reservation"
+                        onError={() => setPrescriptionError(true)} />)}
+            </div>}
             <div className="table-section-heading"><h3>Reserved items</h3></div>
             <div className="table-scroll"><table aria-label="Reserved items">
                 <thead><tr>
@@ -100,20 +125,42 @@ export function ReservationDetails({ reservation, endpoint, onClose, onReviewed 
                 }} />
             </>}
         </>}
-        {canReview && rejecting ? <form className="reservation-review" onSubmit={(event) => {
+        {canCancel && decision === 'cancel' ? <div className="reservation-review">
+            <p>Cancelling this reservation releases its held stock.</p>
+            <footer className="form-actions">
+                <button className="button secondary" type="button" disabled={saving} onClick={() => setDecision(null)}>Back</button>
+                <button className="button danger" type="button" disabled={saving}
+                    onClick={() => saveDecision(url + '/cancel', { method: 'POST' }, 'Reservation cancelled.')}>
+                    {saving ? 'Cancelling…' : 'Confirm cancellation'}
+                </button>
+            </footer>
+        </div> : canComplete ? <form className="reservation-review" onSubmit={complete}>
+            <Field label="Customer pickup code"><input type="text" name="pickup_code" inputMode="numeric"
+                pattern="[0-9]{6}" maxLength={6} autoComplete="off" required disabled={saving}
+                aria-describedby="pickup-code-help" /></Field>
+            <small id="pickup-code-help" className="table-secondary">Enter the six-digit code shown by the customer.</small>
+            <footer className="form-actions">
+                <button className="button secondary" type="button" disabled={saving} onClick={onClose}>Done</button>
+                {cancelButton}
+                <button className="button primary" type="submit" disabled={saving}>
+                    {saving ? 'Completing…' : 'Complete reservation'}
+                </button>
+            </footer>
+        </form> : canReview && decision === 'reject' ? <form className="reservation-review" onSubmit={(event) => {
             event.preventDefault();
             review('rejected', new FormData(event.currentTarget).get('rejection_reason'));
         }}>
             <Field label="Rejection reason (optional)"><textarea name="rejection_reason" maxLength={255}
                 rows={3} disabled={saving} /></Field>
             <footer className="form-actions">
-                <button className="button secondary" type="button" disabled={saving} onClick={() => setRejecting(false)}>Back</button>
+                <button className="button secondary" type="button" disabled={saving} onClick={() => setDecision(null)}>Back</button>
                 <button className="button danger" type="submit" disabled={saving}>Reject reservation</button>
             </footer>
         </form> : <footer className="form-actions">
             <button type="button" className="button secondary" onClick={onClose} disabled={saving}>Done</button>
+            {cancelButton}
             {canReview && <>
-                <button type="button" className="button secondary" disabled={saving} onClick={() => setRejecting(true)}>Reject</button>
+                <button type="button" className="button secondary" disabled={saving} onClick={() => setDecision('reject')}>Reject</button>
                 <button type="button" className="button primary" disabled={saving} onClick={() => review('confirmed')}>
                     {saving ? 'Confirming…' : 'Confirm reservation'}
                 </button>

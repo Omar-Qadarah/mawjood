@@ -5,7 +5,7 @@ import { NewPasswordFields, useNewPassword } from './NewPasswordFields';
 import { PasswordField } from './PasswordField';
 import { ProfilePhotoCrop } from './ProfilePhotoCrop';
 
-export function ProfileSettings({ user, onUpdated }) {
+export function ProfileSettings({ user, onUpdated, endpoint = '/admin/profile', showSignInEmail = false }) {
     const [feedback, setFeedback] = useState({});
     const [saving, setSaving] = useState('');
     const [passwordFormVersion, setPasswordFormVersion] = useState(0);
@@ -84,11 +84,11 @@ export function ProfileSettings({ user, onUpdated }) {
                 if (!data.has('avatar') && (crop || usingOriginal)) {
                     data.set('avatar_source_version', user.avatar_source_version);
                 }
-                const { data: updated } = await api('/admin/profile', { method: 'POST', body: data });
+                const { data: updated } = await api(endpoint, { method: 'POST', body: data });
                 onUpdated(updated);
                 previewPhoto(null);
             } else {
-                await api('/admin/profile/password', { method: 'PATCH', body: Object.fromEntries(data) });
+                await api(endpoint + '/password', { method: 'PATCH', body: Object.fromEntries(data) });
                 passwordSetup.reset();
                 setPasswordFormVersion((version) => version + 1);
             }
@@ -107,7 +107,8 @@ export function ProfileSettings({ user, onUpdated }) {
             <form className="panel profile-form" onSubmit={(event) => save(event, 'profile')} aria-label="Profile details">
                 <h2>Profile details</h2>
                 {feedback.section === 'profile' && <Notice error={feedback.error}>{feedback.message}</Notice>}
-                <Field label="Name"><input key={user.name} name="name" defaultValue={user.name} autoComplete="name" maxLength={255} required /></Field>
+                <Field label="Name"><input key={user.name} name="name" defaultValue={user.name} autoComplete="name" maxLength={150} required /></Field>
+                {showSignInEmail && <div className="field profile-sign-in"><span>Sign-in email</span><p>{user.email || '—'}</p></div>}
                 <div className="profile-photo">
                     {displayedPreview || user.avatar_url ? <button ref={previewButton} className="avatar profile-avatar profile-preview-button" type="button"
                         aria-label={displayedPreview ? "Enlarge photo preview" : "View current profile photo full screen"}

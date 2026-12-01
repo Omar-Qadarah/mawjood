@@ -8,6 +8,7 @@ use App\Models\AuditLog;
 use App\Models\Pharmacy;
 use App\Models\Prescription;
 use App\Models\Reservation;
+use App\Models\User;
 use App\Support\AdminPageSize;
 use App\Support\AdminTableSort;
 use Illuminate\Database\Eloquent\Builder;
@@ -67,11 +68,12 @@ class AuditLogController extends Controller
                         ->whereRaw("JSON_UNQUOTE(JSON_EXTRACT(new_values, '$.name_en')) LIKE ? ESCAPE '!'", [$pattern])
                         ->orWhereRaw("JSON_UNQUOTE(JSON_EXTRACT(old_values, '$.name_en')) LIKE ? ESCAPE '!'", [$pattern])));
 
-            if (preg_match('/^(?:(pharmacy|prescription|reservation)\s+)?#?([0-9]{1,18})$/i', $search, $record)) {
+            if (preg_match('/^(?:(pharmacy|prescription|reservation|customer)\s+)?#?([0-9]{1,18})$/i', $search, $record)) {
                 $type = match (strtolower($record[1])) {
                     'pharmacy' => Pharmacy::class,
                     'prescription' => Prescription::class,
                     'reservation' => Reservation::class,
+                    'customer' => User::class,
                     default => null,
                 };
                 $matches->orWhere(fn (Builder $subject) => $subject->where('subject_id', $record[2])

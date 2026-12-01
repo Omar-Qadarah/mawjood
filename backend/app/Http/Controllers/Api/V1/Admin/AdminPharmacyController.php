@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Actions\Pharmacy\RecordPharmacyActivityAction;
-use App\Actions\Pharmacy\SaveAdminPharmacyAction;
+use App\Actions\Pharmacy\SavePharmacyAction;
 use App\Enums\PharmacyStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\StorePharmacyRequest;
@@ -12,6 +12,7 @@ use App\Http\Resources\Api\V1\Admin\AdminPharmacyResource;
 use App\Models\Pharmacy;
 use App\Support\AdminPageSize;
 use App\Support\AdminTableSort;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -56,7 +57,7 @@ class AdminPharmacyController extends Controller
         return AdminPharmacyResource::collection($pharmacies);
     }
 
-    public function store(StorePharmacyRequest $request, SaveAdminPharmacyAction $action): JsonResponse
+    public function store(StorePharmacyRequest $request, SavePharmacyAction $action): JsonResponse
     {
         $pharmacy = $action->execute(new Pharmacy(), $request->validated(), $request->user())->loadCount('memberships');
 
@@ -73,7 +74,7 @@ class AdminPharmacyController extends Controller
     public function update(
         UpdatePharmacyRequest $request,
         Pharmacy $pharmacy,
-        SaveAdminPharmacyAction $action
+        SavePharmacyAction $action
     ): AdminPharmacyResource {
         return AdminPharmacyResource::make(
             $action->execute($pharmacy, $request->validated(), $request->user())->loadCount('memberships')
@@ -82,18 +83,23 @@ class AdminPharmacyController extends Controller
 
     public function destroy(Request $request, Pharmacy $pharmacy, RecordPharmacyActivityAction $activity): JsonResponse
     {
-        DB::transaction(function () use ($request, $pharmacy, $activity): void {
-            $pharmacy = Pharmacy::query()->lockForUpdate()->findOrFail($pharmacy->id);
-            $pharmacy->memberships()->delete();
-            $pharmacy->delete();
-            $activity->execute($request->user(), $pharmacy, 'pharmacy.deleted', [
-                'name_en' => $pharmacy->name_en,
-                'status' => $pharmacy->status->value,
-            ]);
-        });
+        try {
+            DB::transaction(function () use ($request, $pharmacy, $activity): void {
+                $pharmacy = Pharmacy::query()->lockForUpdate()->findOrFail($pharmacy->id);
+                $pharmacy->delete();
+                $activity->execute($request->user(), $pharmacy, 'pharmacy.deleted', [
+                    'name_en' => $pharmacy->name_en,
+                    'status' => $pharmacy->status->value,
+                ]);
+            });
+        } catch (QueryException $exception) {
+            if ((int) ($exception->errorInfo[1] ?? 0) !== 1451) {
+                throw $exception;
+            }
 
-        return response()->json([
-            'message' => 'Pharmacy and its memberships were deleted.',
-        ]);
+            abort(409, 'This pharmacy has memberships or operational records. Suspend it to preserve them.');
+        }
+
+        return response()->json(['message' => 'Pharmacy deleted.']);
     }
 }

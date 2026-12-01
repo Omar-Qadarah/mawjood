@@ -15,9 +15,10 @@ export function Reservations({ initialStatus = '', initialGovernorate = '', init
     const endpoint = ownerView ? '/pharmacy-operations/reservations' : '/admin/reservations';
     const routeFilters = {};
     if (statuses.includes(initialStatus)) routeFilters.status = initialStatus;
+    if (ownerView && initialStatus === 'pending') Object.assign(routeFilters, { search: '', deadline: '' });
     if (Object.hasOwn(places, initialGovernorate)) routeFilters.governorate = initialGovernorate;
     if (initialDeadline) routeFilters.deadline = initialDeadline;
-    const [filter, updateFilters, clearFilters] = useSavedTableFilters(ownerView ? 'owner-reservations' : 'reservations', {
+    const [filter, updateFilters, clearFilters] = useSavedTableFilters(ownerView ? (initialStatus === 'pending' ? 'owner-pending-reservations' : 'owner-reservations') : 'reservations', {
         search: '', status: '', governorate: '', deadline: '', page: 1,
     }, routeFilters);
     const sort = useTableSort(ownerView ? 'owner-reservations' : 'reservations', filter.deadline ? 'deadline' : undefined);
@@ -124,7 +125,7 @@ export function Reservations({ initialStatus = '', initialGovernorate = '', init
                 item="reservation" items="reservations" />}
         </div>
         {selectedReservation && <ReservationDetails key={selectedReservation.id} reservation={selectedReservation}
-            endpoint={endpoint} onClose={() => setSelectedReservation(null)} onReviewed={ownerView ? () => {
+            endpoint={endpoint} onClose={() => setSelectedReservation(null)} onUpdated={ownerView ? () => {
                 setLoading(true);
                 setError('');
                 setRevision((current) => current + 1);

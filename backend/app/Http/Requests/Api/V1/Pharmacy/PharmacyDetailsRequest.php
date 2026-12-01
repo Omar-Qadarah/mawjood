@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Requests\Api\V1\Admin;
+namespace App\Http\Requests\Api\V1\Pharmacy;
 
 use App\Enums\PharmacyStatus;
 use App\Rules\LocalizedName;

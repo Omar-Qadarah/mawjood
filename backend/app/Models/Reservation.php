@@ -82,6 +82,11 @@ class Reservation extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function prescription(): BelongsTo
+    {
+        return $this->belongsTo(Prescription::class);
+    }
+
     public function pharmacy(): BelongsTo
     {
         return $this->belongsTo(Pharmacy::class);

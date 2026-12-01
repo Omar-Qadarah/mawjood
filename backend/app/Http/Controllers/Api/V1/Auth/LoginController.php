@@ -17,6 +17,7 @@ class LoginController extends Controller
             'email' => $request->validated('email'),
             'password' => $request->validated('password'),
             'is_active' => true,
+            fn ($query) => $query->whereNull('anonymized_at'),
         ];
 
         if (! Auth::guard('web')->attempt(

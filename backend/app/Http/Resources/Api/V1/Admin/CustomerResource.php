@@ -14,6 +14,7 @@ class CustomerResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'is_active' => $this->is_active,
+            'anonymized_at' => $this->anonymized_at,
             'created_at' => $this->created_at,
             'memberships_count' => $this->whenCounted('memberships'),
             'memberships' => $this->whenLoaded('memberships', fn () => $this->memberships->map(fn ($membership) => [
