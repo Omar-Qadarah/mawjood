@@ -902,7 +902,8 @@ td .row-actions {
     font-size: 0.8rem;
 }
 .field input,
-.field select {
+.field select,
+.reservation-review textarea {
     width: 100%;
     min-width: 0;
     min-height: 35px;
@@ -978,6 +979,13 @@ td .row-actions {
     grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
     gap: 6px;
     align-items: end;
+}
+.reservation-review {
+    margin-top: 12px;
+}
+.reservation-review textarea {
+    font: inherit;
+    resize: vertical;
 }
 .form-actions {
     justify-content: flex-end;

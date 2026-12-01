@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from './api';
-import { Details, Modal, Notice, Status } from './ui';
+import { Details, Field, Modal, Notice, Status } from './ui';
 
 const ammanTime = new Intl.DateTimeFormat('en-JO', {
     dateStyle: 'medium',
@@ -17,23 +17,50 @@ function amount(value, currency) {
     return currency ? value + ' ' + currency : value;
 }
 
-export function ReservationDetails({ reservation, endpoint, onClose }) {
+export function ReservationDetails({ reservation, endpoint, onClose, onReviewed }) {
     const [data, setData] = useState(null);
     const [error, setError] = useState('');
+    const [rejecting, setRejecting] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [message, setMessage] = useState('');
+    const url = endpoint + '/' + reservation.id;
 
     useEffect(() => {
         const request = new AbortController();
-        api(endpoint + '/' + reservation.id, { signal: request.signal })
+        api(url, { signal: request.signal })
             .then((response) => { if (!request.signal.aborted) setData(response.data); })
             .catch((exception) => { if (!request.signal.aborted) setError(exception.message); });
 
         return () => request.abort();
-    }, [endpoint, reservation.id]);
+    }, [url]);
+
+    async function review(status, reason = '') {
+        setSaving(true);
+        setError('');
+        try {
+            const { data: updated } = await api(url, {
+                method: 'PATCH',
+                body: status === 'rejected' ? { status, rejection_reason: reason.trim() || null } : { status },
+            });
+            setData(updated);
+            setRejecting(false);
+            setMessage(status === 'confirmed' ? 'Reservation confirmed.' : 'Reservation rejected.');
+            onReviewed();
+        } catch (exception) {
+            setError(exception.message);
+            const current = await api(url).catch(() => null);
+            if (current) setData(current.data);
+        } finally {
+            setSaving(false);
+        }
+    }
 
     const pricing = data?.pricing ?? data?.receipt;
+    const canReview = Boolean(onReviewed && data?.status === 'pending');
 
-    return <Modal title={'Reservation ' + reservation.code} onClose={onClose} wide>
+    return <Modal title={'Reservation ' + reservation.code} onClose={() => { if (!saving) onClose(); }} wide>
         <Notice error>{error}</Notice>
+        <Notice>{message}</Notice>
         {!data && !error && <Notice>Loading reservation details…</Notice>}
         {data && <>
             <Details values={{
@@ -73,6 +100,24 @@ export function ReservationDetails({ reservation, endpoint, onClose }) {
                 }} />
             </>}
         </>}
-        <footer className="form-actions"><button type="button" className="button secondary" onClick={onClose}>Done</button></footer>
+        {canReview && rejecting ? <form className="reservation-review" onSubmit={(event) => {
+            event.preventDefault();
+            review('rejected', new FormData(event.currentTarget).get('rejection_reason'));
+        }}>
+            <Field label="Rejection reason (optional)"><textarea name="rejection_reason" maxLength={255}
+                rows={3} disabled={saving} /></Field>
+            <footer className="form-actions">
+                <button className="button secondary" type="button" disabled={saving} onClick={() => setRejecting(false)}>Back</button>
+                <button className="button danger" type="submit" disabled={saving}>Reject reservation</button>
+            </footer>
+        </form> : <footer className="form-actions">
+            <button type="button" className="button secondary" onClick={onClose} disabled={saving}>Done</button>
+            {canReview && <>
+                <button type="button" className="button secondary" disabled={saving} onClick={() => setRejecting(true)}>Reject</button>
+                <button type="button" className="button primary" disabled={saving} onClick={() => review('confirmed')}>
+                    {saving ? 'Confirming…' : 'Confirm reservation'}
+                </button>
+            </>}
+        </footer>}
     </Modal>;
 }

@@ -25,6 +25,7 @@ export function Reservations({ initialStatus = '', initialGovernorate = '', init
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(true);
     const [selectedReservation, setSelectedReservation] = useState(null);
+    const [revision, setRevision] = useState(0);
 
     const [pageSize, setPageSize] = useState(10);
     const loadTable = useTableLoader();
@@ -38,13 +39,22 @@ export function Reservations({ initialStatus = '', initialGovernorate = '', init
             if (!ownerView && filter.governorate) params.set('governorate', filter.governorate);
             if (filter.search.trim()) params.set('search', filter.search.trim());
 
+            let movedToLastPage = false;
             api(endpoint + '?' + params)
-                .then((response) => { if (current) setResult(response); })
+                .then((response) => {
+                    if (!current) return;
+                    if (filter.page > response.meta.last_page) {
+                        movedToLastPage = true;
+                        updateFilters({ page: response.meta.last_page });
+                    } else {
+                        setResult(response);
+                    }
+                })
                 .catch((exception) => { if (current) setError(exception.message); })
-                .finally(() => { if (current) setLoading(false); });
+                .finally(() => { if (current && !movedToLastPage) setLoading(false); });
         });
         return () => { current = false; cancel?.(); };
-    }, [loadTable, filter, sort.column, sort.direction, sort.params.sort, pageSize, endpoint, ownerView, pharmacyId]);
+    }, [loadTable, filter, sort.column, sort.direction, sort.params.sort, pageSize, endpoint, ownerView, pharmacyId, revision]);
 
     function changeFilter(changes) {
         setLoading(true);
@@ -114,6 +124,10 @@ export function Reservations({ initialStatus = '', initialGovernorate = '', init
                 item="reservation" items="reservations" />}
         </div>
         {selectedReservation && <ReservationDetails key={selectedReservation.id} reservation={selectedReservation}
-            endpoint={endpoint} onClose={() => setSelectedReservation(null)} />}
+            endpoint={endpoint} onClose={() => setSelectedReservation(null)} onReviewed={ownerView ? () => {
+                setLoading(true);
+                setError('');
+                setRevision((current) => current + 1);
+            } : undefined} />}
     </section>;
 }
