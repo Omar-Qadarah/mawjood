@@ -8,24 +8,41 @@ const governorateNames = { "Ma'an": 'Maan', Tafilah: 'Tafileh' };
 const regionName = (feature) => governorateNames[feature.properties.shapeName] ?? feature.properties.shapeName;
 
 const regionStyle = { color: '#fff', weight: 1.5, fillColor: '#d5e6e2', fillOpacity: 1 };
-const highlighted = { ...regionStyle, fillColor: '#23867c' };
+const governorates = boundaries.features.map(regionName).sort();
 
-export function JordanMap({ sites }) {
+export function JordanMap({ sites, selected, onSelect }) {
     const host = useRef(null);
     const instance = useRef(null);
-    const [hovered, setHovered] = useState('');
-    const [selected, setSelected] = useState('');
-    const visibleRegion = selected || hovered;
-    const regionSites = visibleRegion ? (sites ?? []).filter((site) => site.governorate === visibleRegion) : sites ?? [];
-    const scope = visibleRegion || 'Jordan';
+    const tooltipElement = useRef(null);
+    const [tooltip, setTooltip] = useState(null);
+    const regionSites = selected ? (sites ?? []).filter((site) => site.governorate === selected) : sites ?? [];
+    const scope = selected || 'Jordan';
 
     function directoryLink(section, status) {
         const filters = new URLSearchParams();
-        if (visibleRegion) filters.set('governorate', visibleRegion);
+        if (selected) filters.set('governorate', selected);
         if (status) filters.set('status', status);
         return '#' + section + (filters.size ? '?' + filters : '');
     }
     const active = regionSites.filter((site) => site.status === 'active').length;
+    const tooltipSites = tooltip ? (sites ?? []).filter((site) => site.governorate === tooltip.name) : [];
+    const tooltipCompleted = tooltipSites.reduce((total, site) => total + site.completed_reservations, 0);
+
+    function selectRegion(name) {
+        setTooltip(null);
+        onSelect(name);
+    }
+
+    useEffect(() => {
+        if (!tooltip || !tooltipElement.current) return;
+
+        const element = tooltipElement.current;
+        const bounds = element.parentElement.getBoundingClientRect();
+        const x = Math.max(6, Math.min(tooltip.x - bounds.left + 12, bounds.width - element.offsetWidth - 6));
+        const y = Math.max(6, Math.min(tooltip.y - bounds.top + 12, bounds.height - element.offsetHeight - 6));
+        element.style.left = x + 'px';
+        element.style.top = y + 'px';
+    }, [tooltip, sites]);
     const completed = regionSites.reduce((total, site) => total + site.completed_reservations, 0);
     useEffect(() => {
         const map = L.map(host.current, {
@@ -45,21 +62,29 @@ export function JordanMap({ sites }) {
             onEachFeature(feature, layer) {
                 const name = regionName(feature);
                 function toggleRegion() {
-                    setHovered('');
-                    setSelected((value) => value === name ? '' : name);
+                    setTooltip(null);
+                    onSelect((value) => value === name ? '' : name);
                 }
-                layer.on({
-                    mouseover: () => setHovered(name),
-                    mouseout: () => setHovered(''),
-                    click: toggleRegion,
-                });
+
+                layer.on('click', toggleRegion);
                 layer.on('add', () => {
                     const element = layer.getElement();
                     element.setAttribute('tabindex', '0');
                     element.setAttribute('role', 'button');
+                    element.setAttribute('aria-pressed', 'false');
                     element.setAttribute('aria-label', name + ' governorate');
-                    element.addEventListener('focus', () => setHovered(name));
-                    element.addEventListener('blur', () => setHovered(''));
+                    element.classList.add('jordan-map-region');
+                    element.addEventListener('pointermove', (event) => {
+                        if (event.pointerType !== 'touch') {
+                            setTooltip({ name, x: event.clientX, y: event.clientY });
+                        }
+                    });
+                    element.addEventListener('pointerleave', () => setTooltip(null));
+                    element.addEventListener('focus', () => {
+                        const bounds = element.getBoundingClientRect();
+                        setTooltip({ name, x: bounds.left + bounds.width / 2, y: bounds.top + bounds.height / 2 });
+                    });
+                    element.addEventListener('blur', () => setTooltip(null));
                     element.addEventListener('keydown', (event) => {
                         if (event.key === 'Enter' || event.key === ' ') {
                             event.preventDefault();
@@ -67,7 +92,6 @@ export function JordanMap({ sites }) {
                         }
                     });
                 });
-                layer.bindTooltip(name, { sticky: true, className: 'region-tooltip' });
             },
         }).addTo(map);
         const container = host.current;
@@ -93,20 +117,38 @@ export function JordanMap({ sites }) {
             instance.current = null;
             map.remove();
         };
-    }, []);
+    }, [onSelect]);
 
     useEffect(() => {
-        instance.current?.eachLayer((layer) =>
-            layer.setStyle(regionName(layer.feature) === visibleRegion ? highlighted : regionStyle));
-    }, [visibleRegion]);
+        instance.current?.eachLayer((layer) => {
+            const name = regionName(layer.feature);
+            const element = layer.getElement();
+            element.setAttribute('aria-pressed', String(name === selected));
+            element.dataset.hasSites = String((sites ?? []).some((site) => site.governorate === name));
+        });
+    }, [selected, sites]);
 
     return <section className="panel map-card" aria-label="Pharmacy sites in Jordan">
         <header className="panel-header"><div><h2>Pharmacy sites in Jordan</h2><p>Explore by governorate</p></div><span className="map-symbol"><Icon name="location" /></span></header>
-        <div className="jordan-map" ref={host} aria-label="Interactive map of Jordan" />
+        <div className="jordan-map-figure">
+            <div className="jordan-map" ref={host} aria-label="Interactive map of Jordan" />
+            {tooltip && <div className="jordan-map-tooltip" ref={tooltipElement} aria-hidden="true">
+                <strong>{tooltip.name}</strong>
+                <span>{sites ? tooltipSites.length : '—'} {tooltipSites.length === 1 ? 'pharmacy' : 'pharmacies'}</span>
+                <span>{sites ? tooltipCompleted : '—'} completed {tooltipCompleted === 1 ? 'reservation' : 'reservations'}</span>
+            </div>}
+        </div>
+        <label className="jordan-map-filter">
+            Governorate
+            <select value={selected} onChange={(event) => selectRegion(event.target.value)}>
+                <option value="">All governorates</option>
+                {governorates.map((name) => <option key={name}>{name}</option>)}
+            </select>
+        </label>
         <div className="map-info" aria-live="polite">
             <div className="map-info-head">
                 <strong>{scope}</strong>
-                {selected ? <button type="button" className="text-button" onClick={() => { setSelected(''); setHovered(''); }}>All Jordan</button>
+                {selected ? <button type="button" className="text-button" onClick={() => selectRegion('')}>All Jordan</button>
                     : <span>All time</span>}
             </div>
             <dl className="map-insights">

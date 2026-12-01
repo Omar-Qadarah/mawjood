@@ -113,7 +113,7 @@ class StripeReservationCheckout
         try {
             return $this->client()->checkout->sessions->create([
                 'mode' => 'payment',
-                'payment_method_types' => ['card'],
+                'allowed_payment_method_types' => ['card'],
                 'expires_at' => $payment->expires_at->timestamp,
                 'line_items' => [[
                     'quantity' => 1,

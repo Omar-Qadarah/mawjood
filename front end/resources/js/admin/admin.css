@@ -276,17 +276,66 @@ p {
     margin-top: 3px;
     font-size: 0.76rem;
 }
-.jordan-map {
+.jordan-map-figure {
+    position: relative;
+    isolation: isolate;
+}
+.jordan-map.leaflet-container {
+    position: relative;
+    z-index: 0;
     height: clamp(220px, 35vh, 275px);
     width: 100%;
-    background: #f5faf8;
-    border-block: 1px solid #e8f0ed;
-    isolation: isolate;
-    z-index: 0;
+    border-block: 1px solid #d9ebe4;
+    background:
+        linear-gradient(#d9ebe480 1px, transparent 1px),
+        linear-gradient(90deg, #d9ebe480 1px, transparent 1px),
+        #f5faf8;
+    background-size: 26px 26px;
 }
-.jordan-map .leaflet-interactive:focus-visible {
-    outline: 2px solid #145c4f;
-    outline-offset: 0;
+.jordan-map .jordan-map-region {
+    fill: #d5e6e2;
+    cursor: pointer;
+    transition: fill .15s ease;
+}
+.jordan-map .jordan-map-region[data-has-sites="true"] { fill: #a8cec5; }
+.jordan-map .jordan-map-region:is(:hover, :focus-visible) { fill: #55a99b; }
+.jordan-map .jordan-map-region[aria-pressed="true"] { fill: #176f62; }
+.jordan-map .jordan-map-region:focus-visible {
+    outline: none;
+    stroke: #145c4f;
+    stroke-width: 2px;
+}
+.jordan-map-tooltip {
+    position: absolute;
+    z-index: 1;
+    width: max-content;
+    max-width: calc(100% - 12px);
+    padding: 7px 11px;
+    border-radius: 8px;
+    background: #153633;
+    color: white;
+    box-shadow: 0 4px 12px #15363326;
+    pointer-events: none;
+}
+.jordan-map-tooltip strong,
+.jordan-map-tooltip span { display: block; }
+.jordan-map-tooltip span { color: #d9ebe4; font-size: .79rem; }
+.jordan-map-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 10px;
+    margin: 8px 10px 0;
+    font-size: .8rem;
+    font-weight: 650;
+}
+.jordan-map-filter select {
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+    .jordan-map .jordan-map-region { transition: none; }
 }
 .map-symbol {
     width: 34px;
@@ -1466,26 +1515,28 @@ td .row-actions {
     background: #d4ede3;
     color: #216748;
 }
-.trend-controls {
+.trend-panel .panel-header {
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.trend-toolbar {
     display: flex;
-    padding: 2px;
-    background: #edf3f1;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.trend-toolbar select {
+    min-height: 36px;
+    padding: 4px 10px;
+    border: 1px solid #cbded8;
     border-radius: 8px;
-    white-space: nowrap;
-}
-.trend-controls button {
-    min-height: 31px;
-    padding: 3px 8px;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--muted);
-    font-size: 0.76rem;
-}
-.trend-controls button[aria-pressed="true"] {
-    background: white;
+    background: #edf3f1;
     color: #12695f;
-    font-weight: 750;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+.trend-toolbar select:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
 }
 .trend-body {
     padding: 0 14px 14px;
@@ -1657,10 +1708,6 @@ td .row-actions {
 }
 .status-breakdown svg {
     color: var(--accent);
-}
-.jordan-map {
-    background: #f5faf8;
-    border-color: #d9ebe4;
 }
 .map-symbol {
     background: var(--accent-soft);

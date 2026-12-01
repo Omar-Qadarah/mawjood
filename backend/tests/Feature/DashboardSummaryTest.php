@@ -26,7 +26,8 @@ class DashboardSummaryTest extends TestCase
                 'name_en' => 'Test Pharmacy '.$number,
                 'license_no' => 'DASHBOARD-'.$number,
                 'address' => 'Test Address',
-                'city' => 'Amman',
+                'city' => $number === 3 ? 'Irbid' : 'Amman',
+                'governorate' => $number === 3 ? 'Irbid' : 'Amman',
                 'latitude' => 31.95,
                 'longitude' => 35.93,
             ]);
@@ -37,13 +38,24 @@ class DashboardSummaryTest extends TestCase
         }
 
         $customer = User::factory()->create();
-        foreach ([ReservationStatus::Completed, ReservationStatus::Pending] as $status) {
+        foreach ([
+            ['TODAY', ReservationStatus::Completed, '0.125', 'JOD', now()],
+            ['IRBID', ReservationStatus::Completed, '0.250', 'JOD', now()],
+            ['YESTERDAY', ReservationStatus::Completed, '1.500', 'JOD', now()->subDay()],
+            ['pending', ReservationStatus::Pending, '8.000', 'JOD', now()],
+            ['OTHER', ReservationStatus::Completed, '4.000', 'USD', now()],
+            ['OUTSIDE', ReservationStatus::Completed, '9.000', 'JOD', now()->subDays(30)],
+        ] as [$code, $status, $fee, $currency, $date]) {
             Reservation::create([
-                'code' => $status->value,
+                'code' => $code,
                 'user_id' => $customer->id,
-                'pharmacy_id' => $ids[2],
+                'pharmacy_id' => $ids[$code === 'IRBID' ? 3 : 2],
                 'status' => $status,
-                'idempotency_key' => $status->value,
+                'idempotency_key' => $code,
+                'status_changed_at' => $date,
+                'subtotal' => '20.000',
+                'service_fee' => $fee,
+                'pricing_currency' => $currency,
             ]);
         }
 
@@ -51,7 +63,20 @@ class DashboardSummaryTest extends TestCase
             ->getJson('/api/v1/admin/dashboard/summary')
             ->assertOk()
             ->assertJsonPath('counts', ['total' => 6, 'pending' => 5, 'active' => 1, 'suspended' => 0])
-            ->assertJsonPath('completed_reservations_count', 1)
+            ->assertJsonPath('completed_reservations_count', 5)
+            ->assertJsonCount(30, 'service_fee_revenue')
+            ->assertJsonPath('service_fee_revenue.0.total', '0.000')
+            ->assertJsonPath('service_fee_revenue.28.total', '1.500')
+            ->assertJsonPath('service_fee_revenue.29.total', '0.375')
+            ->assertJsonCount(12, 'trends_by_governorate')
+            ->assertJsonCount(30, 'trends_by_governorate.Amman.service_fee_revenue')
+            ->assertJsonPath('trends_by_governorate.Amman.service_fee_revenue.28.total', '1.500')
+            ->assertJsonPath('trends_by_governorate.Amman.service_fee_revenue.29.total', '0.125')
+            ->assertJsonPath('trends_by_governorate.Irbid.service_fee_revenue.29.total', '0.250')
+            ->assertJsonPath('trends_by_governorate.Amman.registrations.26.total', 0)
+            ->assertJsonPath('trends_by_governorate.Irbid.registrations.26.total', 1)
+            ->assertJsonPath('trends_by_governorate.Aqaba.service_fee_revenue.29.total', '0.000')
+            ->assertJsonPath('trends_by_governorate.Aqaba.registrations.29.total', 0)
             ->assertJsonCount(5, 'recent_pharmacies')
             ->assertJsonPath('recent_pharmacies.0.id', $ids[2])
             ->assertJsonPath('recent_pharmacies.1.id', $ids[1])

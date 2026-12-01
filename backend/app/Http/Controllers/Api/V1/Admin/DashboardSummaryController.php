@@ -11,7 +11,9 @@ use App\Models\Membership;
 use App\Models\Pharmacy;
 use App\Models\Reservation;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Collection;
 
 class DashboardSummaryController extends Controller
 {
@@ -24,17 +26,43 @@ class DashboardSummaryController extends Controller
 
         $today = today();
         $firstDay = $today->copy()->subDays(29);
-        $dailyRegistrations = Pharmacy::query()->where('created_at', '>=', $firstDay)
+        $registrations = Pharmacy::query()->where('created_at', '>=', $firstDay)
             ->where('created_at', '<', $today->copy()->addDay())
             ->selectRaw('DATE(created_at) AS day, COUNT(*) AS total')
-            ->groupByRaw('DATE(created_at)')->pluck('total', 'day');
+            ->groupByRaw('DATE(created_at)');
+
+        $fees = Reservation::query()
+            ->where('reservations.status', ReservationStatus::Completed->value)
+            ->where('pricing_currency', 'JOD')
+            ->where('status_changed_at', '>=', $firstDay)
+            ->where('status_changed_at', '<', $today->copy()->addDay())
+            ->selectRaw('DATE(status_changed_at) AS day, SUM(service_fee) AS total')
+            ->groupByRaw('DATE(status_changed_at)');
+
+        $dailyRegistrations = (clone $registrations)->pluck('total', 'day');
+        $dailyFees = (clone $fees)->pluck('total', 'day');
+        $registrationsByGovernorate = $registrations->addSelect('governorate')
+            ->whereNotNull('governorate')->groupBy('governorate')->get()->groupBy('governorate');
+        $feesByGovernorate = $fees->join('pharmacies', 'pharmacies.id', '=', 'reservations.pharmacy_id')
+            ->addSelect('pharmacies.governorate')->whereNotNull('pharmacies.governorate')
+            ->groupBy('pharmacies.governorate')->get()->groupBy('governorate');
+
+        $trendsByGovernorate = [];
+        foreach (array_keys(config('jordan')) as $governorate) {
+            $trendsByGovernorate[$governorate] = [
+                'service_fee_revenue' => $this->trendSeries(
+                    $feesByGovernorate->get($governorate, collect())->pluck('total', 'day'), $firstDay, money: true,
+                ),
+                'registrations' => $this->trendSeries(
+                    $registrationsByGovernorate->get($governorate, collect())->pluck('total', 'day'), $firstDay,
+                ),
+            ];
+        }
 
         return response()->json([
-            'registrations' => array_map(function (int $offset) use ($firstDay, $dailyRegistrations): array {
-                $day = $firstDay->copy()->addDays($offset)->toDateString();
-
-                return ['date' => $day, 'total' => (int) $dailyRegistrations->get($day, 0)];
-            }, range(0, 29)),
+            'service_fee_revenue' => $this->trendSeries($dailyFees, $firstDay, money: true),
+            'registrations' => $this->trendSeries($dailyRegistrations, $firstDay),
+            'trends_by_governorate' => $trendsByGovernorate,
             'counts' => [
                 'total' => (int) $totals->sum(),
                 'pending' => (int) $totals->get(PharmacyStatus::Pending->value, 0),
@@ -58,5 +86,14 @@ class DashboardSummaryController extends Controller
                 ->limit(5)
                 ->get(['id', 'name_en', 'status', 'created_at']),
         ]);
+    }
+
+    private function trendSeries(Collection $totals, CarbonInterface $firstDay, bool $money = false): array
+    {
+        return array_map(function (int $offset) use ($totals, $firstDay, $money): array {
+            $day = $firstDay->copy()->addDays($offset)->toDateString();
+
+            return ['date' => $day, 'total' => $money ? (string) $totals->get($day, '0.000') : (int) $totals->get($day, 0)];
+        }, range(0, 29));
     }
 }

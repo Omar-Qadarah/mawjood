@@ -52,6 +52,7 @@ class ReservationStripeSandboxTest extends TestCase
                     $this->assertStringEndsWith('/v1/checkout/sessions', $url);
                     $this->assertSame('usd', $params['line_items'][0]['price_data']['currency']);
                     $this->assertSame(592, $params['line_items'][0]['price_data']['unit_amount']);
+                    $this->assertSame(['card'], $params['allowed_payment_method_types']);
                     $this->assertSame($payment->checkout_key, $params['metadata']['mawjood_checkout_key']);
                     $this->assertStringContainsString('/reserve?reservation='.$reservation->id.'&checkout=returned', $params['success_url']);
                     $this->assertNotEmpty(array_filter($headers, fn ($header) => str_contains($header, $payment->checkout_key)));

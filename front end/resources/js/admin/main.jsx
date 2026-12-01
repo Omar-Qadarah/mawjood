@@ -60,6 +60,7 @@ function Overview({ onDetails, refresh }) {
     const recentSort = useTableSort('recent-pharmacies', 'created_at', 'desc');
     const [summary, setSummary] = useState(null);
     const [sites, setSites] = useState(null);
+    const [governorate, setGovernorate] = useState('');
     const [summaryError, setSummaryError] = useState('');
     const [sitesError, setSitesError] = useState('');
 
@@ -79,6 +80,7 @@ function Overview({ onDetails, refresh }) {
         ['Customers', summary?.customers_count, 'customers'],
         ['Completed reservations', summary?.completed_reservations_count, 'reservations'],
     ];
+    const trends = governorate ? summary?.trends_by_governorate[governorate] : summary;
     const statuses = ['active', 'pending', 'suspended'];
     const total = summary?.counts.total ?? 0;
     const activeShare = total ? (summary.counts.active / total) * 100 : 0;
@@ -95,9 +97,9 @@ function Overview({ onDetails, refresh }) {
             <div className="stats-grid">{stats.map(([title, value, icon]) => <a className="stat stat-link" key={title} href={icon === 'reservations' ? '#reservations?status=completed' : '#' + icon}>
                 <span className="stat-icon"><Icon name={icon} /></span><div><p>{title}</p><strong>{value ?? '—'}</strong></div>
             </a>)}</div>
-            <RegistrationTrend registrations={summary?.registrations} />
+            <RegistrationTrend registrations={trends?.registrations} revenue={trends?.service_fee_revenue} governorate={governorate} />
         </div>
-            <JordanMap sites={sites} />
+            <JordanMap sites={sites} selected={governorate} onSelect={setGovernorate} />
             <section className="panel recent-panel"><header className="panel-header"><div><h2>Recently added pharmacies</h2><p>Latest records in the directory</p></div>
                 <div className="table-controls">
                     <ResetSortButton sort={recentSort} small />
