@@ -1,0 +1,32 @@
+.owner-workspace {
+    max-width: 76rem;
+    margin-inline: auto;
+    padding: clamp(1rem, 3vw, 2.5rem);
+}
+.owner-header,
+.owner-header > div:last-child,
+.owner-pharmacy {
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    flex-wrap: wrap;
+}
+.owner-header {
+    justify-content: space-between;
+    padding-block-end: 1rem;
+    border-bottom: 1px solid var(--line);
+    margin-block-end: 1rem;
+}
+.owner-pharmacy {
+    padding: .8rem 1rem;
+    margin-block-end: 1.25rem;
+}
+.owner-pharmacy .field {
+    flex: 0 1 18rem;
+    min-width: 0;
+}
+.owner-pharmacy p,
+.owner-header > div:last-child > span {
+    color: var(--muted);
+    font-size: .85rem;
+}

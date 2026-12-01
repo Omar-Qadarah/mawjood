@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\V1\Auth\ResetAdminPasswordController;
 use App\Http\Controllers\Api\V1\Auth\SendAdminPasswordResetController;
 use App\Http\Controllers\Api\V1\Medicine\MedicineSearchController;
 use App\Http\Controllers\Api\V1\Medicine\SmartMedicineSearchController;
+use App\Http\Controllers\Api\V1\Pharmacy\OwnedPharmaciesController;
 use App\Http\Controllers\Api\V1\Pharmacy\PharmacyController;
 use App\Http\Controllers\Api\V1\Prescription\PrescriptionController;
 use App\Http\Controllers\Api\V1\Reservation\ReservationController;
@@ -93,6 +94,9 @@ Route::prefix('v1')
                 Route::get('dashboard/summary', DashboardSummaryController::class)
                     ->name('dashboard.summary');
             });
+        Route::get('pharmacy-operations/pharmacies', OwnedPharmaciesController::class)
+            ->middleware('auth:sanctum')->name('pharmacy-operations.pharmacies.index');
+
         Route::middleware(['auth:sanctum', EnsurePharmacyOwner::class])
             ->prefix('pharmacy-operations')
             ->name('pharmacy-operations.')

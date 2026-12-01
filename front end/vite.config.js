@@ -13,6 +13,7 @@ export default defineConfig({
                 'resources/css/app.css',
                 'resources/js/app.js',
                 'resources/js/admin/main.jsx',
+                'resources/js/owner/main.jsx',
                 'resources/js/customer/ReservationPage.jsx',
                 'resources/js/admin/CustomerSignup.jsx',
                 'resources/js/admin/PasswordRecovery.jsx',

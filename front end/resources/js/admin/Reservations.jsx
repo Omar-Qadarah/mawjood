@@ -8,18 +8,19 @@ import { TableFilters } from './TableFilters';
 import { formatReservationTime, ReservationDetails } from './ReservationDetails';
 import { CopyableValue, Field, Notice, Status, TableAction } from './ui';
 
-const endpoint = '/admin/reservations';
 const statuses = ['pending', 'confirmed', 'rejected', 'cancelled', 'completed', 'expired'];
 
-export function Reservations({ initialStatus = '', initialGovernorate = '', initialDeadline = '', onClearRoute }) {
+export function Reservations({ initialStatus = '', initialGovernorate = '', initialDeadline = '', onClearRoute, pharmacyId }) {
+    const ownerView = pharmacyId !== undefined;
+    const endpoint = ownerView ? '/pharmacy-operations/reservations' : '/admin/reservations';
     const routeFilters = {};
     if (statuses.includes(initialStatus)) routeFilters.status = initialStatus;
     if (Object.hasOwn(places, initialGovernorate)) routeFilters.governorate = initialGovernorate;
     if (initialDeadline) routeFilters.deadline = initialDeadline;
-    const [filter, updateFilters, clearFilters] = useSavedTableFilters('reservations', {
+    const [filter, updateFilters, clearFilters] = useSavedTableFilters(ownerView ? 'owner-reservations' : 'reservations', {
         search: '', status: '', governorate: '', deadline: '', page: 1,
     }, routeFilters);
-    const sort = useTableSort('reservations', filter.deadline ? 'deadline' : undefined);
+    const sort = useTableSort(ownerView ? 'owner-reservations' : 'reservations', filter.deadline ? 'deadline' : undefined);
     const [result, setResult] = useState(null);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(true);
@@ -31,9 +32,10 @@ export function Reservations({ initialStatus = '', initialGovernorate = '', init
         let current = true;
         const cancel = loadTable(filter.search, () => {
             const params = new URLSearchParams({ page: filter.page, per_page: pageSize, ...sort.params });
+            if (ownerView) params.set('pharmacy_id', pharmacyId);
             if (filter.status) params.set('status', filter.status);
             if (filter.deadline) params.set('deadline', filter.deadline);
-            if (filter.governorate) params.set('governorate', filter.governorate);
+            if (!ownerView && filter.governorate) params.set('governorate', filter.governorate);
             if (filter.search.trim()) params.set('search', filter.search.trim());
 
             api(endpoint + '?' + params)
@@ -42,13 +44,13 @@ export function Reservations({ initialStatus = '', initialGovernorate = '', init
                 .finally(() => { if (current) setLoading(false); });
         });
         return () => { current = false; cancel?.(); };
-    }, [loadTable, filter, sort.column, sort.direction, sort.params.sort, pageSize]);
+    }, [loadTable, filter, sort.column, sort.direction, sort.params.sort, pageSize, endpoint, ownerView, pharmacyId]);
 
     function changeFilter(changes) {
         setLoading(true);
         setError('');
         updateFilters({ page: 1, ...changes });
-        if (Object.keys(changes).some((key) => Object.hasOwn(routeFilters, key))) onClearRoute();
+        if (Object.keys(changes).some((key) => Object.hasOwn(routeFilters, key))) onClearRoute?.();
     }
 
     const rows = result?.data ?? [];
@@ -67,13 +69,13 @@ export function Reservations({ initialStatus = '', initialGovernorate = '', init
                     setLoading(true);
                     setError('');
                     clearFilters();
-                    onClearRoute();
+                    onClearRoute?.();
                 }}
                 placeholder="Reservation code or pharmacy name">
-                <Field label="Governorate"><select value={filter.governorate} onChange={(event) => changeFilter({ governorate: event.target.value })}>
+                {!ownerView && <Field label="Governorate"><select value={filter.governorate} onChange={(event) => changeFilter({ governorate: event.target.value })}>
                     <option value="">All governorates</option>
                     {Object.keys(places).map((name) => <option key={name}>{name}</option>)}
-                </select></Field>
+                </select></Field>}
                 <Field label="Status"><select value={filter.status} onChange={(event) => changeFilter({ status: event.target.value })}>
                     <option value="">All statuses</option>
                     {statuses.map((status) => <option key={status} value={status}>{status[0].toUpperCase() + status.slice(1)}</option>)}
@@ -112,6 +114,6 @@ export function Reservations({ initialStatus = '', initialGovernorate = '', init
                 item="reservation" items="reservations" />}
         </div>
         {selectedReservation && <ReservationDetails key={selectedReservation.id} reservation={selectedReservation}
-            onClose={() => setSelectedReservation(null)} />}
+            endpoint={endpoint} onClose={() => setSelectedReservation(null)} />}
     </section>;
 }

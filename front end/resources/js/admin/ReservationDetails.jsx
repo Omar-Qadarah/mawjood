@@ -17,18 +17,20 @@ function amount(value, currency) {
     return currency ? value + ' ' + currency : value;
 }
 
-export function ReservationDetails({ reservation, onClose }) {
+export function ReservationDetails({ reservation, endpoint, onClose }) {
     const [data, setData] = useState(null);
     const [error, setError] = useState('');
 
     useEffect(() => {
         const request = new AbortController();
-        api('/admin/reservations/' + reservation.id, { signal: request.signal })
+        api(endpoint + '/' + reservation.id, { signal: request.signal })
             .then((response) => { if (!request.signal.aborted) setData(response.data); })
             .catch((exception) => { if (!request.signal.aborted) setError(exception.message); });
 
         return () => request.abort();
-    }, [reservation.id]);
+    }, [endpoint, reservation.id]);
+
+    const pricing = data?.pricing ?? data?.receipt;
 
     return <Modal title={'Reservation ' + reservation.code} onClose={onClose} wide>
         <Notice error>{error}</Notice>
@@ -37,8 +39,8 @@ export function ReservationDetails({ reservation, onClose }) {
             <Details values={{
                 Status: <Status status={data.status} />,
                 Pharmacy: data.pharmacy.name_en,
-                Customer: data.customer?.name,
-                'Placed (Jordan time)': formatReservationTime(data.created_at),
+                ...(data.customer && { Customer: data.customer.name }),
+                ...(data.created_at && { 'Placed (Jordan time)': formatReservationTime(data.created_at) }),
                 'Status updated': formatReservationTime(data.status_changed_at),
                 ...(data.response_deadline && { 'Response deadline': formatReservationTime(data.response_deadline) }),
                 ...(data.pickup_deadline && { 'Pickup deadline': formatReservationTime(data.pickup_deadline) }),
@@ -55,18 +57,18 @@ export function ReservationDetails({ reservation, onClose }) {
                 <tbody>{data.items.length ? data.items.map((item) => <tr key={item.id}>
                     <td>{item.medicine_name_snapshot}</td>
                     <td>{item.quantity}</td>
-                    <td>{amount(item.unit_price, data.pricing?.currency)}</td>
+                    <td>{amount(item.unit_price, pricing?.currency)}</td>
                     <td>{item.allocations.length ? item.allocations.map((allocation) => <span className="table-secondary" key={allocation.id}>
                         {allocation.batch_no} · {allocation.quantity} · {allocation.status}
                     </span>) : '—'}</td>
                 </tr>) : <tr><td className="empty" colSpan="4">No items recorded.</td></tr>}</tbody>
             </table></div>
-            {data.pricing && <>
+            {pricing && <>
                 <div className="table-section-heading"><h3>Pricing</h3></div>
                 <Details values={{
-                    Subtotal: amount(data.pricing.subtotal, data.pricing.currency),
-                    'Service fee': amount(data.pricing.service_fee, data.pricing.currency),
-                    Total: amount(data.pricing.total, data.pricing.currency),
+                    Subtotal: amount(pricing.subtotal, pricing.currency),
+                    'Service fee': amount(pricing.service_fee, pricing.currency),
+                    Total: amount(pricing.total, pricing.currency),
                     ...(data.receipt && { 'Picked up': formatReservationTime(data.receipt.picked_up_at) }),
                 }} />
             </>}

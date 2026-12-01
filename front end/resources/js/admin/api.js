@@ -1,4 +1,4 @@
-const settings = document.querySelector('#mawjood-admin, #mawjood-signup, #mawjood-admin-recovery, #mawjood-reserve').dataset;
+const settings = document.querySelector('#mawjood-admin, #mawjood-owner, #mawjood-signup, #mawjood-admin-recovery, #mawjood-reserve').dataset;
 
 export const places = JSON.parse(settings.places ?? '{}');
 
