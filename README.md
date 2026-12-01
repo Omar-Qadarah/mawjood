@@ -2,9 +2,14 @@
 
 Mawjood connects customers with pharmacies that have medicine in stock. This Laravel 12 and React dashboard is the administrative part of the Orange Coding Academy Masterpiece project.
 
+## Project layout
+
+- `backend/` contains Laravel, API routes, database migrations, Blade templates, and tests.
+- `front end/` contains React and Vite. Vite builds into `backend/public/build`, so the pages and API share a single origin for session authentication.
+
 ## Run locally
 
-1. Install the Composer and npm dependencies with `composer install` and `npm ci`.
+1. From the project root, run `npm --prefix "front end" ci` and `npm --prefix "front end" run build`. Then enter `backend/` and run `composer install`. Run the remaining PHP commands from `backend/`.
 2. Copy `.env.example` to `.env` and run `php artisan key:generate`.
 3. Create a MySQL or MariaDB database. Set `DB_CONNECTION=mysql` and the database name, host, port, and credentials in `.env`.
 4. Run `php artisan migrate`.
@@ -16,7 +21,9 @@ Mawjood connects customers with pharmacies that have medicine in stock. This Lar
    php artisan db:seed --class=DemoInventorySeeder
    ```
 
-6. Run `npm run build` and `php artisan serve`. Open [the admin sign-in](http://127.0.0.1:8000/admin) and use the admin credentials you set above.
+6. Run `php artisan serve --host=127.0.0.1 --port=8000`. Open [the admin sign-in](http://127.0.0.1:8000/login) and use the admin credentials you set above.
+
+For React hot reload, run `npm --prefix "front end" run dev` from the project root in a separate terminal and keep browsing the Laravel URL. For Apache, use `backend/public` as the document root.
 
 Customer signup is available at `/signup`. API clients calling `POST /api/v1/auth/register` must send `password_confirmation` matching `password`.
 
@@ -35,11 +42,11 @@ On XAMPP, use `C:\xampp\php\php.exe` in place of `php` if PHP is missing from yo
 | Inventory | Search and filter listings, add a medicine to a pharmacy, edit price or visibility, and delete unused listings. Inspect batches and record stock receipts and adjustments. |
 | Reservations | Filter by status, inspect allocations, and confirm, reject, cancel, or complete reservations. |
 
-The React dashboard uses the session-authenticated Laravel APIs in `routes/api.php`. Inventory listings with batch or reservation history can be unlisted. Their relationships preserve the historical records.
+The React dashboard uses the session-authenticated Laravel APIs in `backend/routes/api.php`. Inventory listings with batch or reservation history can be unlisted. Their relationships preserve the historical records.
 
 ## Test on MySQL
 
-Create a dedicated empty test database first. Laravel tests refresh the schema, so use a database reserved for tests.
+From `backend/`, create a dedicated empty test database first. Laravel tests refresh the schema, so use a database reserved for tests.
 
 ```powershell
 $env:DB_CONNECTION = 'mysql'
