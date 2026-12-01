@@ -1,4 +1,4 @@
-import RowsPerPage from './RowsPerPage';
+import { TablePagination } from './TablePagination';
 import { ResetSortButton, sortRows, TableHead, useTableSort } from './TableSort';
 import { useEffect, useState } from 'react';
 import { api } from './api';
@@ -208,12 +208,8 @@ export function Medicines() {
                         : error ? 'Medicine results are unavailable.' : 'No medicines found.'}</td></tr>}</tbody>
                 </table>
             </div>
-            {!loading && !error && result?.meta && <footer className="pagination">
-                <RowsPerPage value={pageSize} onChange={size => { setPageSize(size); setPage(1); }} />
-                <button className="button secondary small" onClick={() => changePage(page - 1)} disabled={page <= 1}>Previous</button>
-                <span>Page {result.meta.current_page} of {result.meta.last_page} · {result.meta.total} {result.meta.total === 1 ? 'package' : 'packages'}</span>
-                <button className="button secondary small" onClick={() => changePage(page + 1)} disabled={page >= result.meta.last_page}>Next</button>
-            </footer>}
+            {!loading && !error && result?.meta && <TablePagination meta={result.meta} pageSize={pageSize} onPageChange={changePage}
+                onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} item="package" items="packages" />}
         </div>
         {selection && <MedicineDetails summary={selection} onClose={() => setSelection(null)} />}
         {editor && <MedicineEditor id={editor.id} onClose={() => setEditor(null)} onSaved={(message) => {

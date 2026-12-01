@@ -16,6 +16,12 @@ class ReservationResource extends JsonResource
                 'id' => $this->pharmacy->id,
                 'name_en' => $this->pharmacy->name_en,
             ],
+            $this->mergeWhen($this->relationLoaded('user'), fn () => [
+                'customer' => ['name' => $this->user->name],
+                'created_at' => $this->created_at,
+                'customer_note' => $this->customer_note,
+                'pricing' => $this->pricing(),
+            ]),
             'status' => $this->status->value,
             'status_changed_at' => $this->status_changed_at,
             'response_deadline' => $this->response_deadline,

@@ -104,6 +104,13 @@ class AdminReservationController extends Controller
         return $this->show($action->execute($reservation, $request->user()));
     }
 
+    public function showForAdmin(Reservation $reservation): ReservationResource
+    {
+        $reservation->load('user:id,name');
+
+        return $this->show($reservation);
+    }
+
     public function show(Reservation $reservation): ReservationResource
     {
         $reservation->load([

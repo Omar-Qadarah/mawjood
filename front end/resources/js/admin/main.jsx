@@ -3,13 +3,14 @@ import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api, signIn } from './api';
 import { AuthLayout } from './AuthLayout';
+import { ActivityLog, activityLabel, activityTime } from './ActivityLog';
 import { PasswordField } from './PasswordField';
 import { Field, Icon, Notice, Status } from './ui';
 import { Directory, RecordDetails } from './Directory';
 import { JordanMap } from './JordanMap';
 import { MedicineDetails, Medicines } from './Medicines';
 import { Reservations } from './Reservations';
-import { RegistrationTrend } from './RegistrationTrend';
+import { formatProfit, RegistrationTrend } from './RegistrationTrend';
 import { ProfileSettings } from './ProfileSettings';
 import { Sidebar, sections } from './Sidebar';
 import { TableFilterAccount } from './useSavedTableFilters';
@@ -61,6 +62,7 @@ function Overview({ onDetails, refresh }) {
     const [summary, setSummary] = useState(null);
     const [sites, setSites] = useState(null);
     const [governorate, setGovernorate] = useState('');
+    const [period, setPeriod] = useState('7');
     const [summaryError, setSummaryError] = useState('');
     const [sitesError, setSitesError] = useState('');
 
@@ -75,12 +77,24 @@ function Overview({ onDetails, refresh }) {
         return () => { current = false; };
     }, [refresh]);
 
-    const stats = [
-        ['Pharmacies', summary?.counts.total, 'pharmacies'],
-        ['Customers', summary?.customers_count, 'customers'],
-        ['Completed reservations', summary?.completed_reservations_count, 'reservations'],
-    ];
     const trends = governorate ? summary?.trends_by_governorate[governorate] : summary;
+    const periodLabel = period === 'all' ? 'All time' : 'Last ' + period + ' days';
+    const selectSeries = (scope, key) => period === 'all' ? scope?.all_time[key] : scope?.[key].slice(-Number(period));
+    const registrations = selectSeries(trends, 'registrations');
+    const revenue = selectSeries(trends, 'service_fee_revenue')
+        ?.map(day => ({ ...day, total: Math.round(Number(day.total) * 1000) }));
+    const sum = (series) => series?.reduce((total, day) => total + day.total, 0);
+    const profit = sum(revenue);
+    const completed = sum(selectSeries(trends, 'completed_reservations'));
+    const completedByGovernorate = Object.fromEntries(Object.entries(summary?.trends_by_governorate ?? {})
+        .map(([name, region]) => [name, sum(selectSeries(region, 'completed_reservations'))]));
+    const regionQuery = governorate ? new URLSearchParams({ governorate }).toString() : '';
+    const stats = [
+        ['New pharmacies', sum(registrations)?.toLocaleString(), 'pharmacies', '#pharmacies' + (regionQuery ? '?' + regionQuery : '')],
+        ['Profit', profit === undefined ? undefined : formatProfit(profit), 'profit'],
+        ['Completed reservations', completed?.toLocaleString(), 'reservations',
+            '#reservations?status=completed' + (regionQuery ? '&' + regionQuery : '')],
+    ];
     const statuses = ['active', 'pending', 'suspended'];
     const total = summary?.counts.total ?? 0;
     const activeShare = total ? (summary.counts.active / total) * 100 : 0;
@@ -94,12 +108,22 @@ function Overview({ onDetails, refresh }) {
         <Notice error>{summaryError || sitesError}</Notice>
         <div className="overview-grid">
             <div className="overview-main">
-            <div className="stats-grid">{stats.map(([title, value, icon]) => <a className="stat stat-link" key={title} href={icon === 'reservations' ? '#reservations?status=completed' : '#' + icon}>
-                <span className="stat-icon"><Icon name={icon} /></span><div><p>{title}</p><strong>{value ?? '—'}</strong></div>
-            </a>)}</div>
-            <RegistrationTrend registrations={trends?.registrations} revenue={trends?.service_fee_revenue} governorate={governorate} />
-        </div>
-            <JordanMap sites={sites} selected={governorate} onSelect={setGovernorate} />
+                <section className="overview-insights" aria-label="Period insights" aria-live="polite">
+                    <p className="insights-period">{governorate || 'All Jordan'} · {periodLabel}</p>
+                    <div className="stats-grid">{stats.map(([title, value, icon, href]) => {
+                        const Card = href ? 'a' : 'div';
+
+                        return <Card className={'stat' + (href ? ' stat-link' : '')} key={title} href={href}>
+                            <span className="stat-icon"><Icon name={icon} /></span>
+                            <div><p>{title}</p><strong>{value ?? '—'}</strong>{icon === 'profit' && <small className="stat-unit">JOD</small>}</div>
+                        </Card>;
+                    })}</div>
+                </section>
+                <RegistrationTrend registrations={registrations} revenue={revenue} governorate={governorate}
+                    period={period} periodLabel={periodLabel} onPeriodChange={setPeriod} />
+            </div>
+            <JordanMap sites={sites} customers={trends?.reserving_customers?.[period]} completed={completed}
+                completedByGovernorate={completedByGovernorate} periodLabel={periodLabel} selected={governorate} onSelect={setGovernorate} />
             <section className="panel recent-panel"><header className="panel-header"><div><h2>Recently added pharmacies</h2><p>Latest records in the directory</p></div>
                 <div className="table-controls">
                     <ResetSortButton sort={recentSort} small />
@@ -150,10 +174,14 @@ function Overview({ onDetails, refresh }) {
                     </a>
                 </div>
             </section>
-            <section className="panel activity-panel"><header className="panel-header"><div><h2>Recent updates</h2><p>Latest pharmacy changes</p></div></header>
-                {summary?.recent_activity.length ? <ul className="activity-list">{summary.recent_activity.map((pharmacy) => <li key={pharmacy.id}>
-                    <div><button className="text-button" onClick={() => onDetails('pharmacies', pharmacy.id)}>{pharmacy.name_en}</button><small>{new Date(pharmacy.updated_at).toLocaleString()}</small></div>
-                    <Status status={pharmacy.status} />
+            <section className="panel activity-panel"><header className="panel-header"><div><h2>Recent updates</h2><p>Latest pharmacy changes</p></div>
+                <a className="text-button" href="#activity">View log</a>
+            </header>
+                {summary?.recent_activity.length ? <ul className="activity-list">{summary.recent_activity.map((event) => <li key={event.id}>
+                    <div>{event.subject_available
+                        ? <button className="text-button" type="button" onClick={() => onDetails('pharmacies', event.subject_id)}>{event.subject_name}</button>
+                        : <strong>{event.subject_name}</strong>}<small>{activityLabel(event.action)} · {event.actor} · {activityTime(event.created_at)}</small></div>
+                    {event.status && <Status status={event.status} />}
                 </li>)}</ul> : <p className="empty">{summary ? 'No pharmacy updates yet.' : 'Loading activity…'}</p>}
             </section>
         </div>
@@ -240,6 +268,8 @@ function App() {
         const deadline = params.get('deadline') === 'upcoming' ? 'upcoming' : '';
         content = <Reservations onClearRoute={clearRouteFilters} key={route.entry}
             initialStatus={status} initialGovernorate={governorate} initialDeadline={deadline} />;
+    } else if (tab === 'activity') {
+        content = <ActivityLog />;
     } else if (tab === 'profile') {
         content = <ProfileSettings user={user} onUpdated={setUser} />;
     } else {

@@ -9,6 +9,8 @@ export function Icon({ name, size = 19 }) {
         expiry: 'M6 3v4m12-4v4M3 9h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm7 7v3m0 3h.01',
         inventory: 'M3 7l9-4 9 4v10l-9 4-9-4zm0 0 9 4 9-4M12 11v10M7.5 5l9 4',
         reservations: 'M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2M8 2h8v5H8zM8 12h8m-8 5h5',
+        profit: 'M3 3v18h18M7 16l5-5 4 2 5-7m-5 0h5v5',
+        activity: 'M3 12a9 9 0 1 1 2.7 6.4M3 12V6m0 6h6m3-5v5l3 2',
         customers: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-4M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm8-7a4 4 0 0 1 0 7',
         arrow: 'M5 12h14m-6-6 6 6-6 6',
         location: 'M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
@@ -40,7 +42,7 @@ export function TableAction({ icon, label, title = label, onClick, disabled, inM
     </button>;
 }
 
-function TablePopover({ icon, label, variant, onClose, children }) {
+export function TablePopover({ icon, label, variant, onClose, triggerValue, children }) {
     const id = useId();
     const trigger = useRef(null);
     const menu = useRef(null);
@@ -80,13 +82,16 @@ function TablePopover({ icon, label, variant, onClose, children }) {
         const top = below + height + 8 > window.innerHeight && above >= 8 ? above : below;
         panel.style.top = Math.max(8, Math.min(top, window.innerHeight - height - 8)) + 'px';
         panel.style.left = Math.max(8, Math.min(anchor.right - width, window.innerWidth - width - 8)) + 'px';
-        (panel.querySelector('button:not(:disabled)') ?? panel).focus({ preventScroll: true });
+        (panel.querySelector('button[aria-pressed="true"]') ?? panel.querySelector('button:not(:disabled)') ?? panel)
+            .focus({ preventScroll: true });
     }
 
     return <>
-        <button className={'icon-button ' + variant + '-trigger'} type="button" ref={trigger} popoverTarget={id}
-            aria-label={label} title={label}>
-            <Icon name={icon} size={19} />
+        <button className={(triggerValue === undefined ? 'icon-button ' : 'button secondary small ') + variant + '-trigger'}
+            type="button" ref={trigger} popoverTarget={id}
+            aria-label={triggerValue === undefined ? label : label + ', ' + triggerValue} title={label}>
+            {triggerValue}
+            <Icon name={icon} size={triggerValue === undefined ? 19 : 15} />
         </button>
         <div className={'table-popover ' + variant + '-menu'} id={id} ref={menu} popover="auto" onToggle={onToggle}
             role="group" aria-label={label} tabIndex={-1}>

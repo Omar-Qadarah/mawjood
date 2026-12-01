@@ -1,4 +1,4 @@
-import RowsPerPage from './RowsPerPage';
+import { TablePagination } from './TablePagination';
 import { TableHead, useTableSort } from './TableSort';
 import { useEffect, useState } from 'react';
 import { api } from './api';
@@ -108,11 +108,7 @@ export function IngredientManager({ onClose }) {
                 </RowActions></td>
             </tr>) : <tr><td className="empty" colSpan="4">{result ? 'No ingredients found.' : 'Loading ingredients…'}</td></tr>}</tbody>
         </table></div>
-        {result && <footer className="pagination">
-                <RowsPerPage value={pageSize} onChange={size => { setPageSize(size); setPage(1); }} />
-            <button className="button secondary small" type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</button>
-            <span>Page {result.meta.current_page} of {result.meta.last_page}</span>
-            <button className="button secondary small" type="button" disabled={page >= result.meta.last_page} onClick={() => setPage(page + 1)}>Next</button>
-        </footer>}
+        {result && <TablePagination meta={result.meta} pageSize={pageSize} onPageChange={setPage}
+            onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} />}
     </Modal>;
 }

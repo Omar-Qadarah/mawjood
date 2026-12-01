@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\Admin\AdminPasswordController;
 use App\Http\Controllers\Api\V1\Admin\AdminPharmacyController;
 use App\Http\Controllers\Api\V1\Admin\AdminProfileController;
 use App\Http\Controllers\Api\V1\Admin\AdminReservationController;
+use App\Http\Controllers\Api\V1\Admin\AuditLogController;
 use App\Http\Controllers\Api\V1\Admin\CustomerController;
 use App\Http\Controllers\Api\V1\Admin\DashboardSummaryController;
 use App\Http\Controllers\Api\V1\Admin\ExpiringInventoryBatchController;
@@ -86,6 +87,9 @@ Route::prefix('v1')
                 Route::apiResource('active-ingredients', ActiveIngredientController::class)
                     ->parameters(['active-ingredients' => 'activeIngredient']);
                 Route::get('reservations', [AdminReservationController::class, 'index'])->name('reservations.index');
+                Route::get('reservations/{reservation}', [AdminReservationController::class, 'showForAdmin'])
+                    ->whereNumber('reservation')->name('reservations.show');
+                Route::get('activity-log', AuditLogController::class)->name('activity-log.index');
                 Route::get('dashboard/summary', DashboardSummaryController::class)
                     ->name('dashboard.summary');
             });

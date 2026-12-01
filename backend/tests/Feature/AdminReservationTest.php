@@ -32,18 +32,39 @@ class AdminReservationTest extends TestCase
             ->assertJsonPath('data.0.code', $reservation->code)
             ->assertJsonMissingPath('data.0.held_quantity')
             ->assertJsonPath('data.0.response_deadline', $deadline)
-            ->assertJsonMissingPath('data.0.items');
+            ->assertJsonMissingPath('data.0.items')
+            ->assertJsonMissingPath('data.0.customer');
         $this->getJson(self::ENDPOINT.'?status=expired')->assertOk()->assertJsonPath('meta.total', 0);
         $this->getJson(self::ENDPOINT.'?status=unknown')->assertUnprocessable()->assertJsonValidationErrors('status');
 
-        $this->getJson(self::ENDPOINT.'/'.$reservation->id)->assertNotFound();
-        $this->patchJson(self::ENDPOINT.'/'.$reservation->id, ['status' => 'confirmed'])->assertNotFound();
+        $this->patchJson(self::ENDPOINT.'/'.$reservation->id, ['status' => 'confirmed'])->assertStatus(405);
         $this->patchJson('/api/v1/pharmacy-operations/reservations/'.$reservation->id, ['status' => 'confirmed'])->assertForbidden();
 
         $this->travelTo($reservation->response_deadline);
         $this->artisan('reservations:expire')->assertSuccessful();
         $this->getJson(self::ENDPOINT.'?status=pending')->assertOk()->assertJsonPath('meta.total', 0);
         $this->getJson(self::ENDPOINT.'?status=expired')->assertOk()->assertJsonPath('data.0.status', 'expired');
+    }
+
+    public function test_admin_can_review_reservation_details(): void
+    {
+        $reservation = $this->createReservation();
+        $item = $reservation->items()->firstOrFail();
+        $allocation = $item->allocations()->firstOrFail();
+        $admin = User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);
+
+        $this->actingAs($admin, 'web')->getJson(self::ENDPOINT.'/'.$reservation->id)
+            ->assertOk()
+            ->assertJsonPath('data.code', $reservation->code)
+            ->assertJsonPath('data.customer.name', $reservation->user->name)
+            ->assertJsonPath('data.pharmacy.name_en', $reservation->pharmacy->name_en)
+            ->assertJsonPath('data.status', 'pending')
+            ->assertJsonPath('data.held_quantity', 50)
+            ->assertJsonPath('data.items.0.medicine_name_snapshot', $item->medicine_name_snapshot)
+            ->assertJsonPath('data.items.0.allocations.0.batch_no', $allocation->batch->batch_no)
+            ->assertJsonPath('data.pricing.total', $reservation->pricing()['total'])
+            ->assertJsonMissingPath('data.customer.email')
+            ->assertJsonMissingPath('data.pickup_code_hash');
     }
 
     public function test_admin_can_view_confirmed_pickup_deadline(): void
@@ -123,12 +144,15 @@ class AdminReservationTest extends TestCase
         $reservation = $this->createReservation();
 
         $this->getJson(self::ENDPOINT)->assertUnauthorized();
+        $this->getJson(self::ENDPOINT.'/'.$reservation->id)->assertUnauthorized();
 
         $this->actingAs($reservation->user, 'web');
         $this->getJson(self::ENDPOINT)->assertForbidden();
+        $this->getJson(self::ENDPOINT.'/'.$reservation->id)->assertForbidden();
 
         $this->actingAs(User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => false]), 'web');
         $this->getJson(self::ENDPOINT)->assertForbidden();
+        $this->getJson(self::ENDPOINT.'/'.$reservation->id)->assertForbidden();
     }
 
     private function createReservation(): Reservation

@@ -204,6 +204,16 @@ p {
     grid-template-rows: auto 1fr;
     gap: 14px;
 }
+.insights-period {
+    margin: 0 0 5px;
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+.stat-unit {
+    margin-inline-start: 4px;
+    color: var(--muted);
+    font-size: 0.7rem;
+}
 .stats-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -408,6 +418,12 @@ p {
 }
 .map-insight-link a:hover {
     text-decoration: underline;
+}
+.map-insights small {
+    display: block;
+    color: var(--muted);
+    font-size: 0.7rem;
+    font-weight: 500;
 }
 .map-insights dd {
     margin: 3px 0 0;
@@ -1274,6 +1290,9 @@ td .row-actions {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+.overview-grid > .attention-panel {
+    align-self: start;
+}
 .overview-grid .panel {
     border-radius: 14px;
 }
@@ -1599,6 +1618,11 @@ td .row-actions {
     display: grid;
     grid-template-columns: repeat(var(--chart-columns), minmax(0, 1fr));
     column-gap: clamp(1px, 0.35vw, 5px);
+}
+.trend-plot-monthly .trend-chart {
+    grid-template-columns: repeat(var(--chart-columns), minmax(58px, 1fr));
+    overflow-x: auto;
+    scrollbar-width: thin;
 }
 .trend-column {
     display: grid;
@@ -2255,9 +2279,33 @@ td .row-actions {
     align-items: center;
     gap: .5rem;
 }
-.rows-per-page select {
+.page-size-trigger {
     min-block-size: 2.25rem;
-    inline-size: auto;
+    min-inline-size: 4rem;
+    justify-content: space-between;
+}
+.page-size-options {
+    display: grid;
+    gap: 2px;
+    min-inline-size: 4.5rem;
+}
+.page-size-options button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-block-size: 2rem;
+    padding-inline: 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+}
+.page-size-options button:hover,
+.page-size-options button[aria-pressed="true"] {
+    background: var(--accent-soft);
+    color: var(--accent);
 }
 
 @media (max-width: 560px) {
@@ -2267,6 +2315,38 @@ td .row-actions {
         justify-items: center;
     }
     .pagination > .rows-per-page {
+        grid-column: 1 / -1;
+    }
+}
+.page-jump,
+.page-jump label {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+}
+.page-jump input {
+    inline-size: 4rem;
+    min-block-size: 2.25rem;
+    padding-inline: .4rem;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+.pagination-count {
+    order: 1;
+}
+@media (max-width: 560px) {
+    .pagination.table-pagination {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .table-pagination > .page-jump {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+    .table-pagination > .pagination-count {
         grid-column: 1 / -1;
     }
 }

@@ -1,4 +1,4 @@
-import RowsPerPage from './RowsPerPage';
+import { TablePagination } from './TablePagination';
 import { TableHead, useTableSort } from './TableSort';
 import { PharmacyReviewSummary } from './PharmacyReviewSummary';
 import { useEffect, useState } from 'react';
@@ -196,12 +196,8 @@ export function Directory({ entity, initialStatus = '', initialGovernorate = '',
                     </tbody>
                 </table>
             </div>
-            {results && <footer className="pagination">
-                <RowsPerPage value={pageSize} onChange={size => { setPageSize(size); setPage(1); }} />
-                <button className="button secondary small" onClick={() => setPage(page - 1)} disabled={page <= 1}>Previous</button>
-                <span>Page {results.meta.current_page} of {results.meta.last_page}</span>
-                <button className="button secondary small" onClick={() => setPage(page + 1)} disabled={page >= results.meta.last_page}>Next</button>
-            </footer>}
+            {results && <TablePagination meta={results.meta} pageSize={pageSize} onPageChange={setPage}
+                onPageSizeChange={(size) => { setPageSize(size); setPage(1); }} />}
         </div>
         {editor !== undefined && <TableForm pharmacy={editor} customer={editor} onClose={() => setEditor(undefined)} onSave={save} />}
         {deletion && <Modal title={'Delete ' + singular + '?'} onClose={() => { if (!busy) setDeletion(null); }}>

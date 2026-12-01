@@ -10,7 +10,7 @@ const regionName = (feature) => governorateNames[feature.properties.shapeName] ?
 const regionStyle = { color: '#fff', weight: 1.5, fillColor: '#d5e6e2', fillOpacity: 1 };
 const governorates = boundaries.features.map(regionName).sort();
 
-export function JordanMap({ sites, selected, onSelect }) {
+export function JordanMap({ sites, customers, completed, completedByGovernorate, periodLabel, selected, onSelect }) {
     const host = useRef(null);
     const instance = useRef(null);
     const tooltipElement = useRef(null);
@@ -26,7 +26,7 @@ export function JordanMap({ sites, selected, onSelect }) {
     }
     const active = regionSites.filter((site) => site.status === 'active').length;
     const tooltipSites = tooltip ? (sites ?? []).filter((site) => site.governorate === tooltip.name) : [];
-    const tooltipCompleted = tooltipSites.reduce((total, site) => total + site.completed_reservations, 0);
+    const tooltipCompleted = tooltip ? completedByGovernorate[tooltip.name] : undefined;
 
     function selectRegion(name) {
         setTooltip(null);
@@ -42,8 +42,7 @@ export function JordanMap({ sites, selected, onSelect }) {
         const y = Math.max(6, Math.min(tooltip.y - bounds.top + 12, bounds.height - element.offsetHeight - 6));
         element.style.left = x + 'px';
         element.style.top = y + 'px';
-    }, [tooltip, sites]);
-    const completed = regionSites.reduce((total, site) => total + site.completed_reservations, 0);
+    }, [tooltip, sites, tooltipCompleted, periodLabel]);
     useEffect(() => {
         const map = L.map(host.current, {
             attributionControl: false,
@@ -135,7 +134,7 @@ export function JordanMap({ sites, selected, onSelect }) {
             {tooltip && <div className="jordan-map-tooltip" ref={tooltipElement} aria-hidden="true">
                 <strong>{tooltip.name}</strong>
                 <span>{sites ? tooltipSites.length : '—'} {tooltipSites.length === 1 ? 'pharmacy' : 'pharmacies'}</span>
-                <span>{sites ? tooltipCompleted : '—'} completed {tooltipCompleted === 1 ? 'reservation' : 'reservations'}</span>
+                <span>{tooltipCompleted?.toLocaleString() ?? '—'} completed {tooltipCompleted === 1 ? 'reservation' : 'reservations'} · {periodLabel}</span>
             </div>}
         </div>
         <label className="jordan-map-filter">
@@ -148,8 +147,7 @@ export function JordanMap({ sites, selected, onSelect }) {
         <div className="map-info" aria-live="polite">
             <div className="map-info-head">
                 <strong>{scope}</strong>
-                {selected ? <button type="button" className="text-button" onClick={() => selectRegion('')}>All Jordan</button>
-                    : <span>All time</span>}
+                {selected && <button type="button" className="text-button" onClick={() => selectRegion('')}>Clear filter</button>}
             </div>
             <dl className="map-insights">
                 <div className="map-insight-link"><dt><a href={directoryLink('pharmacies')} aria-label={'Total pharmacies in ' + scope}>
@@ -160,7 +158,9 @@ export function JordanMap({ sites, selected, onSelect }) {
                 </a></dt><dd>{sites ? active : '—'}</dd></div>
                 <div className="map-insight-link"><dt><a href={directoryLink('reservations', 'completed')} aria-label={'Completed reservations in ' + scope}>
                     Completed reservations <Icon name="arrow" size={13} />
-                </a></dt><dd>{sites ? completed : '—'}</dd></div>
+                </a></dt><dd>{completed?.toLocaleString() ?? '—'}<small>{periodLabel}</small></dd></div>
+                <div><dt>Customers who reserved</dt>
+                    <dd>{customers?.toLocaleString() ?? '—'}<small>{periodLabel}</small></dd></div>
             </dl>
         </div>
         <a className="map-credit" href="https://www.geoboundaries.org/api/current/gbOpen/JOR/ADM1/" target="_blank" rel="noreferrer">Boundaries: geoBoundaries / Wikimedia</a>

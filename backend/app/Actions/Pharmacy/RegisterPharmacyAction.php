@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\DB;
 
 class RegisterPharmacyAction
 {
+    public function __construct(private RecordPharmacyActivityAction $activity) {}
+
     public function execute(User $user, array $data): Pharmacy
     {
         return DB::transaction(function () use ($user, $data) {
@@ -23,6 +25,7 @@ class RegisterPharmacyAction
             $membership->is_active = true;
 
             $membership->save();
+            $this->activity->execute($user, $pharmacy, 'pharmacy.registered');
 
             return $pharmacy->refresh();
 

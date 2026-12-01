@@ -1,4 +1,4 @@
-import RowsPerPage from './RowsPerPage';
+import { TablePagination } from './TablePagination';
 import { ResetSortButton, sortRows, TableHead, useTableSort } from './TableSort';
 import { useEffect, useState } from 'react';
 import { api } from './api';
@@ -206,12 +206,10 @@ function InventoryTable({ table, initialStock, expiring, onClearRoute }) {
                     </RowActions></td>
                 </tr>) : <tr><td className="empty" colSpan="7">{emptyText}</td></tr>}</tbody>
             </table></div>}
-            {!loading && !error && result?.meta && <footer className="pagination">
-                <RowsPerPage value={pageSize} onChange={size => { setPageSize(size); changeFilter({ page: 1 }); }} />
-                <button className="button secondary small" onClick={() => changeFilter({ page: filter.page - 1 })} disabled={filter.page <= 1}>Previous</button>
-                <span>Page {result.meta.current_page} of {result.meta.last_page} · {result.meta.total} {expiring ? (result.meta.total === 1 ? 'batch' : 'batches') : (result.meta.total === 1 ? 'listing' : 'listings')}</span>
-                <button className="button secondary small" onClick={() => changeFilter({ page: filter.page + 1 })} disabled={filter.page >= result.meta.last_page}>Next</button>
-            </footer>}
+            {!loading && !error && result?.meta && <TablePagination meta={result.meta} pageSize={pageSize}
+                onPageChange={(page) => changeFilter({ page })}
+                onPageSizeChange={(size) => { setPageSize(size); changeFilter({ page: 1 }); }}
+                item={expiring ? 'batch' : 'listing'} items={expiring ? 'batches' : 'listings'} />}
         </div>
         {listingForm && <InventoryListingForm item={listingForm.item} pharmacies={pharmacies ?? []} pharmacy={filter.pharmacy}
             onClose={() => setListingForm(null)} onSaved={(message) => {

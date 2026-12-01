@@ -1,23 +1,15 @@
-import RowsPerPage from './RowsPerPage';
+import { TablePagination } from './TablePagination';
 import { TableHead, useTableSort } from './TableSort';
 import { useEffect, useState } from 'react';
 import { api, places } from './api';
 import { useTableLoader } from './useTableLoader';
 import { useSavedTableFilters } from './useSavedTableFilters';
 import { TableFilters } from './TableFilters';
-import { CopyableValue, Field, Notice, Status } from './ui';
+import { formatReservationTime, ReservationDetails } from './ReservationDetails';
+import { CopyableValue, Field, Notice, Status, TableAction } from './ui';
 
 const endpoint = '/admin/reservations';
 const statuses = ['pending', 'confirmed', 'rejected', 'cancelled', 'completed', 'expired'];
-const ammanTime = new Intl.DateTimeFormat('en-JO', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'Asia/Amman',
-});
-
-function formatDeadline(value) {
-    return value ? <time dateTime={value}>{ammanTime.format(new Date(value))}</time> : '—';
-}
 
 export function Reservations({ initialStatus = '', initialGovernorate = '', initialDeadline = '', onClearRoute }) {
     const routeFilters = {};
@@ -31,6 +23,7 @@ export function Reservations({ initialStatus = '', initialGovernorate = '', init
     const [result, setResult] = useState(null);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(true);
+    const [selectedReservation, setSelectedReservation] = useState(null);
 
     const [pageSize, setPageSize] = useState(10);
     const loadTable = useTableLoader();
@@ -91,7 +84,7 @@ export function Reservations({ initialStatus = '', initialGovernorate = '', init
                 </select></Field>
             </TableFilters>
             <div className="table-scroll"><table>
-                <TableHead columns={[["Reservation","code"],["Pharmacy","pharmacy"],["Status","status","table-cell-centered"],["Expiry deadline","deadline"]]} sort={sort} onSort={() => changeFilter({})} />
+                <TableHead columns={[["Reservation","code"],["Pharmacy","pharmacy"],["Status","status","table-cell-centered"],["Expiry deadline","deadline"],["Actions",null,"table-action-column"]]} sort={sort} onSort={() => changeFilter({})} />
                 <tbody>{!loading && !error && rows.length ? rows.map((reservation) => {
                     const isResponseDeadline = reservation.status === 'pending' ||
                         (reservation.status === 'expired' && !reservation.pickup_deadline);
@@ -103,18 +96,22 @@ export function Reservations({ initialStatus = '', initialGovernorate = '', init
                         </CopyableValue></td>
                         <td>{reservation.pharmacy.name_en}</td>
                         <td><Status status={reservation.status} /></td>
-                        <td>{formatDeadline(deadline)}
+                        <td>{formatReservationTime(deadline)}
                             {deadline && <small className="table-secondary">{isResponseDeadline ? 'Response' : 'Pickup'}</small>}
                         </td>
+                        <td className="table-action-column">
+                            <TableAction icon="view" label={'View details for reservation ' + reservation.code} title="View details"
+                                onClick={() => setSelectedReservation(reservation)} />
+                        </td>
                     </tr>;
-                }) : <tr><td className="empty" colSpan="4">{emptyText}</td></tr>}</tbody>
+                }) : <tr><td className="empty" colSpan="5">{emptyText}</td></tr>}</tbody>
             </table></div>
-            {!loading && !error && result?.meta && <footer className="pagination">
-                <RowsPerPage value={pageSize} onChange={size => { setPageSize(size); changeFilter({ page: 1 }); }} />
-                <button className="button secondary small" type="button" onClick={() => changeFilter({ page: filter.page - 1 })} disabled={filter.page <= 1}>Previous</button>
-                <span>Page {result.meta.current_page} of {result.meta.last_page} · {result.meta.total} {result.meta.total === 1 ? 'reservation' : 'reservations'}</span>
-                <button className="button secondary small" type="button" onClick={() => changeFilter({ page: filter.page + 1 })} disabled={filter.page >= result.meta.last_page}>Next</button>
-            </footer>}
+            {!loading && !error && result?.meta && <TablePagination meta={result.meta} pageSize={pageSize}
+                onPageChange={(page) => changeFilter({ page })}
+                onPageSizeChange={(size) => { setPageSize(size); changeFilter({ page: 1 }); }}
+                item="reservation" items="reservations" />}
         </div>
+        {selectedReservation && <ReservationDetails key={selectedReservation.id} reservation={selectedReservation}
+            onClose={() => setSelectedReservation(null)} />}
     </section>;
 }

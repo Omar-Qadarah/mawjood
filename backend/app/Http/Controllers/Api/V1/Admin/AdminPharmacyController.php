@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Actions\Pharmacy\RecordPharmacyActivityAction;
 use App\Actions\Pharmacy\SaveAdminPharmacyAction;
 use App\Enums\PharmacyStatus;
 use App\Http\Controllers\Controller;
@@ -57,7 +58,7 @@ class AdminPharmacyController extends Controller
 
     public function store(StorePharmacyRequest $request, SaveAdminPharmacyAction $action): JsonResponse
     {
-        $pharmacy = $action->execute(new Pharmacy(), $request->validated())->loadCount('memberships');
+        $pharmacy = $action->execute(new Pharmacy(), $request->validated(), $request->user())->loadCount('memberships');
 
         return AdminPharmacyResource::make($pharmacy)
             ->response()
@@ -75,15 +76,20 @@ class AdminPharmacyController extends Controller
         SaveAdminPharmacyAction $action
     ): AdminPharmacyResource {
         return AdminPharmacyResource::make(
-            $action->execute($pharmacy, $request->validated())->loadCount('memberships')
+            $action->execute($pharmacy, $request->validated(), $request->user())->loadCount('memberships')
         );
     }
 
-    public function destroy(Pharmacy $pharmacy): JsonResponse
+    public function destroy(Request $request, Pharmacy $pharmacy, RecordPharmacyActivityAction $activity): JsonResponse
     {
-        DB::transaction(function () use ($pharmacy): void {
+        DB::transaction(function () use ($request, $pharmacy, $activity): void {
+            $pharmacy = Pharmacy::query()->lockForUpdate()->findOrFail($pharmacy->id);
             $pharmacy->memberships()->delete();
             $pharmacy->delete();
+            $activity->execute($request->user(), $pharmacy, 'pharmacy.deleted', [
+                'name_en' => $pharmacy->name_en,
+                'status' => $pharmacy->status->value,
+            ]);
         });
 
         return response()->json([
