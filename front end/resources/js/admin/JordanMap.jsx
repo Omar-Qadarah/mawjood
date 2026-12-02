@@ -10,12 +10,13 @@ const regionName = (feature) => governorateNames[feature.properties.shapeName] ?
 const regionStyle = { color: '#fff', weight: 1.5, fillColor: '#d5e6e2', fillOpacity: 1 };
 const governorates = boundaries.features.map(regionName).sort();
 
-export function JordanMap({ sites, customers, completed, completedByGovernorate, periodLabel, selected, onSelect }) {
+export function JordanMap({ sites, customers, completed, completedByGovernorate, periodLabel, selected, onSelect, onSelectSite, selectedSiteId }) {
     const host = useRef(null);
     const instance = useRef(null);
     const tooltipElement = useRef(null);
     const [tooltip, setTooltip] = useState(null);
     const regionSites = selected ? (sites ?? []).filter((site) => site.governorate === selected) : sites ?? [];
+    const ownerView = Boolean(onSelectSite);
     const scope = selected || 'Jordan';
 
     function directoryLink(section, status) {
@@ -26,7 +27,7 @@ export function JordanMap({ sites, customers, completed, completedByGovernorate,
     }
     const active = regionSites.filter((site) => site.status === 'active').length;
     const tooltipSites = tooltip ? (sites ?? []).filter((site) => site.governorate === tooltip.name) : [];
-    const tooltipCompleted = tooltip ? completedByGovernorate[tooltip.name] : undefined;
+    const tooltipCompleted = tooltip ? completedByGovernorate?.[tooltip.name] : undefined;
 
     function selectRegion(name) {
         setTooltip(null);
@@ -61,8 +62,8 @@ export function JordanMap({ sites, customers, completed, completedByGovernorate,
             onEachFeature(feature, layer) {
                 const name = regionName(feature);
                 function toggleRegion() {
-                    setTooltip(null);
-                    onSelect((value) => value === name ? '' : name);
+                    const pressed = layer.getElement().getAttribute('aria-pressed') === 'true';
+                    selectRegion(pressed ? '' : name);
                 }
 
                 layer.on('click', toggleRegion);
@@ -127,14 +128,15 @@ export function JordanMap({ sites, customers, completed, completedByGovernorate,
         });
     }, [selected, sites]);
 
-    return <section className="panel map-card" aria-label="Pharmacy sites in Jordan">
-        <header className="panel-header"><div><h2>Pharmacy sites in Jordan</h2><p>Explore by governorate</p></div><span className="map-symbol"><Icon name="location" /></span></header>
+    const title = ownerView ? 'Your pharmacies in Jordan' : 'Pharmacy sites in Jordan';
+    return <section className="panel map-card" aria-label={title}>
+        <header className="panel-header"><div><h2>{title}</h2><p>{ownerView ? 'Select a governorate to find your pharmacies' : 'Explore by governorate'}</p></div><span className="map-symbol"><Icon name="location" /></span></header>
         <div className="jordan-map-figure">
             <div className="jordan-map" ref={host} aria-label="Interactive map of Jordan" />
             {tooltip && <div className="jordan-map-tooltip" ref={tooltipElement} aria-hidden="true">
                 <strong>{tooltip.name}</strong>
                 <span>{sites ? tooltipSites.length : '—'} {tooltipSites.length === 1 ? 'pharmacy' : 'pharmacies'}</span>
-                <span>{tooltipCompleted?.toLocaleString() ?? '—'} completed {tooltipCompleted === 1 ? 'reservation' : 'reservations'} · {periodLabel}</span>
+                {!ownerView && <span>{tooltipCompleted?.toLocaleString() ?? '—'} completed {tooltipCompleted === 1 ? 'reservation' : 'reservations'} · {periodLabel}</span>}
             </div>}
         </div>
         <label className="jordan-map-filter">
@@ -149,7 +151,17 @@ export function JordanMap({ sites, customers, completed, completedByGovernorate,
                 <strong>{scope}</strong>
                 {selected && <button type="button" className="text-button" onClick={() => selectRegion('')}>Clear filter</button>}
             </div>
-            <dl className="map-insights">
+            {ownerView ? <>
+                <dl className="map-insights">
+                    <div><dt>Your pharmacies</dt><dd>{regionSites.length}</dd></div>
+                    <div><dt>Active pharmacies</dt><dd>{active}</dd></div>
+                </dl>
+                {selected && (regionSites.length ? <ul className="owner-map-sites">
+                    {regionSites.map((site) => <li key={site.id}>
+                        <button className="text-button" type="button" aria-pressed={site.id === selectedSiteId} onClick={() => onSelectSite(site)}>{site.name_en}</button>
+                    </li>)}
+                </ul> : <p className="owner-map-empty">You don’t have a pharmacy in this governorate.</p>)}
+            </> : <dl className="map-insights">
                 <div className="map-insight-link"><dt><a href={directoryLink('pharmacies')} aria-label={'Total pharmacies in ' + scope}>
                     Total pharmacies <Icon name="arrow" size={13} />
                 </a></dt><dd>{sites ? regionSites.length : '—'}</dd></div>
@@ -161,7 +173,7 @@ export function JordanMap({ sites, customers, completed, completedByGovernorate,
                 </a></dt><dd>{completed?.toLocaleString() ?? '—'}<small>{periodLabel}</small></dd></div>
                 <div><dt>Customers who reserved</dt>
                     <dd>{customers?.toLocaleString() ?? '—'}<small>{periodLabel}</small></dd></div>
-            </dl>
+            </dl>}
         </div>
         <a className="map-credit" href="https://www.geoboundaries.org/api/current/gbOpen/JOR/ADM1/" target="_blank" rel="noreferrer">Boundaries: geoBoundaries / Wikimedia</a>
     </section>;

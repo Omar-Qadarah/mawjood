@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from './api';
+import { cancelReservation, completeReservation, getReservationDetails, reviewReservation } from '../services/reservations';
 import { Details, Field, Modal, Notice, Status } from './ui';
 
 const ammanTime = new Intl.DateTimeFormat('en-JO', {
@@ -17,7 +17,7 @@ function amount(value, currency) {
     return currency ? value + ' ' + currency : value;
 }
 
-export function ReservationDetails({ reservation, endpoint, onClose, onUpdated }) {
+export function ReservationDetails({ reservation, ownerView, onClose, onUpdated }) {
     const [data, setData] = useState(null);
     const [error, setError] = useState('');
     const [decision, setDecision] = useState(null);
@@ -25,30 +25,30 @@ export function ReservationDetails({ reservation, endpoint, onClose, onUpdated }
     const [message, setMessage] = useState('');
     const [showPrescription, setShowPrescription] = useState(false);
     const [prescriptionError, setPrescriptionError] = useState(false);
-    const url = endpoint + '/' + reservation.id;
+    const reservationId = reservation.id;
 
     useEffect(() => {
         const request = new AbortController();
-        api(url, { signal: request.signal })
+        getReservationDetails(ownerView, reservationId, request.signal)
             .then((response) => { if (!request.signal.aborted) setData(response.data); })
             .catch((exception) => { if (!request.signal.aborted) setError(exception.message); });
 
         return () => request.abort();
-    }, [url]);
+    }, [ownerView, reservationId]);
 
-    async function saveDecision(path, options, notice) {
+    async function saveDecision(action, body, notice) {
         setSaving(true);
         setError('');
         setMessage('');
         try {
-            const { data: updated } = await api(path, options);
+            const { data: updated } = await action(ownerView, reservationId, body);
             setData(updated);
             setDecision(null);
             setMessage(notice);
             onUpdated();
         } catch (exception) {
             setError(exception.message);
-            const current = await api(url).catch(() => null);
+            const current = await getReservationDetails(ownerView, reservationId).catch(() => null);
             if (current) setData(current.data);
         } finally {
             setSaving(false);
@@ -57,14 +57,14 @@ export function ReservationDetails({ reservation, endpoint, onClose, onUpdated }
 
     function review(status, reason = '') {
         const body = status === 'rejected' ? { status, rejection_reason: reason.trim() || null } : { status };
-        return saveDecision(url, { method: 'PATCH', body },
+        return saveDecision(reviewReservation, body,
             status === 'confirmed' ? 'Reservation confirmed.' : 'Reservation rejected.');
     }
 
     function complete(event) {
         event.preventDefault();
         const code = new FormData(event.currentTarget).get('pickup_code');
-        return saveDecision(url + '/complete', { method: 'POST', body: { pickup_code: code } }, 'Reservation completed.');
+        return saveDecision(completeReservation, { pickup_code: code }, 'Reservation completed.');
     }
 
     const pricing = data?.pricing ?? data?.receipt;
@@ -130,7 +130,7 @@ export function ReservationDetails({ reservation, endpoint, onClose, onUpdated }
             <footer className="form-actions">
                 <button className="button secondary" type="button" disabled={saving} onClick={() => setDecision(null)}>Back</button>
                 <button className="button danger" type="button" disabled={saving}
-                    onClick={() => saveDecision(url + '/cancel', { method: 'POST' }, 'Reservation cancelled.')}>
+                    onClick={() => saveDecision(cancelReservation, undefined, 'Reservation cancelled.')}>
                     {saving ? 'Cancelling…' : 'Confirm cancellation'}
                 </button>
             </footer>

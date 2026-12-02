@@ -5,7 +5,7 @@ import { QuickJump } from './QuickJump';
 export const sections = { overview: 'Dashboard', pharmacies: 'Pharmacies', medicines: 'Medicines', reservations: 'Reservations', customers: 'Customers', activity: 'Activity log', profile: 'Profile settings' };
 const navigation = Object.entries(sections).filter(([key]) => key !== 'profile');
 
-export function Sidebar({ user, tab, onLogout, onOpenRecord, items = navigation, subtitle = 'Administrator', showProfile = true, signingOut = false }) {
+export function Sidebar({ user, tab, onLogout, onOpenRecord, quickJump, items = navigation, subtitle = 'Administrator', showProfile = true, signingOut = false }) {
     const [menu, setMenu] = useState(null);
     const [dragOffset, setDragOffset] = useState(null);
     const account = useRef(null);
@@ -134,7 +134,7 @@ export function Sidebar({ user, tab, onLogout, onOpenRecord, items = navigation,
             <button className="icon-button navigation-close" type="button" aria-label="Close navigation menu" onClick={closeNavigation}>
                 <Icon name="close" size={22} />
             </button>
-            {onOpenRecord && <QuickJump sections={sections} onOpenRecord={onOpenRecord} onOpenFromTrigger={openQuickJumpFromTrigger} />}
+            {onOpenRecord && <QuickJump sections={sections} onOpenRecord={onOpenRecord} onOpenFromTrigger={openQuickJumpFromTrigger} {...quickJump} />}
             {items.map(([key, title]) =>
                 <a key={key} href={'#' + key} aria-current={tab === key ? 'page' : undefined}
                     onClick={menu === 'navigation' ? closeNavigation : undefined}><Icon name={key} />{title}</a>)}

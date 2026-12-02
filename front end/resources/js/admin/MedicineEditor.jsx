@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { api } from './api';
+import { getMedicine, listIngredients, saveMedicine } from '../services/catalog';
 import { Field, Modal, Notice } from './ui';
 
 const sections = [
@@ -29,7 +29,7 @@ function ComponentEditor({ component, index, change, remove, removable }) {
         let current = true;
         const timer = setTimeout(async () => {
             try {
-                const { data } = await api('/admin/active-ingredients?' + new URLSearchParams({ search }));
+                const { data } = await listIngredients(new URLSearchParams({ search }));
                 if (current) { setOptions(data); setError(''); }
             } catch (exception) {
                 if (current) setError(exception.message);
@@ -126,7 +126,7 @@ export function MedicineEditor({ id, onClose, onSaved }) {
     useEffect(() => {
         if (!id) return undefined;
         let current = true;
-        api('/admin/medicines/' + id)
+        getMedicine(id)
             .then(({ data }) => { if (current) setRecord(data); })
             .catch((exception) => { if (current) setError(exception.message); });
         return () => { current = false; };
@@ -136,7 +136,7 @@ export function MedicineEditor({ id, onClose, onSaved }) {
         setBusy(true);
         setError('');
         try {
-            await api('/admin/medicines' + (id ? '/' + id : ''), { method: id ? 'PATCH' : 'POST', body: data });
+            await saveMedicine(id, data);
             onSaved(id ? 'Medicine updated.' : 'Medicine added.');
         } catch (exception) {
             setError(exception.message);

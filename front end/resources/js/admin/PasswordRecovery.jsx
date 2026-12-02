@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { requestAdminPasswordReset, resetAdminPassword } from './api';
+import { requestAdminPasswordReset, resetAdminPassword } from '../services/auth';
 import { AuthLayout } from './AuthLayout';
 import { NewPasswordFields, useNewPassword } from './NewPasswordFields';
 import { Field, Notice } from './ui';

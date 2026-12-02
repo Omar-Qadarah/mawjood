@@ -1,21 +1,14 @@
 .owner-pharmacy {
     display: flex;
     align-items: center;
-    gap: .8rem;
+    gap: 1rem;
     flex-wrap: wrap;
-}
-.owner-pharmacy {
     padding: .8rem 1rem;
     margin-block-end: 1.25rem;
 }
 .owner-pharmacy .field {
     flex: 0 1 18rem;
     min-width: 0;
-}
-.owner-registration {
-    display: flex;
-    justify-content: flex-end;
-    margin-block: 0.5rem 1rem;
 }
 .owner-overview-grid .stat {
     text-align: start;
@@ -26,13 +19,9 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
-.owner-pharmacy p {
+.owner-pharmacy-meta {
     color: var(--muted);
     font-size: .85rem;
-}
-
-.owner-edit-pharmacy {
-    margin-inline-start: auto;
 }
 
 .dated-hours {
@@ -51,4 +40,179 @@
     color: var(--ink);
     margin: 0;
     overflow-wrap: anywhere;
+}
+
+.owner-page-heading {
+    margin-block-end: 1rem;
+}
+
+.owner-pharmacy-meta,
+.owner-pharmacy-meta > span:first-child,
+.owner-application-brand {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .55rem;
+}
+
+.owner-approval {
+    display: flex;
+    align-items: flex-start;
+    gap: .9rem;
+    margin-block: 0 1.25rem;
+    padding: 1rem;
+    background: #faf2de;
+    border: 1px solid #eddcaa;
+    border-radius: 12px;
+}
+
+.owner-approval .stat-icon,
+.owner-empty .stat-icon {
+    position: static;
+    flex: none;
+}
+
+.owner-approval p {
+    margin-block-start: .2rem;
+    color: var(--muted);
+}
+
+.owner-recent .panel-header {
+    flex-wrap: wrap;
+    gap: .75rem;
+}
+
+.owner-recent-empty,
+.owner-empty {
+    padding: 1.25rem;
+}
+
+.owner-empty {
+    max-width: 38rem;
+    display: grid;
+    gap: .8rem;
+    justify-items: start;
+}
+
+.owner-application-page {
+    max-width: 62rem;
+    margin-inline: auto;
+    padding: clamp(1rem, 4vw, 2.5rem);
+}
+
+.owner-application-brand {
+    justify-content: space-between;
+    margin-block-end: 1.5rem;
+}
+
+.owner-application-form {
+    padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+.owner-step {
+    color: var(--accent);
+    font-weight: 700;
+    margin-block-end: .3rem;
+}
+
+@media (max-width: 580px) {
+    .owner-pharmacy .field {
+        flex-basis: 100%;
+    }
+
+    .owner-recent th:nth-child(3),
+    .owner-recent td:nth-child(3) {
+        display: none;
+    }
+}
+
+.owner-dashboard-grid .stats-grid {
+    margin-block-end: 0;
+}
+
+.owner-map-sites {
+    display: grid;
+    gap: .4rem;
+    margin: .65rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.owner-map-sites button {
+    text-align: start;
+}
+
+.owner-map-sites button[aria-pressed="true"] {
+    font-weight: 700;
+    text-decoration: underline;
+}
+
+.owner-map-empty {
+    margin-block-start: .75rem;
+    color: var(--muted);
+}
+
+.owner-dashboard-grid {
+    grid-template-areas: 'summary map' 'recent attention';
+}
+
+.owner-dashboard-grid > .overview-main {
+    grid-area: summary;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.owner-dashboard-grid > .overview-main .trend-panel {
+    flex: 1;
+}
+
+.owner-dashboard-grid > .map-card {
+    grid-area: map;
+}
+
+.owner-dashboard-grid > .owner-recent {
+    grid-area: recent;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.owner-dashboard-grid > .attention-panel {
+    grid-area: attention;
+    align-self: stretch;
+    min-width: 0;
+}
+
+.owner-dashboard-grid .attention-links {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.owner-management-title {
+    margin-block-end: .75rem;
+}
+
+@media (max-width: 900px) {
+    .owner-dashboard-grid {
+        grid-template-areas: 'summary' 'map' 'attention' 'recent';
+    }
+}
+
+.owner-attention-state {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .75rem;
+    margin: 0 12px 12px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+}
+
+.owner-attention-state .stat-icon {
+    position: static;
+    flex: none;
+}
+
+.owner-attention-state p {
+    color: var(--muted);
+    margin: 0;
 }

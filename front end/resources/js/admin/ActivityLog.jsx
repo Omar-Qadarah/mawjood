@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api } from './api';
+import { listActivity } from '../services/activity';
 import { TablePagination } from './TablePagination';
 import { TableFilters } from './TableFilters';
 import { TableHead, useTableSort } from './TableSort';
@@ -7,17 +7,7 @@ import { Field, Notice, Status } from './ui';
 import { useSavedTableFilters } from './useSavedTableFilters';
 import { useTableLoader } from './useTableLoader';
 
-const time = new Intl.DateTimeFormat('en-JO', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Amman' });
-
-export function activityTime(date) {
-    return <time dateTime={date}>{time.format(new Date(date))}</time>;
-}
-
-export function activityLabel(action) {
-    if (action === 'pharmacy.updated_legacy') return 'Pharmacy updated';
-    const label = action.replace(/[._]/g, ' ');
-    return label.charAt(0).toUpperCase() + label.slice(1);
-}
+import { activityLabel, activityTime } from './activityFormat';
 
 export function ActivityLog() {
     const [filters, updateFilters, clearFilters] = useSavedTableFilters('activity-log', {
@@ -37,7 +27,7 @@ export function ActivityLog() {
         if (filters.actor) query.set('actor', filters.actor);
 
         const cancel = loadTable(filters.search, () => {
-            api('/admin/activity-log?' + query, { signal: request.signal })
+            listActivity(query, request.signal)
                 .then((result) => {
                     if (request.signal.aborted) return;
                     setActions(result.filters.actions);

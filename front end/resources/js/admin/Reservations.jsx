@@ -1,7 +1,8 @@
 import { TablePagination } from './TablePagination';
 import { TableHead, useTableSort } from './TableSort';
 import { useEffect, useState } from 'react';
-import { api, places } from './api';
+import { places } from '../places';
+import { listReservations } from '../services/reservations';
 import { useTableLoader } from './useTableLoader';
 import { useSavedTableFilters } from './useSavedTableFilters';
 import { TableFilters } from './TableFilters';
@@ -12,13 +13,13 @@ const statuses = ['pending', 'confirmed', 'rejected', 'cancelled', 'completed', 
 
 export function Reservations({ initialStatus = '', initialGovernorate = '', initialDeadline = '', onClearRoute, pharmacyId }) {
     const ownerView = pharmacyId !== undefined;
-    const endpoint = ownerView ? '/pharmacy-operations/reservations' : '/admin/reservations';
     const routeFilters = {};
     if (statuses.includes(initialStatus)) routeFilters.status = initialStatus;
     if (ownerView && initialStatus === 'pending') Object.assign(routeFilters, { search: '', deadline: '' });
     if (Object.hasOwn(places, initialGovernorate)) routeFilters.governorate = initialGovernorate;
     if (initialDeadline) routeFilters.deadline = initialDeadline;
-    const [filter, updateFilters, clearFilters] = useSavedTableFilters(ownerView ? (initialStatus === 'pending' ? 'owner-pending-reservations' : 'owner-reservations') : 'reservations', {
+    if (ownerView && initialDeadline) Object.assign(routeFilters, { search: '', status: '', page: 1 });
+    const [filter, updateFilters, clearFilters] = useSavedTableFilters(ownerView ? (initialDeadline ? 'owner-' + initialDeadline + '-reservations' : initialStatus === 'pending' ? 'owner-pending-reservations' : 'owner-reservations') : 'reservations', {
         search: '', status: '', governorate: '', deadline: '', page: 1,
     }, routeFilters);
     const sort = useTableSort(ownerView ? 'owner-reservations' : 'reservations', filter.deadline ? 'deadline' : undefined);
@@ -41,7 +42,7 @@ export function Reservations({ initialStatus = '', initialGovernorate = '', init
             if (filter.search.trim()) params.set('search', filter.search.trim());
 
             let movedToLastPage = false;
-            api(endpoint + '?' + params)
+            listReservations(ownerView, params)
                 .then((response) => {
                     if (!current) return;
                     if (filter.page > response.meta.last_page) {
@@ -55,7 +56,7 @@ export function Reservations({ initialStatus = '', initialGovernorate = '', init
                 .finally(() => { if (current && !movedToLastPage) setLoading(false); });
         });
         return () => { current = false; cancel?.(); };
-    }, [loadTable, filter, sort.column, sort.direction, sort.params.sort, pageSize, endpoint, ownerView, pharmacyId, revision]);
+    }, [loadTable, filter, sort.column, sort.direction, sort.params.sort, pageSize, ownerView, pharmacyId, revision]);
 
     function changeFilter(changes) {
         setLoading(true);
@@ -93,6 +94,7 @@ export function Reservations({ initialStatus = '', initialGovernorate = '', init
                 </select></Field>
                 <Field label="Deadline"><select value={filter.deadline} onChange={event => changeFilter({ deadline: event.target.value })}>
                     <option value="">All deadlines</option>
+                    {ownerView && <option value="awaiting_response">Awaiting response</option>}
                     <option value="upcoming">Due within 60 minutes</option>
                 </select></Field>
             </TableFilters>
@@ -125,7 +127,7 @@ export function Reservations({ initialStatus = '', initialGovernorate = '', init
                 item="reservation" items="reservations" />}
         </div>
         {selectedReservation && <ReservationDetails key={selectedReservation.id} reservation={selectedReservation}
-            endpoint={endpoint} onClose={() => setSelectedReservation(null)} onUpdated={ownerView ? () => {
+            ownerView={ownerView} onClose={() => setSelectedReservation(null)} onUpdated={ownerView ? () => {
                 setLoading(true);
                 setError('');
                 setRevision((current) => current + 1);

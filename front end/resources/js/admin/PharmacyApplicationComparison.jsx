@@ -1,6 +1,6 @@
 import { ResetSortButton, sortRows, TableHead, useTableSort } from './TableSort';
 import { useEffect, useRef, useState } from 'react';
-import { api } from './api';
+import { approvePharmacy } from '../services/pharmacies';
 import { Notice, Status } from './ui';
 
 const fields = [
@@ -43,7 +43,7 @@ export function PharmacyApplicationComparison({ application, match, headingRef, 
         setApproving(true);
         setError('');
         try {
-            await api('/admin/pharmacies/' + application.id + '/approve', { method: 'POST' });
+            await approvePharmacy(application.id);
             onApproved(application);
         } catch (exception) {
             setError(exception.message);

@@ -1,7 +1,7 @@
 import { TablePagination } from './TablePagination';
 import { ResetSortButton, sortRows, TableHead, useTableSort } from './TableSort';
 import { useEffect, useState } from 'react';
-import { api } from './api';
+import { getMedicine, listMedicines, removeMedicine } from '../services/catalog';
 import { IngredientManager } from './IngredientManager';
 import { MedicineEditor } from './MedicineEditor';
 import { useTableLoader } from './useTableLoader';
@@ -9,7 +9,6 @@ import { useSavedTableFilters } from './useSavedTableFilters';
 import { TableFilters } from './TableFilters';
 import { Details, Field, Modal, Notice, RowActions, Status, TableAction } from './ui';
 
-const endpoint = '/admin/medicines';
 const numberText = (value) => value == null ? '' : String(value).replace(/(\.\d*?[1-9])0+$/, '$1').replace(/\.0+$/, '');
 const packageSize = (medicine) => numberText(medicine.pack_size) + ' ' + medicine.pack_unit;
 
@@ -30,7 +29,7 @@ export function MedicineDetails({ summary, onClose }) {
 
     useEffect(() => {
         let current = true;
-        api(endpoint + '/' + summary.id)
+        getMedicine(summary.id)
             .then(({ data }) => { if (current) setMedicine(data); })
             .catch((exception) => { if (current) setError(exception.message); });
         return () => { current = false; };
@@ -102,7 +101,7 @@ export function Medicines() {
                 const params = new URLSearchParams({ page, per_page: pageSize, ...sort.params });
                 if (search.trim()) params.set('search', search.trim());
                 if (status) params.set('catalog_status', status);
-                const catalog = await api(endpoint + '?' + params);
+                const catalog = await listMedicines(params);
                 if (current) {
                     if (page > catalog.meta.last_page) setPage(catalog.meta.last_page);
                     else setResult(catalog);
@@ -157,7 +156,7 @@ export function Medicines() {
         setDeletingBusy(true);
         setDeleteError('');
         try {
-            await api(endpoint + '/' + deleting.id, { method: 'DELETE' });
+            await removeMedicine(deleting.id);
             setDeleting(null);
             refresh('Medicine deleted.');
         } catch (exception) {

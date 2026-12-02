@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
-import { api } from './api';
+import { adjustStock, receiveStock } from '../services/inventory';
 import { Field, Notice } from './ui';
 
-export function StockMovementForm({ item, batch, endpoint, onCancel, onSaved, onBusyChange }) {
+export function StockMovementForm({ item, batch, ownerView, onCancel, onSaved, onBusyChange }) {
     const requestKey = useRef(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
@@ -16,7 +16,6 @@ export function StockMovementForm({ item, batch, endpoint, onCancel, onSaved, on
         onBusyChange(true);
         setError('');
         const body = Object.fromEntries(new FormData(event.currentTarget));
-        const base = endpoint + '/' + item.id;
         try {
             requestKey.current ??= crypto.randomUUID();
             body.request_key = requestKey.current;
@@ -24,8 +23,8 @@ export function StockMovementForm({ item, batch, endpoint, onCancel, onSaved, on
                 body.type = 'write_off';
                 body.quantity = -Number(body.quantity);
             }
-            const path = adjustment ? '/batches/' + batch.id + '/adjustments' : '/receipts';
-            await api(base + path, { method: 'POST', body });
+            if (adjustment) await adjustStock(ownerView, item.id, batch.id, body);
+            else await receiveStock(ownerView, item.id, body);
             onSaved(writeOff ? 'Stock write-off recorded.' : adjustment ? 'Stock adjustment recorded.' : 'Stock receipt recorded.');
         } catch (exception) {
             setError(exception.message);
@@ -42,6 +41,9 @@ export function StockMovementForm({ item, batch, endpoint, onCancel, onSaved, on
             {!adjustment && <>
                 <Field label="Batch number"><input name="batch_no" maxLength={60} required /></Field>
                 <Field label="Expiry date"><input name="expiry_date" type="date" required /></Field>
+                <Field label={'Purchase cost per package (' + item.medicine.currency + ')'}>
+                    <input name="purchase_unit_cost" type="number" inputMode="decimal" min="0" max="9999999.999" step="0.001" required />
+                </Field>
             </>}
             {adjustment && <Field label="Movement type"><select value={type} onChange={(event) => setType(event.target.value)} disabled={busy}>
                 <option value="adjustment">Count correction</option><option value="write_off">Write off stock</option>

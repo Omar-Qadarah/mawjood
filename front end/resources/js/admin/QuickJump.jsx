@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { api } from './api';
+import { listDirectoryRecords } from '../services/directory';
+import { listMedicines } from '../services/catalog';
 import { Icon, Modal } from './ui';
 
 const shortcuts = [
@@ -14,7 +15,23 @@ const recordTypes = {
     customers: { name: 'name', label: 'Customer' },
 };
 
-export function QuickJump({ sections, onOpenRecord, onOpenFromTrigger }) {
+async function searchAdminRecords(term, signal) {
+    const query = new URLSearchParams({ name: term });
+
+    return Promise.allSettled(Object.entries(recordTypes).map(async ([entity, type]) => {
+        const { data } = await (entity === 'medicines' ? listMedicines(query, signal) : listDirectoryRecords(entity, query, signal));
+        return data.map(record => ({
+            label: record[type.name],
+            context: entity === 'customers' ? record.email : record.name_ar,
+            category: type.label,
+            icon: entity,
+            record,
+        }));
+    }));
+}
+
+export function QuickJump({ sections, onOpenRecord, onOpenFromTrigger, searchRecords = searchAdminRecords,
+    suggestions = [], searchLabel = 'Find a page, pharmacy, medicine, or customer' }) {
     const [open, setOpen] = useState(false);
     const [search, setSearch] = useState('');
     const [recordSearch, setRecordSearch] = useState(null);
@@ -23,12 +40,15 @@ export function QuickJump({ sections, onOpenRecord, onOpenFromTrigger }) {
     const input = useRef(null);
     const trigger = useRef(null);
     const returnFocus = useRef(null);
-    const destinations = [...shortcuts, ...Object.entries(sections).map(([icon, label]) => ({ label, href: '#' + icon, icon }))];
+    const destinations = sections ? [...shortcuts, ...Object.entries(sections).map(([icon, label]) => ({ label, href: '#' + icon, icon }))] : [];
     const term = search.trim();
-    const currentSearch = term === recordSearch?.term ? recordSearch : null;
+    const currentSearch = term === recordSearch?.term && searchRecords === recordSearch.searchRecords ? recordSearch : null;
     const loadingRecords = term.length >= 2 && !currentSearch;
     const pages = destinations.filter(({ label }) => label.toLowerCase().includes(term.toLowerCase()));
-    const matches = [...pages, ...(currentSearch?.results ?? [])];
+    const words = term.toLowerCase().split(/\s+/);
+    const actions = suggestions.filter(({ label, keywords = '' }) =>
+        words.every(word => (label + ' ' + keywords).toLowerCase().includes(word)));
+    const matches = [...pages, ...actions, ...(currentSearch?.results ?? [])];
 
     const selected = matches[selectedIndex];
     const selectedId = selected ? listId + '-' + selectedIndex : undefined;
@@ -82,21 +102,12 @@ export function QuickJump({ sections, onOpenRecord, onOpenFromTrigger }) {
 
         const request = new AbortController();
         const timer = setTimeout(async () => {
-            const query = new URLSearchParams({ name: term });
-            const results = await Promise.allSettled(Object.entries(recordTypes).map(async ([entity, type]) => {
-                const { data } = await api('/admin/' + entity + '?' + query, { signal: request.signal });
-                return data.map(record => ({
-                    label: record[type.name],
-                    context: entity === 'customers' ? record.email : record.name_ar,
-                    category: type.label,
-                    icon: entity,
-                    record,
-                }));
-            }));
+            const results = await searchRecords(term, request.signal);
             if (request.signal.aborted) return;
 
             setRecordSearch({
                 term,
+                searchRecords,
                 results: results.flatMap(result => result.status === 'fulfilled' ? result.value : []),
                 incomplete: results.some(result => result.status === 'rejected'),
             });
@@ -106,10 +117,16 @@ export function QuickJump({ sections, onOpenRecord, onOpenFromTrigger }) {
             clearTimeout(timer);
             request.abort();
         };
-    }, [open, term]);
+    }, [open, term, searchRecords]);
 
-    function moveSelection(event) {
-        if (event.nativeEvent.isComposing || !matches.length || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
+    function handleSearchKey(event) {
+        if (event.nativeEvent.isComposing) return;
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            setOpen(false);
+            return;
+        }
+        if (!matches.length || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return;
 
         event.preventDefault();
         const step = event.key === 'ArrowDown' ? 1 : -1;
@@ -118,7 +135,8 @@ export function QuickJump({ sections, onOpenRecord, onOpenFromTrigger }) {
 
     function choose(match) {
         setOpen(false);
-        if (match.record) onOpenRecord(match.icon, match.record);
+        if (match.onSelect) match.onSelect();
+        else if (match.record) onOpenRecord(match.icon, match.record);
         else window.location.hash = match.href;
     }
 
@@ -135,24 +153,24 @@ export function QuickJump({ sections, onOpenRecord, onOpenFromTrigger }) {
         {open && createPortal(<Modal title="Quick jump" onClose={() => setOpen(false)}>
             <form className="quick-jump-form" onSubmit={navigate}>
                 <label className="field">
-                    <span>Find a page, pharmacy, medicine, or customer</span>
+                    <span>{searchLabel}</span>
                     <input ref={input} type="search" role="combobox" aria-autocomplete="list" aria-expanded={matches.length > 0}
                         aria-controls={listId} aria-activedescendant={selectedId} maxLength={100} value={search}
-                        onKeyDown={moveSelection} onChange={event => {
+                        onKeyDown={handleSearchKey} onChange={event => {
                             setSearch(event.target.value);
                             setSelectedIndex(0);
                         }} />
                 </label>
                 <ul id={listId} className="quick-jump-results" role="listbox" aria-label="Quick jump results" hidden={!matches.length}>
                     {matches.map((match, index) => {
-                        const { label, href, icon, record, category, context } = match;
+                        const { id, label, href, icon, record, category, context, onSelect } = match;
                         const props = { id: listId + '-' + index, role: 'option', tabIndex: -1,
                             'aria-selected': index === selectedIndex };
-                        return <li key={href ?? icon + '-' + record.id} role="presentation">
-                            {record ? <button {...props} type="button" onClick={() => choose(match)}>
+                        return <li key={id ?? href ?? icon + '-' + record.id} role="presentation">
+                            {record || onSelect ? <button {...props} type="button" onClick={() => choose(match)}>
                                 <Icon name={icon} size={17} />
                                 <span>{label}{context && <small>{context}</small>}</span>
-                                <small className="quick-jump-category">{category}</small>
+                                <small className="quick-jump-category">{category ?? 'Action'}</small>
                             </button> : <a {...props} href={href} onClick={(event) => {
                                 event.preventDefault();
                                 choose(match);
@@ -165,7 +183,7 @@ export function QuickJump({ sections, onOpenRecord, onOpenFromTrigger }) {
                 {loadingRecords && <p className="empty" role="status">Searching records…</p>}
                 {currentSearch?.incomplete && <p className="empty" role="status">Some records could not be searched.</p>}
                 {!matches.length && !loadingRecords && !currentSearch?.incomplete && <p className="empty" role="status">
-                    {term.length < 2 ? 'Type at least two characters to search records.' : 'No matching pages or records.'}
+                    {term.length < 2 ? 'Type at least two characters to search records.' : sections ? 'No matching pages or records.' : 'No matching records.'}
                 </p>}
             </form>
         </Modal>, document.body)}

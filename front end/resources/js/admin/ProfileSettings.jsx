@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { api } from './api';
+import { updatePassword, updateProfile } from '../services/profile';
 import { Field, Modal, Notice } from './ui';
 import { NewPasswordFields, useNewPassword } from './NewPasswordFields';
 import { PasswordField } from './PasswordField';
 import { ProfilePhotoCrop } from './ProfilePhotoCrop';
 
-export function ProfileSettings({ user, onUpdated, endpoint = '/admin/profile', showSignInEmail = false }) {
+export function ProfileSettings({ user, onUpdated, ownerView = false, showSignInEmail = false }) {
     const [feedback, setFeedback] = useState({});
     const [saving, setSaving] = useState('');
     const [passwordFormVersion, setPasswordFormVersion] = useState(0);
@@ -84,11 +84,11 @@ export function ProfileSettings({ user, onUpdated, endpoint = '/admin/profile', 
                 if (!data.has('avatar') && (crop || usingOriginal)) {
                     data.set('avatar_source_version', user.avatar_source_version);
                 }
-                const { data: updated } = await api(endpoint, { method: 'POST', body: data });
+                const { data: updated } = await updateProfile(ownerView, data);
                 onUpdated(updated);
                 previewPhoto(null);
             } else {
-                await api(endpoint + '/password', { method: 'PATCH', body: Object.fromEntries(data) });
+                await updatePassword(ownerView, Object.fromEntries(data));
                 passwordSetup.reset();
                 setPasswordFormVersion((version) => version + 1);
             }

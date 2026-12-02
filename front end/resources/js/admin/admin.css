@@ -1625,7 +1625,7 @@ td .row-actions {
     height: 1px;
     background: #e9eaf2;
 }
-.trend-gridlines span:last-child {
+.trend-gridlines .trend-zero-line {
     background: #cfd4e2;
 }
 .trend-chart {
@@ -1646,17 +1646,30 @@ td .row-actions {
     text-align: center;
 }
 .trend-track {
-    display: flex;
-    align-items: end;
-    justify-content: center;
+    position: relative;
 }
 .trend-track span {
+    position: absolute;
+    inset-inline: 0;
+    margin-inline: auto;
     width: min(76%, 32px);
     border-radius: 4px 4px 0 0;
     background: #25897b;
 }
 .trend-column:hover .trend-track span {
     background: #12695f;
+}
+.trend-track .trend-negative {
+    border-radius: 0 0 4px 4px;
+    background: #a64648;
+}
+.trend-column:hover .trend-track .trend-negative {
+    background: #813436;
+}
+.trend-note {
+    margin-block-end: 12px;
+    color: var(--muted);
+    font-size: .8rem;
 }
 .trend-label {
     display: block;

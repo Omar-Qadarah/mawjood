@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { places } from './api';
+import { places } from '../places';
 import { Field, Icon, Modal, Notice } from './ui';
 import { LocationPicker } from './JordanMap';
 
@@ -73,7 +73,7 @@ const fields = [
     ['phone', 'Jordan phone'], ['email', 'Email'], ['address', 'Address'],
 ];
 
-export function PharmacyForm({ pharmacy, registration = false, ownerEditing = false, onClose, onSave }) {
+export function PharmacyForm({ pharmacy, registration = false, ownerEditing = false, inline = false, onClose, onSave }) {
     const [governorate, setGovernorate] = useState(pharmacy?.governorate || '');
     const [city, setCity] = useState(pharmacy?.city || '');
     const [coordinates, setCoordinates] = useState(pharmacy ? { latitude: Number(pharmacy.latitude), longitude: Number(pharmacy.longitude) } : null);
@@ -134,7 +134,7 @@ export function PharmacyForm({ pharmacy, registration = false, ownerEditing = fa
             if (!ownerEditing || coordinates.latitude !== Number(pharmacy.latitude)) body.latitude = coordinates.latitude;
             if (!ownerEditing || coordinates.longitude !== Number(pharmacy.longitude)) body.longitude = coordinates.longitude;
             await onSave(body);
-            onClose();
+            if (!inline) onClose();
         } catch (exception) {
             setError(exception.message);
         } finally {
@@ -142,8 +142,7 @@ export function PharmacyForm({ pharmacy, registration = false, ownerEditing = fa
         }
     }
 
-    return <Modal title={registration ? 'Register a pharmacy' : pharmacy ? 'Edit pharmacy' : 'Add pharmacy'} onClose={() => { if (!busy) onClose(); }} wide>
-        <form className="form-grid" onSubmit={submit}>
+    const form = <form className="form-grid" onSubmit={submit}>
             <div className="wide"><Notice error>{error}</Notice></div>
             {fields.map(([key, label]) => <Field label={label} key={key} wide={key === 'address'}>
                 <input name={ownerEditing && key === 'license_no' ? undefined : key} readOnly={ownerEditing && key === 'license_no'} dir={key === 'name_ar' ? 'rtl' : undefined} lang={key === 'name_ar' ? 'ar' : undefined}
@@ -164,8 +163,13 @@ export function PharmacyForm({ pharmacy, registration = false, ownerEditing = fa
                 {['pending', 'active', 'suspended'].map((status) => <option key={status} value={status}>{status[0].toUpperCase() + status.slice(1)}</option>)}
             </select></Field>}
             <WeeklyHours schedule={weekly} hasLegacy={hasLegacy && !hoursChanged} onChange={(next) => { setWeekly(next); setHoursChanged(true); }} />
-            {ownerEditing && <DatedHours schedule={dated} onChange={(next) => { setDated(next); setHoursChanged(true); }} />}
+            {(ownerEditing || registration) && <DatedHours schedule={dated} onChange={(next) => { setDated(next); setHoursChanged(true); }} />}
             <footer className="form-actions wide"><button type="button" className="button secondary" onClick={onClose} disabled={busy}>Cancel</button><button className="button primary" disabled={busy}>{busy ? 'Saving…' : registration ? 'Submit application' : pharmacy ? 'Save changes' : 'Create pharmacy'}</button></footer>
-        </form>
+        </form>;
+
+    if (inline) return <div className="panel owner-application-form">{form}</div>;
+
+    return <Modal title={registration ? 'Register a pharmacy' : pharmacy ? 'Edit pharmacy' : 'Add pharmacy'} onClose={() => { if (!busy) onClose(); }} wide>
+        {form}
     </Modal>;
 }

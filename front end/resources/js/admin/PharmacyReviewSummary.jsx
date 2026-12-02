@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { api } from './api';
+import { getReviewSummary, generateReviewSummary } from '../services/pharmacies';
 import { PharmacyApplicationComparison } from './PharmacyApplicationComparison';
 import { Icon, Notice } from './ui';
 
@@ -16,7 +16,7 @@ export function PharmacyReviewSummary({ application, onApproved, children }) {
 
     useEffect(() => {
         const request = new AbortController();
-        api('/admin/pharmacies/' + pharmacyId + '/review-summary', { signal: request.signal })
+        getReviewSummary(pharmacyId, request.signal)
             .then(({ data }) => { if (!request.signal.aborted) setSummary(data); })
             .catch(exception => { if (!request.signal.aborted) setError(exception.message); });
         return () => {
@@ -43,9 +43,7 @@ export function PharmacyReviewSummary({ application, onApproved, children }) {
         setError('');
         setUnavailable(false);
         try {
-            const { data } = await api('/admin/pharmacies/' + pharmacyId + '/review-summary', {
-                method: 'POST', signal: request.signal,
-            });
+            const { data } = await generateReviewSummary(pharmacyId, request.signal);
             if (request.signal.aborted) return;
 
             setSummary(data);

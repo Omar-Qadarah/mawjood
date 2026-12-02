@@ -1,7 +1,8 @@
 import { TablePagination } from './TablePagination';
 import { ResetSortButton, sortRows, TableHead, useTableSort } from './TableSort';
 import { useEffect, useState } from 'react';
-import { api } from './api';
+import { getListing, listExpiringBatches, listInventory } from '../services/inventory';
+import { getPharmacySites } from '../services/pharmacies';
 import { ExpiringBatchesTable } from './ExpiringBatchesTable';
 import { InventoryListingForm } from './InventoryListingForm';
 import { StockMovementForm } from './StockMovementForm';
@@ -10,7 +11,7 @@ import { useSavedTableFilters } from './useSavedTableFilters';
 import { TableFilters } from './TableFilters';
 import { Details, Field, Modal, Notice, RowActions, Status, TableAction } from './ui';
 
-function StockDetails({ item, endpoint, onClose, onChanged }) {
+export function StockDetails({ item, ownerView, onClose, onChanged }) {
     const batchSort = useTableSort('stock-batches', 'expiry_date');
     const movementSort = useTableSort('stock-movements');
     const [data, setData] = useState(null);
@@ -22,11 +23,11 @@ function StockDetails({ item, endpoint, onClose, onChanged }) {
 
     useEffect(() => {
         let current = true;
-        api(endpoint + '/' + item.id)
+        getListing(ownerView, item.id)
             .then((response) => { if (current) setData(response.data); })
             .catch((exception) => { if (current) setError(exception.message); });
         return () => { current = false; };
-    }, [endpoint, item.id, revision]);
+    }, [ownerView, item.id, revision]);
 
     function saved(message) {
         setForm(null);
@@ -55,21 +56,22 @@ function StockDetails({ item, endpoint, onClose, onChanged }) {
                 'Available packages': String(data.available_quantity),
                 'Last stock verification': data.stock_verified_at ? new Date(data.stock_verified_at).toLocaleString() : null,
             }} />
-            {form ? <StockMovementForm key={form.batch?.id ?? 'receipt'} item={item} batch={form.batch} endpoint={endpoint}
+            {form ? <StockMovementForm key={form.batch?.id ?? 'receipt'} item={item} batch={form.batch} ownerView={ownerView}
                 onCancel={() => setForm(null)} onSaved={saved} onBusyChange={setBusy} />
                 : <button className="button primary" type="button" onClick={() => openForm()}>Receive stock</button>}
             <div className="table-section-heading"><h3>Stock batches</h3>
                 <ResetSortButton sort={batchSort} small />
             </div>
             <div className="table-scroll"><table>
-                <TableHead columns={[["Batch","batch_no"],["Expiry date","expiry_date"],["Status","status","table-cell-centered"],["On hand","quantity_on_hand"],["Held","quantity_held"],["Available","available_quantity"],["Actions",null,"table-action-column"]]} sort={batchSort} />
+                <TableHead columns={[["Batch","batch_no"],["Expiry date","expiry_date"],["Status","status","table-cell-centered"],["Cost per package"],["On hand","quantity_on_hand"],["Held","quantity_held"],["Available","available_quantity"],["Actions",null,"table-action-column"]]} sort={batchSort} />
                 <tbody>{data.batches.length ? sortRows(data.batches, batchSort, (row, key) => row[key]).map((batch) => <tr key={batch.id}>
                     <td>{batch.batch_no}</td><td>{batch.expiry_date}</td><td><Status status={batch.status} /></td>
+                    <td>{batch.purchase_unit_cost == null ? '—' : batch.purchase_unit_cost + ' ' + batch.purchase_currency}</td>
                     <td>{batch.quantity_on_hand}</td><td>{batch.quantity_held}</td><td>{batch.available_quantity}</td>
                     <td className="table-action-column"><RowActions rowName={batch.batch_no}>
                         <TableAction icon="adjust" disabled={busy} label={'Adjust ' + batch.batch_no} onClick={() => openForm(batch)} />
                     </RowActions></td>
-                </tr>) : <tr><td className="empty" colSpan="7">No stock batches have been recorded.</td></tr>}</tbody>
+                </tr>) : <tr><td className="empty" colSpan="8">No stock batches have been recorded.</td></tr>}</tbody>
             </table></div>
             <div className="table-section-heading"><h3>Recent stock movements</h3>
                 <ResetSortButton sort={movementSort} small />
@@ -108,9 +110,7 @@ export function Inventory({ initialStock = '', expiring = false, onClearRoute, p
 
 function InventoryTable({ table, initialStock, expiring, lowStock, onClearRoute, pharmacy, resetViewFilters }) {
     const pharmacyId = pharmacy?.id;
-    const base = pharmacyId ? '/pharmacy-operations' : '/admin';
-    const endpoint = base + '/inventory-items';
-    const expiringEndpoint = base + '/inventory-batches/expiring';
+    const ownerView = Boolean(pharmacyId);
     const sort = useTableSort(table, expiring ? 'expiry' : undefined);
     const [pharmacies, setPharmacies] = useState(null);
     const [pharmacyError, setPharmacyError] = useState('');
@@ -128,7 +128,7 @@ function InventoryTable({ table, initialStock, expiring, lowStock, onClearRoute,
     useEffect(() => {
         if (pharmacyId) return;
         let current = true;
-        api('/admin/pharmacy-sites')
+        getPharmacySites()
             .then(({ data }) => { if (current) setPharmacies(data); })
             .catch((exception) => { if (current) setPharmacyError('Could not load the pharmacy filter. ' + exception.message); });
         return () => { current = false; };
@@ -146,7 +146,7 @@ function InventoryTable({ table, initialStock, expiring, lowStock, onClearRoute,
             if (filter.search.trim()) params.set('search', filter.search.trim());
 
             try {
-                const response = await api((expiring ? expiringEndpoint : endpoint) + '?' + params);
+                const response = await (expiring ? listExpiringBatches(ownerView, params) : listInventory(ownerView, params));
                 if (current) setResult(response);
             } catch (exception) {
                 if (current) setError(exception.message);
@@ -155,7 +155,7 @@ function InventoryTable({ table, initialStock, expiring, lowStock, onClearRoute,
             }
         });
         return () => { current = false; cancel?.(); };
-    }, [expiring, lowStock, loadTable, filter, revision, sort.column, sort.direction, sort.params.sort, pageSize, pharmacyId, endpoint, expiringEndpoint]);
+    }, [expiring, lowStock, loadTable, filter, revision, sort.column, sort.direction, sort.params.sort, pageSize, pharmacyId, ownerView]);
 
     function changeFilter(changes) {
         setLoading(true);
@@ -229,13 +229,13 @@ function InventoryTable({ table, initialStock, expiring, lowStock, onClearRoute,
                 item={expiring ? 'batch' : 'listing'} items={expiring ? 'batches' : 'listings'} />}
         </div>
         {listingForm && <InventoryListingForm item={listingForm.item} pharmacies={pharmacies ?? []} pharmacy={filter.pharmacy}
-            endpoint={endpoint} fixedPharmacy={pharmacy}
+            fixedPharmacy={pharmacy}
             onClose={() => setListingForm(null)} onSaved={(message) => {
                 setListingForm(null);
                 setNotice(message);
                 changeFilter({});
             }} />}
-        {selected && <StockDetails item={selected} endpoint={endpoint} onClose={() => setSelected(null)}
+        {selected && <StockDetails item={selected} ownerView={ownerView} onClose={() => setSelected(null)}
             onChanged={() => setRevision((value) => value + 1)} />}
     </section>;
 }

@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
-import { api } from './api';
+import { listListingMedicines, removeListing, saveListing } from '../services/inventory';
 import { Field, Modal, Notice } from './ui';
 
-export function InventoryListingForm({ item, pharmacies, pharmacy, endpoint, fixedPharmacy, onClose, onSaved }) {
+export function InventoryListingForm({ item, pharmacies, pharmacy, fixedPharmacy, onClose, onSaved }) {
     const [search, setSearch] = useState('');
     const [medicineId, setMedicineId] = useState('');
-    const catalogPath = fixedPharmacy ? '/pharmacy-operations/inventory-catalog' : '/admin/medicines';
     const pharmacyId = fixedPharmacy?.id;
     const [medicines, setMedicines] = useState(null);
     const [lookupError, setLookupError] = useState('');
@@ -19,22 +18,21 @@ export function InventoryListingForm({ item, pharmacies, pharmacy, endpoint, fix
         const timer = setTimeout(() => {
             const query = new URLSearchParams({ search });
             if (pharmacyId) query.set('pharmacy_id', pharmacyId);
-            api(catalogPath + '?' + query)
+            listListingMedicines(Boolean(pharmacyId), query)
                 .then(({ data }) => { if (current) setMedicines(data); })
                 .catch((exception) => { if (current) setLookupError(exception.message); });
         }, 150);
         return () => { current = false; clearTimeout(timer); };
-    }, [search, item, catalogPath, pharmacyId]);
+    }, [search, item, pharmacyId]);
 
     async function save(event) {
         event.preventDefault();
         setBusy(true);
         setError('');
         const form = new FormData(event.currentTarget);
-        const path = endpoint + (item ? '/' + item.id : '');
         try {
             if (removing) {
-                await api(path, { method: 'DELETE' });
+                await removeListing(Boolean(pharmacyId), item.id);
                 onSaved('Stock listing deleted.');
                 return;
             }
@@ -43,7 +41,7 @@ export function InventoryListingForm({ item, pharmacies, pharmacy, endpoint, fix
                 body.pharmacy_id = pharmacyId ?? form.get('pharmacy_id');
                 body.medicine_id = form.get('medicine_id');
             }
-            await api(path, { method: item ? 'PATCH' : 'POST', body });
+            await saveListing(Boolean(pharmacyId), item?.id, body);
             onSaved(item ? 'Stock listing updated.' : 'Stock listing created.');
         } catch (exception) {
             setError(exception.message);

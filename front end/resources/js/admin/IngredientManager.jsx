@@ -1,13 +1,12 @@
 import { TablePagination } from './TablePagination';
 import { TableHead, useTableSort } from './TableSort';
 import { useEffect, useState } from 'react';
-import { api } from './api';
+import { listIngredients, writeIngredient } from '../services/catalog';
 import { useTableLoader } from './useTableLoader';
 import { useSavedTableFilters } from './useSavedTableFilters';
 import { TableFilters } from './TableFilters';
 import { Field, Modal, Notice, RowActions, TableAction } from './ui';
 
-const endpoint = '/admin/active-ingredients';
 
 export function IngredientManager({ onClose }) {
     const [{ search, usage }, updateFilters, clearFilters] = useSavedTableFilters('active-ingredients', { search: '', usage: '' });
@@ -27,7 +26,7 @@ export function IngredientManager({ onClose }) {
         let current = true;
         const cancel = loadTable(search, async () => {
             try {
-                const response = await api(endpoint + '?' + new URLSearchParams({ search, usage, page, per_page: pageSize, ...sort.params }));
+                const response = await listIngredients(new URLSearchParams({ search, usage, page, per_page: pageSize, ...sort.params }));
                 if (current) {
                     if (page > response.meta.last_page) setPage(response.meta.last_page);
                     else setResult(response);
@@ -44,7 +43,7 @@ export function IngredientManager({ onClose }) {
         setError('');
         setNotice('');
         try {
-            await api(endpoint + (id ? '/' + id : ''), { method, body });
+            await writeIngredient(method, id, body);
             if (method === 'POST') {
                 clearFilters();
                 setPage(1);

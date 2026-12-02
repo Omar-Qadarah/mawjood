@@ -2,11 +2,13 @@ import { TablePagination } from './TablePagination';
 import { TableHead, useTableSort } from './TableSort';
 import { PharmacyReviewSummary } from './PharmacyReviewSummary';
 import { useEffect, useState } from 'react';
-import { api, places } from './api';
+import { places } from '../places';
+import { listDirectoryRecords, removeDirectoryRecord, saveDirectoryRecord } from '../services/directory';
 import { useTableLoader } from './useTableLoader';
 import { useSavedTableFilters } from './useSavedTableFilters';
 import { TableFilters } from './TableFilters';
-import { PharmacyForm, weekdays } from './PharmacyForm';
+import { PharmacyForm } from './PharmacyForm';
+import { PharmacyDetails } from './PharmacyDetails';
 import { Details, Field, Icon, LicensePopover, Modal, Notice, RowActions, Status, TableAction } from './ui';
 
 function CustomerForm({ customer, onClose, onSave }) {
@@ -42,32 +44,22 @@ function CustomerForm({ customer, onClose, onSave }) {
     </Modal>;
 }
 
-function formatHours(hours) {
-    if (!hours) return null;
-    if (!Array.isArray(hours)) return Object.entries(hours).map(([day, value]) => day + ' · ' + String(value)).join('\n');
-    return hours.map((slot) => (weekdays.find(([day]) => day === slot.day)?.[1] ?? slot.date ?? '') +
-        ' · ' + slot.opens_at + '–' + slot.closes_at).join('\n');
-}
-
 export function RecordDetails({ entity, record, onClose, onApproved }) {
     const pharmacy = entity === 'pharmacies';
     const memberships = (record.memberships ?? []).map((membership) => (membership.name ?? membership.pharmacy) +
         ' · ' + membership.role + (membership.is_active ? '' : ' (inactive)')).join('\n');
-    const values = pharmacy ? {
-        'Arabic name': record.name_ar, License: record.license_no, Status: record.status,
-        Phone: record.phone, Email: record.email, Governorate: record.governorate,
-        City: record.city, Address: record.address, 'Opening hours': formatHours(record.opening_hours), Memberships: memberships,
-    } : {
+    const values = {
         Email: record.email, Status: record.anonymized_at ? 'Anonymized' : record.is_active ? 'Active' : 'Inactive',
         Joined: new Date(record.created_at).toLocaleDateString(), 'Pharmacy memberships': memberships,
     };
 
     const pending = pharmacy && record.status === 'pending';
+    const details = pharmacy ? <PharmacyDetails record={record} memberships={memberships} /> : <Details values={values} />;
 
     return <Modal title={pharmacy ? record.name_en : record.name} onClose={onClose} wide={pending}>
         {pending ? <PharmacyReviewSummary key={record.id} application={record} onApproved={onApproved}>
-            <Details values={values} />
-        </PharmacyReviewSummary> : <Details values={values} />}
+            {details}
+        </PharmacyReviewSummary> : details}
         <footer className="form-actions"><button className="button secondary" type="button" onClick={onClose}>Done</button></footer>
     </Modal>;
 }
@@ -75,7 +67,6 @@ export function RecordDetails({ entity, record, onClose, onApproved }) {
 export function Directory({ entity, initialStatus = '', initialGovernorate = '', onClearRoute, onChanged, onDetails, refresh = 0 }) {
     const pharmacy = entity === 'pharmacies';
     const singular = pharmacy ? 'pharmacy' : 'customer';
-    const path = '/admin/' + entity;
     const statuses = pharmacy ? ['pending', 'active', 'suspended'] : ['active', 'inactive'];
     const routeFilters = {};
     if (statuses.includes(initialStatus)) routeFilters.status = initialStatus;
@@ -103,7 +94,7 @@ export function Directory({ entity, initialStatus = '', initialGovernorate = '',
             const query = new URLSearchParams({ page, per_page: pageSize, ...sort.params });
             Object.entries(filters).forEach(([key, value]) => { if (value.trim()) query.set(key, value.trim()); });
             try {
-                const response = await api(path + '?' + query);
+                const response = await listDirectoryRecords(entity, query);
                 if (current) {
                     if (page > response.meta.last_page) setPage(response.meta.last_page);
                     else setResults(response);
@@ -114,7 +105,7 @@ export function Directory({ entity, initialStatus = '', initialGovernorate = '',
         });
 
         return () => { current = false; cancel?.(); };
-    }, [loadTable, path, page, filters, revision, refresh, sort.column, sort.direction, sort.params.sort, pageSize]);
+    }, [loadTable, entity, page, filters, revision, refresh, sort.column, sort.direction, sort.params.sort, pageSize]);
 
     function filter(key, value) {
         setPage(1);
@@ -129,7 +120,7 @@ export function Directory({ entity, initialStatus = '', initialGovernorate = '',
     }
 
     async function save(body) {
-        await api(editor ? path + '/' + editor.id : path, { method: editor ? 'PATCH' : 'POST', body });
+        await saveDirectoryRecord(entity, editor?.id, body);
         setMessage({ text: (pharmacy ? 'Pharmacy' : 'Customer') + (editor ? ' updated.' : ' created.') });
         if (!editor) setPage(1);
         setRevision((value) => value + 1);
@@ -139,8 +130,7 @@ export function Directory({ entity, initialStatus = '', initialGovernorate = '',
     async function remove() {
         setBusy(true);
         try {
-            const target = path + '/' + deletion.id;
-            await api(pharmacy ? target : target + '/anonymize', { method: pharmacy ? 'DELETE' : 'POST' });
+            await removeDirectoryRecord(entity, deletion.id);
             setDeletion(null);
             setMessage({ text: pharmacy ? 'Pharmacy deleted.' : 'Customer account anonymized.' });
             setRevision((value) => value + 1);

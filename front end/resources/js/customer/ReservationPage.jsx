@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { api, signIn } from '../admin/api';
+import { AuthProvider, useAuth } from '../context/AuthContext';
+import { searchAvailableMedicines } from '../services/catalog';
+import { refreshCheckout, startCheckout } from '../services/checkout';
+import { createReservation, getCustomerReservation, getPickupCode, quoteReservation } from '../services/reservations';
 import { Field, Notice, Status } from '../admin/ui';
 import '../admin/admin.css';
 import './reservation.css';
@@ -18,7 +21,7 @@ function Totals({ pricing, pickedUp = false, sandboxPaid = false }) {
 }
 
 function ReservationPage() {
-    const [user, setUser] = useState(undefined);
+    const { user, login, logout } = useAuth();
     const [results, setResults] = useState(null);
     const [cart, setCart] = useState([]);
     const [review, setReview] = useState(null);
@@ -29,22 +32,13 @@ function ReservationPage() {
     const [key, setKey] = useState(() => crypto.randomUUID());
 
     useEffect(() => {
-        let current = true;
-        api('/auth/me').then(({ data }) => {
-            if (current) setUser(data);
-        }).catch(() => { if (current) setUser(null); });
-        return () => { current = false; };
-    }, []);
-
-    useEffect(() => {
         if (user?.platform_role !== 'customer' || !/^\d+$/.test(startingReservation ?? '')) return;
         let current = true;
-        const endpoint = '/reservations/' + startingReservation;
-        api(endpoint).then(async ({ data }) => {
+        getCustomerReservation(startingReservation).then(async ({ data }) => {
             if (!current) return;
             setReservation(data);
             if (startingQuery.get('checkout') === 'returned' && data.stripe_sandbox?.can_refresh) {
-                const payment = await api(endpoint + '/stripe-sandbox/status', { method: 'POST' });
+                const payment = await refreshCheckout(startingReservation);
                 if (current) setReservation({ ...data, stripe_sandbox: payment.data });
             }
         }).catch((exception) => { if (current) setError(exception.message); });
@@ -94,7 +88,7 @@ function ReservationPage() {
                 <form onSubmit={(event) => {
                     event.preventDefault();
                     const fields = new FormData(event.currentTarget);
-                    run(async () => setUser(await signIn({ email: fields.get('email'), password: fields.get('password') })));
+                    run(() => login({ email: fields.get('email'), password: fields.get('password') }));
                 }}>
                     <Field label="Email"><input name="email" type="email" autoComplete="username" required /></Field>
                     <Field label="Password"><input name="password" type="password" autoComplete="current-password" required /></Field>
@@ -104,10 +98,7 @@ function ReservationPage() {
             </section>
             : user.platform_role !== 'customer' ? <section className="panel reservation-panel">
                 <p>Sign in with a customer account to reserve medicine.</p>
-                <button className="button secondary" disabled={busy} onClick={() => run(async () => {
-                    await api('/auth/logout', { method: 'POST' });
-                    setUser(null);
-                })}>Sign out</button>
+                <button className="button secondary" disabled={busy} onClick={() => run(logout)}>Sign out</button>
             </section>
             : reservation ? <section className="panel reservation-panel">
                 <h2>{reservation.receipt ? 'Pickup receipt' : 'Reservation ' + reservation.code}</h2>
@@ -124,24 +115,23 @@ function ReservationPage() {
                 {reservation.stripe_sandbox?.can_start && <div className="reservation-sandbox">
                     <p>Pay at pickup or try Stripe with test card details. Sandbox charges are simulated in USD.</p>
                     <button className="button secondary" disabled={busy} onClick={() => run(async () => {
-                        const endpoint = '/reservations/' + reservation.id;
-                        const { data } = await api(endpoint + '/stripe-sandbox', { method: 'POST' });
+                        const { data } = await startCheckout(reservation.id);
                         if (data.url) window.location.assign(data.url);
-                        else showReservation((await api(endpoint)).data);
+                        else showReservation((await getCustomerReservation(reservation.id)).data);
                     })}>Try Stripe test checkout · USD {reservation.stripe_sandbox.amount_usd}</button>
                 </div>}
                 {reservation.stripe_sandbox?.can_refresh && <button className="button secondary" disabled={busy}
                     onClick={() => run(async () => {
-                        const { data } = await api('/reservations/' + reservation.id + '/stripe-sandbox/status', { method: 'POST' });
+                        const { data } = await refreshCheckout(reservation.id);
                         setReservation({ ...reservation, stripe_sandbox: data });
                     })}>Check sandbox payment status</button>}
                 {reservation.status === 'confirmed' && (pickupCode ? <p role="status">Pickup code <strong>{pickupCode}</strong></p>
                     : <button className="button primary" disabled={busy} onClick={() => run(async () => {
-                        const { data } = await api('/reservations/' + reservation.id + '/pickup-code', { method: 'POST' });
+                        const { data } = await getPickupCode(reservation.id);
                         setPickupCode(data.pickup_code);
                     })}>Show pickup code</button>)}
                 {['pending', 'confirmed'].includes(reservation.status) && <button className="button secondary" disabled={busy}
-                    onClick={() => run(async () => showReservation((await api('/reservations/' + reservation.id)).data))}>Refresh status</button>}
+                    onClick={() => run(async () => showReservation((await getCustomerReservation(reservation.id)).data))}>Refresh status</button>}
                 <a className="text-button" href="/reserve">New reservation</a>
             </section>
             : <>
@@ -150,7 +140,7 @@ function ReservationPage() {
                     <form className="reservation-search" onSubmit={(event) => {
                         event.preventDefault();
                         const search = new FormData(event.currentTarget).get('search').trim();
-                        if (search) run(async () => setResults((await api('/medicines/search?' + new URLSearchParams({ search }))).data));
+                        if (search) run(async () => setResults((await searchAvailableMedicines(new URLSearchParams({ search }))).data));
                     }}>
                         <Field label="Medicine name"><input name="search" type="search" maxLength={150} required /></Field>
                         <button className="button primary" disabled={busy || review !== null}>Search</button>
@@ -171,13 +161,13 @@ function ReservationPage() {
                         event.preventDefault();
                         if (review) {
                             run(async () => {
-                                const { data } = await api('/reservations', { method: 'POST', body: {
+                                const { data } = await createReservation({
                                     ...payload(), idempotency_key: key, expected_total: review.total, expected_currency: review.currency,
-                                } });
+                                });
                                 showReservation(data);
                             });
                         } else {
-                            run(async () => setReview((await api('/reservations/quote', { method: 'POST', body: payload() })).data));
+                            run(async () => setReview((await quoteReservation(payload())).data));
                         }
                     }}>
                         <ul className="reservation-lines">{cart.map(({ listing, quantity }, index) => <li key={listing.id}>
@@ -202,5 +192,5 @@ function ReservationPage() {
     </main>;
 }
 
-createRoot(root).render(<ReservationPage />);
+createRoot(root).render(<AuthProvider><ReservationPage /></AuthProvider>);
 

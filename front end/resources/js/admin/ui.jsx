@@ -31,7 +31,7 @@ export function Icon({ name, size = 19 }) {
         close: 'm6 6 12 12M18 6 6 18',
         plus: 'M12 5v14M5 12h14',
     };
-    return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]} /></svg>;
+    return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name === 'dashboard' ? 'overview' : name]} /></svg>;
 }
 
 export function TableAction({ icon, label, title = label, onClick, disabled, inMenu = false }) {
