@@ -108,6 +108,10 @@ Route::prefix('v1')
         Route::get('pharmacy-operations/pharmacies', OwnedPharmaciesController::class)
             ->middleware(['auth:sanctum', RejectAnonymizedAccount::class])->name('pharmacy-operations.pharmacies.index');
 
+        Route::get('pharmacy-operations/pharmacies/directory', [OwnedPharmaciesController::class, 'directory'])
+            ->middleware(['auth:sanctum', RejectAnonymizedAccount::class, EnsurePharmacyOwner::class.':account'])
+            ->name('pharmacy-operations.pharmacies.directory');
+
         Route::middleware(['auth:sanctum', RejectAnonymizedAccount::class, EnsurePharmacyOwner::class.':account'])
             ->prefix('pharmacy-operations')->name('pharmacy-operations.')
             ->group($profileRoutes);

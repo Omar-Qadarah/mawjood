@@ -6,6 +6,7 @@ use App\Enums\InventoryBatchStatus;
 use App\Models\InventoryBatch;
 use App\Models\InventoryItem;
 use App\Models\InventoryMovement;
+use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -18,6 +19,7 @@ class RecordStockMovementAction
             $type = $batchId === null ? 'receipt' : ($data['type'] ?? 'adjustment');
             $quantity = (int) $data['quantity'];
             $reason = $data['reason'] ?? null;
+            $unitCost = isset($data['purchase_unit_cost']) ? (string) BigDecimal::of($data['purchase_unit_cost'])->toScale(3) : null;
             $reference = isset($data['request_key']) ? 'admin-stock:'.strtolower($data['request_key']) : null;
 
             if ($reference !== null) {
@@ -25,6 +27,7 @@ class RecordStockMovementAction
                 if ($previous !== null) {
                     $sameBatch = $batchId === null
                         ? $previous->batch->batch_no === $data['batch_no'] && $previous->batch->expiry_date->toDateString() === $data['expiry_date']
+                            && $previous->batch->purchase_unit_cost === $unitCost
                         : (int) $previous->batch_id === $batchId;
 
                     abort_unless(
@@ -39,7 +42,7 @@ class RecordStockMovementAction
             }
 
             $batch = $batchId === null
-                ? $this->receiptBatch($item, $data)
+                ? $this->receiptBatch($item, $data, $unitCost)
                 : $item->batches()->lockForUpdate()->findOrFail($batchId);
 
             $balance = $batch->quantity_on_hand + $quantity;
@@ -65,32 +68,34 @@ class RecordStockMovementAction
         }, attempts: 3);
     }
 
-    private function receiptBatch(InventoryItem $item, array $data): InventoryBatch
+    private function receiptBatch(InventoryItem $item, array $data, ?string $unitCost): InventoryBatch
     {
         if ($data['expiry_date'] < today('Asia/Amman')->toDateString()) {
             throw ValidationException::withMessages(['expiry_date' => 'An expired batch cannot receive stock.']);
         }
 
-        $matches = $item->batches()->where('batch_no', $data['batch_no'])->lockForUpdate()->limit(2)->get();
-        if ($matches->count() > 1) {
-            throw ValidationException::withMessages(['batch_no' => 'More than one batch uses this lot number.']);
+        $currency = $unitCost === null ? null : strtoupper($item->medicine->currency);
+        $matches = $item->batches()->where('batch_no', $data['batch_no'])->orderBy('id')->lockForUpdate()->get();
+        if ($matches->contains(fn (InventoryBatch $batch) => $batch->expiry_date->toDateString() !== $data['expiry_date'])) {
+            throw ValidationException::withMessages(['expiry_date' => 'Use the expiry date recorded for this batch number.']);
         }
 
-        $batch = $matches->first();
+        $batch = $matches->first(fn (InventoryBatch $batch) => $batch->purchase_unit_cost === $unitCost && $batch->purchase_currency === $currency);
         if ($batch !== null) {
-            if ($batch->expiry_date->toDateString() !== $data['expiry_date']) {
-                throw ValidationException::withMessages(['expiry_date' => 'Use the expiry date recorded for this batch number.']);
-            }
-
             return $batch;
         }
+
+        // Separate cost layers keep an older receipt's cost from changing when the same lot is received again.
+        $restricted = $matches->first(fn (InventoryBatch $batch) => $batch->status !== InventoryBatchStatus::Active);
 
         return $item->batches()->make([
             'batch_no' => $data['batch_no'],
             'expiry_date' => $data['expiry_date'],
             'quantity_on_hand' => 0,
             'quantity_held' => 0,
-            'status' => InventoryBatchStatus::Active,
+            'status' => $restricted?->status ?? InventoryBatchStatus::Active,
+            'purchase_unit_cost' => $unitCost,
+            'purchase_currency' => $currency,
         ]);
     }
 }

@@ -17,6 +17,7 @@ class ReceiveStockRequest extends FormRequest
             'batch_no' => ['required', 'string', 'max:60'],
             'expiry_date' => ['required', 'date_format:Y-m-d'],
             'quantity' => ['required', 'integer', 'min:1', 'max:2147483647'],
+            'purchase_unit_cost' => ['required', 'numeric', 'decimal:0,3', 'min:0', 'max:9999999.999'],
             'reason' => ['nullable', 'string', 'max:255'],
             'request_key' => ['nullable', 'uuid'],
         ];

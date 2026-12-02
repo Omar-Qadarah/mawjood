@@ -41,6 +41,21 @@ class Pharmacy extends Model
         ];
     }
 
+    public function scopeSearchDirectory(Builder $query, ?string $search): Builder
+    {
+        if ($search === null || $search === '') {
+            return $query;
+        }
+
+        $pattern = '%'.$search.'%';
+
+        return $query->where(fn (Builder $matches) => $matches->where('name_ar', 'like', $pattern)
+            ->orWhere('name_en', 'like', $pattern)
+            ->orWhere('license_no', 'like', $pattern)
+            ->orWhere('city', 'like', $pattern)
+            ->orWhere('governorate', 'like', $pattern));
+    }
+
     public function scopeSearchable(Builder $query): Builder
     {
         return $query->where('status', PharmacyStatus::Active->value);

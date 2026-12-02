@@ -182,6 +182,41 @@ class PharmacyOwnerPortalTest extends TestCase
         $this->getJson($avatar)->assertForbidden();
     }
 
+    public function test_owner_directory_filters_sorts_and_paginates_only_owned_pharmacies(): void
+    {
+        $owner = User::factory()->create(['is_active' => true, 'platform_role' => PlatformRole::Customer]);
+        $path = self::API.'/pharmacies/directory';
+        $this->getJson($path)->assertUnauthorized();
+        $first = $this->pharmacy('Alpha');
+        $first->forceFill(['status' => 'active', 'name_ar' => 'صيدلية ألفا'])->save();
+        $owner->pharmacies()->attach($first->id, ['role' => MembershipRole::Owner->value, 'is_active' => true]);
+        foreach (['Beta', 'Delta', 'Epsilon', 'Gamma', 'Zeta'] as $name) {
+            $site = $this->pharmacy($name);
+            $site->forceFill(['city' => 'Irbid', 'governorate' => 'Irbid'])->save();
+            $owner->pharmacies()->attach($site->id, ['role' => MembershipRole::Owner->value, 'is_active' => true]);
+        }
+        $other = $this->pharmacy('Alpha staff');
+        $other->forceFill(['status' => 'active', 'name_ar' => 'صيدلية ألفا الخاصة'])->save();
+        $owner->pharmacies()->attach($other->id, ['role' => MembershipRole::Staff->value, 'is_active' => true]);
+        $inactive = $this->pharmacy('Alpha inactive');
+        $owner->pharmacies()->attach($inactive->id, ['role' => MembershipRole::Owner->value, 'is_active' => false]);
+
+        $this->actingAs($owner, 'web')->getJson($path.'?sort=name&direction=asc&per_page=5')
+            ->assertOk()->assertJsonCount(5, 'data')->assertJsonPath('meta.total', 6)->assertJsonPath('meta.last_page', 2)
+            ->assertJsonPath('data.0.name_en', 'Alpha')->assertJsonPath('data.0.license_no', $first->license_no)
+            ->assertJsonMissingPath('data.0.memberships');
+        $this->getJson($path.'?sort=name&direction=asc&per_page=5&page=2')->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.name_en', 'Zeta');
+        $this->getJson($path.'?search=OWNER-Alpha&status=active&governorate=Amman')->assertOk()
+            ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $first->id);
+        $this->getJson($path.'?search='.urlencode('صيدلية ألفا'))->assertOk()
+            ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $first->id);
+        $this->getJson($path.'?status=pending&governorate=Irbid')->assertOk()->assertJsonPath('meta.total', 5);
+        $this->getJson($path.'?governorate=Unknown&status=unknown&per_page=2')
+            ->assertUnprocessable()->assertJsonValidationErrors(['governorate', 'status']);
+        $this->getJson($path.'?sort=members')->assertUnprocessable()->assertJsonValidationErrors('sort');
+    }
+
     private function pharmacy(string $name): Pharmacy
     {
         return Pharmacy::create([

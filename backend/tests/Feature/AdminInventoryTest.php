@@ -104,22 +104,73 @@ class AdminInventoryTest extends TestCase
             'name_en' => 'Other overview pharmacy', 'name_ar' => 'Other overview pharmacy', 'license_no' => 'OVERVIEW-OTHER',
             'address' => 'Test address', 'city' => 'Amman', 'latitude' => 31.95, 'longitude' => 35.91,
         ]);
-        foreach ([[$this->pharmacyId, 'PENDING-1', 'pending'], [$this->pharmacyId, 'CONFIRM-1', 'confirmed'], [$other->id, 'PENDING-2', 'pending']] as [$site, $code, $status]) {
+        $reservations = [
+            [$this->pharmacyId, 'PENDING-1', 'pending', now()->addMinutes(30)],
+            [$this->pharmacyId, 'P-LATE', 'pending', now()->subMinute()],
+            [$this->pharmacyId, 'CONFIRM-1', 'confirmed', now()->addMinutes(30)],
+            [$other->id, 'PENDING-2', 'pending', now()->addMinutes(30)],
+        ];
+        foreach ($reservations as [$site, $code, $status, $deadline]) {
             Reservation::create([
                 'pharmacy_id' => $site, 'user_id' => $owner->id, 'code' => $code,
-                'idempotency_key' => $code, 'status' => $status,
+                'idempotency_key' => $code, 'status' => $status, 'response_deadline' => $deadline,
             ]);
         }
 
         $base = '/api/v1/pharmacy-operations';
         $scope = '?pharmacy_id='.$this->pharmacyId;
         $overview = $this->getJson($base.'/overview'.$scope)->assertOk()->json('data');
-        $this->assertSame(['pending_reservations' => 1, 'low_stock_listings' => 1, 'expiring_batches' => 1], $overview);
+        $this->assertSame(['pending_reservations' => 2, 'awaiting_response' => 1, 'upcoming_reservations' => 1, 'low_stock_listings' => 1, 'expiring_batches' => 1], $overview);
         $this->getJson($base.'/reservations'.$scope.'&status=pending')->assertOk()->assertJsonPath('meta.total', $overview['pending_reservations']);
+        $this->getJson($base.'/reservations'.$scope.'&deadline=upcoming')->assertOk()->assertJsonPath('meta.total', $overview['upcoming_reservations']);
+        $this->getJson($base.'/reservations'.$scope.'&deadline=awaiting_response')->assertOk()
+            ->assertJsonPath('meta.total', $overview['awaiting_response'])->assertJsonPath('data.0.code', 'PENDING-1');
         $this->getJson(self::ENDPOINT.$scope.'&stock=low')->assertOk()->assertJsonPath('meta.total', $overview['low_stock_listings']);
         $this->getJson($base.'/inventory-batches/expiring'.$scope)->assertOk()->assertJsonPath('meta.total', $overview['expiring_batches']);
         $this->getJson($base.'/overview?pharmacy_id='.$other->id)->assertForbidden();
         $this->getJson($base.'/overview')->assertForbidden();
+    }
+
+    public function test_owner_trend_uses_completed_sales_and_groups_by_jordan_date(): void
+    {
+        $owner = $this->seedInventory();
+        $this->actingAs($owner, 'web');
+        $other = Pharmacy::create([
+            'name_en' => 'Another trend pharmacy', 'name_ar' => 'صيدلية أخرى', 'license_no' => 'TREND-OTHER',
+            'address' => 'Test address', 'city' => 'Amman', 'latitude' => 31.95, 'longitude' => 35.91,
+        ]);
+        $today = \Carbon\CarbonImmutable::today('Asia/Amman');
+        $recent = $today->addMinute();
+        $older = $today->subDays(12);
+        $pastMonth = $today->startOfMonth()->subMonth()->startOfMonth();
+        foreach ([
+            [$this->pharmacyId, $recent, 'completed', 'JOD', '10.250'],
+            [$this->pharmacyId, $recent, 'pending', 'JOD', '100.000'],
+            [$this->pharmacyId, $recent, 'completed', 'USD', '200.000'],
+            [$this->pharmacyId, $older, 'completed', 'JOD', '5.000'],
+            [$this->pharmacyId, $pastMonth, 'completed', 'JOD', '3.000'],
+            [$other->id, $recent, 'completed', 'JOD', '300.000'],
+        ] as $index => [$pharmacy, $at, $status, $currency, $subtotal]) {
+            Reservation::create([
+                'pharmacy_id' => $pharmacy, 'user_id' => $owner->id, 'code' => 'TREND-'.$index,
+                'idempotency_key' => 'trend-'.$index, 'status' => $status, 'status_changed_at' => $at->utc(),
+                'subtotal' => $subtotal, 'service_fee' => '0.500', 'pricing_currency' => $currency,
+            ]);
+        }
+
+        $path = '/api/v1/pharmacy-operations/overview?pharmacy_id='.$this->pharmacyId;
+        $sevenDays = $this->getJson($path.'&period=7')->assertOk()->assertJsonCount(7, 'trend')
+            ->assertJsonPath('trend.6.date', $today->toDateString())->assertJsonPath('trend.6.sales', '10.250')
+            ->assertJsonPath('trend.6.completed_reservations', 2)
+            ->assertJsonPath('trend.6.gross_profit', null)->assertJsonPath('trend.6.excluded_from_profit', 2);
+        $this->assertSame(2, array_sum(array_column($sevenDays->json('trend'), 'completed_reservations')));
+        $thirtyDays = collect($this->getJson($path.'&period=30')->assertOk()->assertJsonCount(30, 'trend')->json('trend'))->keyBy('date');
+        $this->assertSame('5.000', $thirtyDays[$older->toDateString()]['sales']);
+        $all = collect($this->getJson($path.'&period=all')->assertOk()->json('trend'))->keyBy('date');
+        $this->assertGreaterThanOrEqual(1, $all[$pastMonth->toDateString()]['completed_reservations']);
+        $this->assertSame(4, $all->sum('completed_reservations'));
+        $this->getJson($path.'&period=invalid')->assertUnprocessable()->assertJsonValidationErrors('period');
+        $this->getJson('/api/v1/pharmacy-operations/overview?pharmacy_id='.$other->id.'&period=30')->assertForbidden();
     }
 
     public function test_low_stock_filter_uses_available_packages(): void

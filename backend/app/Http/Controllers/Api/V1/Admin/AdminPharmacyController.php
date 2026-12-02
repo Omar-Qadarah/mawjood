@@ -37,15 +37,7 @@ class AdminPharmacyController extends Controller
                 $query->where(fn ($names) => $names->whereRaw("name_en LIKE ? ESCAPE '!'", [$pattern])
                     ->orWhereRaw("name_ar LIKE ? ESCAPE '!'", [$pattern]));
             })
-            ->when($filters['search'] ?? null, function ($query, string $search): void {
-                $query->where(function ($query) use ($search): void {
-                    $query->where('name_ar', 'like', "%{$search}%")
-                        ->orWhere('name_en', 'like', "%{$search}%")
-                        ->orWhere('license_no', 'like', "%{$search}%")
-                        ->orWhere('city', 'like', "%{$search}%")
-                        ->orWhere('governorate', 'like', "%{$search}%");
-                });
-            })
+            ->searchDirectory($filters['search'] ?? null)
             ->when($filters['governorate'] ?? null, fn ($query, string $governorate) => $query->where('governorate', $governorate))
             ->when($filters['city'] ?? null, fn($query, string $city) => $query->where('city', $city))
             ->when($filters['status'] ?? null, fn($query, string $status) => $query->where('status', $status));

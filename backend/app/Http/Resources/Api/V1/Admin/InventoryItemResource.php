@@ -36,6 +36,8 @@ class InventoryItemResource extends JsonResource
             'batches' => $this->whenLoaded('batches', fn () => $this->batches->map(fn ($batch) => [
                 'id' => $batch->id,
                 'batch_no' => $batch->batch_no,
+                'purchase_unit_cost' => $batch->purchase_unit_cost,
+                'purchase_currency' => $batch->purchase_currency,
                 'expiry_date' => $batch->expiry_date->toDateString(),
                 'quantity_on_hand' => $batch->quantity_on_hand,
                 'quantity_held' => $batch->quantity_held,

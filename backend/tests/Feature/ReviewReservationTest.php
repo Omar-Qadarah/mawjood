@@ -125,6 +125,7 @@ class ReviewReservationTest extends TestCase
 
         $this->postJson('/api/v1/pharmacy-operations/inventory-items/'.$this->stock->id.'/receipts', [
             'batch_no' => 'DEMO-REPLACEMENT',
+            'purchase_unit_cost' => '1.000',
             'expiry_date' => today('Asia/Amman')->addMonth()->toDateString(),
             'quantity' => 30,
         ])->assertCreated();

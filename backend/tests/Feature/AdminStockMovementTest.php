@@ -27,16 +27,19 @@ class AdminStockMovementTest extends TestCase
             'batch_no' => 'TEST-RECEIPT',
             'expiry_date' => today('Asia/Amman')->addYear()->toDateString(),
             'quantity' => 10,
+            'purchase_unit_cost' => '1.250',
             'reason' => 'Supplier delivery',
             'request_key' => (string) Str::uuid(),
         ];
 
         $receipt = $this->postJson($base.'/receipts', $payload)->assertCreated()
             ->assertJsonPath('data.type', 'receipt')->assertJsonPath('data.quantity', 10)
+            ->assertJsonPath('data.purchase_unit_cost', '1.250')->assertJsonPath('data.purchase_currency', 'JOD')
             ->assertJsonPath('data.created_by', $owner->id)->json('data.id');
         $this->postJson($base.'/receipts', $payload)->assertOk()->assertJsonPath('data.id', $receipt);
         $this->postJson($base.'/receipts', array_replace($payload, ['quantity' => 3]))->assertConflict();
 
+        $this->postJson($base.'/receipts', array_replace($payload, ['purchase_unit_cost' => '1.300']))->assertConflict();
         unset($payload['request_key']);
         $this->postJson($base.'/receipts', array_replace($payload, ['quantity' => 2]))->assertCreated();
         $this->postJson($base.'/receipts', array_replace($payload, [
@@ -53,6 +56,15 @@ class AdminStockMovementTest extends TestCase
         $this->getJson($base)->assertOk()->assertJsonPath('data.available_quantity', 84)
             ->assertJsonPath('data.movements.0.batch_no', 'TEST-RECEIPT')
             ->assertJsonPath('data.movements.0.quantity', 2);
+
+        $this->postJson($base.'/receipts', array_replace($payload, ['purchase_unit_cost' => null]))
+            ->assertUnprocessable()->assertJsonValidationErrors('purchase_unit_cost');
+        $this->postJson($base.'/receipts', array_replace($payload, ['purchase_unit_cost' => '-0.001']))
+            ->assertUnprocessable()->assertJsonValidationErrors('purchase_unit_cost');
+        $this->postJson($base.'/receipts', array_replace($payload, ['quantity' => 3, 'purchase_unit_cost' => '1.500']))
+            ->assertCreated()->assertJsonPath('data.purchase_unit_cost', '1.500');
+        $this->assertSame('1.250', $batch->fresh()->purchase_unit_cost);
+        $this->assertSame(['1.250', '1.500'], $item->batches()->where('batch_no', 'TEST-RECEIPT')->orderBy('id')->pluck('purchase_unit_cost')->all());
     }
 
     public function test_adjustment_preserves_holds_and_is_scoped_to_the_inventory_item(): void

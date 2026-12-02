@@ -10,6 +10,7 @@ use App\Enums\ReservationStatus;
 use App\Models\InventoryItem;
 use App\Models\Reservation;
 use App\Models\User;
+use Brick\Math\BigDecimal;
 use Database\Seeders\DemoInventorySeeder;
 use Database\Seeders\DemoMedicineSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -78,6 +79,25 @@ class CompleteReservationTest extends TestCase
         $this->assertSame(['dispense', 'dispense'], $moves->pluck('type')->all());
         $this->assertSame([$this->owner->id, $this->owner->id], $moves->pluck('created_by')->all());
         $this->assertDatabaseHas('audit_logs', ['action' => 'reservation.completed', 'actor_id' => $this->owner->id, 'subject_id' => $this->reservation->id]);
+    }
+
+    public function test_owner_profit_uses_the_cost_of_each_fulfilled_batch(): void
+    {
+        $this->item->batches()->where('batch_no', 'DEMO-PAR-01')->sole()->update([
+            'purchase_unit_cost' => '10.125', 'purchase_currency' => 'JOD',
+        ]);
+        $this->item->batches()->where('batch_no', 'DEMO-PAR-02')->sole()->update([
+            'purchase_unit_cost' => '11.000', 'purchase_currency' => 'JOD',
+        ]);
+        $code = app(IssuePickupCodeAction::class)->execute($this->reservation, $this->customer);
+        $this->actingAs($this->owner, 'web')->postJson($this->completeUrl(), ['pickup_code' => $code])->assertOk();
+        $completed = $this->reservation->fresh();
+        $this->assertSame('508.000', $completed->cost_of_goods);
+        $expected = (string) BigDecimal::of($completed->subtotal)->minus($completed->cost_of_goods)->toScale(3);
+        $this->assertTrue(BigDecimal::of($expected)->isNegative());
+        $path = '/api/v1/pharmacy-operations/overview?pharmacy_id='.$this->item->pharmacy_id;
+        $this->getJson($path)->assertOk()->assertJsonPath('trend.6.gross_profit', $expected)
+            ->assertJsonPath('trend.6.excluded_from_profit', 0);
     }
 
     public function test_other_users_cannot_request_the_pickup_code(): void

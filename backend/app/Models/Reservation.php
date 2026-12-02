@@ -27,6 +27,7 @@ class Reservation extends Model
             'status' => ReservationStatus::class,
             'subtotal' => 'decimal:3',
             'service_fee' => 'decimal:3',
+            'cost_of_goods' => 'decimal:3',
             'status_changed_at' => 'datetime',
             'response_deadline' => 'datetime',
             'pickup_deadline' => 'datetime',
@@ -40,6 +41,11 @@ class Reservation extends Model
                 ->where('response_deadline', '<=', $cutoff))
             ->orWhere(fn (Builder $confirmed) => $confirmed->where('status', ReservationStatus::Confirmed->value)
                 ->where('pickup_deadline', '<=', $cutoff)));
+    }
+
+    public function scopeAwaitingResponse(Builder $query): Builder
+    {
+        return $query->where('status', ReservationStatus::Pending->value)->where('response_deadline', '>', now());
     }
 
     public function scopeNearingDeadline(Builder $query): Builder

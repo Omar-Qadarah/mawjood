@@ -12,6 +12,7 @@ class InventoryBatch extends Model
 {
     protected $fillable = [
         'inventory_item_id', 'batch_no', 'expiry_date', 'quantity_on_hand', 'quantity_held', 'status',
+        'purchase_unit_cost', 'purchase_currency',
     ];
 
     protected function casts(): array
@@ -21,6 +22,7 @@ class InventoryBatch extends Model
             'quantity_on_hand' => 'integer',
             'quantity_held' => 'integer',
             'status' => InventoryBatchStatus::class,
+            'purchase_unit_cost' => 'decimal:3',
         ];
     }
 

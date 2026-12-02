@@ -7,6 +7,7 @@ use App\Enums\ReservationStatus;
 use App\Models\BatchAllocation;
 use App\Models\Reservation;
 use App\Models\User;
+use Brick\Math\BigDecimal;
 use Illuminate\Support\Facades\DB;
 
 class CompleteReservationAction
@@ -41,9 +42,15 @@ class CompleteReservationAction
                 $held->pluck('batch_id')->unique()->all(),
             );
             abort_unless($reservation->pickup_deadline->isFuture(), 409, 'The pickup deadline has passed.');
+            $costOfGoods = $held->isNotEmpty() && $reservation->pricing_currency !== null ? BigDecimal::zero() : null;
             foreach ($held->groupBy('batch_id') as $batchId => $allocations) {
                 $batch = $batches[$batchId];
                 $quantity = $allocations->sum('quantity');
+                if ($batch->purchase_unit_cost === null || $batch->purchase_currency !== $reservation->pricing_currency) {
+                    $costOfGoods = null;
+                } else {
+                    $costOfGoods = $costOfGoods?->plus(BigDecimal::of($batch->purchase_unit_cost)->multipliedBy($quantity));
+                }
                 $batch->update([
                     'quantity_on_hand' => $batch->quantity_on_hand - $quantity,
                     'quantity_held' => $batch->quantity_held - $quantity,
@@ -61,6 +68,7 @@ class CompleteReservationAction
                 'status' => ReservationStatus::Completed,
                 'status_changed_at' => now(),
                 'handled_by' => $admin->id,
+                'cost_of_goods' => $costOfGoods === null ? null : (string) $costOfGoods->toScale(3),
                 'attention_reason' => null,
                 'pickup_code_hash' => null,
             ])->save();

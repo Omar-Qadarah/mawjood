@@ -13,6 +13,8 @@ class StockMovementResource extends JsonResource
             'id' => $this->id,
             'batch_id' => $this->batch_id,
             'batch_no' => $this->batch->batch_no,
+            'purchase_unit_cost' => $this->when($this->type === 'receipt', $this->batch->purchase_unit_cost),
+            'purchase_currency' => $this->when($this->type === 'receipt', $this->batch->purchase_currency),
             'type' => $this->type,
             'quantity' => $this->quantity,
             'reason' => $this->reason,

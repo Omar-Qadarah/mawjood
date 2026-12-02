@@ -28,7 +28,7 @@ class AdminReservationController extends Controller
             'pharmacy_id' => ['nullable', 'integer', 'min:1', 'exists:pharmacies,id'],
             'governorate' => ['nullable', Rule::in(array_keys(config('jordan')))],
             'search' => ['nullable', 'string', 'max:150'],
-            'deadline' => ['nullable', Rule::in(['upcoming'])],
+            'deadline' => ['nullable', Rule::in($request->routeIs('api.v1.pharmacy-operations.*') ? ['upcoming', 'awaiting_response'] : ['upcoming'])],
         ]);
 
         $reservations = Reservation::query()
@@ -48,7 +48,9 @@ class AdminReservationController extends Controller
             $reservations->whereHas('pharmacy', fn (Builder $query) => $query->where('governorate', $filters['governorate']));
         }
 
-        if (isset($filters['deadline'])) {
+        if (($filters['deadline'] ?? null) === 'awaiting_response') {
+            $reservations->awaitingResponse()->orderBy('response_deadline');
+        } elseif (($filters['deadline'] ?? null) === 'upcoming') {
             $reservations->nearingDeadline()
                 ->orderByRaw('CASE WHEN status = ? THEN response_deadline ELSE pickup_deadline END',
                     [ReservationStatus::Pending->value]);
