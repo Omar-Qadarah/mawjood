@@ -11,6 +11,16 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Pharmacy extends Model
 {
+    public function insuranceCompanies(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(InsuranceCompany::class);
+    }
+
+    public function acceptedInsurers(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->insuranceCompanies()->where('insurance_companies.is_active', true)->orderBy('insurance_companies.name');
+    }
+
     use HasFactory;
 
     protected $fillable = [

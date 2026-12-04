@@ -3,10 +3,13 @@
 namespace Tests\Feature;
 
 use App\Enums\InventoryBatchStatus;
+use App\Enums\MembershipRole;
+use App\Enums\PlatformRole;
 use App\Enums\PharmacyStatus;
 use App\Models\InventoryItem;
 use App\Models\Medicine;
 use App\Models\Pharmacy;
+use App\Models\User;
 use Database\Seeders\DemoMedicineSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -73,6 +76,76 @@ class PublicMedicineSearchTest extends TestCase
         $this->getJson(self::ENDPOINT)->assertUnprocessable()->assertJsonValidationErrors('search');
         $this->getJson(self::ENDPOINT.'?search='.str_repeat('x', 151))->assertUnprocessable()
             ->assertJsonValidationErrors('search');
+    }
+
+
+    public function test_nearby_search_uses_the_signed_in_customers_saved_address(): void
+    {
+        $this->seed(DemoMedicineSeeder::class);
+        $medicine = Medicine::where('name_en', 'Demo Paracetamol Tablets')->sole();
+        $far = $this->listing($medicine, 'Far', PharmacyStatus::Active);
+        $far->pharmacy->update(['latitude' => 32.01]);
+        $far->update(['selling_price' => 1]);
+        $near = $this->listing($medicine, 'Near', PharmacyStatus::Active);
+        foreach ([$far, $near] as $item) {
+            $this->batch($item, InventoryBatchStatus::Active, today('Asia/Amman')->addDay()->toDateString(), 5);
+        }
+
+        $url = self::ENDPOINT.'?search=Paracetamol';
+        $addressUrl = '/api/v1/customer/address';
+        $this->getJson($url)->assertOk()->assertJsonCount(2, 'data');
+        $this->getJson($url.'&radius=2')->assertUnauthorized();
+        $this->getJson($addressUrl)->assertUnauthorized();
+
+        $customer = User::factory()->create(['is_active' => true, 'platform_role' => PlatformRole::Customer]);
+        $this->actingAs($customer, 'web');
+        $this->getJson($addressUrl)->assertOk()->assertJsonPath('data', null);
+        $this->getJson($url.'&radius=2')->assertUnprocessable()->assertJsonValidationErrors('address');
+        $fields = ['city' => 'Amman', 'street' => 'Demo Street', 'building' => '15', 'latitude' => 31.95, 'longitude' => 35.91];
+        $this->patchJson($addressUrl, $fields)->assertOk()->assertJsonPath('data.building', '15')->assertJsonMissingPath('data.user_id');
+        $this->getJson($addressUrl)->assertOk()->assertJsonPath('data.street', 'Demo Street');
+        $this->getJson($url.'&radius=2')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $near->id)->assertJsonPath('data.0.distance_km', 0)
+            ->assertJsonMissingPath('data.0.latitude');
+        $this->getJson($url.'&radius=20&sort=distance')->assertOk()->assertJsonPath('data.0.id', $near->id);
+        $this->getJson($url.'&radius=20&sort=price')->assertOk()->assertJsonPath('data.0.id', $far->id);
+        $this->getJson($url.'&radius=3')->assertUnprocessable()->assertJsonValidationErrors('radius');
+    }
+
+    public function test_only_admins_manage_insurers_and_owners_can_assign_them_to_owned_pharmacies(): void
+    {
+        $this->seed(DemoMedicineSeeder::class);
+        $medicine = Medicine::where('name_en', 'Demo Paracetamol Tablets')->sole();
+        $included = $this->listing($medicine, 'Insured', PharmacyStatus::Active);
+        $excluded = $this->listing($medicine, 'Uninsured', PharmacyStatus::Active);
+        foreach ([$included, $excluded] as $item) {
+            $this->batch($item, InventoryBatchStatus::Active, today('Asia/Amman')->addDay()->toDateString(), 5);
+        }
+
+        $directory = '/api/v1/admin/insurance-companies';
+        $pharmacy = '/api/v1/pharmacy-operations/pharmacies/'.$included->pharmacy_id.'/insurance';
+        $other = '/api/v1/pharmacy-operations/pharmacies/'.$excluded->pharmacy_id.'/insurance';
+        $public = '/api/v1/insurance-companies';
+        $customer = User::factory()->create(['is_active' => true, 'platform_role' => PlatformRole::Customer]);
+        $admin = User::factory()->create(['is_active' => true, 'platform_role' => PlatformRole::Admin]);
+        $customer->memberships()->forceCreate(['pharmacy_id' => $included->pharmacy_id, 'role' => MembershipRole::Owner, 'is_active' => true]);
+
+        $this->actingAs($customer, 'sanctum')->postJson($directory, ['name' => 'Demo Insurance'])->assertForbidden();
+        $insurer = $this->actingAs($admin, 'sanctum')->postJson($directory, ['name' => 'Demo Insurance'])
+            ->assertCreated()->assertJsonPath('data.is_active', true)->json('data.id');
+        $this->getJson($directory.'?search=Demo')->assertOk()->assertJsonPath('data.0.id', $insurer);
+
+        $this->actingAs($customer, 'sanctum')->patchJson($other, ['insurer_ids' => [$insurer]])->assertForbidden();
+        $this->patchJson($pharmacy, ['insurer_ids' => [$insurer]])->assertOk()->assertJsonPath('data.0', $insurer);
+        $this->getJson($pharmacy)->assertOk()->assertJsonPath('data.0', $insurer);
+
+        $search = self::ENDPOINT.'?search=Paracetamol&insurer_id='.$insurer;
+        $this->getJson($search)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $included->id)
+            ->assertJsonPath('data.0.pharmacy.insurance_companies.0.name', 'Demo Insurance');
+
+        $this->actingAs($admin, 'sanctum')->patchJson($directory.'/'.$insurer, ['is_active' => false])->assertOk();
+        $this->getJson($public)->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson($search)->assertUnprocessable()->assertJsonValidationErrors('insurer_id');
     }
 
     private function listing(Medicine $medicine, string $name, PharmacyStatus $status, bool $listed = true): InventoryItem

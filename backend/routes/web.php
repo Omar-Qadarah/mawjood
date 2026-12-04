@@ -7,6 +7,7 @@ Route::get('/', function () {
 });
 
 Route::view('/reserve', 'customer-reservation')->name('customer.reserve');
+Route::view('/profile', 'customer-reservation')->name('customer.profile');
 Route::view('/signup', 'customer-signup')->name('customer.signup');
 Route::view('/login', 'admin.pharmacies')->name('login');
 Route::view('/admin', 'admin.pharmacies')->name('admin.pharmacies');

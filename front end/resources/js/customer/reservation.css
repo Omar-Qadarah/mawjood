@@ -64,3 +64,31 @@
     font-variant-numeric: tabular-nums;
 }
 
+
+.reservation-payment {
+    width: 100%;
+    display: grid;
+    gap: .75rem;
+    padding: 1rem;
+    border: 1px solid var(--line);
+    border-radius: .75rem;
+    background: var(--accent-soft);
+}
+.reservation-payment p {
+    margin: .25rem 0 0;
+}
+.reservation-payment-button {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: .375rem 1rem;
+    width: 100%;
+}
+.reservation-payment-label { display: inline-flex; align-items: center; gap: .5rem; }
+.reservation-payment-button span:last-child {
+    font-variant-numeric: tabular-nums;
+}
+
+.reservation-address-form { display: grid; gap: .75rem; }
+.reservation-sign-in { justify-self: start; }
+.reservation-paging { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }

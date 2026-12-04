@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Admin\ActiveIngredientController;
+use App\Http\Controllers\Api\V1\Admin\InsuranceCompanyController;
+use App\Http\Controllers\Api\V1\Auth\CustomerAddressController;
+use App\Http\Controllers\Api\V1\Pharmacy\OwnerPharmacyInsuranceController;
 use App\Http\Controllers\Api\V1\Auth\ChangePasswordController;
 use App\Http\Controllers\Api\V1\Admin\AdminPharmacyController;
 use App\Http\Controllers\Api\V1\Auth\AccountProfileController;
@@ -66,6 +69,7 @@ Route::prefix('v1')
             ->middleware('throttle:10,1,admin-reset-complete')
             ->name('auth.admin.reset-password');
 
+        Route::get('insurance-companies', [InsuranceCompanyController::class, 'publicIndex'])->name('insurance-companies');
         Route::get('medicines/search', MedicineSearchController::class)->name('medicines.search');
 
         Route::post('medicines/smart-search', SmartMedicineSearchController::class)
@@ -94,6 +98,8 @@ Route::prefix('v1')
                 Route::post('pharmacies/{pharmacy}/approve', PharmacyApprovalController::class)->name('pharmacies.approve');
                 Route::apiResource('pharmacies', AdminPharmacyController::class);
                 Route::apiResource('customers', CustomerController::class);
+                Route::apiResource('insurance-companies', InsuranceCompanyController::class)
+                    ->parameters(['insurance-companies' => 'insurer'])->only(['index', 'store', 'update']);
                 Route::post('customers/{customer}/anonymize', AnonymizeCustomerController::class)
                     ->whereNumber('customer')->name('customers.anonymize');
                 Route::apiResource('medicines', MedicineController::class);
@@ -129,6 +135,10 @@ Route::prefix('v1')
                     ->whereNumber('pharmacy')->name('pharmacies.show');
                 Route::patch('pharmacies/{pharmacy}', [OwnerPharmacyDetailsController::class, 'update'])
                     ->whereNumber('pharmacy')->name('pharmacies.update');
+                Route::get('pharmacies/{pharmacy}/insurance', [OwnerPharmacyInsuranceController::class, 'show'])
+                    ->whereNumber('pharmacy')->name('pharmacies.insurance.show');
+                Route::patch('pharmacies/{pharmacy}/insurance', [OwnerPharmacyInsuranceController::class, 'update'])
+                    ->whereNumber('pharmacy')->name('pharmacies.insurance.update');
                 Route::get('inventory-catalog', InventoryCatalogController::class)->name('inventory-catalog');
                 Route::get('inventory-batches/expiring', ExpiringInventoryBatchController::class)->name('inventory-batches.expiring');
                 Route::apiResource('inventory-items', InventoryController::class)
@@ -146,6 +156,9 @@ Route::prefix('v1')
 
         // Authenticated routes
         Route::middleware(['auth:sanctum', RejectAnonymizedAccount::class])->group(function () {
+
+            Route::get('customer/address', [CustomerAddressController::class, 'show'])->name('customer.address.show');
+            Route::patch('customer/address', [CustomerAddressController::class, 'update'])->name('customer.address.update');
 
             Route::get('auth/me', MeController::class)
                 ->name('auth.me');

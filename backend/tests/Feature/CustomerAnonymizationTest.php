@@ -28,6 +28,9 @@ class CustomerAnonymizationTest extends TestCase
             'avatar_path' => 'admin-avatars/cropped.png', 'avatar_original_path' => 'admin-avatars/original.png',
             'avatar_crop_settings' => ['zoom' => 2],
         ])->save();
+        $customer->savedAddress()->create([
+            'city' => 'Amman', 'street' => 'Demo street', 'building' => '12', 'latitude' => 31.95, 'longitude' => 35.91,
+        ]);
         $admin = User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);
         $pharmacy = Pharmacy::create([
             'name_ar' => 'صيدلية', 'name_en' => 'History Pharmacy', 'license_no' => 'ANON-HISTORY',
@@ -70,6 +73,7 @@ class CustomerAnonymizationTest extends TestCase
             $this->assertNull($customer->{$field}, $field);
         }
         Storage::disk('local')->assertMissing(['admin-avatars/cropped.png', 'admin-avatars/original.png']);
+        $this->assertDatabaseMissing('customer_addresses', ['user_id' => $customer->id]);
         $this->assertDatabaseMissing('password_reset_tokens', ['email' => $email]);
         $this->assertDatabaseMissing('sessions', ['id' => 'old-customer-session']);
         $this->assertDatabaseMissing('personal_access_tokens', ['tokenable_id' => $customer->id, 'tokenable_type' => User::class]);

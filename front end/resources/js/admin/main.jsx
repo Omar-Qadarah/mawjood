@@ -10,6 +10,7 @@ import { TableFilterAccount } from './useSavedTableFilters';
 import './admin.css';
 
 const Overview = lazy(() => import('./Overview'));
+const InsuranceCompanies = lazy(() => import('./InsuranceCompanies'));
 const ActivityLog = lazy(() => import('./ActivityLog').then(module => ({ default: module.ActivityLog })));
 const Directory = lazy(() => import('./Directory').then(module => ({ default: module.Directory })));
 const RecordDetails = lazy(() => import('./Directory').then(module => ({ default: module.RecordDetails })));
@@ -134,6 +135,8 @@ function App() {
         const deadline = params.get('deadline') === 'upcoming' ? 'upcoming' : '';
         content = <Reservations onClearRoute={clearRouteFilters} key={route.entry}
             initialStatus={status} initialGovernorate={governorate} initialDeadline={deadline} />;
+    } else if (tab === 'insurance') {
+        content = <InsuranceCompanies />;
     } else if (tab === 'activity') {
         content = <ActivityLog />;
     } else if (tab === 'profile') {

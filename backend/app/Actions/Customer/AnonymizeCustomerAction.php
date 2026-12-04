@@ -39,6 +39,8 @@ class AnonymizeCustomerAction
                 'anonymized_at' => now(),
             ])->save();
 
+            $customer->savedAddress()->delete();
+
             if ($email !== null) {
                 DB::table(config('auth.passwords.users.table'))->where('email', $email)->delete();
             }

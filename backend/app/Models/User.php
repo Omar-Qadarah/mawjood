@@ -29,6 +29,11 @@ class User extends Authenticatable
         'avatar_crop_settings',
     ];
 
+    public function savedAddress(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(CustomerAddress::class);
+    }
+
     protected function casts(): array
     {
         return [

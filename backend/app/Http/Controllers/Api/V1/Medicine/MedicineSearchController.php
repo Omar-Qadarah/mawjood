@@ -2,23 +2,65 @@
 
 namespace App\Http\Controllers\Api\V1\Medicine;
 
+use App\Enums\PlatformRole;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Medicine\MedicineSearchResource;
 use App\Models\InventoryItem;
+use App\Models\Pharmacy;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class MedicineSearchController extends Controller
 {
-    public function __invoke(Request $request): AnonymousResourceCollection
+    public function __invoke(Request $request): JsonResponse
     {
-        $filters = $request->validate(['search' => ['required', 'string', 'max:150']]);
-        $date = today('Asia/Amman')->toDateString();
+        $filters = $request->validate([
+            'search' => ['required', 'string', 'max:150'],
+            'radius' => ['nullable', 'integer', Rule::in([2, 5, 10, 20])],
+            'sort' => ['nullable', Rule::in(['distance', 'price'])],
+            'insurer_id' => ['nullable', 'integer', Rule::exists('insurance_companies', 'id')->where('is_active', true)],
+        ]);
+        $query = InventoryItem::query()->publicMedicineSearch($filters['search'], today('Asia/Amman')->toDateString())
+            ->with('pharmacy.acceptedInsurers');
 
-        $results = InventoryItem::query()->publicMedicineSearch($filters['search'], $date)
-            ->paginate(10)
-            ->withQueryString();
+        $sort = $filters['sort'] ?? null;
+        $radius = $filters['radius'] ?? null;
+        $nearby = $radius !== null || $sort === 'distance';
 
-        return MedicineSearchResource::collection($results);
+        if ($nearby) {
+            $customer = Auth::guard('sanctum')->user();
+            abort_unless($customer, 401, 'Sign in to search by distance.');
+            abort_unless($customer->is_active && $customer->platform_role === PlatformRole::Customer, 403);
+            $address = $customer->savedAddress()->first();
+            if ($address === null) {
+                throw ValidationException::withMessages(['address' => 'Save your address before searching nearby.']);
+            }
+
+            $distance = Pharmacy::query()->whereColumn('pharmacies.id', 'inventory_items.pharmacy_id')
+                ->selectRaw('12742 * ASIN(SQRT(LEAST(1, POWER(SIN(RADIANS(latitude - ?) / 2), 2)
+                    + COS(RADIANS(?)) * COS(RADIANS(latitude)) * POWER(SIN(RADIANS(longitude - ?) / 2), 2))))',
+                    [$address->latitude, $address->latitude, $address->longitude]);
+            $query->addSelect(['distance_km' => $distance]);
+            if ($radius !== null) {
+                $query->where($distance, '<=', $radius);
+            }
+        }
+
+        if (isset($filters['insurer_id'])) {
+            $query->whereHas('pharmacy.acceptedInsurers', fn ($insurers) => $insurers->whereKey($filters['insurer_id']));
+        }
+
+        if ($sort === 'price') {
+            $query->reorder('selling_price')->orderBy('id');
+        } elseif ($nearby) {
+            $query->reorder('distance_km')->orderBy('id');
+        }
+
+        $response = MedicineSearchResource::collection($query->paginate(10)->withQueryString())->response();
+
+        return $nearby ? $response->header('Cache-Control', 'private, no-store') : $response;
     }
 }

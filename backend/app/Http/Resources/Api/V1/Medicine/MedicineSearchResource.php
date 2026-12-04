@@ -26,9 +26,12 @@ class MedicineSearchResource extends JsonResource
                 'name_ar' => $this->pharmacy->name_ar,
                 'city' => $this->pharmacy->city,
                 'address' => $this->pharmacy->address,
+                'insurance_companies' => $this->when($this->pharmacy->relationLoaded('acceptedInsurers'),
+                    fn () => $this->pharmacy->acceptedInsurers->map->only(['id', 'name'])),
             ],
             'selling_price' => $this->selling_price,
             'currency' => $this->medicine->currency,
+            'distance_km' => $this->when(isset($this->distance_km), fn () => round((float) $this->distance_km, 2)),
             'available_quantity' => (int) $this->available_quantity,
         ];
     }
