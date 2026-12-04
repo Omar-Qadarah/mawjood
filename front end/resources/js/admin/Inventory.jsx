@@ -89,34 +89,40 @@ export function StockDetails({ item, ownerView, onClose, onChanged }) {
     </Modal>;
 }
 
-export function Inventory({ initialStock = '', expiring = false, onClearRoute, pharmacy, initialView = 'all' }) {
-    const [view, setView] = useState(initialView);
+const inventoryFilters = { pharmacy: '', search: '', listing: '', stock: '', page: 1 };
+const stockViews = [['all', 'All listings'], ['low', 'Low stock'], ['expiring', 'Expiring soon']];
+
+export function Inventory({ initialStock = '', expiring = false, onClearRoute, pharmacy, view = 'all', onViewChange }) {
     const lowStock = Boolean(pharmacy && view === 'low');
     const expiryView = pharmacy ? view === 'expiring' : expiring;
     const table = expiryView ? 'expiring-batches' : lowStock ? 'low-stock' : 'inventory';
+    const [routeFilters] = useState(() => pharmacy && view !== 'all' ? { search: '', listing: '' } : initialStock ? { stock: initialStock } : {});
+    const [filter, updateFilters, clearFilters] = useSavedTableFilters(pharmacy ? 'owner-inventory' : table, inventoryFilters, routeFilters);
 
-    return <>
-        {pharmacy && <nav className="owner-sections" aria-label="Inventory views">
-            {[['all', 'All listings'], ['low', 'Low stock'], ['expiring', 'Expiring soon']].map(([id, title]) =>
-                <button className="button secondary small" key={id} type="button" aria-pressed={view === id}
-                    onClick={() => setView(id)}>{title}</button>)}
-        </nav>}
-        <InventoryTable key={table + ':' + initialStock + ':' + (pharmacy?.id ?? '')}
-            table={pharmacy ? 'owner-' + table : table} initialStock={initialStock} expiring={expiryView}
-            lowStock={lowStock} onClearRoute={onClearRoute} pharmacy={pharmacy}
-            resetViewFilters={Boolean(pharmacy && initialView !== 'all' && view === initialView)} />
-    </>;
+    function changeView(next) {
+        updateFilters({ page: 1 });
+        onViewChange(next);
+    }
+
+    function clearViewFilters() {
+        clearFilters();
+        if (pharmacy && view !== 'all') onViewChange('all');
+        else onClearRoute?.();
+    }
+
+    return <InventoryTable key={table + ':' + initialStock + ':' + (pharmacy?.id ?? '')}
+        table={pharmacy ? 'owner-' + table : table} initialStock={initialStock} expiring={expiryView}
+        lowStock={lowStock} onClearRoute={onClearRoute} pharmacy={pharmacy} view={view} onViewChange={changeView}
+        onClearFilters={clearViewFilters} filter={filter} updateFilters={updateFilters} />;
 }
 
-function InventoryTable({ table, initialStock, expiring, lowStock, onClearRoute, pharmacy, resetViewFilters }) {
+function InventoryTable({ table, initialStock, expiring, lowStock, onClearRoute, pharmacy, view, onViewChange, onClearFilters,
+    filter, updateFilters }) {
     const pharmacyId = pharmacy?.id;
     const ownerView = Boolean(pharmacyId);
     const sort = useTableSort(table, expiring ? 'expiry' : undefined);
     const [pharmacies, setPharmacies] = useState(null);
     const [pharmacyError, setPharmacyError] = useState('');
-    const [filter, updateFilters, clearFilters] = useSavedTableFilters(table, {
-        pharmacy: '', search: '', listing: '', stock: '', page: 1,
-    }, resetViewFilters ? { search: '', listing: '' } : initialStock ? { stock: initialStock } : {});
     const [result, setResult] = useState(null);
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(true);
@@ -185,8 +191,7 @@ function InventoryTable({ table, initialStock, expiring, lowStock, onClearRoute,
                 onClear={() => {
                     setLoading(true);
                     setError('');
-                    clearFilters();
-                    onClearRoute?.();
+                    onClearFilters();
                 }}
                 placeholder="Pharmacy, medicine, or batch number">
                 {!pharmacyId && <Field label="Pharmacy"><select value={filter.pharmacy} disabled={!pharmacies}
@@ -195,6 +200,9 @@ function InventoryTable({ table, initialStock, expiring, lowStock, onClearRoute,
                     {(pharmacies ?? []).map((pharmacy) => <option key={pharmacy.id} value={pharmacy.id}>
                         {pharmacy.name_en} · {pharmacy.city}
                     </option>)}
+                </select></Field>}
+                {ownerView && <Field label="Stock view"><select aria-label="Stock view" value={view} onChange={(event) => onViewChange(event.target.value)}>
+                    {stockViews.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                 </select></Field>}
                 <Field label="Listing"><select value={filter.listing} onChange={(event) => changeFilter({ listing: event.target.value })}>
                     <option value="">All listings</option>

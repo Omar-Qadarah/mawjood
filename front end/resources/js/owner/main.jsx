@@ -246,7 +246,8 @@ function OwnerWorkspace({ user, onUpdated }) {
                                 period={period} onPeriodChange={setPeriod} chart={chart} onChartChange={setChart}
                                 mapProps={{ sites: pharmacies, selected: governorate, onSelect: selectGovernorate,
                                     selectedSiteId: pharmacy.id, onSelectSite: choosePharmacy }} />
-                                : inventoryOpen ? <Inventory key={section + ':' + recordRevision} pharmacy={pharmacy} initialView={section === 'inventory' ? 'all' : section} />
+                                : inventoryOpen ? <Inventory key={pharmacy.id + ':' + recordRevision} pharmacy={pharmacy} view={section === 'inventory' ? 'all' : section}
+                                    onViewChange={(next) => openSection(next === 'all' ? 'inventory' : next)} />
                                     : <Reservations key={section + ':' + pharmacy.id + ':' + recordRevision} pharmacyId={pharmacy.id}
                                         initialStatus={section === 'pending' ? 'pending' : ''} initialIssue={section === 'blocked' ? 'blocked_stock' : ''}
                                         initialDeadline={section === 'awaiting-response' ? 'awaiting_response' : section === 'deadline' ? 'upcoming' : ''} onClearRoute={() => openSection('reservations')} />}
