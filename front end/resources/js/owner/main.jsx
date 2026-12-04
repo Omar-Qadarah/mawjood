@@ -56,7 +56,7 @@ function OwnerLogin({ sessionExpired }) {
 }
 
 const ownerNavigation = [['dashboard', 'Dashboard'], ['reservations', 'Reservations'], ['inventory', 'Inventory'], ['pharmacies', 'My pharmacies']];
-const ownerSections = ['dashboard', 'reservations', 'inventory', 'pending', 'deadline', 'awaiting-response', 'low', 'expiring', 'pharmacies', 'profile'];
+const ownerSections = ['dashboard', 'reservations', 'inventory', 'pending', 'deadline', 'awaiting-response', 'blocked', 'low', 'expiring', 'pharmacies', 'profile'];
 
 function currentSection() {
     const section = window.location.hash.slice(1);
@@ -206,7 +206,7 @@ function OwnerWorkspace({ user, onUpdated }) {
 
     const inventoryOpen = ['inventory', 'low', 'expiring'].includes(section);
     const profileOpen = section === 'profile' && Boolean(pharmacy);
-    const tab = inventoryOpen ? 'inventory' : ['pending', 'deadline', 'awaiting-response'].includes(section) ? 'reservations' : section;
+    const tab = inventoryOpen ? 'inventory' : ['pending', 'deadline', 'awaiting-response', 'blocked'].includes(section) ? 'reservations' : section;
     return <TableFilterAccount.Provider value={user.id}>
         <div className="workspace">
             <Sidebar user={user} tab={tab} subtitle="Pharmacy owner" items={pharmacy ? ownerNavigation : Array.isArray(pharmacies) ? [['pharmacies', 'My pharmacies']] : []}
@@ -248,7 +248,7 @@ function OwnerWorkspace({ user, onUpdated }) {
                                     selectedSiteId: pharmacy.id, onSelectSite: choosePharmacy }} />
                                 : inventoryOpen ? <Inventory key={section + ':' + recordRevision} pharmacy={pharmacy} initialView={section === 'inventory' ? 'all' : section} />
                                     : <Reservations key={section + ':' + pharmacy.id + ':' + recordRevision} pharmacyId={pharmacy.id}
-                                        initialStatus={section === 'pending' ? 'pending' : ''}
+                                        initialStatus={section === 'pending' ? 'pending' : ''} initialIssue={section === 'blocked' ? 'blocked_stock' : ''}
                                         initialDeadline={section === 'awaiting-response' ? 'awaiting_response' : section === 'deadline' ? 'upcoming' : ''} onClearRoute={() => openSection('reservations')} />}
                         </>}
                     </>}

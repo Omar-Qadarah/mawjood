@@ -31,7 +31,7 @@ class CompleteReservationAction
             }
 
             if (! $this->stock->restoreEligibleHolds($reservation, $now)) {
-                $reservation->forceFill(['attention_reason' => 'insufficient_eligible_stock'])->save();
+                $reservation->forceFill(['attention_reason' => Reservation::INSUFFICIENT_ELIGIBLE_STOCK])->save();
 
                 return 'There is not enough eligible stock to complete this reservation.';
             }

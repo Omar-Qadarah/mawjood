@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 class Reservation extends Model
 {
+    public const INSUFFICIENT_ELIGIBLE_STOCK = 'insufficient_eligible_stock';
+
     protected $fillable = [
         'code', 'user_id', 'pharmacy_id', 'prescription_id', 'status',
         'status_changed_at', 'idempotency_key', 'response_deadline', 'customer_note',
@@ -46,6 +48,18 @@ class Reservation extends Model
     public function scopeAwaitingResponse(Builder $query): Builder
     {
         return $query->where('status', ReservationStatus::Pending->value)->where('response_deadline', '>', now());
+    }
+
+    public function scopeBlockedByStock(Builder $query): Builder
+    {
+        $now = now();
+
+        return $query->where('attention_reason', self::INSUFFICIENT_ELIGIBLE_STOCK)
+            ->where(fn (Builder $open) => $open
+                ->where(fn (Builder $pending) => $pending->where('status', ReservationStatus::Pending->value)
+                    ->where('response_deadline', '>', $now))
+                ->orWhere(fn (Builder $confirmed) => $confirmed->where('status', ReservationStatus::Confirmed->value)
+                    ->where('pickup_deadline', '>', $now)));
     }
 
     public function scopeNearingDeadline(Builder $query): Builder

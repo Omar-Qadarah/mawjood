@@ -11,16 +11,17 @@ import { CopyableValue, Field, Notice, Status, TableAction } from './ui';
 
 const statuses = ['pending', 'confirmed', 'rejected', 'cancelled', 'completed', 'expired'];
 
-export function Reservations({ initialStatus = '', initialGovernorate = '', initialDeadline = '', onClearRoute, pharmacyId }) {
+export function Reservations({ initialStatus = '', initialGovernorate = '', initialDeadline = '', initialIssue = '', onClearRoute, pharmacyId }) {
     const ownerView = pharmacyId !== undefined;
     const routeFilters = {};
     if (statuses.includes(initialStatus)) routeFilters.status = initialStatus;
     if (ownerView && initialStatus === 'pending') Object.assign(routeFilters, { search: '', deadline: '' });
     if (Object.hasOwn(places, initialGovernorate)) routeFilters.governorate = initialGovernorate;
     if (initialDeadline) routeFilters.deadline = initialDeadline;
+    if (ownerView && initialIssue) Object.assign(routeFilters, { issue: initialIssue, search: '', status: '', deadline: '', page: 1 });
     if (ownerView && initialDeadline) Object.assign(routeFilters, { search: '', status: '', page: 1 });
-    const [filter, updateFilters, clearFilters] = useSavedTableFilters(ownerView ? (initialDeadline ? 'owner-' + initialDeadline + '-reservations' : initialStatus === 'pending' ? 'owner-pending-reservations' : 'owner-reservations') : 'reservations', {
-        search: '', status: '', governorate: '', deadline: '', page: 1,
+    const [filter, updateFilters, clearFilters] = useSavedTableFilters(ownerView ? (initialIssue ? 'owner-blocked-reservations' : initialDeadline ? 'owner-' + initialDeadline + '-reservations' : initialStatus === 'pending' ? 'owner-pending-reservations' : 'owner-reservations') : 'reservations', {
+        search: '', status: '', governorate: '', deadline: '', issue: '', page: 1,
     }, routeFilters);
     const sort = useTableSort(ownerView ? 'owner-reservations' : 'reservations', filter.deadline ? 'deadline' : undefined);
     const [result, setResult] = useState(null);
@@ -38,6 +39,7 @@ export function Reservations({ initialStatus = '', initialGovernorate = '', init
             if (ownerView) params.set('pharmacy_id', pharmacyId);
             if (filter.status) params.set('status', filter.status);
             if (filter.deadline) params.set('deadline', filter.deadline);
+            if (ownerView && filter.issue) params.set('issue', filter.issue);
             if (!ownerView && filter.governorate) params.set('governorate', filter.governorate);
             if (filter.search.trim()) params.set('search', filter.search.trim());
 
@@ -62,14 +64,15 @@ export function Reservations({ initialStatus = '', initialGovernorate = '', init
         setLoading(true);
         setError('');
         updateFilters({ page: 1, ...changes });
-        if (Object.keys(changes).some((key) => Object.hasOwn(routeFilters, key))) onClearRoute?.();
+        const clearsShortcut = initialIssue ? Object.hasOwn(changes, 'issue') : Object.keys(changes).some(key => Object.hasOwn(routeFilters, key));
+        if (clearsShortcut) onClearRoute?.();
     }
 
     const rows = result?.data ?? [];
     let emptyText = 'No reservations match these filters.';
     if (loading) emptyText = 'Loading reservations…';
     else if (error) emptyText = 'Reservation results are unavailable.';
-    else if (!filter.deadline && !filter.status && !filter.governorate && !filter.search.trim()) emptyText = 'No reservations have been placed yet.';
+    else if (!filter.issue && !filter.deadline && !filter.status && !filter.governorate && !filter.search.trim()) emptyText = 'No reservations have been placed yet.';
 
     return <section aria-labelledby="reservations-heading">
         <div className="page-heading"><div><h1 id="reservations-heading">Reservations</h1>
@@ -92,6 +95,10 @@ export function Reservations({ initialStatus = '', initialGovernorate = '', init
                     <option value="">All statuses</option>
                     {statuses.map((status) => <option key={status} value={status}>{status[0].toUpperCase() + status.slice(1)}</option>)}
                 </select></Field>
+                {ownerView && <Field label="Issue"><select value={filter.issue} onChange={(event) => changeFilter({ issue: event.target.value })}>
+                    <option value="">All reservations</option>
+                    <option value="blocked_stock">Blocked by stock</option>
+                </select></Field>}
                 <Field label="Deadline"><select value={filter.deadline} onChange={event => changeFilter({ deadline: event.target.value })}>
                     <option value="">All deadlines</option>
                     {ownerView && <option value="awaiting_response">Awaiting response</option>}

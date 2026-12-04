@@ -191,7 +191,7 @@ export function LocationPicker({ coordinates, governorate, center, onChange }) {
     }
 
     useEffect(() => {
-        const map = L.map(host.current, { scrollWheelZoom: false }).setView([31.25, 36.4], 7);
+        const map = L.map(host.current, { scrollWheelZoom: false, zoomAnimation: false }).setView([31.25, 36.4], 7);
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -199,12 +199,18 @@ export function LocationPicker({ coordinates, governorate, center, onChange }) {
         L.geoJSON(boundaries, { interactive: false, style: { color: '#348578', weight: 1, fillOpacity: 0 } }).addTo(map);
         map.on('click', ({ latlng }) => place(latlng));
         mapRef.current = map;
-        const frame = requestAnimationFrame(() => map.invalidateSize());
-        return () => { cancelAnimationFrame(frame); map.remove(); };
+        const frame = requestAnimationFrame(() => map.invalidateSize({ pan: false }));
+        return () => {
+            cancelAnimationFrame(frame);
+            map.stop();
+            map.remove();
+            mapRef.current = null;
+            markerRef.current = null;
+        };
     }, []);
 
     useEffect(() => {
-        if (center) mapRef.current?.setView(center, 12);
+        if (center) mapRef.current?.setView(center, 12, { animate: false });
     }, [governorate, center]);
 
     useEffect(() => {
@@ -213,7 +219,7 @@ export function LocationPicker({ coordinates, governorate, center, onChange }) {
         const point = [coordinates.latitude, coordinates.longitude];
         if (!markerRef.current) {
             markerRef.current = L.circleMarker(point, { radius: 9, color: '#fff', weight: 3, fillColor: '#116b5c', fillOpacity: 1 }).addTo(map);
-            map.setView(point, 13);
+            map.setView(point, 13, { animate: false });
         }
         markerRef.current.setLatLng(point);
     }, [coordinates]);

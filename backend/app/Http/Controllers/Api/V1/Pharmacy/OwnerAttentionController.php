@@ -22,7 +22,8 @@ class OwnerAttentionController extends Controller
             ->select(['pharmacies.id', 'pharmacies.name_en', 'pharmacies.status'])
             ->addSelect([
                 'awaiting_response' => (clone $reservations)->awaitingResponse(),
-                'upcoming_reservations' => $reservations->nearingDeadline(),
+                'upcoming_reservations' => (clone $reservations)->nearingDeadline(),
+                'blocked_reservations' => $reservations->blockedByStock(),
                 'low_stock_listings' => InventoryItem::query()->whereColumn('pharmacy_id', 'pharmacies.id')
                     ->lowStock(today('Asia/Amman')->toDateString())->selectRaw('COUNT(*)'),
                 'expiring_batches' => InventoryBatch::query()->expiringSoon()

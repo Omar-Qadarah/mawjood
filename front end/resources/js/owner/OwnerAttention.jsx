@@ -2,7 +2,10 @@ import { useEffect, useState } from 'react';
 import { Icon } from '../admin/ui';
 import { getOwnerAttention } from '../services/dashboard';
 
+const refreshInterval = 30_000;
+
 const alertTypes = [
+    ['blocked', 'Reservations blocked by stock', 'reservations', 'blocked_reservations', 'Confirmation or pickup needs stock'],
     ['deadline', 'Reservations nearing deadlines', 'reservations', 'upcoming_reservations', 'Due within 60 minutes'],
     ['awaiting-response', 'Pending reservations needing a response', 'reservations', 'awaiting_response'],
     ['low', 'Low stock', 'inventory', 'low_stock_listings'],
@@ -15,10 +18,29 @@ export function OwnerAttention({ onOpen, revision }) {
 
     useEffect(() => {
         const request = new AbortController();
-        getOwnerAttention(request.signal)
-            .then(({ data }) => { if (!request.signal.aborted) setResult({ data }); })
-            .catch(() => { if (!request.signal.aborted) setResult({ error: true }); });
-        return () => request.abort();
+        let refreshing = false;
+
+        async function refresh() {
+            if (document.visibilityState === 'hidden' || refreshing) return;
+            refreshing = true;
+            try {
+                const { data } = await getOwnerAttention(request.signal);
+                if (!request.signal.aborted) setResult({ data });
+            } catch {
+                if (!request.signal.aborted) setResult(current => ({ ...current, error: true }));
+            } finally {
+                refreshing = false;
+            }
+        }
+
+        refresh();
+        const timer = window.setInterval(refresh, refreshInterval);
+        document.addEventListener('visibilitychange', refresh);
+        return () => {
+            window.clearInterval(timer);
+            document.removeEventListener('visibilitychange', refresh);
+            request.abort();
+        };
     }, [revision]);
 
     const groups = result?.data?.flatMap(pharmacy => {
@@ -31,6 +53,9 @@ export function OwnerAttention({ onOpen, revision }) {
 
     return <section className="panel attention-panel" aria-labelledby="owner-attention-heading">
         <header className="panel-header"><div><h2 id="owner-attention-heading">Needs attention</h2><p>All your pharmacies</p></div></header>
+        {groups?.length > 0 && result.error && <p className="owner-attention-state" role="status">
+            Alerts could not refresh. Showing the last available counts.
+        </p>}
         {groups?.length ? <div className="owner-attention-groups" aria-live="polite">
             {groups.map(({ pharmacy, alerts }) => <section key={pharmacy.id} aria-labelledby={'attention-pharmacy-' + pharmacy.id}>
                 <h3 id={'attention-pharmacy-' + pharmacy.id}>{pharmacy.name_en}</h3>

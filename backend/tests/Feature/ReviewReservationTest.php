@@ -123,6 +123,12 @@ class ReviewReservationTest extends TestCase
             ->assertJsonPath('data.held_quantity', 24);
         $this->assertSame(0, $original->batch->fresh()->quantity_held);
 
+        $list = '/api/v1/pharmacy-operations/reservations?pharmacy_id='.$reservation->pharmacy_id.'&issue=blocked_stock';
+        $attention = '/api/v1/pharmacy-operations/attention';
+        $this->getJson($list)->assertOk()->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $reservation->id);
+        $this->getJson($attention)->assertOk()->assertJsonPath('data.0.blocked_reservations', 1);
+
         $this->postJson('/api/v1/pharmacy-operations/inventory-items/'.$this->stock->id.'/receipts', [
             'batch_no' => 'DEMO-REPLACEMENT',
             'purchase_unit_cost' => '1.000',
@@ -133,6 +139,8 @@ class ReviewReservationTest extends TestCase
             ->assertJsonPath('data.status', 'confirmed')
             ->assertJsonPath('data.attention_reason', null)
             ->assertJsonPath('data.held_quantity', 50);
+        $this->getJson($list)->assertOk()->assertJsonPath('meta.total', 0);
+        $this->getJson($attention)->assertOk()->assertJsonPath('data.0.blocked_reservations', 0);
     }
 
     public function test_non_members_cannot_review_reservations(): void

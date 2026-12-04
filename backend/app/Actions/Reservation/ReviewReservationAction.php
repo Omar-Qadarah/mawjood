@@ -23,7 +23,7 @@ class ReviewReservationAction
             abort_if($reservation->response_deadline->lessThanOrEqualTo($now), 409, 'The response deadline has passed.');
 
             if ($decision === ReservationStatus::Confirmed && ! $this->stock->restoreEligibleHolds($reservation, $now)) {
-                $reservation->forceFill(['attention_reason' => 'insufficient_eligible_stock'])->save();
+                $reservation->forceFill(['attention_reason' => Reservation::INSUFFICIENT_ELIGIBLE_STOCK])->save();
 
                 return $reservation;
             }
