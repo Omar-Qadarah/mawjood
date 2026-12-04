@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\V1\Medicine\SmartMedicineSearchController;
 use App\Http\Controllers\Api\V1\Pharmacy\InventoryCatalogController;
 use App\Http\Controllers\Api\V1\Pharmacy\OwnedPharmaciesController;
 use App\Http\Controllers\Api\V1\Pharmacy\OwnerPharmacyDetailsController;
+use App\Http\Controllers\Api\V1\Pharmacy\OwnerAttentionController;
 use App\Http\Controllers\Api\V1\Pharmacy\OwnerOverviewController;
 use App\Http\Controllers\Api\V1\Pharmacy\PharmacyController;
 use App\Http\Controllers\Api\V1\Prescription\PrescriptionController;
@@ -114,7 +115,10 @@ Route::prefix('v1')
 
         Route::middleware(['auth:sanctum', RejectAnonymizedAccount::class, EnsurePharmacyOwner::class.':account'])
             ->prefix('pharmacy-operations')->name('pharmacy-operations.')
-            ->group($profileRoutes);
+            ->group(function () use ($profileRoutes) {
+                Route::get('attention', OwnerAttentionController::class)->name('attention');
+                Route::group([], $profileRoutes);
+            });
 
         Route::middleware(['auth:sanctum', RejectAnonymizedAccount::class, EnsurePharmacyOwner::class])
             ->prefix('pharmacy-operations')

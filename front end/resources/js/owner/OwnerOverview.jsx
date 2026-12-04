@@ -3,6 +3,7 @@ import { getOwnerOverview } from '../services/dashboard';
 import { listReservations } from '../services/reservations';
 import { DashboardTrend } from '../admin/DashboardTrend';
 import { JordanMap } from '../admin/JordanMap';
+import { OwnerAttention } from './OwnerAttention';
 import { formatReservationTime, ReservationDetails } from '../admin/ReservationDetails';
 import { Icon, Notice, Status, TableAction } from '../admin/ui';
 
@@ -18,7 +19,7 @@ const ownerLabels = {
     count: { value: 'reservations', option: 'Reservations', title: 'Completed reservations', description: 'Reservations picked up by customers', singular: 'completed reservation', plural: 'completed reservations', axis: 'Completed reservations' },
 };
 
-export function OwnerOverview({ pharmacy, onOpen, period, onPeriodChange, chart, onChartChange, mapProps }) {
+export function OwnerOverview({ pharmacy, onOpen, onOpenAlert, period, onPeriodChange, chart, onChartChange, mapProps }) {
     const [statistics, setStatistics] = useState(null);
     const [error, setError] = useState(null);
     const [activity, setActivity] = useState(null);
@@ -65,14 +66,6 @@ export function OwnerOverview({ pharmacy, onOpen, period, onPeriodChange, chart,
     const note = excluded ? excluded.toLocaleString() + (excluded === 1 ? ' completed reservation is excluded' : ' completed reservations are excluded')
         + ' because JOD sales or purchase costs are unavailable.' : '';
     const periodLabel = period === 'all' ? 'All time' : 'last ' + period + ' days';
-    const alerts = [
-        { href: '#pharmacies', title: 'Waiting for admin approval', icon: 'pharmacies', count: pharmacy.status === 'pending' ? 1 : 0 },
-        { href: '#awaiting-response', title: 'Pending reservations needing a response', icon: 'reservations', count: counts?.awaiting_response },
-        { href: '#deadline', title: 'Reservations nearing deadlines', description: 'Due within 60 minutes', icon: 'reservations', count: counts?.upcoming_reservations },
-        { href: '#low', title: 'Low stock', icon: 'inventory', count: counts?.low_stock_listings },
-        { href: '#expiring', title: 'Expiring batches', description: 'Within 30 days', icon: 'expiry', count: counts?.expiring_batches },
-    ].filter(alert => alert.count > 0);
-
     return <div className="overview-grid owner-dashboard-grid">
         <section className="overview-main" aria-labelledby="owner-dashboard-heading">
             <Notice error>{overviewError}</Notice>
@@ -88,19 +81,7 @@ export function OwnerOverview({ pharmacy, onOpen, period, onPeriodChange, chart,
                 period={period} periodLabel={periodLabel} onPeriodChange={onPeriodChange} chart={chart} onChartChange={onChartChange} labels={ownerLabels} />
         </section>
         <JordanMap {...mapProps} />
-        <section className="panel attention-panel" aria-labelledby="owner-attention-heading">
-            <header className="panel-header"><div><h2 id="owner-attention-heading">Needs attention</h2><p>{pharmacy.name_en}</p></div></header>
-            {alerts.length ? <div className="attention-links" aria-live="polite">
-                {alerts.map(({ href, title, description, icon, count }) => <a href={href} key={href}>
-                    <Icon name={icon} />
-                    <div><strong>{title}</strong>{description && <p>{description}</p>}</div>
-                    <span className="attention-count">{count.toLocaleString()}</span><Icon name="arrow" size={16} />
-                </a>)}
-            </div> : <div className="owner-attention-state" role="status">
-                {overviewError ? 'Alerts are unavailable.' : !counts ? 'Loading alerts…'
-                    : <><span className="stat-icon"><Icon name="check" /></span><div><strong>All clear</strong><p>Nothing needs action for this pharmacy.</p></div></>}
-            </div>}
-        </section>
+        <OwnerAttention onOpen={onOpenAlert} revision={revision} />
         <section className="panel owner-recent" aria-labelledby="owner-recent-heading">
             <header className="panel-header"><div><h2 id="owner-recent-heading">Recent reservations</h2><p>Latest activity for {pharmacy.name_en}</p></div>
                 <button className="button secondary" type="button" onClick={() => onOpen('reservations')}>View all <Icon name="arrow" size={16} /></button>

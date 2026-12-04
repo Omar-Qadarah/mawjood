@@ -137,6 +137,14 @@ function OwnerWorkspace({ user, onUpdated }) {
         setGovernorate(site.governorate ?? '');
     }
 
+    function openAttentionAlert(view, siteId) {
+        const site = pharmacies.find(entry => entry.id === siteId);
+        if (!site) return;
+        choosePharmacy(site);
+        setGovernorate(site.governorate ?? '');
+        openSection(view);
+    }
+
     function pharmacySaved(updated) {
         setPharmacies((current) => current.map((entry) => entry.id === updated.id ? updated : entry));
     }
@@ -234,7 +242,7 @@ function OwnerWorkspace({ user, onUpdated }) {
                                     <Status status={pharmacy.status} />
                                 </div>
                             </section>
-                            {section === 'dashboard' ? <OwnerOverview key={recordRevision} pharmacy={pharmacy} onOpen={openSection}
+                            {section === 'dashboard' ? <OwnerOverview key={recordRevision} pharmacy={pharmacy} onOpen={openSection} onOpenAlert={openAttentionAlert}
                                 period={period} onPeriodChange={setPeriod} chart={chart} onChartChange={setChart}
                                 mapProps={{ sites: pharmacies, selected: governorate, onSelect: selectGovernorate,
                                     selectedSiteId: pharmacy.id, onSelectSite: choosePharmacy }} />

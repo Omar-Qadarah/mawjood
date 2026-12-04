@@ -216,3 +216,13 @@
     color: var(--muted);
     margin: 0;
 }
+
+.owner-attention-groups {
+    max-height: 26rem;
+    overflow-y: auto;
+}
+
+.owner-attention-groups h3 {
+    margin: 0 12px 8px;
+    font-size: .9rem;
+}

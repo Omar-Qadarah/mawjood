@@ -129,6 +129,27 @@ class AdminInventoryTest extends TestCase
         $this->getJson($base.'/inventory-batches/expiring'.$scope)->assertOk()->assertJsonPath('meta.total', $overview['expiring_batches']);
         $this->getJson($base.'/overview?pharmacy_id='.$other->id)->assertForbidden();
         $this->getJson($base.'/overview')->assertForbidden();
+
+        $this->getJson($base.'/attention?pharmacy_id='.$other->id)->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $this->pharmacyId)
+            ->assertJsonPath('data.0.awaiting_response', $overview['awaiting_response'])
+            ->assertJsonPath('data.0.upcoming_reservations', $overview['upcoming_reservations'])
+            ->assertJsonPath('data.0.low_stock_listings', $overview['low_stock_listings'])
+            ->assertJsonPath('data.0.expiring_batches', $overview['expiring_batches']);
+
+        $owner->pharmacies()->attach($other->id, ['role' => 'owner', 'is_active' => false]);
+        $this->getJson($base.'/attention')->assertOk()->assertJsonCount(1, 'data');
+
+        $owner->pharmacies()->updateExistingPivot($other->id, ['is_active' => true]);
+        $sites = collect($this->getJson($base.'/attention')->assertOk()->assertJsonCount(2, 'data')->json('data'))->keyBy('id');
+        $this->assertSame(1, $sites[$other->id]['awaiting_response']);
+        $this->assertSame('pending', $sites[$other->id]['status']);
+        $this->assertSame(0, $sites[$other->id]['low_stock_listings']);
+
+        $customer = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($customer, 'web')->getJson($base.'/attention')->assertForbidden();
     }
 
     public function test_owner_trend_uses_completed_sales_and_groups_by_jordan_date(): void
