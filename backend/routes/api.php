@@ -36,6 +36,7 @@ use App\Http\Controllers\Api\V1\Pharmacy\PharmacyController;
 use App\Http\Controllers\Api\V1\Prescription\CompletePrescriptionStockController;
 use App\Http\Controllers\Api\V1\Prescription\PrescriptionController;
 use App\Http\Controllers\Api\V1\Prescription\ReadPrescriptionController;
+use App\Http\Controllers\Api\V1\Reservation\PickupReceiptController;
 use App\Http\Controllers\Api\V1\Reservation\ReservationController;
 use App\Http\Controllers\Api\V1\Reservation\CustomerReservationListController;
 use App\Http\Controllers\Api\V1\Reservation\SandboxCheckoutController;
@@ -173,6 +174,8 @@ Route::prefix('v1')
                 ->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.pickup-documents');
             Route::get('reservations/{reservation}/prescription/picker-id', [PrescriptionController::class, 'image'])
                 ->whereNumber('reservation')->defaults('document', 'picker-id')->name('reservations.prescription.picker-id');
+            Route::get('reservations/{reservation}/receipt', PickupReceiptController::class)
+                ->whereNumber('reservation')->name('reservations.receipt');
             Route::post('reservations/{reservation}/pickup-code', [ReservationController::class, 'pickupCode'])
                 ->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.pickup-code');
             Route::get('reservations', CustomerReservationListController::class)->name('reservations.index');

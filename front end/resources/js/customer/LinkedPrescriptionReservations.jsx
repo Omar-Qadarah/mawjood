@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Notice, Status } from '../admin/ui';
 import { getPickupCode } from '../services/reservations';
+import ReceiptLinks from './ReceiptLinks';
 
 function PharmacyPickupCode({ reservation }) {
     const [code, setCode] = useState(null);
@@ -51,9 +52,12 @@ export default function LinkedPrescriptionReservations({ reservations, remaining
                     </li>)}
                 </ul>
                 {reservation.status === 'confirmed' && <PharmacyPickupCode reservation={reservation} />}
-                <a className="button secondary" href={'/reserve?reservation=' + reservation.id}>
-                    View reservation {reservation.code}
-                </a>
+                <div className="customer-reservation-links">
+                    <a className="button secondary" href={'/reserve?reservation=' + reservation.id}>
+                        View reservation {reservation.code}
+                    </a>
+                    <ReceiptLinks reservation={reservation} />
+                </div>
             </section>)}
         </div>
         <section className="reservation-remaining">

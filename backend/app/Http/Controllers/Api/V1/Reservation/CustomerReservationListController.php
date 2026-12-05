@@ -75,6 +75,9 @@ class CustomerReservationListController extends Controller
             'status' => $reservation->status,
             'pharmacy' => $reservation->pharmacy?->name_en,
             'created_at' => $reservation->created_at,
+            'receipt_url' => $reservation->status === ReservationStatus::Completed
+                ? route('api.v1.reservations.receipt', ['reservation' => $reservation->id], absolute: false)
+                : null,
         ];
     }
 }

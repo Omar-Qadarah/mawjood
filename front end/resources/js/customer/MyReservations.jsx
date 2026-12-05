@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Field, Notice, Status } from '../admin/ui';
 import { listCustomerReservations } from '../services/reservations';
+import ReceiptLinks from './ReceiptLinks';
 import LinkedPrescriptionReservations from './LinkedPrescriptionReservations';
 
 export default function MyReservations() {
@@ -45,6 +46,7 @@ export default function MyReservations() {
             <Status status={reservation.status} />
             <div className="customer-reservation-links">
                 <a className="button secondary" href={'/reserve?reservation=' + reservation.id}>View reservation {reservation.code}</a>
+                <ReceiptLinks reservation={reservation} />
                 {reservation.can_resume_prescription && <a className="button primary" href={'/read-prescription?continue_from=' + reservation.id}>
                     Search remaining medicines
                 </a>}

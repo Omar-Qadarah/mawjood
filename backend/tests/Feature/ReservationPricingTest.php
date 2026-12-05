@@ -46,6 +46,8 @@ class ReservationPricingTest extends TestCase
         $id = $this->postJson('/api/v1/reservations', $checkout)->assertCreated()
             ->assertJsonPath('data.pricing.service_fee', '0.051')->assertJsonPath('data.receipt', null)->json('data.id');
         $this->getJson('/api/v1/reservations/'.$id)->assertOk()->assertJsonPath('data.receipt', null);
+        $receiptUrl = '/api/v1/reservations/'.$id.'/receipt';
+        $this->get($receiptUrl)->assertNotFound();
         $item->update(['selling_price' => '3.000']);
         $this->postJson('/api/v1/reservations', $checkout)->assertOk()->assertJsonPath('data.pricing.total', '1.061');
 
@@ -57,7 +59,7 @@ class ReservationPricingTest extends TestCase
         $this->actingAs($owner, 'web')->postJson('/api/v1/pharmacy-operations/reservations/'.$id.'/complete', ['pickup_code' => $code])
             ->assertOk()->assertJsonPath('data.receipt.total', '1.061')->assertJsonPath('data.receipt.service_fee', '0.051');
 
-        $other = User::factory()->create();
+        $other = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
         $this->app['auth']->forgetGuards();
         $this->actingAs($other, 'web')->getJson('/api/v1/reservations/'.$id)->assertNotFound();
         $this->app['auth']->forgetGuards();
@@ -65,6 +67,17 @@ class ReservationPricingTest extends TestCase
             ->assertJsonPath('data.receipt.subtotal', '1.010')
             ->assertJsonPath('data.receipt.service_fee', '0.051')
             ->assertJsonPath('data.receipt.total', '1.061');
+
+        $receipt = $this->get($receiptUrl)->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('Content-Disposition', 'inline; filename=Mawjood-receipt-'.$reservation->code.'.pdf');
+        $this->assertStringContainsString('no-store', $receipt->headers->get('Cache-Control'));
+        $this->assertStringStartsWith('%PDF-', $receipt->getContent());
+        $this->get($receiptUrl.'?download=1')->assertOk()
+            ->assertHeader('Content-Disposition', 'attachment; filename=Mawjood-receipt-'.$reservation->code.'.pdf');
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($other, 'web')->getJson($receiptUrl)->assertNotFound();
     }
 }
 

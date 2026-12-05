@@ -53,9 +53,10 @@ class CustomerLandingTest extends TestCase
         $this->reservation($other, $pharmacy, 'OTHPAST001', ReservationStatus::Cancelled);
 
         $this->actingAs($customer, 'web')->getJson($endpoint)
-            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.code', 'OWNACTIVE1');
-        $this->getJson($endpoint.'?status=past')
-            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.code', 'OWNPAST001');
+            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.code', 'OWNACTIVE1')->assertJsonPath('data.0.receipt_url', null);
+        $receiptUrl = $this->getJson($endpoint.'?status=past')
+            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.code', 'OWNPAST001')->json('data.0.receipt_url');
+        $this->get($receiptUrl)->assertOk()->assertHeader('Content-Type', 'application/pdf');
     }
 
     private function pharmacy(string $name, string $city, float $latitude, PharmacyStatus $status): Pharmacy
