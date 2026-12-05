@@ -42,7 +42,7 @@ class MedicineSearchController extends Controller
 
         if ($nearby) {
             $customer = Auth::guard('sanctum')->user();
-            abort_unless($customer, 401, 'Sign in to search by distance.');
+            abort_unless($customer !== null, 401, 'Sign in to search by distance.');
             abort_unless($customer->is_active && $customer->platform_role === PlatformRole::Customer, 403);
             $address = $customer->savedAddress()->first();
             if ($address === null) {
@@ -55,7 +55,7 @@ class MedicineSearchController extends Controller
                     [$address->latitude, $address->latitude, $address->longitude]);
             $query->addSelect(['distance_km' => $distance]);
             if ($radius !== null) {
-                $query->where($distance, '<=', $radius);
+                $query->having('distance_km', '<=', $radius);
             }
         }
 
