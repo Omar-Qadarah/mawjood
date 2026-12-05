@@ -1,0 +1,99 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\InventoryBatchStatus;
+use App\Enums\PharmacyStatus;
+use App\Enums\PlatformRole;
+use App\Models\Medicine;
+use App\Models\Pharmacy;
+use App\Models\User;
+use Database\Seeders\DemoInventorySeeder;
+use Database\Seeders\DemoMedicineSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class CompletePrescriptionStockTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const ENDPOINT = '/api/v1/prescriptions/pharmacies';
+
+    public function test_search_requires_a_customer_and_valid_quantities(): void
+    {
+        $this->postJson(self::ENDPOINT)->assertUnauthorized();
+        $this->actingAs(User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]), 'web')->postJson(self::ENDPOINT, [
+            'items' => [['name' => 'Paracetamol', 'strength' => '500 mg', 'quantity' => 0]],
+        ])->assertUnprocessable()->assertJsonValidationErrors('items.0.quantity');
+    }
+
+    public function test_only_complete_pharmacies_are_returned_with_all_eligible_packages(): void
+    {
+        User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);
+        $this->seed([DemoMedicineSeeder::class, DemoInventorySeeder::class]);
+        $pharmacy = Pharmacy::where('license_no', 'MAWJOOD-DEMO-STOCK')->sole();
+        $partial = $pharmacy->replicate();
+        $partial->license_no = 'DEMO-PARTIAL-STOCK';
+        $partial->name_en = 'Partial Stock Pharmacy';
+        $partial->save();
+        $tablets = Medicine::where('name_en', 'Demo Paracetamol Tablets')->sole();
+        $this->stock($partial, $tablets, 'PARTIAL', 100);
+
+        $alternative = $tablets->replicate();
+        $alternative->name_en = 'Demo Paracetamol 30 Tablets';
+        $alternative->pack_size = 30;
+        $alternative->save();
+        $this->stock($pharmacy, $alternative, 'ALT-PACK', 8);
+
+        $inactive = $pharmacy->replicate();
+        $inactive->license_no = 'DEMO-UNAPPROVED-STOCK';
+        $inactive->status = PharmacyStatus::Pending;
+        $inactive->save();
+        $this->stock($inactive, $tablets, 'HIDDEN-TABLETS', 100);
+        $this->stock($inactive, Medicine::where('name_en', 'Demo Paracetamol Suspension')->sole(), 'HIDDEN-SUSPENSION', 100);
+
+        $items = [
+            ['name' => 'Paracetamol', 'strength' => '٥٠٠ ملغ', 'quantity' => 2],
+            ['name' => 'Paracetamol', 'strength' => '١٢٠ ملغ/٥ مل', 'quantity' => 3],
+        ];
+        $this->actingAs(User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]), 'web')->postJson(self::ENDPOINT, ['items' => $items])
+            ->assertOk()->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.pharmacy.id', $pharmacy->id)
+            ->assertJsonPath('data.0.items.0.quantity', 2)->assertJsonCount(2, 'data.0.items.0.packages')
+            ->assertJsonCount(1, 'data.0.items.1.packages');
+
+        $items[1]['quantity'] = 17;
+        $this->postJson(self::ENDPOINT, ['items' => $items])->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_search_does_not_count_the_same_listing_for_multiple_confirmed_lines(): void
+    {
+        User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);
+        $this->seed([DemoMedicineSeeder::class, DemoInventorySeeder::class]);
+        $items = [
+            ['name' => 'Demo Paracetamol Tablets', 'strength' => '500 mg', 'quantity' => 1],
+            ['name' => 'Paracetamol', 'strength' => '500 mg', 'quantity' => 1],
+        ];
+        $this->actingAs(User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]), 'web')->postJson(self::ENDPOINT, ['items' => $items])
+            ->assertOk()->assertJsonPath('meta.total', 0);
+
+        $items[0] = ['name' => 'Paracetamol', 'strength' => '٥٠٠ ملغ', 'quantity' => 2];
+        $this->postJson(self::ENDPOINT, ['items' => $items])->assertOk()
+            ->assertJsonCount(1, 'data.0.items')->assertJsonPath('data.0.items.0.quantity', 3);
+    }
+
+    private function stock(Pharmacy $pharmacy, Medicine $medicine, string $batch, int $quantity): void
+    {
+        $listing = $pharmacy->inventoryItems()->create([
+            'medicine_id' => $medicine->id,
+            'selling_price' => '2.500',
+            'is_listed' => true,
+        ]);
+        $listing->batches()->create([
+            'batch_no' => $batch,
+            'expiry_date' => today('Asia/Amman')->addMonth(),
+            'quantity_on_hand' => $quantity,
+            'status' => InventoryBatchStatus::Active,
+        ]);
+    }
+}

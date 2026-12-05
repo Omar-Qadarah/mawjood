@@ -60,6 +60,38 @@ class Medicine extends Model
         });
     }
 
+    public function scopeMatchingPrescriptionName(Builder $query, string $name): Builder
+    {
+        return $query->where(fn (Builder $medicine) => $medicine->where('name_en', $name)
+            ->orWhere('name_ar', $name)->orWhere('generic_name_en', $name)
+            ->orWhere('generic_name_ar', $name)->orWhere('brand_name', $name));
+    }
+
+    public function scopeMatchingPrescriptionStrength(Builder $query, string $strength): Builder
+    {
+        return $query->whereRaw(
+            "REPLACE(REPLACE(REGEXP_REPLACE(LOWER(TRIM(strength_text)), ' per (tablet|capsule)$', ''), ' per ', '/'), ' ', '') = ?",
+            [self::normalizePrescriptionStrength($strength)],
+        );
+    }
+
+    public static function normalizePrescriptionStrength(string $strength): string
+    {
+        $strength = strtr(mb_strtolower($strength), [
+            '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
+            '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+            '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
+            '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+            '٫' => '.', '٪' => '%',
+            'ميكروغرام' => 'mcg', 'مليلتر' => 'ml', 'ملليتر' => 'ml', 'مل' => 'ml',
+            'ملليغرام' => 'mg', 'مليغرام' => 'mg', 'ملغ' => 'mg', 'ملجم' => 'mg',
+            'مغ' => 'mg', 'مجم' => 'mg',
+            'غرام' => 'g', 'لكل' => ' per ',
+        ]);
+        $strength = preg_replace('/\s+per\s+(tablet|capsule)$/u', '', $strength);
+        return preg_replace(['/\s+per\s+/u', '/\s+/u'], ['/', ''], $strength);
+    }
+
     public function ingredients(): HasMany
     {
         return $this->hasMany(MedicineIngredient::class);

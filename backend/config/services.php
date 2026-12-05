@@ -20,6 +20,11 @@ return [
         'webhook_secret' => env('STRIPE_RESERVATION_TEST_WEBHOOK_SECRET'),
     ],
 
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        'prescription_model' => 'gemini-3.1-flash-lite',
+    ],
+
     'ollama' => [
         'prescription_model' => 'qwen3-vl:2b-instruct',
     ],

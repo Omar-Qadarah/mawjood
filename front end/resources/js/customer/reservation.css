@@ -102,3 +102,33 @@
 }
 .prescription-consent input { margin-top: .25rem; accent-color: var(--accent); }
 .prescription-review input[type="file"] { max-width: 100%; }
+
+.prescription-provider-note { flex-basis: 100%; margin: 0; }
+
+.prescription-workflow:not([hidden]) { display: grid; gap: 1rem; }
+.reservation-panel .prescription-confirm { display: grid; justify-items: start; }
+.prescription-medicine-line {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: .6rem;
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--line);
+    border-radius: .65rem;
+    padding: .75rem;
+}
+.prescription-medicine-line legend { padding-inline: .3rem; }
+.prescription-pharmacy {
+    display: grid;
+    gap: .65rem;
+    justify-items: start;
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: .65rem;
+    padding: .85rem;
+}
+.prescription-package-options { width: 100%; display: grid; gap: .55rem; }
+.prescription-package-options select, .prescription-medicine-line input { min-width: 0; max-width: 100%; }
+@media (max-width: 580px) {
+    .prescription-medicine-line { grid-template-columns: minmax(0, 1fr); }
+}

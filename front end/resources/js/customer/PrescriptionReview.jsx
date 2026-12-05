@@ -4,6 +4,7 @@ import { readPrescription } from '../services/prescriptions';
 
 export default function PrescriptionReview({ busy, onSearch, onClearResults }) {
     const [image, setImage] = useState(null);
+    const [provider, setProvider] = useState('gemini');
     const [consent, setConsent] = useState(false);
     const [medicines, setMedicines] = useState(null);
     const [reading, setReading] = useState(false);
@@ -15,8 +16,8 @@ export default function PrescriptionReview({ busy, onSearch, onClearResults }) {
         setReading(true);
         setError('');
         try {
-            const { data } = await readPrescription(image, consent);
-            setMedicines(data.map(medicine => ({ ...medicine, strength: medicine.strength ?? '' })));
+            const { data } = await readPrescription(image, provider, consent);
+            setMedicines(data.map(medicine => ({ ...medicine, strength: medicine.strength ?? '', quantity: 1 })));
             setImage(null);
             setConsent(false);
         } catch (exception) {
@@ -24,6 +25,12 @@ export default function PrescriptionReview({ busy, onSearch, onClearResults }) {
         } finally {
             setReading(false);
         }
+    }
+
+    function selectProvider(next) {
+        setProvider(next);
+        setConsent(false);
+        setError('');
     }
 
     function edit(index, field, value) {
@@ -41,32 +48,55 @@ export default function PrescriptionReview({ busy, onSearch, onClearResults }) {
                     <input type="file" accept="image/jpeg,image/png,image/webp" required disabled={reading}
                         onChange={event => { setImage(event.target.files[0] ?? null); setConsent(false); }} />
                 </Field>
+                <Field label="Prescription reader">
+                    <select value={provider} disabled={reading} onChange={event => selectProvider(event.target.value)}>
+                        <option value="gemini">Google Gemini</option>
+                        <option value="ollama">Local Ollama</option>
+                    </select>
+                </Field>
+                {provider === 'gemini' && <p className="prescription-provider-note">This option sends your photo to Google. Google may use free-tier submissions to improve its products.</p>}
                 <label className="prescription-consent">
                     <input type="checkbox" required checked={consent} disabled={reading} onChange={event => setConsent(event.target.checked)} />
-                    <span>I consent to Mawjood processing this photo locally to read the medicine names and strengths.</span>
+                    <span>{provider === 'gemini'
+                        ? 'I consent to sending this photo to Google Gemini to read the medicine names and strengths.'
+                        : 'I consent to Mawjood processing this photo locally to read the medicine names and strengths.'}</span>
                 </label>
                 <button className="button primary" disabled={!image || !consent || reading}>
-                    {reading ? 'Reading photo…' : 'Send photo and read prescription'}
+                    {reading ? 'Reading photo…' : provider === 'gemini' ? 'Send photo to Gemini' : 'Read photo locally'}
                 </button>
+                {provider === 'gemini' && error && <button className="button secondary" type="button"
+                    onClick={() => selectProvider('ollama')}>Try local Ollama</button>}
             </form>
         </> : <>
             <h2>Review the medicines found</h2>
-            <p>Compare each name and strength with the original. Correct any mistakes before searching for stock.</p>
+            <p>Check each name and strength against the original, then enter how many packages you need.</p>
             {medicines.length === 0 && <p>No medicine names were clear enough to read. Try a clearer photo or search by name.</p>}
-            {medicines.map((medicine, index) => <form key={index} onSubmit={event => {
+            {medicines.length > 0 && <form className="prescription-confirm" onSubmit={event => {
                 event.preventDefault();
-                onSearch({ search: medicine.name.trim(), strength: medicine.strength.trim() });
+                onSearch(medicines.map(medicine => ({
+                    name: medicine.name.trim(), strength: medicine.strength.trim(), quantity: Number(medicine.quantity),
+                })));
             }}>
-                <Field label={'Medicine name ' + (index + 1)}>
-                    <input required maxLength={100} value={medicine.name} disabled={busy}
-                        onChange={event => edit(index, 'name', event.target.value)} />
-                </Field>
-                <Field label={'Strength ' + (index + 1)}>
-                    <input required maxLength={50} value={medicine.strength} placeholder="e.g. 500 mg" disabled={busy}
-                        onChange={event => edit(index, 'strength', event.target.value)} />
-                </Field>
-                <button className="button primary" disabled={busy || !medicine.name.trim() || !medicine.strength.trim()}>Confirm and search</button>
-            </form>)}
+                {medicines.map((medicine, index) => <fieldset className="prescription-medicine-line" key={index}>
+                    <legend>Medicine {index + 1}</legend>
+                    <Field label={'Medicine name ' + (index + 1)}>
+                        <input required maxLength={100} value={medicine.name} disabled={busy}
+                            onChange={event => edit(index, 'name', event.target.value)} />
+                    </Field>
+                    <Field label={'Strength ' + (index + 1)}>
+                        <input required maxLength={50} value={medicine.strength} placeholder="e.g. 500 mg" disabled={busy}
+                            onChange={event => edit(index, 'strength', event.target.value)} />
+                    </Field>
+                    <Field label={'Packages ' + (index + 1)}>
+                        <input type="number" required min="1" max="4294967295" step="1" value={medicine.quantity} disabled={busy}
+                            onChange={event => edit(index, 'quantity', event.target.value)} />
+                    </Field>
+                </fieldset>)}
+                <button className="button primary" disabled={busy || medicines.some(medicine =>
+                    !medicine.name.trim() || !medicine.strength.trim() || !Number.isInteger(Number(medicine.quantity))
+                    || Number(medicine.quantity) < 1 || Number(medicine.quantity) > 4294967295
+                )}>{busy ? 'Searching…' : 'Confirm all medicines and search'}</button>
+            </form>}
             <button className="button secondary" type="button" disabled={busy} onClick={() => {
                 setMedicines(null);
                 setError('');

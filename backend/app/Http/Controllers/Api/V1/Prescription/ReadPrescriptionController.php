@@ -15,18 +15,23 @@ class ReadPrescriptionController extends Controller
 {
     public function __invoke(ReadPrescriptionRequest $request, ReadPrescriptionAction $read): JsonResponse
     {
-        $model = config('services.ollama.prescription_model');
+        $provider = $request->validated('provider', 'ollama');
+        $model = config("services.{$provider}.prescription_model");
+        $unavailable = $provider === 'gemini'
+            ? 'Google Gemini is unavailable. Try local Ollama or search by medicine name.'
+            : 'Prescription reading is unavailable. You can still search by medicine name.';
+        abort_if($provider === 'gemini' && blank(config('services.gemini.key')), 503, $unavailable);
 
         $started = hrtime(true);
         $metadata = ['status' => 'failed', 'error_code' => 'provider_error'];
         try {
             try {
-                $result = $read->execute($request->file('image'), $model);
+                $result = $read->execute($request->file('image'), $provider, $model);
             } catch (ConnectionException) {
-                abort(503, 'Prescription reading is unavailable. You can still search by medicine name.');
+                abort(503, $unavailable);
             } catch (RequestException $exception) {
                 abort($exception->response->notFound() ? 503 : 502,
-                    'Prescription reading is unavailable. You can still search by medicine name.');
+                    $unavailable);
             } catch (Throwable) {
                 // Provider errors can include prescription content. Do not log the raw exception.
                 abort(502, 'Could not read this photo. Try a clearer image or search by medicine name.');

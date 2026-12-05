@@ -7,10 +7,11 @@ import { createReservation, getCustomerReservation, getPickupCode, quoteReservat
 import { Field, Notice, Status } from '../admin/ui';
 import '../admin/admin.css';
 import './reservation.css';
-import { searchPrescriptionMatches } from '../services/prescriptions';
+import { searchPrescriptionPharmacies } from '../services/prescriptions';
 import MyReservations from './MyReservations';
 
 const PrescriptionReview = lazy(() => import('./PrescriptionReview'));
+const PrescriptionPharmacyResults = lazy(() => import('./PrescriptionPharmacyResults'));
 const prescriptionPage = window.location.pathname.endsWith('/read-prescription');
 const root = document.querySelector('#mawjood-reserve');
 const historyPage = window.location.pathname.endsWith('/my-reservations');
@@ -29,6 +30,7 @@ function Totals({ pricing, pickedUp = false, sandboxPaid = false }) {
 function ReservationPage() {
     const { user, login, logout } = useAuth();
     const [results, setResults] = useState(null);
+    const [prescriptionMatches, setPrescriptionMatches] = useState(null);
     const [confirmedSearch, setConfirmedSearch] = useState(null);
     const [matchPage, setMatchPage] = useState(null);
     const [cart, setCart] = useState([]);
@@ -54,7 +56,7 @@ function ReservationPage() {
     }, [user]);
 
     useEffect(() => {
-        if (user?.platform_role !== 'customer' || startingReservation || !startingSearch) return;
+        if (prescriptionPage || user?.platform_role !== 'customer' || startingReservation || !startingSearch) return;
         let active = true;
         setBusy(true);
         setError('');
@@ -80,17 +82,19 @@ function ReservationPage() {
     function clearPrescriptionResults() {
         setConfirmedSearch(null);
         setMatchPage(null);
-        setResults(null);
+        setPrescriptionMatches(null);
         setError('');
+        updateCart([]);
     }
 
-    function searchReviewedMedicine(search, page = 1) {
-        setResults(null);
+    function searchReviewedPrescription(items, page = 1) {
+        if (items !== confirmedSearch) updateCart([]);
+        setPrescriptionMatches(null);
         setMatchPage(null);
         return run(async () => {
-            const response = await searchPrescriptionMatches({ ...search, page });
-            setConfirmedSearch(search);
-            setResults(response.data);
+            const response = await searchPrescriptionPharmacies({ items, page });
+            setConfirmedSearch(items);
+            setPrescriptionMatches(response.data);
             setMatchPage(response.meta);
         });
     }
@@ -174,34 +178,32 @@ function ReservationPage() {
                 <a className="text-button" href="/reserve">New reservation</a>
             </section>
             : <>
-                {prescriptionPage && !review && <Suspense fallback={<p role="status">Loading prescription reader…</p>}>
-                    <PrescriptionReview busy={busy} onSearch={searchReviewedMedicine} onClearResults={clearPrescriptionResults} />
-                </Suspense>}
-                {(!prescriptionPage || results !== null) && !review && <section className="panel reservation-panel">
-                    <h2>{prescriptionPage ? 'Available stock for ' + confirmedSearch.search + ' · ' + confirmedSearch.strength : 'Find a medicine'}</h2>
-                    {!prescriptionPage && <form className="reservation-search" onSubmit={(event) => {
+                {prescriptionPage && <div className="prescription-workflow" hidden={Boolean(review)}>
+                    <Suspense fallback={<p role="status">Loading prescription reader…</p>}>
+                        <PrescriptionReview busy={busy} onSearch={searchReviewedPrescription} onClearResults={clearPrescriptionResults} />
+                        {!review && prescriptionMatches !== null && <PrescriptionPharmacyResults
+                            matches={prescriptionMatches} page={matchPage} busy={busy}
+                            onPage={page => searchReviewedPrescription(confirmedSearch, page)} onChoose={updateCart} />}
+                    </Suspense>
+                </div>}
+                {!prescriptionPage && !review && <section className="panel reservation-panel">
+                    <h2>Find a medicine</h2>
+                    <form className="reservation-search" onSubmit={(event) => {
                         event.preventDefault();
                         const search = new FormData(event.currentTarget).get('search').trim();
                         if (search) run(async () => setResults((await searchAvailableMedicines(new URLSearchParams({ search }))).data));
                     }}>
                         <Field label="Medicine name"><input name="search" type="search" defaultValue={startingSearch} maxLength={150} required /></Field>
                         <button className="button primary" disabled={busy || review !== null}>Search</button>
-                    </form>}
+                    </form>
                     {results?.length === 0 && <p>No available packages found.</p>}
                     <ul className="reservation-lines">{results?.map(listing => <li key={listing.id}>
                         <span><strong>{listing.medicine.name_en}</strong> · {listing.pharmacy.name_en}
-                            <small className="table-secondary">{prescriptionPage && listing.medicine.strength_text + ' · '}{listing.selling_price} {listing.currency} each</small></span>
+                            <small className="table-secondary">{listing.selling_price} {listing.currency} each</small></span>
                         <button className="button secondary" disabled={busy || review !== null || cart.some(line => line.listing.id === listing.id)
                             || (cart.length > 0 && cart[0].listing.pharmacy.id !== listing.pharmacy.id)}
                             onClick={() => updateCart([...cart, { listing, quantity: 1 }])}>Add</button>
                     </li>)}</ul>
-                    {matchPage?.last_page > 1 && <nav className="customer-list-pagination" aria-label="Medicine results pages">
-                        <button className="button secondary" disabled={busy || matchPage.current_page === 1}
-                            onClick={() => searchReviewedMedicine(confirmedSearch, matchPage.current_page - 1)}>Previous</button>
-                        <span>Page {matchPage.current_page} of {matchPage.last_page}</span>
-                        <button className="button secondary" disabled={busy || matchPage.current_page >= matchPage.last_page}
-                            onClick={() => searchReviewedMedicine(confirmedSearch, matchPage.current_page + 1)}>Next</button>
-                    </nav>}
                 </section>}
                 {cart.length > 0 && <section className="panel reservation-panel">
                     <h2>{review ? 'Review and confirm' : 'Your reservation'}</h2>
@@ -221,7 +223,7 @@ function ReservationPage() {
                     }}>
                         <ul className="reservation-lines">{cart.map(({ listing, quantity }, index) => <li key={listing.id}>
                             <span>{listing.medicine.name_en}</span>
-                            {review ? <span>Quantity {quantity}</span> : <>
+                            {(review || prescriptionPage) ? <span>Quantity {quantity}</span> : <>
                                 <Field label={'Quantity for ' + listing.medicine.name_en}><input type="number" min="1" max={listing.available_quantity}
                                     required value={quantity} disabled={busy} onChange={(event) => updateCart(cart.map((line, i) => i === index
                                         ? { ...line, quantity: event.target.value } : line))} /></Field>
@@ -234,6 +236,8 @@ function ReservationPage() {
                             <p>Pay at the pharmacy when you collect your reservation.</p>
                             <button className="button secondary" type="button" disabled={busy} onClick={() => setReview(null)}>Back to items</button>
                         </>}
+                        {prescriptionPage && !review && <button className="button secondary" type="button" disabled={busy}
+                            onClick={() => updateCart([])}>Clear pharmacy selection</button>}
                         <button className="button primary" disabled={busy}>{review ? 'Confirm reservation' : 'Review total'}</button>
                     </form>
                 </section>}

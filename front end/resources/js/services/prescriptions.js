@@ -1,10 +1,12 @@
 import { request } from './laravel';
 
-export function readPrescription(image, consent) {
+export function readPrescription(image, provider, consent) {
     const body = new FormData();
     body.append('image', image);
+    body.append('provider', provider);
     body.append('consent', consent ? '1' : '0');
+    if (provider === 'gemini') body.append('gemini_consent', consent ? '1' : '0');
     return request('/prescriptions/read', { method: 'POST', body });
 }
 
-export const searchPrescriptionMatches = body => request('/prescriptions/matches', { method: 'POST', body });
+export const searchPrescriptionPharmacies = body => request('/prescriptions/pharmacies', { method: 'POST', body });
