@@ -46,6 +46,7 @@ export default function LinkedPrescriptionReservations({ reservations, remaining
                     <h3>{reservation.pharmacy}</h3>
                     {reservation.status === 'pending' ? <span>Awaiting confirmation</span> : <Status status={reservation.status} />}
                 </header>
+                {reservation.decline_message && <small className="table-secondary">{reservation.decline_message}</small>}
                 <ul className="reservation-lines">
                     {reservation.items.map((item, index) => <li key={index}>
                         <span>{item.medicine_name_snapshot}</span>

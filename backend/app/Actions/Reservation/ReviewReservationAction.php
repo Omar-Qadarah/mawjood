@@ -2,6 +2,7 @@
 
 namespace App\Actions\Reservation;
 
+use App\Enums\ReservationDeclineReason;
 use App\Enums\ReservationStatus;
 use App\Actions\Prescription\PurgePrescriptionImageAction;
 use App\Models\Reservation;
@@ -12,9 +13,9 @@ class ReviewReservationAction
 {
     public function __construct(private ReservationStock $stock) {}
 
-    public function execute(Reservation $reservation, User $admin, ReservationStatus $decision, ?string $reason): Reservation
+    public function execute(Reservation $reservation, User $admin, ReservationStatus $decision, ?ReservationDeclineReason $reason, ?string $internalNote = null): Reservation
     {
-        return DB::transaction(function () use ($reservation, $admin, $decision, $reason): Reservation {
+        return DB::transaction(function () use ($reservation, $admin, $decision, $reason, $internalNote): Reservation {
             // Serialize transitions for the same customer with creation and expiry.
             User::query()->lockForUpdate()->findOrFail($reservation->user_id, ['id']);
             $reservation = Reservation::query()->lockForUpdate()->findOrFail($reservation->id);
@@ -36,8 +37,9 @@ class ReviewReservationAction
                 $changes['pickup_deadline'] = $pickupDeadline;
                 $audit['pickup_deadline'] = $pickupDeadline->toISOString();
             } else {
-                $changes['rejection_reason'] = $reason;
-                $audit['rejection_reason'] = $reason;
+                $changes['decline_reason_code'] = $reason?->value;
+                $changes['rejection_reason'] = $internalNote;
+                $audit['decline_reason_code'] = $reason?->value;
                 $this->stock->releaseAll($reservation, 'rejected', $now);
             }
 

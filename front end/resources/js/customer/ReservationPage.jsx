@@ -204,6 +204,7 @@ function ReservationPage() {
             : reservation ? <section className="panel reservation-panel">
                 <h2>{reservation.receipt ? 'Pickup receipt' : 'Reservation ' + reservation.code}</h2>
                 <Status status={reservation.status} />
+                <Notice>{reservation.decline_message}</Notice>
                 {reservation.receipt && <p>Reservation {reservation.code} · {new Date(reservation.receipt.picked_up_at).toLocaleString()}</p>}
                 <ul className="reservation-lines">{reservation.items.map(item => <li key={item.inventory_item_id}>
                     <span>{item.quantity} × {item.medicine_name_snapshot}</span>

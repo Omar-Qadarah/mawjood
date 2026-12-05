@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1\Admin;
 
+use App\Enums\ReservationDeclineReason;
 use App\Enums\ReservationStatus;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -14,7 +15,9 @@ class ReviewReservationRequest extends FormRequest
             'status' => ['required', Rule::enum(ReservationStatus::class)->only([
                 ReservationStatus::Confirmed, ReservationStatus::Rejected,
             ])],
-            'rejection_reason' => ['prohibited_unless:status,rejected', 'nullable', 'string', 'max:255'],
+            'decline_reason_code' => ['required_if:status,rejected', 'prohibited_unless:status,rejected', Rule::enum(ReservationDeclineReason::class)],
+            'internal_decline_note' => ['prohibited_unless:status,rejected', 'nullable', 'string', 'max:255'],
+            'rejection_reason' => ['prohibited'],
         ];
     }
 }

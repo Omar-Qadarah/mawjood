@@ -55,7 +55,7 @@ class ReviewReservationTest extends TestCase
             'subject_id' => $reservation->id, 'actor_id' => $this->owner->id, 'action' => 'reservation.confirmed',
         ]);
 
-        $this->patchJson($this->endpoint($reservation), ['status' => 'rejected'])->assertConflict();
+        $this->patchJson($this->endpoint($reservation), ['status' => 'rejected', 'decline_reason_code' => 'other'])->assertConflict();
         $this->travelTo($pickup->copy()->subSecond());
         $this->artisan('reservations:expire')->expectsOutput('Expired 0 reservation(s).')->assertSuccessful();
         $this->travelTo($pickup);
@@ -73,9 +73,20 @@ class ReviewReservationTest extends TestCase
         $other = $this->reserve(5, 'other');
         $this->actingAs($this->owner, 'web');
 
-        $this->patchJson($this->endpoint($rejected), ['status' => 'rejected', 'rejection_reason' => 'Cannot prepare order'])
+        $this->patchJson($this->endpoint($rejected), ['status' => 'rejected'])
+            ->assertUnprocessable()->assertJsonValidationErrors('decline_reason_code');
+        $this->patchJson($this->endpoint($rejected), ['status' => 'rejected', 'decline_reason_code' => 'arbitrary private text'])
+            ->assertUnprocessable()->assertJsonValidationErrors('decline_reason_code');
+        $this->assertSame(55, (int) $this->stock->batches()->sum('quantity_held'));
+
+        $this->patchJson($this->endpoint($rejected), [
+            'status' => 'rejected',
+            'decline_reason_code' => 'insufficient_stock',
+            'internal_decline_note' => 'Private shift note',
+        ])
             ->assertOk()->assertJsonPath('data.status', 'rejected')
-            ->assertJsonPath('data.rejection_reason', 'Cannot prepare order')
+            ->assertJsonPath('data.decline_reason', 'Insufficient stock')
+            ->assertJsonPath('data.rejection_reason', 'Private shift note')
             ->assertJsonPath('data.held_quantity', 0)
             ->assertJsonPath('data.pickup_deadline', null);
         $this->assertSame(['rejected'], $rejected->allocations()->pluck('release_reason')->unique()->values()->all());
@@ -88,9 +99,24 @@ class ReviewReservationTest extends TestCase
         $this->getJson('/api/v1/medicines/search?search=Demo+Paracetamol+Tablets')
             ->assertOk()->assertJsonPath('data.0.available_quantity', 67);
 
-        $this->patchJson($this->endpoint($rejected), ['status' => 'rejected'])->assertConflict();
+        $this->patchJson($this->endpoint($rejected), ['status' => 'rejected', 'decline_reason_code' => 'other'])->assertConflict();
         $this->assertSame(1, DB::table('audit_logs')->where('action', 'reservation.rejected')
             ->where('actor_id', $this->owner->id)->where('subject_id', $rejected->id)->count());
+
+        $this->app['auth']->forgetGuards();
+        $admin = User::where('platform_role', PlatformRole::Admin)->sole();
+        $this->actingAs($admin, 'web')->getJson('/api/v1/admin/reservations/'.$rejected->id)->assertOk()
+            ->assertJsonPath('data.rejection_reason', 'Private shift note');
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->customer, 'web')->getJson('/api/v1/reservations/'.$rejected->id)->assertOk()
+            ->assertJsonPath('data.decline_message', 'Insufficient stock')
+            ->assertJsonMissingPath('data.rejection_reason')
+            ->assertDontSee('Private shift note');
+        $this->getJson('/api/v1/reservations?status=past')->assertOk()
+            ->assertJsonPath('data.0.decline_message', 'Insufficient stock')
+            ->assertJsonMissingPath('data.0.rejection_reason')
+            ->assertDontSee('Private shift note');
+        $this->getJson($this->endpoint($rejected))->assertForbidden();
     }
 
     public function test_confirmation_replaces_a_quarantined_batch_when_stock_is_available(): void
@@ -160,10 +186,39 @@ class ReviewReservationTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('rejection_reason');
         $this->travelTo($reservation->response_deadline);
         $this->patchJson($endpoint, ['status' => 'confirmed'])->assertConflict();
-        $this->patchJson($endpoint, ['status' => 'rejected'])->assertConflict();
+        $this->patchJson($endpoint, ['status' => 'rejected', 'decline_reason_code' => 'other'])->assertConflict();
         $this->assertSame(5, (int) $this->stock->batches()->sum('quantity_held'));
         $this->artisan('reservations:expire')->expectsOutput('Expired 1 reservation(s).')->assertSuccessful();
         $this->assertSame(0, (int) $this->stock->batches()->sum('quantity_held'));
+    }
+
+    public function test_older_other_and_unrecognized_declines_use_a_safe_customer_message(): void
+    {
+        $this->actingAs($this->customer, 'web');
+        $message = 'The pharmacy declined this reservation. Contact the pharmacy for details.';
+
+        foreach ([null, 'other', 'old_code'] as $index => $reason) {
+            $reservation = Reservation::create([
+                'user_id' => $this->customer->id,
+                'pharmacy_id' => $this->stock->pharmacy_id,
+                'status' => 'rejected',
+                'code' => 'LEGACYRX0'.$index,
+                'idempotency_key' => 'legacy-refusal-'.$index,
+                'status_changed_at' => now(),
+            ]);
+            $reservation->forceFill([
+                'decline_reason_code' => $reason,
+                'rejection_reason' => 'Private old pharmacy text',
+            ])->save();
+
+            $this->getJson('/api/v1/reservations/'.$reservation->id)->assertOk()
+                ->assertJsonPath('data.decline_message', $message)
+                ->assertDontSee('Private old pharmacy text');
+        }
+
+        $this->getJson('/api/v1/reservations?status=past')->assertOk()
+            ->assertJsonCount(3, 'data')->assertJsonPath('data.0.decline_message', $message)
+            ->assertDontSee('Private old pharmacy text');
     }
 
     private function reserve(int $quantity, string $key): Reservation

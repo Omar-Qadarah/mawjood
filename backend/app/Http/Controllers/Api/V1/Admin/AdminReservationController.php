@@ -6,6 +6,7 @@ use App\Actions\Reservation\CancelReservationAction;
 use App\Actions\Reservation\CompleteReservationAction;
 use App\Actions\Reservation\ReviewReservationAction;
 use App\Enums\BatchAllocationStatus;
+use App\Enums\ReservationDeclineReason;
 use App\Enums\ReservationStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\CompleteReservationRequest;
@@ -91,7 +92,8 @@ class AdminReservationController extends Controller
             $reservation,
             $request->user(),
             ReservationStatus::from($request->validated('status')),
-            $request->validated('rejection_reason'),
+            ReservationDeclineReason::tryFrom($request->validated('decline_reason_code') ?? ''),
+            $request->validated('internal_decline_note'),
         );
 
         abort_if($reservation->status === ReservationStatus::Pending, 409, 'There is not enough eligible stock to confirm this reservation.');

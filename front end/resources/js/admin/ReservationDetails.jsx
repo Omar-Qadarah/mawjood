@@ -57,8 +57,12 @@ export function ReservationDetails({ reservation, ownerView, onClose, onUpdated 
         }
     }
 
-    function review(status, reason = '') {
-        const body = status === 'rejected' ? { status, rejection_reason: reason.trim() || null } : { status };
+    function review(status, fields) {
+        const body = status === 'rejected' ? {
+            status,
+            decline_reason_code: fields.get('decline_reason_code'),
+            internal_decline_note: fields.get('internal_decline_note').trim() || null,
+        } : { status };
         return saveDecision(reviewReservation, body,
             status === 'confirmed' ? 'Reservation confirmed.' : 'Reservation rejected.');
     }
@@ -91,7 +95,8 @@ export function ReservationDetails({ reservation, ownerView, onClose, onUpdated 
                 'Status updated': formatReservationTime(data.status_changed_at),
                 ...(data.response_deadline && { 'Response deadline': formatReservationTime(data.response_deadline) }),
                 ...(data.pickup_deadline && { 'Pickup deadline': formatReservationTime(data.pickup_deadline) }),
-                ...(data.rejection_reason && { 'Rejection reason': data.rejection_reason }),
+                ...(data.decline_reason && { 'Decline reason': data.decline_reason }),
+                ...(data.rejection_reason && { 'Internal decline note': data.rejection_reason }),
                 ...(data.customer_cancellation_reason && { 'Customer cancellation reason': data.customer_cancellation_reason }),
                 ...(data.attention_reason && { 'Needs attention': data.attention_reason.replaceAll('_', ' ') }),
                 ...(data.customer_note && { 'Customer note': data.customer_note }),
@@ -165,10 +170,17 @@ export function ReservationDetails({ reservation, ownerView, onClose, onUpdated 
             </footer>
         </form> : canReview && decision === 'reject' ? <form className="reservation-review" onSubmit={(event) => {
             event.preventDefault();
-            review('rejected', new FormData(event.currentTarget).get('rejection_reason'));
+            review('rejected', new FormData(event.currentTarget));
         }}>
-            <Field label="Rejection reason (optional)"><textarea name="rejection_reason" maxLength={255}
-                rows={3} disabled={saving} /></Field>
+            <Field label="Decline reason shown to the customer">
+                <select name="decline_reason_code" defaultValue="" required disabled={saving}>
+                    <option value="" disabled>Select a reason</option>
+                    {data.decline_reasons.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+                </select>
+            </Field>
+            <Field label="Internal decline note (optional)">
+                <textarea name="internal_decline_note" maxLength={255} rows={3} disabled={saving} />
+            </Field>
             <footer className="form-actions">
                 <button className="button secondary" type="button" disabled={saving} onClick={() => setDecision(null)}>Back</button>
                 <button className="button danger" type="submit" disabled={saving}>Reject reservation</button>

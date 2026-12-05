@@ -30,6 +30,7 @@ class ReservationResource extends JsonResource
             'pickup_deadline' => $this->pickup_deadline,
             'customer_note' => $this->customer_note,
             'pricing' => $this->pricing(),
+            'decline_message' => $this->customerDeclineMessage(),
             'receipt' => $this->pickupReceipt(),
             'stripe_sandbox' => StripeReservationSandbox::summary($this->resource, $request->user()),
             'items' => $this->items->map(fn ($line) => [

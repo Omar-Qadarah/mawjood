@@ -58,7 +58,9 @@ export default function MyReservations() {
                 remaining={{ items: reservation.remaining_items, resumeFromId: reservation.resume_from_id }} />
         </li> : <li key={reservation.id}>
             <span><strong>{reservation.pharmacy}</strong>
-                <small className="table-secondary">{reservation.code} · {new Date(reservation.created_at).toLocaleDateString()}</small></span>
+                <small className="table-secondary">{reservation.code} · {new Date(reservation.created_at).toLocaleDateString()}</small>
+                {reservation.decline_message && <small className="table-secondary">{reservation.decline_message}</small>}
+            </span>
             <Status status={reservation.status} />
             <div className="customer-reservation-links">
                 <a className="button secondary" href={'/reserve?reservation=' + reservation.id}>View reservation {reservation.code}</a>

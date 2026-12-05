@@ -2,6 +2,8 @@
 
 namespace App\Http\Resources\Api\V1\Admin;
 
+use App\Enums\ReservationDeclineReason;
+use App\Enums\ReservationStatus;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -28,6 +30,11 @@ class ReservationResource extends JsonResource
             'pickup_deadline' => $this->pickup_deadline,
             'held_quantity' => $this->whenHas('held_quantity', fn () => (int) $this->held_quantity),
             'rejection_reason' => $this->whenLoaded('items', fn () => $this->rejection_reason),
+            'decline_reason' => $this->whenLoaded('items', fn () => $this->declineReason()?->label()),
+            'decline_reasons' => $this->when($this->relationLoaded('items') && $this->status === ReservationStatus::Pending,
+                fn () => collect(ReservationDeclineReason::cases())->map(fn (ReservationDeclineReason $reason) => [
+                    'value' => $reason->value, 'label' => $reason->label(),
+                ])),
             'attention_reason' => $this->whenLoaded('items', fn () => $this->attention_reason),
             'customer_cancellation_reason' => $this->whenLoaded('cancellationAudit',
                 fn () => $this->cancellationAudit->new_values['customer_cancellation_reason'] ?? null),

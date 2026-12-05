@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ReservationDeclineReason;
 use App\Enums\ReservationStatus;
 use App\Support\ReservationPricing;
 use Carbon\CarbonInterface;
@@ -22,7 +23,7 @@ class Reservation extends Model
         'subtotal', 'service_fee', 'pricing_currency', 'prescription_remainder', 'continued_from_reservation_id',
     ];
 
-    protected $hidden = ['idempotency_key', 'pickup_code_hash', 'prescription_remainder', 'pickup_code_secret'];
+    protected $hidden = ['idempotency_key', 'pickup_code_hash', 'prescription_remainder', 'pickup_code_secret', 'rejection_reason'];
 
     protected function casts(): array
     {
@@ -106,6 +107,26 @@ class Reservation extends Model
     {
         return $this->hasOne(AuditLog::class, 'subject_id')->where('subject_type', self::class)
             ->where('action', 'reservation.cancelled');
+    }
+
+    public function declineReason(): ?ReservationDeclineReason
+    {
+        return $this->status === ReservationStatus::Rejected
+            ? ReservationDeclineReason::tryFrom($this->decline_reason_code ?? '')
+            : null;
+    }
+
+    public function customerDeclineMessage(): ?string
+    {
+        if ($this->status !== ReservationStatus::Rejected) {
+            return null;
+        }
+
+        $reason = $this->declineReason();
+
+        return $reason === null || $reason === ReservationDeclineReason::Other
+            ? 'The pharmacy declined this reservation. Contact the pharmacy for details.'
+            : $reason->label();
     }
 
     public function pickupReceipt(): ?array

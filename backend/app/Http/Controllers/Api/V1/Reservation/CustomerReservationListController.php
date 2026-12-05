@@ -25,7 +25,7 @@ class CustomerReservationListController extends Controller
         $rootById = [];
         $rows = Reservation::query()->where('user_id', $user->id)
             ->orderBy('id')->get(['id', 'continued_from_reservation_id', 'status', 'pharmacy_id',
-                'code', 'created_at', 'prescription_remainder', 'response_deadline', 'pickup_deadline']);
+                'code', 'created_at', 'prescription_remainder', 'response_deadline', 'pickup_deadline', 'decline_reason_code']);
 
         foreach ($rows as $reservation) {
             $root = $rootById[$reservation->continued_from_reservation_id] ?? $reservation->id;
@@ -89,6 +89,7 @@ class CustomerReservationListController extends Controller
             'customer_cancellation_reason' => $reservation->relationLoaded('cancellationAudit')
                 ? ($reservation->cancellationAudit?->new_values['customer_cancellation_reason'] ?? null)
                 : null,
+            'decline_message' => $reservation->customerDeclineMessage(),
             'receipt_url' => $reservation->status === ReservationStatus::Completed
                 ? route('api.v1.reservations.receipt', ['reservation' => $reservation->id], absolute: false)
                 : null,
