@@ -39,6 +39,7 @@ function ReservationPage() {
     const [prescriptionDraft, setPrescriptionDraft] = useState(null);
     const [usedPharmacyIds, setUsedPharmacyIds] = useState([]);
     const [continuedFromId, setContinuedFromId] = useState(null);
+    const [continuationVersion, setContinuationVersion] = useState(null);
     const [loadingResume, setLoadingResume] = useState(Boolean(resumeId));
     const [review, setReview] = useState(null);
     const [reservation, setReservation] = useState(null);
@@ -86,6 +87,7 @@ function ReservationPage() {
                 setPrescriptionDraft(remainder.items);
                 setUsedPharmacyIds(remainder.exclude_pharmacy_ids);
                 setContinuedFromId(data.id);
+                setContinuationVersion(remainder.version);
 
                 const matches = await searchPrescriptionPharmacies({
                     items: remainder.items, page: 1, exclude_pharmacy_ids: remainder.exclude_pharmacy_ids,
@@ -148,6 +150,7 @@ function ReservationPage() {
         setPrescriptionDraft(null);
         setUsedPharmacyIds([]);
         setContinuedFromId(null);
+        setContinuationVersion(null);
         const url = new URL(window.location.href);
         url.searchParams.delete('continue_from');
         window.history.replaceState(null, '', url);
@@ -278,7 +281,8 @@ function ReservationPage() {
                             run(async () => {
                                 const { data } = await createReservation({
                                     ...payload(), idempotency_key: key, expected_total: review.total, expected_currency: review.currency,
-                                    ...(prescriptionPage && { remaining_items: remainingItems, continued_from_reservation_id: continuedFromId }),
+                                    ...(prescriptionPage && { remaining_items: remainingItems, continued_from_reservation_id: continuedFromId,
+                                        ...(continuedFromId && { continuation_version: continuationVersion }), }),
                                 });
                                 showReservation(data);
                             });

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Field, Notice, Status } from '../admin/ui';
 import { listCustomerReservations } from '../services/reservations';
+import LinkedPrescriptionReservations from './LinkedPrescriptionReservations';
 
 export default function MyReservations() {
     const [status, setStatus] = useState('active');
@@ -35,7 +36,10 @@ export default function MyReservations() {
         <Notice error>{error}</Notice>
         {busy && <p role="status">Loading reservations…</p>}
         {!busy && result?.data.length === 0 && <p>You have no {status} reservations.</p>}
-        <ul className="reservation-lines">{result?.data.map(reservation => <li key={reservation.id}>
+        <ul className="reservation-lines">{result?.data.map(reservation => reservation.linked_reservations ? <li key={reservation.id}>
+            <LinkedPrescriptionReservations reservations={reservation.linked_reservations}
+                remaining={{ items: reservation.remaining_items, resumeFromId: reservation.resume_from_id }} />
+        </li> : <li key={reservation.id}>
             <span><strong>{reservation.pharmacy}</strong>
                 <small className="table-secondary">{reservation.code} · {new Date(reservation.created_at).toLocaleDateString()}</small></span>
             <Status status={reservation.status} />

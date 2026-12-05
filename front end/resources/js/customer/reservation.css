@@ -176,3 +176,26 @@
 }
 
 .customer-reservation-links { display: flex; flex-wrap: wrap; gap: .5rem; }
+
+.linked-prescription, .linked-prescription-pharmacies, .linked-prescription-pharmacy {
+    display: grid;
+    gap: .75rem;
+    width: 100%;
+}
+.linked-prescription {
+    padding: 1rem;
+    border: 1px solid var(--line);
+    border-radius: .65rem;
+}
+.linked-prescription-pharmacy {
+    justify-items: start;
+    padding: .75rem;
+    border: 1px solid var(--line);
+    border-radius: .65rem;
+}
+.linked-prescription-pharmacy header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem .75rem;
+}

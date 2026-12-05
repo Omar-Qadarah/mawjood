@@ -8,6 +8,7 @@ class StoreReservationRequest extends QuoteReservationRequest
     {
         return parent::rules() + [
             'continued_from_reservation_id' => ['nullable', 'integer', 'min:1'],
+            'continuation_version' => ['required_with:continued_from_reservation_id', 'string', 'regex:/^[a-f0-9]{64}$/D'],
             'remaining_items' => ['sometimes', 'array', 'list', 'max:12'],
             'remaining_items.*' => ['required', 'array:name,strength,quantity'],
             'remaining_items.*.name' => ['required', 'string', 'max:100'],

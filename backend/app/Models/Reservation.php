@@ -100,13 +100,6 @@ class Reservation extends Model
         return hash_hmac('sha256', $this->id.':'.$code, config('app.key'));
     }
 
-    public function canResumePrescription(): bool
-    {
-        return in_array($this->status, [ReservationStatus::Pending, ReservationStatus::Confirmed, ReservationStatus::Completed], true)
-            && ! empty($this->prescription_remainder['items'])
-            && ! ($this->prescription_continuation_exists ?? $this->prescriptionContinuation()->exists());
-    }
-
     public function prescriptionContinuation(): HasOne
     {
         return $this->hasOne(self::class, 'continued_from_reservation_id');

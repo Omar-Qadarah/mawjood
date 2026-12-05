@@ -161,10 +161,10 @@ class CreateReservationTest extends TestCase
         $id = $this->postJson(self::ENDPOINT, $first)->assertCreated()
             ->assertJsonPath('data.prescription_remainder.items', $remainder)->json('data.id');
         $this->assertStringNotContainsString('Paracetamol', DB::table('reservations')->where('id', $id)->value('prescription_remainder'));
-        $this->getJson(self::ENDPOINT.'/'.$id)->assertOk()->assertJsonPath('data.prescription_remainder.items', $remainder);
+        $saved = $this->getJson(self::ENDPOINT.'/'.$id)->assertOk()->assertJsonPath('data.prescription_remainder.items', $remainder)->json('data.prescription_remainder');
         $this->getJson(self::ENDPOINT)->assertOk()->assertJsonPath('data.0.can_resume_prescription', true);
 
-        $followup = $this->payload($listing, 2) + ['continued_from_reservation_id' => $id];
+        $followup = $this->payload($listing, 2) + ['continued_from_reservation_id' => $id, 'continuation_version' => $saved['version']];
         $followup['idempotency_key'] = 'continuation';
         $samePharmacy = array_replace($followup, $this->payload($tablets, 1), ['idempotency_key' => 'same-site']);
         $this->postJson(self::ENDPOINT, $samePharmacy)->assertConflict();
@@ -172,13 +172,34 @@ class CreateReservationTest extends TestCase
         $this->postJson(self::ENDPOINT, $followup)->assertOk();
         $this->postJson(self::ENDPOINT, array_replace($followup, ['idempotency_key' => 'duplicate-continuation']))->assertConflict();
         $this->getJson(self::ENDPOINT.'/'.$id)->assertOk()->assertJsonPath('data.prescription_remainder', null);
-        $this->getJson(self::ENDPOINT)->assertOk()->assertJsonPath('data.1.can_resume_prescription', false);
+        $this->getJson(self::ENDPOINT)->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonCount(2, 'data.0.linked_reservations')
+            ->assertJsonPath('data.0.remaining_items', []);
+
+        $second = \App\Models\Reservation::where('continued_from_reservation_id', $id)->sole();
+        $second->update(['status' => \App\Enums\ReservationStatus::Cancelled]);
+        $this->getJson(self::ENDPOINT)->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.linked_reservations.1.status', 'cancelled')
+            ->assertJsonPath('data.0.remaining_items.0.quantity', 2)
+            ->assertJsonPath('data.0.resume_from_id', $second->id);
+        $retry = $this->getJson(self::ENDPOINT.'/'.$second->id)->assertOk()
+            ->assertJsonPath('data.prescription_remainder.exclude_pharmacy_ids', [$tablets->pharmacy_id])
+            ->json('data.prescription_remainder');
+        $this->postJson(self::ENDPOINT, array_replace($followup, [
+            'idempotency_key' => 'retry-failed',
+            'continued_from_reservation_id' => $second->id,
+            'continuation_version' => $retry['version'],
+        ]))->assertCreated();
+        $this->getJson(self::ENDPOINT)->assertOk()->assertJsonCount(3, 'data.0.linked_reservations')
+            ->assertJsonPath('data.0.remaining_items', []);
+
+
 
         app('auth')->forgetGuards();
         $other = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
         $this->actingAs($other, 'web')->getJson(self::ENDPOINT.'/'.$id)->assertNotFound();
         $this->postJson(self::ENDPOINT, $followup)->assertNotFound();
-        $this->assertDatabaseCount('reservations', 2);
+        $this->assertDatabaseCount('reservations', 3);
     }
 
     private function stock(): array

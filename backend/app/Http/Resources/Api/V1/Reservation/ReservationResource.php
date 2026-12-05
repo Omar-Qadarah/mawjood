@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Api\V1\Reservation;
 
+use App\Actions\Reservation\PrescriptionReservationHistory;
 use App\Support\StripeReservationSandbox;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -10,12 +11,15 @@ class ReservationResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        $remaining = $this->prescriptionContinuation()->exists() ? null
+            : app(PrescriptionReservationHistory::class)->remaining(app(PrescriptionReservationHistory::class)->ancestors($this->resource));
+
         return [
             'id' => $this->id,
             'code' => $this->code,
             'pharmacy_id' => $this->pharmacy_id,
             'prescription_id' => $this->prescription_id,
-            'prescription_remainder' => $this->canResumePrescription() ? $this->prescription_remainder : null,
+            'prescription_remainder' => ! empty($remaining['items']) ? array_diff_key($remaining, ['accounted_failed_ids' => true]) : null,
             'status' => $this->status->value,
             'status_changed_at' => $this->status_changed_at,
             'response_deadline' => $this->response_deadline,

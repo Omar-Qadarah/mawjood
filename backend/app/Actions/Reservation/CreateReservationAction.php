@@ -55,10 +55,17 @@ class CreateReservationAction
             }
 
             $usedPharmacyIds = [];
+            $accountedFailedIds = [];
             if ($continuedFromId !== null) {
                 $previous = (clone $customerReservations)->lockForUpdate()->findOrFail($continuedFromId);
-                abort_unless($previous->canResumePrescription(), 409, 'This prescription search is no longer available to resume.');
-                $usedPharmacyIds = $previous->prescription_remainder['exclude_pharmacy_ids'];
+                $history = app(PrescriptionReservationHistory::class);
+                $remaining = $history->remaining($history->ancestors($previous));
+                abort_if($previous->prescriptionContinuation()->exists() || empty($remaining['items']),
+                    409, 'This prescription search is no longer available to resume.');
+                abort_if(($data['continuation_version'] ?? null) !== $remaining['version'],
+                    409, 'The remaining medicines changed. Refresh the search before continuing.');
+                $usedPharmacyIds = $remaining['exclude_pharmacy_ids'];
+                $accountedFailedIds = $remaining['accounted_failed_ids'];
                 abort_if(in_array($pharmacyId, $usedPharmacyIds, true), 409, 'Choose another pharmacy for the remaining medicines.');
             }
 
@@ -105,8 +112,9 @@ class CreateReservationAction
                 'pharmacy_id' => $pharmacyId,
                 'prescription_id' => $prescriptionId,
                 'continued_from_reservation_id' => $continuedFromId,
-                'prescription_remainder' => $remainingItems === [] ? null : [
+                'prescription_remainder' => $remainingItems === [] && $continuedFromId === null ? null : [
                     'items' => $remainingItems,
+                    'accounted_failed_ids' => $accountedFailedIds,
                     'exclude_pharmacy_ids' => [...$usedPharmacyIds, $pharmacyId],
                 ],
                 'status' => ReservationStatus::Pending,
