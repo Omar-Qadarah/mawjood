@@ -63,6 +63,14 @@ class CompletePrescriptionStockTest extends TestCase
             ->assertJsonPath('data.0.items.0.quantity', 2)->assertJsonCount(2, 'data.0.items.0.packages')
             ->assertJsonCount(1, 'data.0.items.1.packages');
 
+        $this->postJson(self::ENDPOINT, [
+            'items' => $items, 'exclude_pharmacy_ids' => [$pharmacy->id],
+        ])->assertOk()->assertJsonPath('meta.match_type', 'partial')->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.pharmacy.id', $partial->id);
+        $this->postJson(self::ENDPOINT, [
+            'items' => $items, 'exclude_pharmacy_ids' => [$pharmacy->id, $partial->id],
+        ])->assertOk()->assertJsonPath('meta.match_type', 'none')->assertJsonCount(0, 'data');
+
         $items[1]['quantity'] = 17;
         $this->postJson(self::ENDPOINT, ['items' => $items])->assertOk()
             ->assertJsonPath('meta.match_type', 'partial')->assertJsonPath('meta.total', 2)

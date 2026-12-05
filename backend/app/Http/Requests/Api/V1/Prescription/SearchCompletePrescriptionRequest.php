@@ -22,6 +22,8 @@ class SearchCompletePrescriptionRequest extends FormRequest
             'items.*.name' => ['required', 'string', 'max:100'],
             'items.*.strength' => ['required', 'string', 'max:50'],
             'items.*.quantity' => ['required', 'integer', 'between:1,4294967295'],
+            'exclude_pharmacy_ids' => ['sometimes', 'array', 'list', 'max:100'],
+            'exclude_pharmacy_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
             'page' => ['sometimes', 'integer', 'between:1,1000'],
         ];
     }

@@ -5,10 +5,10 @@ function PharmacyMatch({ match, partial, busy, onChoose }) {
     const [selectedIds, setSelectedIds] = useState(() => match.items.map(item => item.selected_listing_id));
     const { pharmacy, items } = match;
     const selectedPackages = items.map((item, index) => item.packages.find(listing => listing.id === selectedIds[index]));
-    const reservation = items.flatMap((item, index) => {
-        const listing = selectedPackages[index];
-        return listing ? [{ listing, quantity: Math.min(item.quantity, listing.available_quantity), partial }] : [];
-    });
+    const quantities = items.map((item, index) => selectedPackages[index]
+        ? Math.min(item.quantity, selectedPackages[index].available_quantity) : 0);
+    const reservation = items.flatMap((_, index) => quantities[index] > 0
+        ? [{ listing: selectedPackages[index], quantity: quantities[index], partial }] : []);
     const duplicate = new Set(reservation.map(item => item.listing.id)).size !== reservation.length;
 
     return <article className="prescription-pharmacy">
@@ -18,8 +18,7 @@ function PharmacyMatch({ match, partial, busy, onChoose }) {
         </header>
         <div className="prescription-package-options">
             {items.map((item, index) => {
-                const listing = selectedPackages[index];
-                const quantity = listing ? Math.min(item.quantity, listing.available_quantity) : 0;
+                const quantity = quantities[index];
                 const medicine = item.name + ' · ' + item.strength;
                 if (item.packages.length === 0) {
                     return <div className="prescription-unavailable" key={index}>
@@ -49,7 +48,10 @@ function PharmacyMatch({ match, partial, busy, onChoose }) {
         </div>
         {duplicate && <p role="status">Choose a different package for each medicine line.</p>}
         <button type="button" className="button primary" disabled={busy || duplicate || reservation.length === 0}
-            onClick={() => onChoose(reservation)}>
+            onClick={() => onChoose(reservation, items.flatMap((item, index) => {
+                const quantity = item.quantity - quantities[index];
+                return quantity > 0 ? [{ name: item.name, strength: item.strength, quantity }] : [];
+            }))}>
             {partial ? 'Add available medicines to reservation' : 'Add all to reservation'}
         </button>
     </article>;

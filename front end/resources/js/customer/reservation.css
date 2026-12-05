@@ -163,3 +163,14 @@
 .prescription-stock-option { display: grid; gap: .3rem; }
 .prescription-stock-option p, .prescription-unavailable strong { color: var(--text-muted, #4b5d62); font-size: .92rem; }
 .prescription-unavailable { display: flex; gap: .4rem 1rem; flex-wrap: wrap; justify-content: space-between; }
+
+.reservation-remaining {
+    display: grid;
+    justify-items: start;
+    gap: .65rem;
+    width: 100%;
+    padding: .85rem;
+    background: #e9f5f1;
+    border: 1px solid var(--line);
+    border-radius: .65rem;
+}

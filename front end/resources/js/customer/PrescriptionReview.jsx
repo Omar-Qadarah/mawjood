@@ -11,11 +11,11 @@ function isReadyForSearch(medicine) {
         && quantity >= 1 && quantity <= maxPackageQuantity;
 }
 
-export default function PrescriptionReview({ busy, onSearch, onClearResults }) {
+export default function PrescriptionReview({ busy, initialMedicines, onSearch, onClearResults, onReadAnotherPhoto }) {
     const [image, setImage] = useState(null);
     const [provider, setProvider] = useState('gemini');
     const [consent, setConsent] = useState(false);
-    const [medicines, setMedicines] = useState(null);
+    const [medicines, setMedicines] = useState(() => initialMedicines?.map(item => ({ ...item, selected: true })) ?? null);
     const [reading, setReading] = useState(false);
     const [error, setError] = useState('');
     const addedMedicineIndex = useRef(null);
@@ -159,7 +159,7 @@ export default function PrescriptionReview({ busy, onSearch, onClearResults }) {
             <button className="button secondary" type="button" disabled={busy} onClick={() => {
                 setMedicines(null);
                 setError('');
-                onClearResults();
+                onReadAnotherPhoto();
             }}>Read another photo</button>
         </>}
         <a className="text-button" href="/reserve">Search by medicine name instead</a>

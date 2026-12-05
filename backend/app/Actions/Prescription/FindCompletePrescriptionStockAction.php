@@ -9,7 +9,7 @@ use Illuminate\Validation\ValidationException;
 
 class FindCompletePrescriptionStockAction
 {
-    public function execute(array $items): array
+    public function execute(array $items, array $excludePharmacyIds = []): array
     {
         $lines = [];
         foreach ($items as $item) {
@@ -28,6 +28,7 @@ class FindCompletePrescriptionStockAction
         foreach ($items as $index => $item) {
             $packagesByPharmacy = InventoryItem::query()
                 ->publicStock($date)
+                ->whereNotIn('pharmacy_id', $excludePharmacyIds)
                 ->whereHas('medicine', fn (Builder $medicine) => $medicine
                     ->matchingPrescriptionName($item['name'])->matchingPrescriptionStrength($item['strength']))
                 ->orderBy('selling_price')->orderBy('id')->get()->groupBy('pharmacy_id');

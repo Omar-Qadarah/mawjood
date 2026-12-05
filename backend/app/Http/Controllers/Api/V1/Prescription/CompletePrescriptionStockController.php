@@ -14,7 +14,7 @@ class CompletePrescriptionStockController extends Controller
     {
         $page = (int) $request->validated('page', 1);
         $perPage = 10;
-        $result = $find->execute($request->validated('items'));
+        $result = $find->execute($request->validated('items'), $request->validated('exclude_pharmacy_ids', []));
         $matches = $result['pharmacies'];
         $data = $matches->forPage($page, $perPage)->values()->map(function (array $match) use ($request): array {
             $match['items'] = array_map(function (array $item) use ($request): array {
