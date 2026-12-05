@@ -88,7 +88,7 @@ function PharmacyProfile() {
             <img className="pharmacy-profile-cover" src={profile.coverUrl} alt="" />
             <div className="pharmacy-profile-identity">
                 <div className="pharmacy-profile-avatar" aria-hidden="true">
-                    {avatar ? <img src={avatar} alt="" onError={() => setAvatar(null)} /> : initials}
+                    {avatar ? <img src={avatar} alt="" style={profile.photoPosition ? { objectPosition: profile.photoPosition } : undefined} onError={() => setAvatar(null)} /> : initials}
                 </div>
                 <div><h1>{profile.name}</h1><p>{profile.city}</p></div>
             </div>

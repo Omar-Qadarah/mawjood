@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\PharmacyStatus;
 use App\Support\PharmacyPhone;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -79,6 +80,34 @@ class Pharmacy extends Model
         $phone = PharmacyPhone::normalize($this->phone);
 
         return $phone !== null && preg_match(PharmacyPhone::PATTERN, $phone) === 1 ? $phone : null;
+    }
+
+    public function isOpenAt(CarbonInterface $time): ?bool
+    {
+        $day = strtolower($time->format('l'));
+        $clock = $time->format('H:i');
+        $hours = $this->opening_hours;
+
+        if (!$hours) {
+            return null;
+        }
+
+        if (!array_is_list($hours)) {
+            $entry = $hours[$day] ?? null;
+            if (!is_string($entry) || !preg_match('/^(\d{2}:\d{2})\s*[-–]\s*(\d{2}:\d{2})$/u', $entry, $times)) {
+                return null;
+            }
+            return $times[1] <= $clock && $times[2] > $clock;
+        }
+
+        $slots = collect($hours)->filter(fn ($slot) => is_array($slot) && isset($slot['opens_at'], $slot['closes_at']));
+        if ($slots->isEmpty()) {
+            return null;
+        }
+        $dated = $slots->where('date', $time->toDateString());
+
+        return ($dated->isNotEmpty() ? $dated : $slots->where('day', $day))
+            ->contains(fn ($slot) => $slot['opens_at'] <= $clock && $slot['closes_at'] > $clock);
     }
 
     public function scopeSearchDirectory(Builder $query, ?string $search): Builder

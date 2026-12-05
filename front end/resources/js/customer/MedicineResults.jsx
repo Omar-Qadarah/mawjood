@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, Notice } from '../admin/ui';
 import { request } from '../services/laravel';
 import CustomerSearchAddress from './CustomerSearchAddress';
+import { hasMapCoordinates, pharmacyDirectionsUrl } from './medicine-map-location';
 import './site.css';
 import './medicine-results.css';
 
 const distances = [2, 5, 10, 20];
 const pageSizes = [6, 9, 12, 24];
-const defaultPageSizes = { cards: 9, list: 6 };
+const mobileLayout = window.matchMedia('(max-width: 760px)');
+const defaultPageSizes = { cards: mobileLayout.matches ? 6 : 9, list: 6 };
 const params = new URLSearchParams(window.location.search);
 const initialView = params.get('catalog_view') === 'list' ? 'list' : 'cards';
 const arabic = document.documentElement.lang === 'ar';
@@ -16,6 +18,13 @@ const words = arabic ? {
     catalog: 'تصفّح الأدوية', findPharmacies: 'اعثر على الصيدليات', backToCatalog: 'عرض جميع الأدوية',
     cards: 'بطاقات', list: 'قائمة', view: 'طريقة العرض', perPage: 'عدد العناصر في الصفحة',
     pharmacyResults: 'الصيدليات المطابقة', pharmacyProfile: 'صفحة الصيدلية',
+    switchToList: 'التبديل إلى عرض القائمة', switchToCards: 'التبديل إلى عرض البطاقات',
+    showMap: 'عرض الخريطة', backToResults: 'العودة إلى النتائج', mapLabel: 'خريطة الصيدليات المطابقة',
+    mapLoading: 'جارٍ تحميل الخريطة…', mapUnavailable: 'الخريطة غير متاحة. يمكنك فتح الاتجاهات من النتائج.',
+    noMapPoints: 'لا توجد مواقع لعرضها على الخريطة.',
+    unmapped: count => `${count} من الصيدليات لا تظهر على الخريطة. اعرض القائمة لرؤية كل النتائج.`,
+    choosePharmacy: 'اختر صيدلية', cluster: count => `${count} صيدليات في هذا الموقع`,
+    closeDetails: 'إغلاق تفاصيل الصيدلية', closed: 'مغلق الآن',
     catalogEmpty: 'لا توجد أدوية تطابق هذه الفلاتر.',
     clear: 'مسح الكل', city: 'المدينة', cities: 'جميع المدن', distance: 'المسافة', km: 'كم',
     stock: 'المتوفر فقط', open: 'مفتوح الآن', sort: 'الأقرب مع توفر الدواء', apply: 'عرض النتائج',
@@ -35,6 +44,14 @@ const words = arabic ? {
     catalog: 'Browse medicines', findPharmacies: 'Find pharmacies', backToCatalog: 'Browse all medicines',
     cards: 'Cards', list: 'List', view: 'Display view', perPage: 'Items per page',
     pharmacyResults: 'Pharmacy results', pharmacyProfile: 'Pharmacy profile',
+    switchToList: 'Switch to List view', switchToCards: 'Switch to Cards view',
+    showMap: 'Show map', backToResults: 'Back to results', mapLabel: 'Map of matching pharmacies',
+    mapLoading: 'Loading map…', mapUnavailable: 'The map is unavailable. You can still open Directions from the results.',
+    noMapPoints: 'There are no locations to display on the map.',
+    unmapped: count => count === 1 ? '1 matching pharmacy has no map pin. View the list to see all results.'
+        : `${count} matching pharmacies have no map pins. View the list to see all results.`,
+    choosePharmacy: 'Choose a pharmacy', cluster: count => `${count} pharmacies at this location`,
+    closeDetails: 'Close pharmacy details', closed: 'Closed now',
     catalogEmpty: 'No medicine packages match these filters.',
     clear: 'Clear all', city: 'City', cities: 'All cities', distance: 'Distance', km: 'km',
     stock: 'In stock only', open: 'Open now', sort: 'Nearest with stock', apply: 'Show results',
@@ -59,6 +76,14 @@ const initialFilters = {
     open: params.get('open_now') === '1',
 };
 const packageImage = document.getElementById('mawjood-reserve')?.dataset.packageImage;
+const localizedName = item => (arabic ? item.name_ar || item.name_en : item.name_en || item.name_ar) ?? '';
+
+function MapLoadFailure({ onUnavailable }) {
+    useEffect(onUnavailable, [onUnavailable]);
+    return null;
+}
+
+const MedicineSearchMap = lazy(() => import('./MedicineSearchMap').catch(() => ({ default: MapLoadFailure })));
 
 function PageSizeField({ value, onChange }) {
     return <label className="medicine-page-size">{words.perPage}
@@ -138,12 +163,11 @@ function FilterFields({ filters, cities, hasAddress, browseMode, onChange }) {
     </div>;
 }
 
-function PharmacyCard({ pharmacy, busy, cart, onAdd, compact }) {
+function PharmacyCard({ pharmacy, busy, cart, onAdd, compact, mapFallback = false }) {
     const [details, setDetails] = useState(null);
     const [photo, setPhoto] = useState(pharmacy.photo_url);
-    const name = arabic ? pharmacy.name_ar || pharmacy.name_en : pharmacy.name_en || pharmacy.name_ar;
+    const name = localizedName(pharmacy);
     const initials = name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase();
-    const directions = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(pharmacy.coordinates.join(','));
     const IdentityTag = compact ? 'span' : 'div';
     const identity = <IdentityTag className="medicine-identity">
         <span className="medicine-pharmacy-photo" aria-hidden="true">
@@ -158,8 +182,9 @@ function PharmacyCard({ pharmacy, busy, cart, onAdd, compact }) {
     const actions = <div className="medicine-actions">
         {compact && <a className="medicine-icon" href={pharmacy.profile_url} title={words.pharmacyProfile}
             aria-label={words.pharmacyProfile + ' · ' + name}><Icon name="pharmacies" /></a>}
-        <a className="medicine-icon" href={directions} target="_blank" rel="noopener noreferrer"
-            title={words.directions} aria-label={words.directions}><Icon name="location" /></a>
+        <a className={mapFallback ? 'medicine-icon medicine-fallback-directions' : 'medicine-icon'}
+            href={pharmacyDirectionsUrl(pharmacy)} target="_blank" rel="noopener noreferrer"
+            title={words.directions} aria-label={words.directions}><Icon name="location" />{mapFallback && words.directions}</a>
         {pharmacy.phone && <a className="medicine-icon" href={'tel:' + pharmacy.phone}
             title={words.call} aria-label={words.call}>
             <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.65"><path d="M6 3h4l2 5-3 2a13 13 0 0 0 5 5l2-3 5 2v4a3 3 0 0 1-3 3C10 21 3 14 3 6a3 3 0 0 1 3-3Z"/></svg>
@@ -228,6 +253,8 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
     const [draftSize, setDraftSize] = useState(null);
     const [page, setPage] = useState(1);
     const [view, setView] = useState(initialView);
+    const [mapOpen, setMapOpen] = useState(false);
+    const [mapFailed, setMapFailed] = useState(false);
     const [sizes, setSizes] = useState(() => {
         const size = Number(params.get('per_page'));
         return pageSizes.includes(size) ? { ...defaultPageSizes, [initialView]: size } : defaultPageSizes;
@@ -239,8 +266,19 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
     const [error, setError] = useState('');
     const dialog = useRef(null);
     const sheetTrigger = useRef(null);
+    const mobileMapBack = useRef(null);
+    const mapTrigger = useRef(null);
+    const openedBy = useRef(null);
     const browseMode = !search && !medicineId;
     const perPage = sizes[view];
+    const mapPoints = results?.map_points;
+    const pins = useMemo(() => (mapPoints ?? []).filter(hasMapCoordinates), [mapPoints]);
+    const missingPins = (mapPoints?.length ?? 0) - pins.length;
+    const mapUnavailable = useCallback(() => setMapFailed(true), []);
+
+    useEffect(() => {
+        if (mapOpen && mobileLayout.matches) mobileMapBack.current?.focus({ preventScroll: true });
+    }, [mapOpen]);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -249,6 +287,7 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
         if (search) query.set('search', search);
         if (medicineId) query.set('medicine_id', medicineId);
         if (filters.city) query.set('city', filters.city);
+        if (mapOpen) query.set('include_map', '1');
         const url = new URL(window.location.href);
         for (const name of ['search', 'medicine_id', 'radius', 'city', 'in_stock', 'open_now']) {
             const value = query.get(name);
@@ -265,7 +304,15 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
         }
         setLoading(true);
         setError('');
-        request('/medicines/search', { query, signal: controller.signal }).then(response => {
+        setMapFailed(false);
+        const requestResults = () => request('/medicines/search', { query, signal: controller.signal });
+        requestResults().catch(async exception => {
+            if (!mapOpen || controller.signal.aborted) throw exception;
+            query.delete('include_map');
+            const response = await requestResults();
+            if (!controller.signal.aborted) setMapFailed(true);
+            return response;
+        }).then(response => {
             if (controller.signal.aborted) return;
             if (page > response.meta.last_page) {
                 setPage(response.meta.last_page);
@@ -282,7 +329,7 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
             if (!controller.signal.aborted) setLoading(false);
         });
         return () => controller.abort();
-    }, [search, medicineId, filters, page, view, perPage]);
+    }, [search, medicineId, filters, page, view, perPage, mapOpen]);
 
     function updateFilters(change) {
         setPage(1);
@@ -300,21 +347,38 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
     }
 
     function showSearch(term, id = null) {
+        setMapOpen(false);
         setInput(term);
         setPage(1);
         setSearch(term);
         setMedicineId(id);
     }
 
+    function openFilters(event) {
+        openedBy.current = event.currentTarget;
+        setDraft(filters);
+        setDraftSize(perPage);
+        dialog.current.showModal();
+    }
+
+    function closeMap() {
+        setMapOpen(false);
+        requestAnimationFrame(() => mapTrigger.current?.focus({ preventScroll: true }));
+    }
+
     const browsing = results?.meta.view === 'catalog';
     const scope = results?.meta.scope;
 
-    return <section className="medicine-results" aria-labelledby="medicine-results-title">
+    const showPharmacyList = !mapOpen || mapFailed;
+    const layoutLabel = view === 'cards' ? words.switchToList : words.switchToCards;
+
+    return <section className={'medicine-results' + (mapOpen ? ' medicine-map-open' : '')} aria-labelledby="medicine-results-title"
+        onKeyDown={event => { if (mapOpen && event.key === 'Escape' && !dialog.current?.open) closeMap(); }}>
         <div className="medicine-search-layout">
             <div className="medicine-search-intro">
                 <div className="medicine-search-heading">
                     <button type="button" className="medicine-filter-trigger" ref={sheetTrigger} aria-haspopup="dialog"
-                        onClick={() => { setDraft(filters); setDraftSize(perPage); dialog.current.showModal(); }}><Icon name="adjust" />{words.filters}</button>
+                        title={words.filters} aria-label={words.filters} onClick={openFilters}><Icon name="adjust" /></button>
                     <h1 id="medicine-results-title">{words.title}</h1>
                 </div>
                 <form className="medicine-search-field" role="search" onSubmit={submitSearch}>
@@ -322,7 +386,7 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
                         onChange={event => setInput(event.target.value)} /></label>
                     <button className="button primary" type="submit">{words.search}</button>
                 </form>
-                <Notice error>{error}</Notice>
+                {!mapOpen && <Notice error>{error}</Notice>}
             </div>
             <aside className="medicine-filter-sidebar" aria-label={words.filters}>
                 <div className="medicine-sidebar-controls">
@@ -339,15 +403,35 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
                 </div>
             </aside>
             <div className="medicine-result-list" aria-busy={loading}>
+                {mapOpen && <div className="medicine-mobile-map-toolbar">
+                    <button type="button" className="medicine-icon medicine-map-back" ref={mobileMapBack} aria-label={words.backToResults}
+                        title={words.backToResults} onClick={closeMap}><Icon name="arrow" /></button>
+                    <h2>{words.mapLabel}</h2>
+                    <button type="button" className="medicine-icon" aria-haspopup="dialog" aria-label={words.filters}
+                        title={words.filters} onClick={openFilters}><Icon name="adjust" /></button>
+                </div>}
                 <div className="medicine-catalog-toolbar">
                     <h2 className="medicine-catalog-title" id="medicine-catalog-title">{browseMode ? words.catalog : words.pharmacyResults}</h2>
-                    <div className="medicine-catalog-controls">
-                        <div className="medicine-view-switch" role="group" aria-label={words.view}>
-                            {['cards', 'list'].map(option => <button type="button" key={option} aria-pressed={view === option}
-                                onClick={() => { if (view !== option) { setPage(1); setView(option); } }}>{words[option]}</button>)}
-                        </div>
+                </div>
+                <div className="medicine-results-controls">
+                    {!browseMode && !mapOpen && <button type="button" className="medicine-back-catalog"
+                        onClick={() => showSearch('')}>{words.backToCatalog}</button>}
+                    <div className="medicine-result-actions">
+                        {!mapOpen && <button type="button" className="medicine-icon" aria-label={layoutLabel} title={layoutLabel}
+                            onClick={() => { setPage(1); setView(view === 'cards' ? 'list' : 'cards'); }}>
+                            <Icon name={view === 'cards' ? 'menu' : 'overview'} />
+                        </button>}
+                        {!browseMode && <button type="button" className={'medicine-icon' + (mapOpen ? ' medicine-map-back' : '')}
+                            ref={mapTrigger} aria-label={mapOpen ? words.backToResults : words.showMap}
+                            title={mapOpen ? words.backToResults : words.showMap} onClick={mapOpen ? closeMap : () => setMapOpen(true)}>
+                            {mapOpen ? <Icon name="arrow" /> : <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"
+                                fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15" />
+                            </svg>}
+                        </button>}
                     </div>
                 </div>
+                {mapOpen && <Notice error>{error}</Notice>}
                 {loading ? <p role="status">{words.loading}</p> : results && <>
                     <p role="status">
                         {scope === 'country' && filters.city
@@ -359,18 +443,24 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
                             {results.data.map(medicine => <CatalogCard key={medicine.id} medicine={medicine}
                                 onSelect={(id, name) => showSearch(name, String(id))} />)}
                         </div>
-                    </section> : <>
-                        <button type="button" className="medicine-back-catalog" onClick={() => showSearch('')}>{words.backToCatalog}</button>
+                    </section> : showPharmacyList ? <>
+                        {mapOpen && mapFailed && <p role="status" className="medicine-map-notice">{words.mapUnavailable}</p>}
                         {results.data.map(pharmacy => <PharmacyCard key={pharmacy.id} pharmacy={pharmacy} busy={busy}
-                            cart={cart} onAdd={onAdd} compact={view === 'list'} />)}
+                            cart={cart} onAdd={onAdd} compact={!mapOpen && view === 'list'} mapFallback={mapOpen} />)}
+                    </> : <>
+                        {missingPins > 0 && <p role="status" className="medicine-map-notice">{words.unmapped(missingPins)}</p>}
+                        {!pins.length ? <p role="status" className="medicine-map-notice">{words.noMapPoints}</p>
+                            : <Suspense fallback={<p role="status">{words.mapLoading}</p>}>
+                                <MedicineSearchMap pharmacies={pins} words={words} localizedName={localizedName} onUnavailable={mapUnavailable} />
+                            </Suspense>}
                     </>}
                 </>}
-                {results?.meta.last_page > 1 && <ResultsPagination key={results.meta.current_page + ':' + results.meta.last_page}
+                {showPharmacyList && results?.meta.last_page > 1 && <ResultsPagination key={results.meta.current_page + ':' + results.meta.last_page}
                     current={results.meta.current_page} last={results.meta.last_page} loading={loading} onPage={setPage} />}
             </div>
         </div>
         <dialog ref={dialog} className="medicine-filter-sheet" aria-labelledby="medicine-mobile-filters"
-            onClose={() => sheetTrigger.current?.focus()}>
+            onClose={() => (openedBy.current ?? sheetTrigger.current)?.focus()}>
             <div className="medicine-filter-heading"><h2 id="medicine-mobile-filters">{words.filters}</h2>
                 <button type="button" onClick={() => { setDraft(defaultFilters); setDraftSize(defaultPageSizes[view]); }}>{words.clear}</button>
                 <button type="button" className="medicine-icon" aria-label={words.close} onClick={() => dialog.current.close()}><Icon name="close" /></button></div>

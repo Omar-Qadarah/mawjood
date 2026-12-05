@@ -13,6 +13,14 @@ function readWeeklyHours(hours) {
     });
 }
 
+function timeInputValue(field, value) {
+    return field === 'closes_at' && value === '24:00' ? '00:00' : value;
+}
+
+function scheduleValue(field, value) {
+    return field === 'closes_at' && value === '00:00' ? '24:00' : value;
+}
+
 function WeeklyHours({ schedule, onChange, hasLegacy }) {
     function toggle(day) {
         const isSelected = schedule.some((slot) => slot.day === day);
@@ -36,8 +44,8 @@ function WeeklyHours({ schedule, onChange, hasLegacy }) {
                         const action = field === 'opens_at' ? 'opens' : 'closes';
                         return <Field key={field} label={action === 'opens' ? 'Opens' : 'Closes'}>
                             <input type="time" required name={'slot-' + index + '-' + field} aria-label={label + ' ' + action + (position ? ' slot ' + (position + 1) : '')}
-                                value={schedule[index][field]} onInput={(event) => onChange(schedule.map((entry, entryIndex) =>
-                                    entryIndex === index ? { ...entry, [field]: event.target.value } : entry))} />
+                                value={timeInputValue(field, schedule[index][field])} onInput={(event) => onChange(schedule.map((entry, entryIndex) =>
+                                    entryIndex === index ? { ...entry, [field]: scheduleValue(field, event.target.value) } : entry))} />
                         </Field>;
                     })}
                     {indices.length > 1 && <button type="button" className="icon-button" aria-label={'Remove ' + label + ' slot ' + (position + 1)}
@@ -55,8 +63,8 @@ function DatedHours({ schedule, onChange }) {
         {schedule.map((slot, index) => <div className="dated-hours" key={index}>
             {[['date', 'Date'], ['opens_at', 'Opens'], ['closes_at', 'Closes']].map(([field, label]) => <Field key={field} label={label}>
                 <input type={field === 'date' ? 'date' : 'time'} aria-label={label + ' for date slot ' + (index + 1)} required
-                    value={slot[field]} onChange={(event) => onChange(schedule.map((entry, position) => position === index
-                        ? { ...entry, [field]: event.target.value } : entry))} />
+                    value={timeInputValue(field, slot[field])} onChange={(event) => onChange(schedule.map((entry, position) => position === index
+                        ? { ...entry, [field]: scheduleValue(field, event.target.value) } : entry))} />
             </Field>)}
             <button type="button" className="icon-button" aria-label={'Remove date slot ' + (index + 1)}
                 onClick={() => onChange(schedule.filter((_, position) => position !== index))}><Icon name="close" size={15} /></button>
@@ -93,7 +101,7 @@ export function PharmacyForm({ pharmacy, registration = false, ownerEditing = fa
         const schedule = weekly.map(({ day }, index) => ({
             day,
             opens_at: form.get('slot-' + index + '-opens_at'),
-            closes_at: form.get('slot-' + index + '-closes_at'),
+            closes_at: scheduleValue('closes_at', form.get('slot-' + index + '-closes_at')),
         }));
         if (!coordinates) {
             setError('Place the pharmacy pin on the map before saving.');

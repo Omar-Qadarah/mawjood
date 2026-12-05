@@ -51,7 +51,13 @@ abstract class PharmacyDetailsRequest extends FormRequest
                 Rule::in(['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'])],
             'opening_hours.*.date' => ['required_without:opening_hours.*.day', 'date_format:Y-m-d'],
             'opening_hours.*.opens_at' => ['required', 'date_format:H:i'],
-            'opening_hours.*.closes_at' => ['required', 'date_format:H:i', 'after:opening_hours.*.opens_at'],
+            'opening_hours.*.closes_at' => ['bail', 'required', 'regex:/^(?:(?:[01][0-9]|2[0-3]):[0-5][0-9]|24:00)$/D',
+                function (string $attribute, string $value, \Closure $fail): void {
+                    $opening = $this->input(str_replace('.closes_at', '.opens_at', $attribute));
+                    if (is_string($opening) && preg_match('/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/D', $opening) && $value <= $opening) {
+                        $fail('The closing time must be after the opening time.');
+                    }
+                }],
             'status' => ['sometimes', Rule::enum(PharmacyStatus::class)],
         ];
     }

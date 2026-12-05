@@ -91,6 +91,7 @@ class MedicineSearchController extends Controller
             'radius' => ['nullable', 'integer', Rule::in([2, 5, 10, 20])],
             'open_now' => ['sometimes', 'boolean'],
             'in_stock' => ['sometimes', 'boolean'],
+            'include_map' => ['sometimes', 'boolean'],
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', Rule::in([6, 9, 12, 24])],
         ]);
@@ -111,16 +112,8 @@ class MedicineSearchController extends Controller
             ->withExists(['inventoryItems as has_available_medicine' => $available]);
 
         if ($request->boolean('open_now')) {
-            $day = strtolower($now->format('l'));
-            $clock = $now->format('H:i');
             $openIds = Pharmacy::query()->searchable()->select('id', 'opening_hours')->cursor()
-                ->filter(function (Pharmacy $pharmacy) use ($date, $day, $clock) {
-                    $slots = collect($pharmacy->opening_hours)->filter(fn ($slot) => is_array($slot));
-                    $dated = $slots->where('date', $date);
-                    return ($dated->isNotEmpty() ? $dated : $slots->where('day', $day))
-                        ->contains(fn ($slot) => isset($slot['opens_at'], $slot['closes_at'])
-                            && $slot['opens_at'] <= $clock && $slot['closes_at'] > $clock);
-                })->pluck('id')->all();
+                ->filter(fn (Pharmacy $pharmacy) => $pharmacy->isOpenAt($now) === true)->pluck('id')->all();
             $base->whereIntegerInRaw('id', $openIds);
         }
 
@@ -157,41 +150,57 @@ class MedicineSearchController extends Controller
             return $this->groupedResponse($page, $page->items(), $scope, $address !== null, 'catalog');
         }
 
-        $query->with(['inventoryItems' => fn ($items) => $catalog($items)->with('medicine')
-            ->withAvailableQuantity($date)->orderByDesc('available_quantity')->orderBy('id')]);
         $query->orderByDesc('has_available_medicine');
         if ($address) {
             $query->orderBy('distance_km');
         }
-        $page = $query->orderBy('name_en')->orderBy('id')->paginate($filters['per_page'] ?? 10);
+        $query->orderBy('name_en')->orderBy('id');
+        $mapPoints = $request->boolean('include_map') ? (clone $query)
+            ->with(['inventoryItems' => fn ($items) => $catalog($items)
+                ->select('id', 'pharmacy_id', 'medicine_id')->with('medicine:id,name_ar,name_en')->orderBy('id')->limit(3)])
+            ->get()->map(fn (Pharmacy $pharmacy) => $this->pharmacyIdentity($pharmacy) + [
+                'open_now' => $pharmacy->isOpenAt($now),
+                'medicines' => $pharmacy->inventoryItems->map(fn (InventoryItem $item) => $item->medicine->only(['name_ar', 'name_en'])),
+            ]) : null;
+
+        $page = $query->with(['inventoryItems' => fn ($items) => $catalog($items)->with('medicine')
+            ->withAvailableQuantity($date)->orderByDesc('available_quantity')->orderBy('id')])
+            ->paginate($filters['per_page'] ?? 10);
         $data = $page->getCollection()->map(function (Pharmacy $pharmacy) use ($request) {
             $listings = $pharmacy->inventoryItems->map(function (InventoryItem $item) use ($request, $pharmacy) {
                 $item->setRelation('pharmacy', $pharmacy);
                 return (new MedicineSearchResource($item))->resolve($request) + ['stock_status' => $item->stockStatus()];
             });
-            return [
-                'id' => $pharmacy->id,
-                'name_ar' => $pharmacy->name_ar,
-                'name_en' => $pharmacy->name_en,
-                'city' => $pharmacy->city,
-                'phone' => $pharmacy->contactPhone(),
-                'coordinates' => [(float) $pharmacy->latitude, (float) $pharmacy->longitude],
-                'distance_km' => $pharmacy->distance_km === null ? null : round((float) $pharmacy->distance_km, 1),
-                'profile_url' => route('customer.pharmacies.profile', $pharmacy, absolute: false),
-                'photo_url' => $pharmacy->photoUrl('profile'),
-                'listings' => $listings,
-            ];
+            return $this->pharmacyIdentity($pharmacy) + ['listings' => $listings];
         });
-        return $this->groupedResponse($page, $data, $scope, $address !== null, 'pharmacies');
+        return $this->groupedResponse($page, $data, $scope, $address !== null, 'pharmacies', $mapPoints);
     }
 
-    private function groupedResponse(\Illuminate\Pagination\LengthAwarePaginator $page, iterable $data, string $scope, bool $hasAddress, string $view): JsonResponse
+    private function pharmacyIdentity(Pharmacy $pharmacy): array
+    {
+        return [
+            'id' => $pharmacy->id,
+            'name_ar' => $pharmacy->name_ar,
+            'name_en' => $pharmacy->name_en,
+            'city' => $pharmacy->city,
+            'address' => $pharmacy->address,
+            'phone' => $pharmacy->contactPhone(),
+            'coordinates' => [$pharmacy->latitude === null ? null : (float) $pharmacy->latitude,
+                $pharmacy->longitude === null ? null : (float) $pharmacy->longitude],
+            'distance_km' => $pharmacy->distance_km === null ? null : round((float) $pharmacy->distance_km, 1),
+            'profile_url' => route('customer.pharmacies.profile', $pharmacy, absolute: false),
+            'photo_url' => $pharmacy->photoUrl('profile'),
+        ];
+    }
+
+    private function groupedResponse(\Illuminate\Pagination\LengthAwarePaginator $page, iterable $data, string $scope, bool $hasAddress, string $view,
+        ?iterable $mapPoints = null): JsonResponse
     {
         return response()->json([
             'data' => $data,
             'cities' => Pharmacy::query()->searchable()->whereNotNull('city')->distinct()->orderBy('city')->pluck('city'),
             'meta' => ['scope' => $scope, 'current_page' => $page->currentPage(),
                 'last_page' => $page->lastPage(), 'total' => $page->total(), 'has_address' => $hasAddress, 'view' => $view],
-        ], headers: ['Cache-Control' => 'private, no-store']);
+        ] + ($mapPoints === null ? [] : ['map_points' => $mapPoints]), headers: ['Cache-Control' => 'private, no-store']);
     }
 }

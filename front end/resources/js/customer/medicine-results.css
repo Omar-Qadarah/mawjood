@@ -51,13 +51,10 @@
 .medicine-empty-message { display:block; margin-top:.25rem; }
 .medicine-catalog-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem; }
 .medicine-catalog-title { margin:0; font-size:1.25rem; }
-.medicine-catalog-controls { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem 1rem; }
-.medicine-view-switch { display:inline-flex; padding:3px; border:1px solid var(--search-line); border-radius:8px; background:#eaf3f3; }
-.medicine-view-switch button {
-    min-height:36px; padding:.3rem .65rem; border:0; border-radius:5px;
-    background:transparent; color:var(--search-action); font:inherit; font-size:.875rem; font-weight:650;
-}
-.medicine-view-switch button[aria-pressed="true"] { background:var(--search-action); color:#fff; }
+.medicine-results-controls { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem; }
+.medicine-result-actions { display:flex; gap:.35rem; margin-inline-start:auto; }
+.medicine-map-back svg { transform:scaleX(-1); }
+[dir="rtl"] .medicine-map-back svg { transform:none; }
 .medicine-page-size { display:grid; gap:.25rem; font-size:.875rem; }
 .medicine-page-size select { min-height:44px; padding:.3rem .45rem; border:1px solid var(--search-line); border-radius:8px; background:#fff; color:inherit; font:inherit; }
 .medicine-catalog-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.75rem; }
@@ -136,6 +133,45 @@
 }
 .medicine-address-dialog::backdrop { background:#10253566; }
 .medicine-address-dialog form { display:grid; gap:.55rem; margin-top:.55rem; }
+.medicine-mobile-map-toolbar { display:none; }
+.medicine-map {
+    position:relative; isolation:isolate; min-height:clamp(23rem, 56dvh, 37rem); overflow:hidden;
+    border:1px solid var(--search-line); border-radius:12px; background:#e6f0ea;
+}
+.medicine-map-canvas { position:absolute; inset:0; z-index:0; }
+.medicine-map-pin { display:grid; place-items:center; }
+.medicine-map-pin img {
+    display:block; width:100%; height:100%;
+    clip-path:polygon(50% 0,66% 2%,80% 9%,91% 21%,98% 33%,98% 45%,93% 56%,84% 68%,
+        71% 80%,50% 99%,32% 81%,19% 68%,9% 55%,3% 43%,2% 31%,8% 19%,19% 9%,33% 2%);
+}
+.medicine-map-cluster {
+    box-sizing:border-box; border:2px solid #fff; border-radius:50%; background:#086b61; color:#fff; font-weight:750;
+    box-shadow:0 1px 6px #193f4d66;
+}
+.medicine-map-pin:focus-visible { outline:2px solid #123b65; outline-offset:2px; }
+.medicine-map-loading, .medicine-map-notice {
+    padding:.5rem .7rem; border:1px solid var(--search-line); border-radius:8px; color:var(--search-ink); background:#edf7f6;
+}
+.medicine-map-loading { position:absolute; z-index:1; inset-block-start:.55rem; inset-inline-start:3rem; margin:0; pointer-events:none; }
+.medicine-map-popup {
+    --popup-width:min(18rem, calc(100% - 1rem));
+    box-sizing:border-box; position:absolute; z-index:2;
+    left:clamp(.5rem, calc(var(--anchor-x) - var(--popup-width) / 2), calc(100% - var(--popup-width) - .5rem));
+    top:calc(var(--anchor-y) - 51px); transform:translateY(-100%);
+    width:var(--popup-width); max-height:min(12rem, 45%); overflow:auto;
+    padding:.7rem; border:1px solid var(--search-line); border-radius:10px;
+    background:#fff; box-shadow:0 3px 15px #193f4d33;
+}
+.medicine-map-popup.popup-below { top:calc(var(--anchor-y) + 5px); transform:none; }
+.medicine-map-popup .medicine-map-close { position:absolute; inset-block-start:5px; inset-inline-end:5px; min-width:33px; min-height:33px; }
+.medicine-map-pharmacy { display:flex; align-items:center; gap:.55rem; padding-inline-end:32px; overflow-wrap:anywhere; }
+.medicine-map-pharmacy :is(a,p) { margin:0; color:inherit; }
+.medicine-map-pharmacy-select { display:grid; gap:.25rem; margin-block-end:.5rem; padding-inline-end:32px; }
+.medicine-map-pharmacy-select select { width:100%; min-width:0; }
+.medicine-map-medicines { margin:.45rem 0; color:var(--search-muted); font-size:.83rem; }
+.medicine-map-popup .primary { display:inline-flex; align-items:center; gap:.35rem; }
+.medicine-fallback-directions { display:inline-flex; gap:.25rem; align-items:center; padding-inline:.5rem; text-decoration:none; }
 @media (min-width: 761px) {
     .customer-search-shell > #mawjood-reserve { display:flex; flex-direction:column; }
     .reservation-page.medicine-search-page:has(> .medicine-search-content:not([hidden])) {
@@ -180,6 +216,23 @@
     .medicine-filter-trigger { display:inline-flex; gap:.36rem; align-items:center; justify-content:center; padding-inline:.55rem; font:inherit; font-weight:700; }
     .medicine-filter-sheet { box-sizing:border-box; position:fixed; inset:auto 0 0; width:min(100%,34rem); max-width:100%; margin:auto auto 0; padding:1rem; border-radius:16px 16px 0 0; }
     .medicine-filter-sheet > .button { display:flex; width:100%; justify-content:center; margin-top:.6rem; }
+    body.customer-search-shell:has(.medicine-map-open) { overflow:hidden; }
+    .customer-search-shell:has(.medicine-map-open) :is(.customer-header,.customer-footer),
+    .medicine-search-page:has(.medicine-map-open) > :not(.medicine-search-content),
+    .medicine-map-open :is(.medicine-search-intro,.medicine-filter-sidebar,.medicine-catalog-toolbar,.medicine-results-controls) { display:none; }
+    .medicine-map-open .medicine-result-list {
+        position:fixed; z-index:10; inset:0; display:flex; flex-direction:column; gap:.55rem;
+        box-sizing:border-box; overflow:auto; padding:.55rem; background:#f1f5f4;
+    }
+    .medicine-mobile-map-toolbar {
+        display:flex; justify-content:space-between; align-items:center; gap:.4rem; flex:none;
+        padding:.4rem; background:#fff; border:1px solid var(--search-line); border-radius:8px;
+    }
+    .medicine-mobile-map-toolbar h2 { margin:0; font-size:1rem; text-align:center; }
+    .medicine-map-open .medicine-map { flex:1; min-height:18rem; }
+    .medicine-map .medicine-map-popup { left:50%; top:12px; transform:translateX(-50%); max-height:60%; }
+    .medicine-map .leaflet-top { top:auto; bottom:20px; }
+    .medicine-map .leaflet-top .leaflet-control { margin-top:0; }
 }
 @media (max-width: 550px) {
     .medicine-package { grid-template-columns:minmax(0,1fr) auto; }

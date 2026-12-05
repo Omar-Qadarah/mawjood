@@ -9,5 +9,6 @@ export function formatHours(hours) {
 
     return hours.filter(slot => slot?.opens_at && slot?.closes_at)
         .map(slot => (weekdays.find(([day]) => day === slot.day)?.[1] ?? slot.date ?? '') +
-            ' · ' + slot.opens_at + '–' + slot.closes_at).join('\n');
+            ' · ' + (slot.opens_at === '00:00' && slot.closes_at === '24:00'
+                ? 'Open 24 hours' : slot.opens_at + '–' + slot.closes_at)).join('\n');
 }

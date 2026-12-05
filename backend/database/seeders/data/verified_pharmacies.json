@@ -1,0 +1,127 @@
+{
+  "verified_on": "2026-12-06",
+  "registry": "https://www.jfda.jo/ebv4.0/root_storage/ar/eb_list_page/الصيدليات_المرخصة.xlsx",
+  "pharmacies": [
+    {
+      "number": "2474",
+      "name_en": "Drug Center Pharmacy - Arjan",
+      "name_ar": "صيدلية مركز الدواء - عرجان",
+      "address": "Al-Hussaini Complex, 122 Al-Shaheed Street, opposite Oxford Schools, Amman",
+      "phone": "+962785770500",
+      "email": "info@drugcenterjo.net",
+      "coordinates": [
+        31.991453,
+        35.913905
+      ],
+      "hours": {
+        "daily": [
+          "00:00",
+          "24:00"
+        ]
+      },
+      "details": "https://drugcenterjo.net/our-branches/",
+      "map": "https://maps.app.goo.gl/qKGEFT2ph9ym8ec3A",
+      "photo": {
+        "file": "2474-1678297257.jpg",
+        "source": "https://kartaview.org/details/6577625/6886",
+        "image": "https://cdn.kartaview.org/pr:sharp/aHR0cHM6Ly9zdG9yYWdlMTMub3BlbnN0cmVldGNhbS5vcmcvZmlsZXMvcGhvdG8vMjAyMy8xLzEzL2x0aC82NTc3NjI1XzQ0NzkzXzYzYzE1OWI5MDQ0ODYuanBn",
+        "credit": "© Grab and KartaView Contributors",
+        "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "captured_on": "2023-01-11",
+        "focus": "right center"
+      }
+    },
+    {
+      "number": "2052",
+      "name_en": "Drug Center Pharmacy - Khalda",
+      "name_ar": "صيدلية مركز الدواء - خلدا",
+      "address": "360 Wasfi Al-Tal Street, before Dabouq Bridge, Khalda, Amman",
+      "phone": "+962785968699",
+      "email": "info@drugcenterjo.net",
+      "coordinates": [
+        31.996352,
+        35.834491
+      ],
+      "hours": {
+        "daily": [
+          "00:00",
+          "24:00"
+        ]
+      },
+      "details": "https://drugcenterjo.net/our-branches/",
+      "map": "https://maps.app.goo.gl/WxMmw7oGz599MtSG8",
+      "photo": {
+        "file": "2052-1679845977.jpg",
+        "source": "https://kartaview.org/details/6592857/959",
+        "image": "https://cdn.kartaview.org/pr:sharp/aHR0cHM6Ly9zdG9yYWdlMTMub3BlbnN0cmVldGNhbS5vcmcvZmlsZXMvcGhvdG8vMjAyMy8xLzE2L2x0aC82NTkyODU3XzNhNTNlXzYzYzU2NjRjMWNlNmQuanBn",
+        "credit": "© Grab and KartaView Contributors",
+        "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "captured_on": "2023-01-12",
+        "focus": "right center"
+      }
+    },
+    {
+      "number": "1330",
+      "name_en": "Drug Center Pharmacy - Tila Al Ali",
+      "name_ar": "صيدلية مركز الدواء - تلاع العلي",
+      "address": "214 Wasfi Al-Tal Street, near Al-Bashiti Signal, Tila Al Ali, Amman",
+      "phone": "+962785953595",
+      "email": "info@drugcenterjo.net",
+      "coordinates": [
+        31.994344,
+        35.859259
+      ],
+      "hours": {
+        "daily": [
+          "00:00",
+          "24:00"
+        ]
+      },
+      "details": "https://drugcenterjo.net/our-branches/",
+      "map": "https://maps.app.goo.gl/tohpdSDJBRMB2C596",
+      "photo": {
+        "file": "1330-1679852809.jpg",
+        "source": "https://kartaview.org/details/6592857/1377",
+        "image": "https://cdn.kartaview.org/pr:sharp/aHR0cHM6Ly9zdG9yYWdlMTMub3BlbnN0cmVldGNhbS5vcmcvZmlsZXMvcGhvdG8vMjAyMy8xLzE2L2x0aC82NTkyODU3X2YwNzIzXzYzYzU2NmE0NjljZDIuanBn",
+        "credit": "© Grab and KartaView Contributors",
+        "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "captured_on": "2023-01-12",
+        "focus": "left center"
+      }
+    },
+    {
+      "number": "3316",
+      "name_en": "Cady Pharmacy",
+      "name_ar": "صيدلية كادي",
+      "address": "Islamic Educational College Street, Dahiyet Al Rasheed, Amman",
+      "phone": "+962775131133",
+      "email": "cadypharmacy@outlook.com",
+      "coordinates": [
+        32.01452,
+        35.890032
+      ],
+      "hours": {
+        "daily": [
+          "08:00",
+          "02:00"
+        ],
+        "friday": [
+          "10:00",
+          "02:00"
+        ]
+      },
+      "details": "https://cadypharmacy.com/contact",
+      "map": "https://maps.app.goo.gl/wfnwr4rULvUkcNPt8",
+      "photo": {
+        "file": "3316-1685983849.jpg",
+        "source": "https://kartaview.org/details/6649849/6465",
+        "image": "https://cdn.kartaview.org/pr:sharp/aHR0cHM6Ly9zdG9yYWdlMTMub3BlbnN0cmVldGNhbS5vcmcvZmlsZXMvcGhvdG8vMjAyMy8xLzI0L2x0aC82NjQ5ODQ5Xzg5MDZjXzYzZDAwYjEwODNkYzQuanBn",
+        "credit": "© Grab and KartaView Contributors",
+        "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "captured_on": "2023-01-19",
+        "focus": "left center"
+      }
+    }
+  ],
+  "email_source": "https://drugcenterjo.net/"
+}
