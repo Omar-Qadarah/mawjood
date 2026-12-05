@@ -14,7 +14,8 @@ class CompletePrescriptionStockController extends Controller
     {
         $page = (int) $request->validated('page', 1);
         $perPage = 10;
-        $matches = $find->execute($request->validated('items'));
+        $result = $find->execute($request->validated('items'));
+        $matches = $result['pharmacies'];
         $data = $matches->forPage($page, $perPage)->values()->map(function (array $match) use ($request): array {
             $match['items'] = array_map(function (array $item) use ($request): array {
                 $item['packages'] = MedicineSearchResource::collection($item['packages'])->resolve($request);
@@ -28,6 +29,7 @@ class CompletePrescriptionStockController extends Controller
         return response()->json([
             'data' => $data,
             'meta' => [
+                'match_type' => $result['type'],
                 'current_page' => $page,
                 'last_page' => max(1, (int) ceil($matches->count() / $perPage)),
                 'total' => $matches->count(),

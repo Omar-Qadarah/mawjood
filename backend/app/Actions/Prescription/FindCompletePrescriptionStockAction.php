@@ -5,12 +5,11 @@ namespace App\Actions\Prescription;
 use App\Models\InventoryItem;
 use App\Models\Medicine;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 class FindCompletePrescriptionStockAction
 {
-    public function execute(array $items): Collection
+    public function execute(array $items): array
     {
         $lines = [];
         foreach ($items as $item) {
@@ -24,47 +23,59 @@ class FindCompletePrescriptionStockAction
         $items = array_values($lines);
 
         $date = today('Asia/Amman')->toDateString();
-        $candidates = null;
+        $candidates = [];
 
         foreach ($items as $index => $item) {
             $packagesByPharmacy = InventoryItem::query()
                 ->publicStock($date)
                 ->whereHas('medicine', fn (Builder $medicine) => $medicine
                     ->matchingPrescriptionName($item['name'])->matchingPrescriptionStrength($item['strength']))
-                ->withMinimumAvailableQuantity($date, (int) $item['quantity'])
-                ->when($candidates !== null, fn (Builder $query) => $query->whereIn('pharmacy_id', $candidates->keys()))
                 ->orderBy('selling_price')->orderBy('id')->get()->groupBy('pharmacy_id');
 
-            $candidates = $packagesByPharmacy->map(fn (Collection $packages, int $pharmacyId) => [
-                ...($candidates?->get($pharmacyId) ?? []),
-                $index => $packages,
-            ]);
-
-            if ($candidates->isEmpty()) {
-                return $candidates;
+            foreach ($packagesByPharmacy as $pharmacyId => $packages) {
+                $candidates[$pharmacyId][$index] = $packages;
             }
         }
 
-        return $candidates->map(function (array $packagesByLine) use ($items): ?array {
-            $lineByListing = [];
-            foreach (array_keys($packagesByLine) as $line) {
-                $visited = [];
-                if (! $this->assignListing($line, $packagesByLine, $lineByListing, $visited)) {
-                    return null;
-                }
+        $matches = collect($candidates)->map(function (array $packagesByLine) use ($items): array {
+            $eligible = [];
+            foreach ($items as $index => $item) {
+                $eligible[$index] = ($packagesByLine[$index] ?? collect())
+                    ->filter(fn (InventoryItem $listing) => $listing->available_quantity >= $item['quantity'])->values();
             }
+
+            $lineByListing = [];
+            foreach (array_keys($items) as $line) {
+                $visited = [];
+                $this->assignListing($line, $eligible, $lineByListing, $visited);
+            }
+
             $listingByLine = array_flip($lineByListing);
-            $pharmacy = $packagesByLine[0]->first()->pharmacy;
+            $matched = count($listingByLine);
+            $complete = $matched === count($items);
+            $pharmacy = reset($packagesByLine)->first()->pharmacy;
 
             return [
                 'pharmacy' => $pharmacy->only(['id', 'name_en', 'name_ar', 'city', 'address']),
+                'matched_lines' => $matched,
                 'items' => array_map(fn (array $item, int $index) => [
                     ...$item,
-                    'selected_listing_id' => $listingByLine[$index],
-                    'packages' => $packagesByLine[$index],
+                    'selected_listing_id' => $listingByLine[$index] ?? null,
+                    'available_quantity' => (int) ($packagesByLine[$index] ?? collect())->max('available_quantity'),
+                    'packages' => $complete ? $eligible[$index] : ($packagesByLine[$index] ?? collect()),
                 ], $items, array_keys($items)),
             ];
-        })->filter()->sortBy([['pharmacy.name_en', 'asc'], ['pharmacy.id', 'asc']])->values();
+        });
+
+        $completeMatches = $matches->where('matched_lines', count($items));
+        $results = $completeMatches->isNotEmpty() ? $completeMatches : $matches;
+
+        return [
+            'type' => $completeMatches->isNotEmpty() ? 'complete' : ($matches->isNotEmpty() ? 'partial' : 'none'),
+            'pharmacies' => $results->sortBy([
+                ['matched_lines', 'desc'], ['pharmacy.name_en', 'asc'], ['pharmacy.id', 'asc'],
+            ])->values(),
+        ];
     }
 
     private function assignListing(int $line, array $packagesByLine, array &$lineByListing, array &$visited): bool

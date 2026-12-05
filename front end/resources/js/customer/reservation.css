@@ -158,3 +158,6 @@
     flex-wrap: wrap;
     gap: .6rem 1rem;
 }
+
+.prescription-stock-lines li { font-size: .95rem; }
+.prescription-stock-lines strong { color: var(--text-muted, #4b5d62); }

@@ -41,11 +41,6 @@ class InventoryItem extends Model
             ->withAvailableQuantity($date);
     }
 
-    public function scopeWithMinimumAvailableQuantity(Builder $query, string $date, int $quantity): Builder
-    {
-        return $query->where(self::availableQuantityQuery($date), '>=', $quantity);
-    }
-
     public function scopeWithAvailableQuantity(Builder $query, string $date): Builder
     {
         return $query->addSelect(['available_quantity' => self::availableQuantityQuery($date)]);

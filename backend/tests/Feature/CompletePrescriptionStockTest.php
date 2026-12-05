@@ -58,12 +58,23 @@ class CompletePrescriptionStockTest extends TestCase
         ];
         $this->actingAs(User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]), 'web')->postJson(self::ENDPOINT, ['items' => $items])
             ->assertOk()->assertHeader('Cache-Control', 'no-store, private')
-            ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.pharmacy.id', $pharmacy->id)
+            ->assertJsonPath('meta.match_type', 'complete')->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.pharmacy.id', $pharmacy->id)
             ->assertJsonPath('data.0.items.0.quantity', 2)->assertJsonCount(2, 'data.0.items.0.packages')
             ->assertJsonCount(1, 'data.0.items.1.packages');
 
         $items[1]['quantity'] = 17;
-        $this->postJson(self::ENDPOINT, ['items' => $items])->assertOk()->assertJsonCount(0, 'data');
+        $this->postJson(self::ENDPOINT, ['items' => $items])->assertOk()
+            ->assertJsonPath('meta.match_type', 'partial')->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('data.0.pharmacy.id', $pharmacy->id)
+            ->assertJsonPath('data.0.items.1.available_quantity', 16)
+            ->assertJsonPath('data.0.items.1.selected_listing_id', null)
+            ->assertJsonPath('data.1.pharmacy.id', $partial->id)
+            ->assertJsonPath('data.1.items.1.available_quantity', 0);
+
+        $this->postJson(self::ENDPOINT, ['items' => [[
+            'name' => 'No matching medicine', 'strength' => '500 mg', 'quantity' => 1,
+        ]]])->assertOk()->assertJsonPath('meta.match_type', 'none')->assertJsonCount(0, 'data');
     }
 
     public function test_search_does_not_count_the_same_listing_for_multiple_confirmed_lines(): void
@@ -75,7 +86,8 @@ class CompletePrescriptionStockTest extends TestCase
             ['name' => 'Paracetamol', 'strength' => '500 mg', 'quantity' => 1],
         ];
         $this->actingAs(User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]), 'web')->postJson(self::ENDPOINT, ['items' => $items])
-            ->assertOk()->assertJsonPath('meta.total', 0);
+            ->assertOk()->assertJsonPath('meta.match_type', 'partial')->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.matched_lines', 1);
 
         $items[0] = ['name' => 'Paracetamol', 'strength' => '٥٠٠ ملغ', 'quantity' => 2];
         $this->postJson(self::ENDPOINT, ['items' => $items])->assertOk()
