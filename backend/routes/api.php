@@ -34,6 +34,7 @@ use App\Http\Controllers\Api\V1\Pharmacy\OwnerAttentionController;
 use App\Http\Controllers\Api\V1\Pharmacy\OwnerOverviewController;
 use App\Http\Controllers\Api\V1\Pharmacy\PharmacyController;
 use App\Http\Controllers\Api\V1\Prescription\PrescriptionController;
+use App\Http\Controllers\Api\V1\Prescription\ReadPrescriptionController;
 use App\Http\Controllers\Api\V1\Reservation\ReservationController;
 use App\Http\Controllers\Api\V1\Reservation\CustomerReservationListController;
 use App\Http\Controllers\Api\V1\Reservation\SandboxCheckoutController;
@@ -180,6 +181,10 @@ Route::prefix('v1')
             Route::post('reservations/{reservation}/stripe-sandbox/status', [SandboxCheckoutController::class, 'reconcile'])
                 ->whereNumber('reservation')->middleware('throttle:20,1')->name('reservations.stripe-sandbox.status');
 
+            Route::post('prescriptions/read', ReadPrescriptionController::class)
+                ->middleware('throttle:5,1')->name('prescriptions.read');
+            Route::post('prescriptions/matches', MedicineSearchController::class)
+                ->middleware('throttle:30,1')->name('prescriptions.matches');
             Route::post('prescriptions', [PrescriptionController::class, 'store'])
                 ->middleware('throttle:10,1')->name('prescriptions.store');
             Route::get('reservations/{reservation}/prescription/image', [PrescriptionController::class, 'image'])

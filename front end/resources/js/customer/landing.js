@@ -13,7 +13,6 @@ function showTip() {
     tipTimer = setTimeout(closeTip, 4000);
 }
 document.querySelector('[aria-label="Dismiss prescription tip"]').onclick = closeTip;
-document.querySelector('[aria-label="Read Prescription"]').onclick = () => { if (tip.hidden) showTip(); else closeTip(); };
 showTip();
 
 const frames = document.querySelector('.art canvas');

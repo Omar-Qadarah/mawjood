@@ -19,7 +19,7 @@ input,button{font:inherit;border:1px solid #b6c8c2;border-radius:.6rem;backgroun
 input{padding:.45rem .7rem;color:#142539}
 button{cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid #087970;outline-offset:3px}
-.icon{height:44px;display:grid;place-items:center}
+.icon{height:44px;display:grid;place-items:center;text-decoration:none}
 .primary{background:#08766a;color:white;border-color:#08766a}
 svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .tip{position:absolute;z-index:2;inset-inline-end:0;inset-block-start:calc(100% + 8px);padding:.45rem 2rem .45rem .65rem;border:1px solid #9bc6ba;border-radius:.5rem;background:#fff;box-shadow:0 4px 12px #103b3020;font-size:.8rem;color:#253946}

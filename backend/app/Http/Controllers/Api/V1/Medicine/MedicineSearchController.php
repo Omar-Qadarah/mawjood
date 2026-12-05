@@ -17,14 +17,40 @@ class MedicineSearchController extends Controller
 {
     public function __invoke(Request $request): JsonResponse
     {
+        $prescriptionMatch = $request->routeIs('api.v1.prescriptions.matches');
+        if ($prescriptionMatch) {
+            $user = $request->user();
+            abort_unless($user->is_active && $user->platform_role === PlatformRole::Customer, 403);
+        }
+
         $filters = $request->validate([
             'search' => ['required', 'string', 'max:150'],
             'radius' => ['nullable', 'integer', Rule::in([2, 5, 10, 20])],
             'sort' => ['nullable', Rule::in(['distance', 'price'])],
             'insurer_id' => ['nullable', 'integer', Rule::exists('insurance_companies', 'id')->where('is_active', true)],
-        ]);
+        ] + ($prescriptionMatch ? ['strength' => ['required', 'string', 'max:50']] : []));
         $query = InventoryItem::query()->publicMedicineSearch($filters['search'], today('Asia/Amman')->toDateString())
             ->with('pharmacy.acceptedInsurers');
+
+        if ($prescriptionMatch) {
+            $strength = strtr(mb_strtolower($filters['strength']), [
+                '٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4',
+                '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9',
+                '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4',
+                '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9',
+                '٫' => '.', '٪' => '%',
+                'ميكروغرام' => 'mcg', 'مليلتر' => 'ml', 'ملليتر' => 'ml',
+                'ملليغرام' => 'mg', 'مليغرام' => 'mg', 'ملغ' => 'mg', 'ملجم' => 'mg',
+                'مغ' => 'mg', 'مجم' => 'mg',
+                'غرام' => 'g', 'لكل' => ' per ',
+            ]);
+            $strength = preg_replace('/\s+per\s+(tablet|capsule)$/u', '', $strength);
+            $strength = preg_replace(['/\s+per\s+/u', '/\s+/u'], ['/', ''], $strength);
+            $query->whereHas('medicine', fn ($medicine) => $medicine->whereRaw(
+                "REPLACE(REPLACE(REGEXP_REPLACE(LOWER(TRIM(strength_text)), ' per (tablet|capsule)$', ''), ' per ', '/'), ' ', '') = ?",
+                [$strength],
+            ));
+        }
 
         $sort = $filters['sort'] ?? null;
         $radius = $filters['radius'] ?? null;
@@ -59,8 +85,12 @@ class MedicineSearchController extends Controller
             $query->reorder('distance_km')->orderBy('id');
         }
 
-        $response = MedicineSearchResource::collection($query->paginate(10)->withQueryString())->response();
+        $results = $query->paginate(10);
+        if (! $prescriptionMatch) {
+            $results->withQueryString();
+        }
+        $response = MedicineSearchResource::collection($results)->response();
 
-        return $nearby ? $response->header('Cache-Control', 'private, no-store') : $response;
+        return ($nearby || $prescriptionMatch) ? $response->header('Cache-Control', 'private, no-store') : $response;
     }
 }

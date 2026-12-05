@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Route;
 Route::view('/', 'customer-home')->name('customer.home');
 
 Route::view('/reserve', 'customer-reservation')->name('customer.reserve');
+Route::view('/read-prescription', 'customer-reservation')->name('customer.prescription');
 Route::view('/my-reservations', 'customer-reservation')->name('customer.reservations');
 Route::view('/pharmacy-directory', 'customer-pharmacies')->name('customer.pharmacies');
 Route::post('/pharmacy-directory/search', PharmacyDirectoryController::class)

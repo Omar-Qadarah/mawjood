@@ -20,6 +20,10 @@ return [
         'webhook_secret' => env('STRIPE_RESERVATION_TEST_WEBHOOK_SECRET'),
     ],
 
+    'ollama' => [
+        'prescription_model' => 'qwen3-vl:2b-instruct',
+    ],
+
     'openai' => [
         'key' => env('OPENAI_API_KEY'),
         'smart_search_model' => env('OPENAI_SMART_SEARCH_MODEL', 'gpt-4.1-mini'),

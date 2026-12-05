@@ -22,8 +22,8 @@
 <form class="actions" action="{{ route('customer.reserve') }}" method="get" role="search">
 <input name="search" type="search" aria-label="Medicine name" placeholder="Enter a medicine name" maxlength="150" required>
 <button class="icon primary" type="submit" aria-label="Find medicine"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4.5 4.5"/></svg></button>
-<button class="icon" type="button" aria-label="Read Prescription" aria-controls="prescription-tip"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5m4-6h8m-8 3h8m-8 3h5"/></svg></button>
-<div class="tip" id="prescription-tip"><strong>Read Prescription</strong> Photo reading isn’t available yet.<button type="button" aria-label="Dismiss prescription tip">×</button></div>
+<a class="icon" href="{{ route('customer.prescription') }}" aria-label="Read Prescription" aria-describedby="prescription-tip"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5m4-6h8m-8 3h8m-8 3h5"/></svg></a>
+<div class="tip" id="prescription-tip"><strong>Read Prescription</strong> Read medicine names and strengths from a photo.<button type="button" aria-label="Dismiss prescription tip">×</button></div>
 </form>
 </div>
 <div class="mobile-art" aria-hidden="true"><canvas width="1672" height="941"></canvas></div>

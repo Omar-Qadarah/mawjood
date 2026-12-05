@@ -93,3 +93,12 @@
     .customer-directory-results { grid-template-columns: minmax(0, 1fr); }
     .customer-directory-map { grid-row: 1; min-height: 17rem; }
 }
+
+.prescription-consent {
+    display: flex;
+    flex-basis: 100%;
+    align-items: flex-start;
+    gap: .6rem;
+}
+.prescription-consent input { margin-top: .25rem; accent-color: var(--accent); }
+.prescription-review input[type="file"] { max-width: 100%; }

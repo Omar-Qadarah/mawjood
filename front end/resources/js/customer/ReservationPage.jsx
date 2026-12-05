@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { searchAvailableMedicines } from '../services/catalog';
@@ -7,8 +7,11 @@ import { createReservation, getCustomerReservation, getPickupCode, quoteReservat
 import { Field, Notice, Status } from '../admin/ui';
 import '../admin/admin.css';
 import './reservation.css';
+import { searchPrescriptionMatches } from '../services/prescriptions';
 import MyReservations from './MyReservations';
 
+const PrescriptionReview = lazy(() => import('./PrescriptionReview'));
+const prescriptionPage = window.location.pathname.endsWith('/read-prescription');
 const root = document.querySelector('#mawjood-reserve');
 const historyPage = window.location.pathname.endsWith('/my-reservations');
 const startingQuery = new URLSearchParams(window.location.search);
@@ -26,6 +29,8 @@ function Totals({ pricing, pickedUp = false, sandboxPaid = false }) {
 function ReservationPage() {
     const { user, login, logout } = useAuth();
     const [results, setResults] = useState(null);
+    const [confirmedSearch, setConfirmedSearch] = useState(null);
+    const [matchPage, setMatchPage] = useState(null);
     const [cart, setCart] = useState([]);
     const [review, setReview] = useState(null);
     const [reservation, setReservation] = useState(null);
@@ -72,6 +77,24 @@ function ReservationPage() {
         }
     }
 
+    function clearPrescriptionResults() {
+        setConfirmedSearch(null);
+        setMatchPage(null);
+        setResults(null);
+        setError('');
+    }
+
+    function searchReviewedMedicine(search, page = 1) {
+        setResults(null);
+        setMatchPage(null);
+        return run(async () => {
+            const response = await searchPrescriptionMatches({ ...search, page });
+            setConfirmedSearch(search);
+            setResults(response.data);
+            setMatchPage(response.meta);
+        });
+    }
+
     function updateCart(next) {
         setCart(next);
         setReview(null);
@@ -95,7 +118,7 @@ function ReservationPage() {
     }
 
     return <main className="reservation-page">
-        <header><a href="/" className="reservation-brand">Mawjood</a><h1>{historyPage ? 'My reservations' : 'Reserve medicine'}</h1></header>
+        <header><a href="/" className="reservation-brand">Mawjood</a><h1>{historyPage ? 'My reservations' : prescriptionPage ? 'Read Prescription' : 'Reserve medicine'}</h1></header>
         <Notice error>{error}</Notice>
         {user === undefined ? <p role="status">Loading…</p>
             : user === null ? <section className="panel reservation-panel">
@@ -151,25 +174,35 @@ function ReservationPage() {
                 <a className="text-button" href="/reserve">New reservation</a>
             </section>
             : <>
-                <section className="panel reservation-panel">
-                    <h2>Find a medicine</h2>
-                    <form className="reservation-search" onSubmit={(event) => {
+                {prescriptionPage && !review && <Suspense fallback={<p role="status">Loading prescription reader…</p>}>
+                    <PrescriptionReview busy={busy} onSearch={searchReviewedMedicine} onClearResults={clearPrescriptionResults} />
+                </Suspense>}
+                {(!prescriptionPage || results !== null) && !review && <section className="panel reservation-panel">
+                    <h2>{prescriptionPage ? 'Available stock for ' + confirmedSearch.search + ' · ' + confirmedSearch.strength : 'Find a medicine'}</h2>
+                    {!prescriptionPage && <form className="reservation-search" onSubmit={(event) => {
                         event.preventDefault();
                         const search = new FormData(event.currentTarget).get('search').trim();
                         if (search) run(async () => setResults((await searchAvailableMedicines(new URLSearchParams({ search }))).data));
                     }}>
                         <Field label="Medicine name"><input name="search" type="search" defaultValue={startingSearch} maxLength={150} required /></Field>
                         <button className="button primary" disabled={busy || review !== null}>Search</button>
-                    </form>
+                    </form>}
                     {results?.length === 0 && <p>No available packages found.</p>}
                     <ul className="reservation-lines">{results?.map(listing => <li key={listing.id}>
                         <span><strong>{listing.medicine.name_en}</strong> · {listing.pharmacy.name_en}
-                            <small className="table-secondary">{listing.selling_price} {listing.currency} each</small></span>
+                            <small className="table-secondary">{prescriptionPage && listing.medicine.strength_text + ' · '}{listing.selling_price} {listing.currency} each</small></span>
                         <button className="button secondary" disabled={busy || review !== null || cart.some(line => line.listing.id === listing.id)
                             || (cart.length > 0 && cart[0].listing.pharmacy.id !== listing.pharmacy.id)}
                             onClick={() => updateCart([...cart, { listing, quantity: 1 }])}>Add</button>
                     </li>)}</ul>
-                </section>
+                    {matchPage?.last_page > 1 && <nav className="customer-list-pagination" aria-label="Medicine results pages">
+                        <button className="button secondary" disabled={busy || matchPage.current_page === 1}
+                            onClick={() => searchReviewedMedicine(confirmedSearch, matchPage.current_page - 1)}>Previous</button>
+                        <span>Page {matchPage.current_page} of {matchPage.last_page}</span>
+                        <button className="button secondary" disabled={busy || matchPage.current_page >= matchPage.last_page}
+                            onClick={() => searchReviewedMedicine(confirmedSearch, matchPage.current_page + 1)}>Next</button>
+                    </nav>}
+                </section>}
                 {cart.length > 0 && <section className="panel reservation-panel">
                     <h2>{review ? 'Review and confirm' : 'Your reservation'}</h2>
                     <p>{cart[0].listing.pharmacy.name_en}</p>
