@@ -2,6 +2,14 @@ import { useState } from 'react';
 import { Field, Notice } from '../admin/ui';
 import { readPrescription } from '../services/prescriptions';
 
+const maxPackageQuantity = 4294967295;
+
+function isReadyForSearch(medicine) {
+    const quantity = Number(medicine.quantity);
+    return medicine.name.trim() && medicine.strength.trim() && Number.isInteger(quantity)
+        && quantity >= 1 && quantity <= maxPackageQuantity;
+}
+
 export default function PrescriptionReview({ busy, onSearch, onClearResults }) {
     const [image, setImage] = useState(null);
     const [provider, setProvider] = useState('gemini');
@@ -10,6 +18,9 @@ export default function PrescriptionReview({ busy, onSearch, onClearResults }) {
     const [reading, setReading] = useState(false);
     const [error, setError] = useState('');
 
+    const selectedMedicines = medicines?.filter(medicine => medicine.selected) ?? [];
+    const canSearch = !busy && selectedMedicines.length > 0 && selectedMedicines.every(isReadyForSearch);
+
     async function read(event) {
         event.preventDefault();
         if (!image || !consent || reading) return;
@@ -17,7 +28,10 @@ export default function PrescriptionReview({ busy, onSearch, onClearResults }) {
         setError('');
         try {
             const { data } = await readPrescription(image, provider, consent);
-            setMedicines(data.map(medicine => ({ ...medicine, strength: medicine.strength ?? '', quantity: 1 })));
+            setMedicines(data.map(medicine => ({
+                ...medicine, strength: medicine.strength ?? '', quantity: 1,
+                selected: Boolean(medicine.name.trim() && medicine.strength?.trim()),
+            })));
             setImage(null);
             setConsent(false);
         } catch (exception) {
@@ -35,6 +49,11 @@ export default function PrescriptionReview({ busy, onSearch, onClearResults }) {
 
     function edit(index, field, value) {
         setMedicines(current => current.map((row, rowIndex) => rowIndex === index ? { ...row, [field]: value } : row));
+        onClearResults();
+    }
+
+    function selectAll(selected) {
+        setMedicines(current => current.map(medicine => ({ ...medicine, selected })));
         onClearResults();
     }
 
@@ -69,33 +88,54 @@ export default function PrescriptionReview({ busy, onSearch, onClearResults }) {
             </form>
         </> : <>
             <h2>Review the medicines found</h2>
-            <p>Check each name and strength against the original, then enter how many packages you need.</p>
+            <p>Select the medicines you want to search for, then check their names, strengths, and quantities. Cards with missing details start unselected.</p>
             {medicines.length === 0 && <p>No medicine names were clear enough to read. Try a clearer photo or search by name.</p>}
-            {medicines.length > 0 && <form className="prescription-confirm" onSubmit={event => {
+            {medicines.length > 0 && <form className="prescription-confirm" noValidate onSubmit={event => {
                 event.preventDefault();
-                onSearch(medicines.map(medicine => ({
+                if (!canSearch) return;
+                onSearch(selectedMedicines.map(medicine => ({
                     name: medicine.name.trim(), strength: medicine.strength.trim(), quantity: Number(medicine.quantity),
                 })));
             }}>
-                {medicines.map((medicine, index) => <fieldset className="prescription-medicine-line" key={index}>
-                    <legend>Medicine {index + 1}</legend>
+                <div className="prescription-search-actions">
+                    <button className="button secondary" type="button" disabled={busy || selectedMedicines.length === medicines.length}
+                        onClick={() => selectAll(true)}>Select all</button>
+                    <button className="button secondary" type="button" disabled={busy || selectedMedicines.length === 0}
+                        onClick={() => selectAll(false)}>Clear selection</button>
+                    <span role="status">{selectedMedicines.length} of {medicines.length} selected</span>
+                </div>
+                {medicines.map((medicine, index) => <fieldset
+                    className="prescription-medicine-line" data-selected={medicine.selected} key={index}
+                    onClick={event => {
+                        if (!busy && !event.target.closest('input, label, button, select, textarea, a')) {
+                            edit(index, 'selected', !medicine.selected);
+                        }
+                    }}>
+                    <legend>
+                        <button type="button" className="prescription-medicine-choice"
+                            aria-pressed={medicine.selected} disabled={busy}
+                            onClick={() => edit(index, 'selected', !medicine.selected)}>
+                            Medicine {index + 1}
+                        </button>
+                    </legend>
                     <Field label={'Medicine name ' + (index + 1)}>
-                        <input required maxLength={100} value={medicine.name} disabled={busy}
+                        <input required={medicine.selected} maxLength={100} value={medicine.name} disabled={busy}
                             onChange={event => edit(index, 'name', event.target.value)} />
                     </Field>
                     <Field label={'Strength ' + (index + 1)}>
-                        <input required maxLength={50} value={medicine.strength} placeholder="e.g. 500 mg" disabled={busy}
+                        <input required={medicine.selected} maxLength={50} value={medicine.strength} placeholder="e.g. 500 mg" disabled={busy}
                             onChange={event => edit(index, 'strength', event.target.value)} />
                     </Field>
                     <Field label={'Packages ' + (index + 1)}>
-                        <input type="number" required min="1" max="4294967295" step="1" value={medicine.quantity} disabled={busy}
+                        <input type="number" required={medicine.selected} min="1" max={maxPackageQuantity} step="1" value={medicine.quantity} disabled={busy}
                             onChange={event => edit(index, 'quantity', event.target.value)} />
                     </Field>
                 </fieldset>)}
-                <button className="button primary" disabled={busy || medicines.some(medicine =>
-                    !medicine.name.trim() || !medicine.strength.trim() || !Number.isInteger(Number(medicine.quantity))
-                    || Number(medicine.quantity) < 1 || Number(medicine.quantity) > 4294967295
-                )}>{busy ? 'Searching…' : 'Confirm all medicines and search'}</button>
+                {selectedMedicines.length > 0 && !busy && !canSearch
+                    && <p role="status">Fill in the name, strength, and quantity for each selected medicine.</p>}
+                <button className="button primary" disabled={!canSearch}>
+                    {busy ? 'Searching…' : 'Confirm selected and search'}
+                </button>
             </form>}
             <button className="button secondary" type="button" disabled={busy} onClick={() => {
                 setMedicines(null);

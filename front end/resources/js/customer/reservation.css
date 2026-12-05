@@ -132,3 +132,29 @@
 @media (max-width: 580px) {
     .prescription-medicine-line { grid-template-columns: minmax(0, 1fr); }
 }
+
+.prescription-medicine-line { cursor: pointer; }
+.prescription-medicine-line[data-selected="true"] {
+    border-color: var(--accent);
+    background: #e9f5f1;
+}
+.prescription-medicine-line:has(.prescription-medicine-choice:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+.prescription-medicine-choice {
+    padding: .1rem .2rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+}
+.prescription-medicine-choice[aria-pressed="true"] { color: var(--accent); }
+.prescription-search-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .6rem 1rem;
+}
