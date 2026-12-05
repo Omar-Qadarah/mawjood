@@ -23,6 +23,9 @@ overlay.height = frames.height;
 const layer = overlay.getContext('2d');
 const replay = document.getElementById('replay');
 const preference = matchMedia('(prefers-reduced-motion: reduce)');
+const mobileViewport = matchMedia('(max-width: 650px)');
+const motionStatus = document.querySelector('.motion-status');
+const reducedMotionMessage = motionStatus.textContent;
 const route = new Path2D('M 881 540 C 909 548 959 567 945 606 C 932 631 907 642 947 661 C 986 679 1051 687 1101 717 C 1180 760 1249 770 1314 746 C 1351 733 1389 712 1434 696 C 1473 683 1474 667 1473 631');
 let scheduled;
 function loadImage(src) {
@@ -30,7 +33,7 @@ function loadImage(src) {
     image.src = src;
     return image.decode().then(() => image);
 }
-Promise.all([loadImage(art.handoffArt), loadImage(art.routeArt), loadImage(art.emptyDoorArt)]).then(([clean, original, emptyDoor]) => {
+function prepareDesktopRoute([clean, original, emptyDoor]) {
     const pharmacist = new Path2D("M 1383 425 L 1393 428 Q 1401 444 1412 453 L 1430 467 Q 1451 449 1464 446 Q 1488 444 1508 462 L 1523 474 L 1529 512 L 1546 515 L 1561 641 L 1452 651 L 1437 643 L 1454 518 L 1474 515 L 1481 480 Q 1477 480 1462 489 Q 1450 507 1438 510 Q 1434 541 1419 548 L 1395 545 L 1383 539 Z");
     const customer = new Path2D("M 1672 650 L 1644 636 L 1634 619 Q 1604 615 1588 607 Q 1559 593 1560 585 Q 1561 580 1574 584 Q 1552 572 1558 565 Q 1563 562 1578 568 Q 1559 554 1566 549 Q 1570 546 1587 553 Q 1572 543 1581 542 Q 1591 540 1612 551 Q 1630 559 1641 578 L 1672 592 Z");
     function reach(shape, dx, dy, visibility) {
@@ -69,10 +72,7 @@ Promise.all([loadImage(art.handoffArt), loadImage(art.routeArt), loadImage(art.e
             paint.restore();
         }
     }
-    function play() {
-        cancelAnimationFrame(scheduled);
-        document.querySelector('.motion-status').hidden = !preference.matches;
-        replay.hidden = preference.matches;
+    return function playDesktopRoute() {
         if (preference.matches) { draw(1, 1); return; }
         draw(0);
         const start = performance.now() + 230;
@@ -83,26 +83,14 @@ Promise.all([loadImage(art.handoffArt), loadImage(art.routeArt), loadImage(art.e
             if (handoff < 1) scheduled = requestAnimationFrame(tick);
         }
         scheduled = requestAnimationFrame(tick);
-    }
-    replay.disabled = false;
-    replay.addEventListener('click', play);
-    preference.addEventListener('change', play);
-    play();
-}).catch(() => {
-    const status = document.querySelector('.motion-status');
-    status.hidden = false;
-    status.textContent = 'The preview artwork could not be loaded.';
-});
+    };
+}
 
-const mobileViewport = matchMedia("(max-width: 650px)");
 const mobileCanvas = document.querySelector(".mobile-art canvas");
 const mobilePaint = mobileCanvas.getContext("2d");
-const phoneMap = new Image();
 const phoneRoute = new Path2D("M 1323 529 C 1384 540 1394 572 1375 606 C 1346 656 1402 688 1472 704");
 let mobileFrame;
-function playMobileRoute() {
-    cancelAnimationFrame(mobileFrame);
-    if (!mobileViewport.matches || !phoneMap.naturalWidth) return;
+function playMobileRoute(phoneMap) {
     const start = performance.now();
     function paintPhone(now) {
         const progress = preference.matches ? 1 : Math.min(1, (now - start) / 2150);
@@ -118,8 +106,46 @@ function playMobileRoute() {
     }
     paintPhone(start);
 }
-phoneMap.addEventListener("load", playMobileRoute);
-mobileViewport.addEventListener("change", playMobileRoute);
-preference.addEventListener("change", playMobileRoute);
-replay.addEventListener("click", playMobileRoute);
-phoneMap.src = art.mobileArt;
+
+let desktopArtwork;
+let mobileArtwork;
+let artworkRequest = 0;
+
+async function playArtwork() {
+    const request = ++artworkRequest;
+    const isMobile = mobileViewport.matches;
+    cancelAnimationFrame(scheduled);
+    cancelAnimationFrame(mobileFrame);
+    replay.disabled = true;
+    replay.hidden = preference.matches;
+    motionStatus.hidden = !preference.matches;
+    motionStatus.textContent = reducedMotionMessage;
+
+    try {
+        if (isMobile) {
+            mobileArtwork ??= loadImage(art.mobileArt);
+            const phoneMap = await mobileArtwork;
+            if (request !== artworkRequest) return;
+            playMobileRoute(phoneMap);
+        } else {
+            desktopArtwork ??= Promise.all([
+                loadImage(art.handoffArt),
+                loadImage(art.routeArt),
+                loadImage(art.emptyDoorArt),
+            ]).then(prepareDesktopRoute);
+            const playDesktopRoute = await desktopArtwork;
+            if (request !== artworkRequest) return;
+            playDesktopRoute();
+        }
+        replay.disabled = false;
+    } catch {
+        if (request !== artworkRequest) return;
+        motionStatus.hidden = false;
+        motionStatus.textContent = 'The preview artwork could not be loaded.';
+    }
+}
+
+mobileViewport.addEventListener('change', playArtwork);
+preference.addEventListener('change', playArtwork);
+replay.addEventListener('click', playArtwork);
+playArtwork();

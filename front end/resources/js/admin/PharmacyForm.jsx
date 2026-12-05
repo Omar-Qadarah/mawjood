@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { places } from '../places';
 import { Field, Icon, Modal, Notice } from './ui';
-import { LocationPicker } from './JordanMap';
+
+const LocationPicker = lazy(() => import('./JordanMap').then(module => ({ default: module.LocationPicker })));
 
 export const weekdays = [
     ['sunday', 'Sunday'], ['monday', 'Monday'], ['tuesday', 'Tuesday'], ['wednesday', 'Wednesday'],
@@ -158,7 +159,9 @@ export function PharmacyForm({ pharmacy, registration = false, ownerEditing = fa
                 <option value="">Choose a city</option>{cities.map((name) => <option key={name}>{name}</option>)}
                 {city && !cities.includes(city) && <option value={city}>{city} (existing)</option>}
             </select></Field>
-            <LocationPicker coordinates={coordinates} governorate={governorate} center={places[governorate]?.center} onChange={setCoordinates} />
+            <Suspense fallback={<p className="wide" role="status">Loading location map…</p>}>
+                <LocationPicker coordinates={coordinates} governorate={governorate} center={places[governorate]?.center} onChange={setCoordinates} />
+            </Suspense>
             {!registration && !ownerEditing && <Field label="Status"><select name="status" defaultValue={pharmacy?.status ?? 'pending'}>
                 {['pending', 'active', 'suspended'].map((status) => <option key={status} value={status}>{status[0].toUpperCase() + status.slice(1)}</option>)}
             </select></Field>}

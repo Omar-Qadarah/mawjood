@@ -7,6 +7,7 @@ use App\Enums\PlatformRole;
 use App\Enums\ReservationStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Reservation;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -22,8 +23,8 @@ class CustomerReservationListController extends Controller
         $groups = [];
         $rootById = [];
         $rows = Reservation::query()->where('user_id', $user->id)
-            ->with(['pharmacy:id,name_en', 'items:id,reservation_id,medicine_name_snapshot,quantity'])
-            ->orderBy('id')->get();
+            ->orderBy('id')->get(['id', 'continued_from_reservation_id', 'status', 'pharmacy_id',
+                'code', 'created_at', 'prescription_remainder']);
 
         foreach ($rows as $reservation) {
             $root = $rootById[$reservation->continued_from_reservation_id] ?? $reservation->id;
@@ -37,7 +38,12 @@ class CustomerReservationListController extends Controller
                 in_array($reservation->status, $active, true)) === $wantedActive)
             ->sortByDesc(fn ($group) => $group->last()->id)->values();
         $page = LengthAwarePaginator::resolveCurrentPage();
-        $data = $matches->forPage($page, 10)->values()->map(function ($chain) use ($history): array {
+        $perPage = 10;
+        $pageGroups = $matches->forPage($page, $perPage)->values();
+        (new EloquentCollection($pageGroups->collapse()->all()))
+            ->load(['pharmacy:id,name_en', 'items:id,reservation_id,medicine_name_snapshot,quantity']);
+
+        $data = $pageGroups->map(function ($chain) use ($history): array {
             $first = $chain->first();
             $latest = $chain->last();
             $remaining = $history->remaining($chain)['items'] ?? [];
@@ -56,7 +62,7 @@ class CustomerReservationListController extends Controller
             return $data;
         });
 
-        return response()->json(new LengthAwarePaginator($data, $matches->count(), 10, $page, [
+        return response()->json(new LengthAwarePaginator($data, $matches->count(), $perPage, $page, [
             'path' => $request->url(), 'query' => $request->query(),
         ]), headers: ['Cache-Control' => 'private, no-store']);
     }
