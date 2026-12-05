@@ -207,6 +207,7 @@ function ReservationPage() {
                 </section>}
                 {cart.length > 0 && <section className="panel reservation-panel">
                     <h2>{review ? 'Review and confirm' : 'Your reservation'}</h2>
+                    {cart.some(line => line.partial) && <p>This partial reservation includes only the medicines and quantities shown below.</p>}
                     <p>{cart[0].listing.pharmacy.name_en}</p>
                     <form onSubmit={(event) => {
                         event.preventDefault();

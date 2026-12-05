@@ -53,6 +53,20 @@ class FindCompletePrescriptionStockAction
             $listingByLine = array_flip($lineByListing);
             $matched = count($listingByLine);
             $complete = $matched === count($items);
+            if (! $complete) {
+                $unfilledLines = array_diff(array_keys($items), array_keys($listingByLine));
+                $partialOptions = $eligible;
+                foreach ($unfilledLines as $line) {
+                    $partialOptions[$line] = ($packagesByLine[$line] ?? collect())->sortByDesc('available_quantity');
+                }
+
+                // Preserve the fully covered lines while finding a different listing for each partial line.
+                foreach ($unfilledLines as $line) {
+                    $visited = [];
+                    $this->assignListing($line, $partialOptions, $lineByListing, $visited);
+                }
+                $listingByLine = array_flip($lineByListing);
+            }
             $pharmacy = reset($packagesByLine)->first()->pharmacy;
 
             return [

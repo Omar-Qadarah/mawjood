@@ -68,8 +68,10 @@ class CompletePrescriptionStockTest extends TestCase
             ->assertJsonPath('meta.match_type', 'partial')->assertJsonPath('meta.total', 2)
             ->assertJsonPath('data.0.pharmacy.id', $pharmacy->id)
             ->assertJsonPath('data.0.items.1.available_quantity', 16)
-            ->assertJsonPath('data.0.items.1.selected_listing_id', null)
+            ->assertJsonPath('data.0.items.1.selected_listing_id', $pharmacy->inventoryItems()
+                ->whereHas('medicine', fn ($query) => $query->where('name_en', 'Demo Paracetamol Suspension'))->sole()->id)
             ->assertJsonPath('data.1.pharmacy.id', $partial->id)
+            ->assertJsonPath('data.1.items.1.selected_listing_id', null)
             ->assertJsonPath('data.1.items.1.available_quantity', 0);
 
         $this->postJson(self::ENDPOINT, ['items' => [[
@@ -87,7 +89,8 @@ class CompletePrescriptionStockTest extends TestCase
         ];
         $this->actingAs(User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]), 'web')->postJson(self::ENDPOINT, ['items' => $items])
             ->assertOk()->assertJsonPath('meta.match_type', 'partial')->assertJsonPath('meta.total', 1)
-            ->assertJsonPath('data.0.matched_lines', 1);
+            ->assertJsonPath('data.0.matched_lines', 1)
+            ->assertJsonPath('data.0.items.1.selected_listing_id', null);
 
         $items[0] = ['name' => 'Paracetamol', 'strength' => '٥٠٠ ملغ', 'quantity' => 2];
         $this->postJson(self::ENDPOINT, ['items' => $items])->assertOk()

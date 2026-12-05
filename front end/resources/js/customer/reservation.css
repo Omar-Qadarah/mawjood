@@ -159,5 +159,7 @@
     gap: .6rem 1rem;
 }
 
-.prescription-stock-lines li { font-size: .95rem; }
-.prescription-stock-lines strong { color: var(--text-muted, #4b5d62); }
+
+.prescription-stock-option { display: grid; gap: .3rem; }
+.prescription-stock-option p, .prescription-unavailable strong { color: var(--text-muted, #4b5d62); font-size: .92rem; }
+.prescription-unavailable { display: flex; gap: .4rem 1rem; flex-wrap: wrap; justify-content: space-between; }
