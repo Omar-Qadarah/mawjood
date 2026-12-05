@@ -3,12 +3,13 @@ import { createRoot } from 'react-dom/client';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { searchAvailableMedicines } from '../services/catalog';
 import { refreshCheckout, startCheckout } from '../services/checkout';
-import { createReservation, getCustomerReservation, getPickupCode, quoteReservation } from '../services/reservations';
+import { attachPickupDocuments, createReservation, getCustomerReservation, getPickupCode, quoteReservation } from '../services/reservations';
 import { Field, Notice, Status } from '../admin/ui';
 import '../admin/admin.css';
 import './reservation.css';
-import { searchPrescriptionPharmacies } from '../services/prescriptions';
+import { searchPrescriptionPharmacies, uploadPickupDocuments } from '../services/prescriptions';
 import MyReservations from './MyReservations';
+import PickupDocumentFields from './PickupDocumentFields';
 
 const PrescriptionReview = lazy(() => import('./PrescriptionReview'));
 const PrescriptionPharmacyResults = lazy(() => import('./PrescriptionPharmacyResults'));
@@ -40,6 +41,8 @@ function ReservationPage() {
     const [usedPharmacyIds, setUsedPharmacyIds] = useState([]);
     const [continuedFromId, setContinuedFromId] = useState(null);
     const [continuationVersion, setContinuationVersion] = useState(null);
+    const [reusePickupDocuments, setReusePickupDocuments] = useState(false);
+    const [pickupDocumentId, setPickupDocumentId] = useState(null);
     const [loadingResume, setLoadingResume] = useState(Boolean(resumeId));
     const [review, setReview] = useState(null);
     const [reservation, setReservation] = useState(null);
@@ -88,6 +91,7 @@ function ReservationPage() {
                 setUsedPharmacyIds(remainder.exclude_pharmacy_ids);
                 setContinuedFromId(data.id);
                 setContinuationVersion(remainder.version);
+                setReusePickupDocuments(data.reusable_pickup_documents);
 
                 const matches = await searchPrescriptionPharmacies({
                     items: remainder.items, page: 1, exclude_pharmacy_ids: remainder.exclude_pharmacy_ids,
@@ -151,6 +155,8 @@ function ReservationPage() {
         setUsedPharmacyIds([]);
         setContinuedFromId(null);
         setContinuationVersion(null);
+        setReusePickupDocuments(false);
+        setPickupDocumentId(null);
         const url = new URL(window.location.href);
         url.searchParams.delete('continue_from');
         window.history.replaceState(null, '', url);
@@ -220,6 +226,22 @@ function ReservationPage() {
                         const { data } = await refreshCheckout(reservation.id);
                         setReservation({ ...reservation, stripe_sandbox: data });
                     })}>Check sandbox payment status</button>}
+                {['pending', 'confirmed'].includes(reservation.status) && reservation.pickup_documents_required && (
+                    reservation.pickup_documents_uploaded
+                        ? <p>Bring the original pickup person’s ID and prescription when collecting your medicine.</p>
+                        : <form onSubmit={event => {
+                            event.preventDefault();
+                            const files = new FormData(event.currentTarget);
+                            run(async () => {
+                                const { data: documents } = await uploadPickupDocuments(files);
+                                const { data } = await attachPickupDocuments(reservation.id, documents.id);
+                                setReservation(data);
+                            });
+                        }}>
+                            <PickupDocumentFields busy={busy} />
+                            <button className="button primary" disabled={busy}>Save pickup documents</button>
+                        </form>
+                )}
                 {reservation.status === 'confirmed' && (pickupCode ? <p role="status">Pickup code <strong>{pickupCode}</strong></p>
                     : <button className="button primary" disabled={busy} onClick={() => run(async () => {
                         const { data } = await getPickupCode(reservation.id);
@@ -278,8 +300,16 @@ function ReservationPage() {
                     <form onSubmit={(event) => {
                         event.preventDefault();
                         if (review) {
+                            const files = new FormData(event.currentTarget);
                             run(async () => {
+                                let prescriptionId = pickupDocumentId;
+                                if (review.pickup_documents_required && !reusePickupDocuments && !prescriptionId) {
+                                    const { data: documents } = await uploadPickupDocuments(files);
+                                    prescriptionId = documents.id;
+                                    setPickupDocumentId(prescriptionId);
+                                }
                                 const { data } = await createReservation({
+                                    ...(review.pickup_documents_required && prescriptionId && { prescription_id: prescriptionId }),
                                     ...payload(), idempotency_key: key, expected_total: review.total, expected_currency: review.currency,
                                     ...(prescriptionPage && { remaining_items: remainingItems, continued_from_reservation_id: continuedFromId,
                                         ...(continuedFromId && { continuation_version: continuationVersion }), }),
@@ -302,6 +332,11 @@ function ReservationPage() {
                         </li>)}</ul>
                         {review && <>
                             <Totals pricing={review} />
+                            {review.pickup_documents_required && (
+                                reusePickupDocuments || pickupDocumentId
+                                    ? <p>Pickup documents are ready. Bring both originals when you collect the reservation.</p>
+                                    : <PickupDocumentFields busy={busy} />
+                            )}
                             <p>Pay at the pharmacy when you collect your reservation.</p>
                             <button className="button secondary" type="button" disabled={busy} onClick={() => setReview(null)}>Back to items</button>
                         </>}

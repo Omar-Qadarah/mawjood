@@ -14,6 +14,8 @@ class StorePrescriptionRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['image' => ['bail', 'required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', 'dimensions:min_width=1,min_height=1']];
+        $image = ['bail', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', 'dimensions:min_width=1,min_height=1'];
+
+        return ['image' => ['required', ...$image], 'picker_id' => ['sometimes', 'required', ...$image]];
     }
 }

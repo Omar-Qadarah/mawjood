@@ -8,6 +8,7 @@ use App\Actions\Reservation\ReviewReservationAction;
 use App\Enums\PlatformRole;
 use App\Enums\ReservationStatus;
 use App\Models\InventoryItem;
+use App\Models\Prescription;
 use App\Models\Reservation;
 use App\Models\User;
 use Brick\Math\BigDecimal;
@@ -15,6 +16,7 @@ use Database\Seeders\DemoInventorySeeder;
 use Database\Seeders\DemoMedicineSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class CompleteReservationTest extends TestCase
@@ -49,12 +51,12 @@ class CompleteReservationTest extends TestCase
         $this->reservation = app(ReviewReservationAction::class)->execute($pending, $this->owner, ReservationStatus::Confirmed, null);
     }
 
-    public function test_customer_gets_code_once_and_owner_records_one_dispense_per_batch(): void
+    public function test_customer_can_reveal_the_same_code_and_owner_records_one_dispense_per_batch(): void
     {
         $code = $this->actingAs($this->customer, 'web')->postJson($this->issueUrl())->assertCreated()->json('data.pickup_code');
         $this->assertMatchesRegularExpression('/^[0-9]{6}$/', $code);
         $this->assertNotSame($code, $this->reservation->fresh()->pickup_code_hash);
-        $this->postJson($this->issueUrl())->assertConflict();
+        $this->postJson($this->issueUrl())->assertCreated()->assertJsonPath('data.pickup_code', $code);
         $this->postJson($this->completeUrl(), ['pickup_code' => $code])->assertForbidden();
 
         $this->app['auth']->forgetGuards();
@@ -72,6 +74,7 @@ class CompleteReservationTest extends TestCase
         $this->assertSame(22, (int) $this->item->batches()->sum('quantity_on_hand'));
         $this->assertSame(0, (int) $this->item->batches()->sum('quantity_held'));
         $this->assertNull($this->reservation->fresh()->pickup_code_hash);
+        $this->assertNull($this->reservation->fresh()->pickup_code_secret);
         $this->postJson($this->completeUrl(), ['pickup_code' => $code])->assertConflict();
 
         $moves = DB::table('inventory_movements')->where('reservation_id', $this->reservation->id)->orderBy('quantity')->get();
@@ -79,6 +82,51 @@ class CompleteReservationTest extends TestCase
         $this->assertSame(['dispense', 'dispense'], $moves->pluck('type')->all());
         $this->assertSame([$this->owner->id, $this->owner->id], $moves->pluck('created_by')->all());
         $this->assertDatabaseHas('audit_logs', ['action' => 'reservation.completed', 'actor_id' => $this->owner->id, 'subject_id' => $this->reservation->id]);
+    }
+
+    public function test_legacy_hash_gets_one_new_stable_code(): void
+    {
+        $this->reservation->forceFill([
+            'pickup_code_hash' => $this->reservation->hashPickupCode('000123'),
+            'pickup_attempts' => 1,
+        ])->save();
+
+        $this->actingAs($this->customer, 'web');
+        $code = $this->postJson($this->issueUrl())->assertCreated()->json('data.pickup_code');
+        $this->assertNotSame('000123', $code);
+        $this->postJson($this->issueUrl())->assertCreated()->assertJsonPath('data.pickup_code', $code);
+
+        $reservation = $this->reservation->fresh();
+        $this->assertSame(1, $reservation->pickup_attempts);
+        $this->assertSame($code, $reservation->pickup_code_secret);
+        $this->assertNotSame($code, $reservation->getRawOriginal('pickup_code_secret'));
+    }
+
+    public function test_existing_prescription_only_reservation_accepts_its_customers_documents(): void
+    {
+        $disk = Storage::fake('prescriptions');
+        $disk->put('rx.png', 'fictional prescription');
+        $disk->put('picker.png', 'fictional ID');
+        $this->item->medicine->update(['dispensing_class' => 'prescription']);
+        $this->reservation->forceFill(['pickup_documents_required' => null])->save();
+        $documents = Prescription::create([
+            'user_id' => $this->customer->id, 'status' => 'uploaded',
+            'image_path' => 'rx.png', 'picker_id_path' => 'picker.png', 'delete_after' => now()->addDay(),
+        ]);
+        $base = '/api/v1/reservations/'.$this->reservation->id;
+        $payload = ['prescription_id' => $documents->id];
+
+        $this->actingAs($this->owner, 'web')->postJson($base.'/pickup-documents', $payload)->assertNotFound();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->customer, 'web')->getJson($base)->assertOk()
+            ->assertJsonPath('data.pickup_documents_required', true)->assertJsonPath('data.pickup_documents_uploaded', false);
+        $this->postJson($base.'/pickup-documents', $payload)->assertOk()->assertJsonPath('data.pickup_documents_uploaded', true);
+        $this->get($base.'/prescription/picker-id')->assertNotFound();
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->admin, 'web')->get($base.'/prescription/picker-id')->assertNotFound();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->owner, 'web')->get($base.'/prescription/picker-id')->assertOk();
     }
 
     public function test_owner_profit_uses_the_cost_of_each_fulfilled_batch(): void

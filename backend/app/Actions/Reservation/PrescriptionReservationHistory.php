@@ -4,6 +4,7 @@ namespace App\Actions\Reservation;
 
 use App\Enums\ReservationStatus;
 use App\Models\Reservation;
+use App\Models\Prescription;
 use Illuminate\Support\Collection;
 
 class PrescriptionReservationHistory
@@ -22,6 +23,29 @@ class PrescriptionReservationHistory
         }
 
         return $chain;
+    }
+
+    public function group(Reservation $reservation): Collection
+    {
+        $chain = $this->ancestors($reservation);
+        while ($next = $reservation->prescriptionContinuation()->where('user_id', $reservation->user_id)->first()) {
+            $chain->push($next);
+            $reservation = $next;
+        }
+
+        return $chain;
+    }
+
+    public function reusablePickupDocuments(Collection $chain): ?Prescription
+    {
+        $ids = $chain->pluck('prescription_id')->filter()->unique();
+        if ($ids->isEmpty()) {
+            return null;
+        }
+
+        return Prescription::query()->where('user_id', $chain->first()->user_id)
+            ->whereKey($ids->all())->whereNotNull('picker_id_path')->whereNull('image_deleted_at')
+            ->latest('id')->get()->first(fn (Prescription $document) => $document->hasPickupDocuments());
     }
 
     public function remaining(Collection $chain): ?array

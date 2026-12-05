@@ -3,6 +3,7 @@
 namespace App\Actions\Reservation;
 
 use App\Enums\ReservationStatus;
+use App\Actions\Prescription\PurgePrescriptionImageAction;
 use App\Models\Reservation;
 use App\Models\User;
 use Carbon\CarbonInterface;
@@ -33,6 +34,7 @@ class ExpireReservationAction
                 'status_changed_at' => $now,
                 'attention_reason' => null,
                 'pickup_code_hash' => null,
+                'pickup_code_secret' => null,
             ])->save();
 
             DB::table('audit_logs')->insert([
@@ -47,6 +49,8 @@ class ExpireReservationAction
                 ], JSON_THROW_ON_ERROR),
                 'created_at' => $now,
             ]);
+
+            app(PurgePrescriptionImageAction::class)->afterReservationCloses($reservation);
 
             return true;
         }, attempts: 3);

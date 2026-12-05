@@ -1,4 +1,39 @@
-import { Status } from '../admin/ui';
+import { useState } from 'react';
+import { Notice, Status } from '../admin/ui';
+import { getPickupCode } from '../services/reservations';
+
+function PharmacyPickupCode({ reservation }) {
+    const [code, setCode] = useState(null);
+    const [visible, setVisible] = useState(false);
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+
+    async function togglePickupCode() {
+        if (visible) {
+            setVisible(false);
+            return;
+        }
+        setBusy(true);
+        setError('');
+        try {
+            const { data } = await getPickupCode(reservation.id);
+            setCode(data.pickup_code);
+            setVisible(true);
+        } catch (exception) {
+            setError(exception.message);
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    return <div className="linked-pickup-code">
+        <button className="button primary" type="button" disabled={busy} onClick={togglePickupCode}>
+            {busy ? 'Loading pickup code…' : visible ? 'Hide pickup code' : 'Show pickup code'}
+        </button>
+        {visible && <p role="status">Pickup code <strong dir="ltr">{code}</strong></p>}
+        <Notice error>{error}</Notice>
+    </div>;
+}
 
 export default function LinkedPrescriptionReservations({ reservations, remaining }) {
     return <article className="linked-prescription">
@@ -15,6 +50,7 @@ export default function LinkedPrescriptionReservations({ reservations, remaining
                         <strong>{item.quantity} {item.quantity === 1 ? 'package' : 'packages'}</strong>
                     </li>)}
                 </ul>
+                {reservation.status === 'confirmed' && <PharmacyPickupCode reservation={reservation} />}
                 <a className="button secondary" href={'/reserve?reservation=' + reservation.id}>
                     View reservation {reservation.code}
                 </a>

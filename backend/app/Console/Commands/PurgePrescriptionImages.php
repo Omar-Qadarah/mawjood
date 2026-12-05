@@ -15,18 +15,20 @@ class PurgePrescriptionImages extends Command
 
     public function handle(PurgePrescriptionImageAction $purge): int
     {
-        if (! config('prescriptions.purge_enabled')) {
+        $cutoff = now();
+        $purged = 0;
+        $failed = 0;
+        $purgeEnabled = config('prescriptions.purge_enabled');
+        $candidates = Prescription::query()->select(['id', 'user_id'])->dueForImagePurge($cutoff)
+            ->when(! $purgeEnabled, fn ($query) => $query->whereNotNull('picker_id_path'))
+            ->whereDoesntHave('activeReservations');
+        if (! $purgeEnabled && ! $candidates->exists()) {
             $this->info('Prescription image purging is disabled.');
 
             return self::SUCCESS;
         }
 
-        $cutoff = now();
-        $purged = 0;
-        $failed = 0;
-        Prescription::query()->select(['id', 'user_id'])->dueForImagePurge($cutoff)
-            ->whereDoesntHave('activeReservations')
-            ->chunkById(100, function ($prescriptions) use ($purge, $cutoff, &$purged, &$failed): void {
+        $candidates->chunkById(100, function ($prescriptions) use ($purge, $cutoff, &$purged, &$failed): void {
                 foreach ($prescriptions as $prescription) {
                     try {
                         $purged += (int) $purge->execute($prescription->id, $prescription->user_id, $cutoff);

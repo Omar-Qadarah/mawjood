@@ -22,12 +22,14 @@ class Reservation extends Model
         'subtotal', 'service_fee', 'pricing_currency', 'prescription_remainder', 'continued_from_reservation_id',
     ];
 
-    protected $hidden = ['idempotency_key', 'pickup_code_hash', 'prescription_remainder'];
+    protected $hidden = ['idempotency_key', 'pickup_code_hash', 'prescription_remainder', 'pickup_code_secret'];
 
     protected function casts(): array
     {
         return [
             'status' => ReservationStatus::class,
+            'pickup_code_secret' => 'encrypted',
+            'pickup_documents_required' => 'boolean',
             'prescription_remainder' => 'encrypted:array',
             'continued_from_reservation_id' => 'integer',
             'subtotal' => 'decimal:3',
@@ -98,6 +100,23 @@ class Reservation extends Model
     public function hashPickupCode(string $code): string
     {
         return hash_hmac('sha256', $this->id.':'.$code, config('app.key'));
+    }
+
+    public function requiresPickupDocuments(): bool
+    {
+        return $this->pickup_documents_required ?? $this->items()
+            ->whereHas('inventoryItem.medicine', fn (Builder $medicine) => $medicine->where('dispensing_class', 'prescription'))
+            ->exists();
+    }
+
+    public function hasPickupDocuments(): bool
+    {
+        return $this->prescription?->hasPickupDocuments() ?? false;
+    }
+
+    public function acceptsPickupDocuments(): bool
+    {
+        return in_array($this->status, [ReservationStatus::Pending, ReservationStatus::Confirmed], true);
     }
 
     public function prescriptionContinuation(): HasOne

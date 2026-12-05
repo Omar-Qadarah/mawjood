@@ -25,6 +25,8 @@ export function ReservationDetails({ reservation, ownerView, onClose, onUpdated 
     const [message, setMessage] = useState('');
     const [showPrescription, setShowPrescription] = useState(false);
     const [prescriptionError, setPrescriptionError] = useState(false);
+    const [showPickerId, setShowPickerId] = useState(false);
+    const [pickerIdError, setPickerIdError] = useState(false);
     const reservationId = reservation.id;
 
     useEffect(() => {
@@ -63,8 +65,10 @@ export function ReservationDetails({ reservation, ownerView, onClose, onUpdated 
 
     function complete(event) {
         event.preventDefault();
-        const code = new FormData(event.currentTarget).get('pickup_code');
-        return saveDecision(completeReservation, { pickup_code: code }, 'Reservation completed.');
+        const fields = new FormData(event.currentTarget);
+        return saveDecision(completeReservation, {
+            pickup_code: fields.get('pickup_code'), originals_verified: fields.has('originals_verified'),
+        }, 'Reservation completed.');
     }
 
     const pricing = data?.pricing ?? data?.receipt;
@@ -91,6 +95,15 @@ export function ReservationDetails({ reservation, ownerView, onClose, onUpdated 
                 ...(data.attention_reason && { 'Needs attention': data.attention_reason.replaceAll('_', ' ') }),
                 ...(data.customer_note && { 'Customer note': data.customer_note }),
             }} />
+            {data.picker_id_image_url && <div className="reservation-review">
+                <button type="button" className="button secondary" onClick={() => {
+                    setShowPickerId(!showPickerId);
+                    setPickerIdError(false);
+                }}>{showPickerId ? 'Hide pickup ID' : 'View pickup ID'}</button>
+                {showPickerId && (pickerIdError ? <Notice error>The pickup ID image is unavailable.</Notice>
+                    : <img className="reservation-prescription" src={data.picker_id_image_url} alt="Pickup person’s ID"
+                        onError={() => setPickerIdError(true)} />)}
+            </div>}
             {data.prescription_image_url && <div className="reservation-review">
                 <button className="button secondary small" type="button" aria-expanded={showPrescription} onClick={() => {
                     setPrescriptionError(false);
@@ -139,10 +152,13 @@ export function ReservationDetails({ reservation, ownerView, onClose, onUpdated 
                 pattern="[0-9]{6}" maxLength={6} autoComplete="off" required disabled={saving}
                 aria-describedby="pickup-code-help" /></Field>
             <small id="pickup-code-help" className="table-secondary">Enter the six-digit code shown by the customer.</small>
+            {data.pickup_documents_required && (data.picker_id_image_url && data.prescription_image_url
+                ? <label><input type="checkbox" name="originals_verified" required /> I checked the pickup person’s original ID and prescription.</label>
+                : <Notice error>The customer must upload the pickup ID and prescription before completion.</Notice>)}
             <footer className="form-actions">
                 <button className="button secondary" type="button" disabled={saving} onClick={onClose}>Done</button>
                 {cancelButton}
-                <button className="button primary" type="submit" disabled={saving}>
+                <button className="button primary" type="submit" disabled={saving || (data.pickup_documents_required && (!data.picker_id_image_url || !data.prescription_image_url))}>
                     {saving ? 'Completing…' : 'Complete reservation'}
                 </button>
             </footer>

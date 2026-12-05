@@ -18,7 +18,7 @@ class PrescriptionController extends Controller
 {
     public function store(StorePrescriptionRequest $request, UploadPrescriptionAction $upload): JsonResponse
     {
-        $prescription = $upload->execute($request->user(), $request->file('image'));
+        $prescription = $upload->execute($request->user(), $request->file('image'), $request->file('picker_id'));
 
         return response()->json(['data' => [
             'id' => $prescription->id,
@@ -27,23 +27,26 @@ class PrescriptionController extends Controller
         ]], 201);
     }
 
-    public function image(Request $request, Reservation $reservation): StreamedResponse
+    public function image(Request $request, Reservation $reservation, string $document = 'prescription'): StreamedResponse
     {
         $user = $request->user();
-        abort_unless($user->is_active && $user->memberships()
+        abort_unless($reservation->acceptsPickupDocuments() && $user->is_active && $user->memberships()
             ->where('pharmacy_id', $reservation->pharmacy_id)
             ->where('is_active', true)
-            ->whereIn('role', [MembershipRole::Owner->value, MembershipRole::Staff->value])
+            ->where('role', MembershipRole::Owner->value)
             ->exists(), 404);
 
         $prescription = Prescription::query()->where('user_id', $reservation->user_id)
             ->whereNotNull('image_path')->whereNull('image_deleted_at')->findOrFail($reservation->prescription_id);
+        abort_if($prescription->picker_id_path !== null && ! $reservation->requiresPickupDocuments(), 404);
+        $path = $document === 'picker-id' ? $prescription->picker_id_path : $prescription->image_path;
+        abort_unless($path, 404);
         $disk = Storage::disk('prescriptions');
-        abort_unless($disk->exists($prescription->image_path), 404);
-        $stream = $disk->readStream($prescription->image_path);
+        abort_unless($disk->exists($path), 404);
+        $stream = $disk->readStream($path);
         abort_unless(is_resource($stream), 404);
 
-        $type = match (pathinfo($prescription->image_path, PATHINFO_EXTENSION)) {
+        $type = match (pathinfo($path, PATHINFO_EXTENSION)) {
             'jpg', 'jpeg' => 'image/jpeg',
             'png' => 'image/png',
             'webp' => 'image/webp',
@@ -52,7 +55,7 @@ class PrescriptionController extends Controller
 
         DB::table('audit_logs')->insert([
             'actor_id' => $user->id,
-            'action' => 'prescription.image_viewed',
+            'action' => $document === 'picker-id' ? 'prescription.picker_id_viewed' : 'prescription.image_viewed',
             'subject_type' => Prescription::class,
             'subject_id' => $prescription->id,
             'new_values' => json_encode(['reservation_id' => $reservation->id, 'pharmacy_id' => $reservation->pharmacy_id], JSON_THROW_ON_ERROR),

@@ -8,6 +8,7 @@ use App\Enums\ReservationStatus;
 use App\Models\InventoryBatch;
 use App\Models\InventoryItem;
 use App\Models\Pharmacy;
+use App\Models\Prescription;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Support\ReservationPricing;
@@ -43,7 +44,7 @@ class CreateReservationAction
                 $previousQuantities = $prior->items->pluck('quantity', 'inventory_item_id')->sortKeys(SORT_NUMERIC)->all();
                 abort_unless(
                     (int) $prior->pharmacy_id === $pharmacyId
-                        && ($prior->prescription_id === null ? null : (int) $prior->prescription_id) === $prescriptionId
+                        && ($continuedFromId !== null && $prescriptionId === null || $prior->prescription_id === $prescriptionId)
                         && $prior->customer_note === $note && $previousQuantities === $quantities
                         && $prior->continued_from_reservation_id === $continuedFromId
                         && ($prior->prescription_remainder['items'] ?? []) === $remainingItems,
@@ -56,10 +57,13 @@ class CreateReservationAction
 
             $usedPharmacyIds = [];
             $accountedFailedIds = [];
+            $reuseId = null;
             if ($continuedFromId !== null) {
                 $previous = (clone $customerReservations)->lockForUpdate()->findOrFail($continuedFromId);
                 $history = app(PrescriptionReservationHistory::class);
-                $remaining = $history->remaining($history->ancestors($previous));
+                $chain = $history->ancestors($previous);
+                $remaining = $history->remaining($chain);
+                $reuseId = $history->reusablePickupDocuments($chain)?->id;
                 abort_if($previous->prescriptionContinuation()->exists() || empty($remaining['items']),
                     409, 'This prescription search is no longer available to resume.');
                 abort_if(($data['continuation_version'] ?? null) !== $remaining['version'],
@@ -77,8 +81,10 @@ class CreateReservationAction
                 throw ValidationException::withMessages(['pharmacy_id' => 'Choose an active pharmacy.']);
             }
 
-            if ($prescriptionId !== null && ! DB::table('prescriptions')->where('id', $prescriptionId)
-                ->where('user_id', $customer->id)->whereNull('image_deleted_at')->sharedLock()->first(['id'])) {
+            $prescriptionId ??= $reuseId;
+            $prescription = $prescriptionId === null ? null : Prescription::query()->where('user_id', $customer->id)
+                ->whereNull('image_deleted_at')->lockForUpdate()->find($prescriptionId);
+            if ($prescriptionId !== null && $prescription === null) {
                 throw ValidationException::withMessages(['prescription_id' => 'Choose one of your prescriptions.']);
             }
 
@@ -88,6 +94,14 @@ class CreateReservationAction
                 ->whereKey(array_keys($quantities))->orderBy('id')->lockForUpdate()->get();
             if ($items->count() !== count($quantities)) {
                 throw ValidationException::withMessages(['items' => 'Each item must be listed at the selected pharmacy.']);
+            }
+
+            $requiresDocuments = $items->contains(fn (InventoryItem $item) => $item->medicine->dispensing_class === 'prescription');
+            if ($requiresDocuments && ! $prescription?->hasPickupDocuments()) {
+                throw ValidationException::withMessages(['prescription_id' => 'Upload the pickup person’s ID and the prescription before reserving.']);
+            }
+            if ($prescription?->picker_id_path !== null) {
+                $prescription->update(['delete_after' => now()]);
             }
 
             $pricing = ReservationPricing::quote($items, $quantities);
@@ -111,6 +125,7 @@ class CreateReservationAction
                 'user_id' => $customer->id,
                 'pharmacy_id' => $pharmacyId,
                 'prescription_id' => $prescriptionId,
+                'pickup_documents_required' => $requiresDocuments,
                 'continued_from_reservation_id' => $continuedFromId,
                 'prescription_remainder' => $remainingItems === [] && $continuedFromId === null ? null : [
                     'items' => $remainingItems,

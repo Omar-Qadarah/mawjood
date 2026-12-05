@@ -4,6 +4,7 @@ namespace App\Actions\Reservation;
 
 use App\Enums\BatchAllocationStatus;
 use App\Enums\ReservationStatus;
+use App\Actions\Prescription\PurgePrescriptionImageAction;
 use App\Models\BatchAllocation;
 use App\Models\Reservation;
 use App\Models\User;
@@ -14,14 +15,19 @@ class CompleteReservationAction
 {
     public function __construct(private ReservationStock $stock) {}
 
-    public function execute(Reservation $reservation, User $admin, string $code): Reservation
+    public function execute(Reservation $reservation, User $admin, string $code, bool $originalsVerified = false): Reservation
     {
-        $result = DB::transaction(function () use ($reservation, $admin, $code): Reservation|string {
+        $result = DB::transaction(function () use ($reservation, $admin, $code, $originalsVerified): Reservation|string {
             User::query()->lockForUpdate()->findOrFail($reservation->user_id, ['id']);
             $reservation = Reservation::query()->lockForUpdate()->findOrFail($reservation->id);
             $now = now();
             abort_unless($reservation->status === ReservationStatus::Confirmed && $reservation->pickup_deadline?->greaterThan($now),
                 409, 'Only a confirmed reservation within its pickup window can be completed.');
+            $requiresDocuments = $reservation->requiresPickupDocuments();
+            abort_if($requiresDocuments && ! $reservation->hasPickupDocuments(), 409,
+                'The customer must upload the pickup person’s ID and prescription first.');
+            abort_if($requiresDocuments && ! $originalsVerified, 422,
+                'Verify the original pickup person’s ID and prescription before completing pickup.');
             abort_if($reservation->pickup_code_hash === null, 409, 'The customer must request their pickup code first.');
             abort_if($reservation->pickup_attempts >= 5, 429, 'The pickup code attempt limit has been reached.');
             if (! hash_equals($reservation->pickup_code_hash, $reservation->hashPickupCode($code))) {
@@ -71,6 +77,7 @@ class CompleteReservationAction
                 'cost_of_goods' => $costOfGoods === null ? null : (string) $costOfGoods->toScale(3),
                 'attention_reason' => null,
                 'pickup_code_hash' => null,
+                'pickup_code_secret' => null,
             ])->save();
 
             DB::table('audit_logs')->insert([
@@ -79,9 +86,12 @@ class CompleteReservationAction
                 'subject_type' => Reservation::class,
                 'subject_id' => $reservation->id,
                 'old_values' => json_encode(['status' => ReservationStatus::Confirmed->value], JSON_THROW_ON_ERROR),
-                'new_values' => json_encode(['status' => ReservationStatus::Completed->value], JSON_THROW_ON_ERROR),
+                'new_values' => json_encode(['status' => ReservationStatus::Completed->value]
+                    + ($requiresDocuments ? ['original_pickup_documents_verified' => true] : []), JSON_THROW_ON_ERROR),
                 'created_at' => $reservation->status_changed_at,
             ]);
+
+            app(PurgePrescriptionImageAction::class)->afterReservationCloses($reservation);
 
             return $reservation;
         }, attempts: 3);

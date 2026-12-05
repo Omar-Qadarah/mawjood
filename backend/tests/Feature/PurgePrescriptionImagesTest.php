@@ -84,6 +84,32 @@ class PurgePrescriptionImagesTest extends TestCase
         $this->assertNull($prescription->fresh()->image_deleted_at);
     }
 
+    public function test_paired_documents_are_kept_while_a_linked_reservation_without_uploads_is_open(): void
+    {
+        config(['prescriptions.purge_enabled' => false]);
+        $disk = Storage::fake('prescriptions');
+        $disk->put('rx.png', 'fictional prescription');
+        $disk->put('picker.png', 'fictional ID');
+        $documents = Prescription::create([
+            'user_id' => User::factory()->create()->id, 'status' => 'uploaded',
+            'image_path' => 'rx.png', 'picker_id_path' => 'picker.png', 'delete_after' => now()->subMinute(),
+        ]);
+        $pharmacy = Pharmacy::create([
+            'name_en' => 'Demo Pharmacy', 'name_ar' => 'Pharmacy', 'license_no' => 'DEMO-LINKED-PURGE',
+            'address' => 'Demo Address', 'city' => 'Amman', 'latitude' => 31.95, 'longitude' => 35.91,
+        ]);
+        $prior = $this->reservation($documents, $pharmacy, ReservationStatus::Pending, 'prior');
+        $prior->update(['prescription_id' => null]);
+        $closed = $this->reservation($documents, $pharmacy, ReservationStatus::Completed, 'closed');
+        $closed->update(['continued_from_reservation_id' => $prior->id]);
+
+        $this->artisan('prescriptions:purge-images')->expectsOutput('Purged 0 prescription image(s).')->assertSuccessful();
+        $disk->assertExists(['rx.png', 'picker.png']);
+        $prior->update(['status' => ReservationStatus::Cancelled]);
+        $this->artisan('prescriptions:purge-images')->expectsOutput('Purged 1 prescription image(s).')->assertSuccessful();
+        $disk->assertMissing(['rx.png', 'picker.png']);
+    }
+
     private function reservation(Prescription $prescription, Pharmacy $pharmacy, ReservationStatus $status, string $code): Reservation
     {
         return Reservation::create([

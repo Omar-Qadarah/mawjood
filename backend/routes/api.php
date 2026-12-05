@@ -169,6 +169,10 @@ Route::prefix('v1')
             Route::post('auth/logout', LogoutController::class)
                 ->name('auth.logout');
 
+            Route::post('reservations/{reservation}/pickup-documents', [ReservationController::class, 'attachPickupDocuments'])
+                ->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.pickup-documents');
+            Route::get('reservations/{reservation}/prescription/picker-id', [PrescriptionController::class, 'image'])
+                ->whereNumber('reservation')->defaults('document', 'picker-id')->name('reservations.prescription.picker-id');
             Route::post('reservations/{reservation}/pickup-code', [ReservationController::class, 'pickupCode'])
                 ->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.pickup-code');
             Route::get('reservations', CustomerReservationListController::class)->name('reservations.index');

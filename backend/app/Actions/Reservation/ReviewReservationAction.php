@@ -3,6 +3,7 @@
 namespace App\Actions\Reservation;
 
 use App\Enums\ReservationStatus;
+use App\Actions\Prescription\PurgePrescriptionImageAction;
 use App\Models\Reservation;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +51,10 @@ class ReviewReservationAction
                 'new_values' => json_encode($audit, JSON_THROW_ON_ERROR),
                 'created_at' => $now,
             ]);
+
+            if ($decision === ReservationStatus::Rejected) {
+                app(PurgePrescriptionImageAction::class)->afterReservationCloses($reservation);
+            }
 
             return $reservation;
         }, attempts: 3);

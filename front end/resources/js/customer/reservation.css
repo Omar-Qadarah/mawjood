@@ -199,3 +199,9 @@
     flex-wrap: wrap;
     gap: .5rem .75rem;
 }
+
+.linked-pickup-code { display: grid; justify-items: start; gap: .45rem; }
+.linked-pickup-code strong { letter-spacing: .12em; font-variant-numeric: tabular-nums; }
+
+.pickup-documents { display: grid; gap: .65rem; width: 100%; min-width: 0; padding: .85rem; border: 1px solid var(--line); border-radius: .65rem; }
+.pickup-documents input { max-width: 100%; }

@@ -18,10 +18,15 @@ class IssuePickupCodeAction
             $reservation = Reservation::query()->lockForUpdate()->findOrFail($reservation->id);
             abort_unless($reservation->status === ReservationStatus::Confirmed && $reservation->pickup_deadline?->isFuture(),
                 409, 'A pickup code is only available during the confirmed pickup window.');
-            abort_if($reservation->pickup_code_hash !== null, 409, 'The pickup code has already been shown.');
+            if ($reservation->pickup_code_secret !== null) {
+                return $reservation->pickup_code_secret;
+            }
 
-            $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-            $reservation->forceFill(['pickup_code_hash' => $reservation->hashPickupCode($code)])->save();
+            do {
+                $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+                $hash = $reservation->hashPickupCode($code);
+            } while ($hash === $reservation->pickup_code_hash);
+            $reservation->forceFill(['pickup_code_hash' => $hash, 'pickup_code_secret' => $code])->save();
 
             return $code;
         }, attempts: 3);

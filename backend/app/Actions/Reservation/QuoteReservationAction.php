@@ -27,7 +27,12 @@ class QuoteReservationAction
             abort_if($item->available_quantity < $quantities[$item->id], 409, 'Insufficient available stock for '.$item->medicine->name_en.'.');
         }
 
-        return ReservationPricing::quote($items, $quantities);
+        $quote = ReservationPricing::quote($items, $quantities);
+        if ($items->contains(fn (InventoryItem $item) => $item->medicine->dispensing_class === 'prescription')) {
+            $quote['pickup_documents_required'] = true;
+        }
+
+        return $quote;
     }
 }
 

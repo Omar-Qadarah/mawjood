@@ -12,4 +12,7 @@ export const listCustomerReservations = (query, signal) => request(customerReser
 export const getCustomerReservation = (id, signal) => request(customerReservations + '/' + id, { signal });
 export const quoteReservation = body => request(customerReservations + '/quote', { method: 'POST', body });
 export const createReservation = body => request(customerReservations, { method: 'POST', body });
+export const attachPickupDocuments = (id, prescriptionId) => request(customerReservations + '/' + id + '/pickup-documents', {
+    method: 'POST', body: { prescription_id: prescriptionId },
+});
 export const getPickupCode = id => request(customerReservations + '/' + id + '/pickup-code', { method: 'POST' });

@@ -29,7 +29,13 @@ class ReservationResource extends JsonResource
             'held_quantity' => $this->whenHas('held_quantity', fn () => (int) $this->held_quantity),
             'rejection_reason' => $this->whenLoaded('items', fn () => $this->rejection_reason),
             'attention_reason' => $this->whenLoaded('items', fn () => $this->attention_reason),
-            'prescription_image_url' => $this->whenLoaded('prescription', fn () => $this->prescription->user_id === $this->user_id
+            'pickup_documents_required' => $this->whenLoaded('items', fn () => $this->requiresPickupDocuments()),
+            'picker_id_image_url' => $this->whenLoaded('prescription', fn () => $this->acceptsPickupDocuments()
+                && $this->requiresPickupDocuments() && $this->hasPickupDocuments()
+                    ? route('api.v1.reservations.prescription.picker-id', ['reservation' => $this->id], absolute: false)
+                    : null),
+            'prescription_image_url' => $this->whenLoaded('prescription', fn () => $this->acceptsPickupDocuments() && (int) $this->prescription->user_id === (int) $this->user_id
+                && ($this->prescription->picker_id_path === null || $this->requiresPickupDocuments())
                 && $this->prescription->image_path && ! $this->prescription->image_deleted_at
                     ? route('api.v1.reservations.prescription.image', ['reservation' => $this->id], absolute: false)
                     : null),

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Reservation;
 
 use App\Actions\Reservation\CreateReservationAction;
+use App\Actions\Reservation\AttachPickupDocumentsAction;
 use App\Actions\Reservation\IssuePickupCodeAction;
 use App\Actions\Reservation\QuoteReservationAction;
 use App\Http\Controllers\Controller;
@@ -20,6 +21,16 @@ class ReservationController extends Controller
         $code = $action->execute($reservation, $request->user());
 
         return response()->json(['data' => ['pickup_code' => $code]], 201, ['Cache-Control' => 'no-store']);
+    }
+
+    public function attachPickupDocuments(Request $request, Reservation $reservation, AttachPickupDocumentsAction $attach): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user->is_active && (int) $user->id === (int) $reservation->user_id, 404);
+        $data = $request->validate(['prescription_id' => ['required', 'integer', 'min:1']]);
+        $reservation = $attach->execute($reservation, $user, (int) $data['prescription_id']);
+
+        return ReservationResource::make($reservation)->response()->header('Cache-Control', 'private, no-store');
     }
 
     public function quote(QuoteReservationRequest $request, QuoteReservationAction $action): JsonResponse

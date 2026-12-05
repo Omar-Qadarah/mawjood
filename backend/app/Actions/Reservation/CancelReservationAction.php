@@ -3,6 +3,7 @@
 namespace App\Actions\Reservation;
 
 use App\Enums\ReservationStatus;
+use App\Actions\Prescription\PurgePrescriptionImageAction;
 use App\Models\Reservation;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +29,7 @@ class CancelReservationAction
                 'handled_by' => $admin->id,
                 'attention_reason' => null,
                 'pickup_code_hash' => null,
+                'pickup_code_secret' => null,
             ])->save();
 
             DB::table('audit_logs')->insert([
@@ -39,6 +41,8 @@ class CancelReservationAction
                 'new_values' => json_encode(['status' => ReservationStatus::Cancelled->value], JSON_THROW_ON_ERROR),
                 'created_at' => $now,
             ]);
+
+            app(PurgePrescriptionImageAction::class)->afterReservationCloses($reservation);
 
             return $reservation;
         }, attempts: 3);

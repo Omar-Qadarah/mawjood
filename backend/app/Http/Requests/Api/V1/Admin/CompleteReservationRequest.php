@@ -8,6 +8,6 @@ class CompleteReservationRequest extends FormRequest
 {
     public function rules(): array
     {
-        return ['pickup_code' => ['required', 'string', 'regex:/\A[0-9]{6}\z/']];
+        return ['originals_verified' => ['sometimes', 'boolean'], 'pickup_code' => ['required', 'string', 'regex:/\A[0-9]{6}\z/']];
     }
 }

@@ -104,7 +104,8 @@ class AdminReservationController extends Controller
         Reservation $reservation,
         CompleteReservationAction $action,
     ): ReservationResource {
-        return $this->show($action->execute($reservation, $request->user(), $request->validated('pickup_code')), $request);
+        return $this->show($action->execute($reservation, $request->user(),
+            $request->validated('pickup_code'), $request->boolean('originals_verified')), $request);
     }
 
     public function cancel(Request $request, Reservation $reservation, CancelReservationAction $action): ReservationResource
@@ -129,7 +130,7 @@ class AdminReservationController extends Controller
         ]);
 
         if ($request->routeIs('api.v1.pharmacy-operations.*') && $reservation->prescription_id) {
-            $reservation->load('prescription:id,user_id,image_path,image_deleted_at');
+            $reservation->load('prescription:id,user_id,image_path,picker_id_path,image_deleted_at');
         }
 
         $heldQuantity = $reservation->items->sum(fn ($item) => $item->allocations

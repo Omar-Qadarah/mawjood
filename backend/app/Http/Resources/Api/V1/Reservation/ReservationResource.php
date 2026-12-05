@@ -11,14 +11,18 @@ class ReservationResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
-        $remaining = $this->prescriptionContinuation()->exists() ? null
-            : app(PrescriptionReservationHistory::class)->remaining(app(PrescriptionReservationHistory::class)->ancestors($this->resource));
+        $history = app(PrescriptionReservationHistory::class);
+        $chain = $this->prescriptionContinuation()->exists() ? null : $history->ancestors($this->resource);
+        $remaining = $chain ? $history->remaining($chain) : null;
 
         return [
             'id' => $this->id,
             'code' => $this->code,
             'pharmacy_id' => $this->pharmacy_id,
             'prescription_id' => $this->prescription_id,
+            'pickup_documents_required' => $this->requiresPickupDocuments(),
+            'pickup_documents_uploaded' => $this->acceptsPickupDocuments() && $this->hasPickupDocuments(),
+            'reusable_pickup_documents' => ! empty($remaining['items']) && $history->reusablePickupDocuments($chain) !== null,
             'prescription_remainder' => ! empty($remaining['items']) ? array_diff_key($remaining, ['accounted_failed_ids' => true]) : null,
             'status' => $this->status->value,
             'status_changed_at' => $this->status_changed_at,

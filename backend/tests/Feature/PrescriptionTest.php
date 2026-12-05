@@ -72,6 +72,8 @@ class PrescriptionTest extends TestCase
         $this->assertDatabaseMissing('audit_logs', ['action' => 'prescription.image_viewed']);
 
         $viewer->pharmacies()->updateExistingPivot($pharmacy->id, ['is_active' => true]);
+        $this->getJson($url)->assertNotFound();
+        $viewer->pharmacies()->updateExistingPivot($pharmacy->id, ['role' => 'owner']);
         $response = $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/png');
         $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame($bytes, $response->streamedContent());

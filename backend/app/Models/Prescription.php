@@ -7,12 +7,20 @@ use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Storage;
 
 class Prescription extends Model
 {
-    protected $fillable = ['user_id', 'image_path', 'status', 'delete_after'];
+    protected $fillable = ['user_id', 'image_path', 'picker_id_path', 'status', 'delete_after'];
 
-    protected $hidden = ['image_path', 'extracted_payload'];
+    protected $hidden = ['image_path', 'picker_id_path', 'extracted_payload'];
+
+    public function hasPickupDocuments(): bool
+    {
+        return $this->image_path !== null && $this->picker_id_path !== null && $this->image_deleted_at === null
+            && Storage::disk('prescriptions')->exists($this->image_path)
+            && Storage::disk('prescriptions')->exists($this->picker_id_path);
+    }
 
     public function activeReservations(): HasMany
     {

@@ -9,4 +9,11 @@ export function readPrescription(image, provider, consent) {
     return request('/prescriptions/read', { method: 'POST', body });
 }
 
+export function uploadPickupDocuments(form) {
+    const body = new FormData();
+    body.append('image', form.get('image'));
+    body.append('picker_id', form.get('picker_id'));
+    return request('/prescriptions', { method: 'POST', body });
+}
+
 export const searchPrescriptionPharmacies = (body, signal) => request('/prescriptions/pharmacies', { method: 'POST', body, signal });
