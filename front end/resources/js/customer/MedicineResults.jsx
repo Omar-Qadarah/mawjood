@@ -1,0 +1,320 @@
+import { useEffect, useRef, useState } from 'react';
+import { Icon, Notice } from '../admin/ui';
+import { request } from '../services/laravel';
+import CustomerSearchAddress from './CustomerSearchAddress';
+import './site.css';
+import './medicine-results.css';
+
+const distances = [2, 5, 10, 20];
+const pageSizes = [3, 6, 9, 12, 24];
+const defaultPageSizes = { cards: 9, list: 3 };
+const params = new URLSearchParams(window.location.search);
+const initialView = params.get('catalog_view') === 'list' ? 'list' : 'cards';
+const arabic = document.documentElement.lang === 'ar';
+const words = arabic ? {
+    title: 'البحث عن الأدوية', name: 'اسم الدواء', search: 'بحث', filters: 'الفلاتر', close: 'إغلاق الفلاتر',
+    catalog: 'تصفّح الأدوية', findPharmacies: 'اعثر على الصيدليات', backToCatalog: 'عرض جميع الأدوية',
+    cards: 'بطاقات', list: 'قائمة', view: 'طريقة العرض', perPage: 'عدد الأدوية في الصفحة',
+    catalogEmpty: 'لا توجد أدوية تطابق هذه الفلاتر.',
+    clear: 'مسح الكل', city: 'المدينة', cities: 'جميع المدن', distance: 'المسافة', km: 'كم',
+    stock: 'المتوفر فقط', open: 'مفتوح الآن', sort: 'الأقرب مع توفر الدواء', apply: 'عرض النتائج',
+    available: 'متوفر', low: 'كمية محدودة', unavailable: 'غير متوفر', directions: 'الاتجاهات', call: 'اتصال بالصيدلية',
+    add: 'إضافة إلى الحجز', added: 'تمت الإضافة', details: 'تفاصيل الدواء',
+    form: 'الشكل الدوائي', strength: 'التركيز', package: 'حجم العبوة',
+    previous: 'السابق', next: 'التالي', loading: 'جارٍ البحث…', empty: 'لم نجد أدوية مطابقة بهذه الفلاتر.',
+    local: 'أقرب الصيدليات التي تتوفر لديها الأدوية',
+    expanded: 'لم نجد نتائج ضمن المسافة المختارة. وسّعنا البحث إلى 20 كم.',
+    country: 'لم نجد نتائج ضمن 20 كم. وسّعنا البحث ليشمل جميع أنحاء الأردن.',
+    countryWithCity: city => `لم نجد نتائج ضمن 20 كم في ${city}. وسّعنا البحث ليشمل جميع مدن الأردن.`,
+    country_without_address: 'نعرض نتائج البحث دون حساب المسافة. أضف عنوانًا للبحث بالقرب منك.',
+} : {
+    title: 'Medicine search', name: 'Medicine name', search: 'Search', filters: 'Filters', close: 'Close filters',
+    catalog: 'Browse medicines', findPharmacies: 'Find pharmacies', backToCatalog: 'Browse all medicines',
+    cards: 'Cards', list: 'List', view: 'Catalog view', perPage: 'Items per page',
+    catalogEmpty: 'No medicine packages match these filters.',
+    clear: 'Clear all', city: 'City', cities: 'All cities', distance: 'Distance', km: 'km',
+    stock: 'In stock only', open: 'Open now', sort: 'Nearest with stock', apply: 'Show results',
+    available: 'In stock', low: 'Low stock', unavailable: 'Out of stock', directions: 'Directions', call: 'Call pharmacy',
+    add: 'Add to reservation', added: 'Added', details: 'Medicine details',
+    form: 'Dosage form', strength: 'Strength', package: 'Pack size',
+    previous: 'Previous', next: 'Next', loading: 'Searching…', empty: 'No medicines match these filters.',
+    local: 'Nearest pharmacies with stock',
+    expanded: 'No matches within the selected distance. Showing results within 20 km.',
+    country: 'No matches within 20 km. Showing results across Jordan.',
+    countryWithCity: city => `No matches within 20 km in ${city}. The wider search includes all cities in Jordan.`,
+    country_without_address: 'Distances are unavailable. Save an address to search nearby.',
+};
+
+const defaultFilters = { city: '', radius: 20, inStock: true, open: false };
+const initialFilters = {
+    city: (params.get('city') ?? '').slice(0, 100),
+    radius: distances.includes(Number(params.get('radius'))) ? Number(params.get('radius')) : 20,
+    inStock: params.get('in_stock') !== '0',
+    open: params.get('open_now') === '1',
+};
+const packageImage = document.getElementById('mawjood-reserve')?.dataset.packageImage;
+
+function CatalogCard({ medicine, onSelect }) {
+    const name = arabic ? medicine.name_ar || medicine.name_en : medicine.name_en || medicine.name_ar;
+    return <article className="medicine-catalog-card">
+        <div className="medicine-catalog-picture"><img src={packageImage} width="96" height="72" alt="" /></div>
+        <div className="medicine-catalog-copy">
+            <h3><bdi>{name}</bdi></h3>
+            <p className="medicine-meta">
+                <bdi>{medicine.strength_text}</bdi>
+                {medicine.strength_text && medicine.pack_size && ' · '}
+                {medicine.pack_size && <bdi>{Number(medicine.pack_size)} {medicine.pack_unit}</bdi>}
+            </p>
+            <button type="button" aria-label={words.findPharmacies + ' · ' + name} onClick={() => onSelect(medicine.id, name)}>
+                {words.findPharmacies}
+            </button>
+        </div>
+    </article>;
+}
+
+function FilterFields({ filters, cities, hasAddress, browseMode, onChange }) {
+    return <div className="medicine-filter-fields">
+        <label>{words.city}<select value={filters.city} onChange={event => onChange({ city: event.target.value })}>
+            <option value="">{words.cities}</option>
+            {cities.map(city => <option key={city} value={city}>{city}</option>)}
+        </select></label>
+        <label>{words.distance}<select value={filters.radius} disabled={!hasAddress}
+            onChange={event => onChange({ radius: Number(event.target.value) })}>
+            {distances.map(distance => <option key={distance} value={distance}>{distance} {words.km}</option>)}
+        </select></label>
+        <label className="medicine-filter-check"><input type="checkbox" checked={filters.inStock}
+            onChange={event => onChange({ inStock: event.target.checked })} />{words.stock}</label>
+        <label className="medicine-filter-check"><input type="checkbox" checked={filters.open}
+            onChange={event => onChange({ open: event.target.checked })} />{words.open}</label>
+        {!browseMode && <p className="medicine-sort-note"><Icon name="adjust" size={16} />{words.sort}</p>}
+    </div>;
+}
+
+function PharmacyCard({ pharmacy, busy, cart, onAdd }) {
+    const [details, setDetails] = useState(null);
+    const [photo, setPhoto] = useState(pharmacy.photo_url);
+    const name = arabic ? pharmacy.name_ar || pharmacy.name_en : pharmacy.name_en || pharmacy.name_ar;
+    const initials = name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase();
+    const directions = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(pharmacy.coordinates.join(','));
+    return <article className="medicine-pharmacy">
+        <header className="medicine-pharmacy-header">
+            <div className="medicine-identity">
+                <span className="medicine-pharmacy-photo" aria-hidden="true">
+                    {photo ? <img src={photo} alt="" onError={() => setPhoto(null)} /> : initials}
+                </span>
+                <div>
+                    <h2><a className="medicine-profile-link" href={pharmacy.profile_url}>{name}</a></h2>
+                    <p className="medicine-meta">{pharmacy.city}{pharmacy.distance_km !== null && <> · {pharmacy.distance_km} {words.km}</>}</p>
+                </div>
+            </div>
+            <div className="medicine-actions">
+                <a className="medicine-icon" href={directions} target="_blank" rel="noopener noreferrer"
+                    title={words.directions} aria-label={words.directions}><Icon name="location" /></a>
+                {pharmacy.phone && <a className="medicine-icon" href={'tel:' + pharmacy.phone}
+                    title={words.call} aria-label={words.call}>
+                    <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.65"><path d="M6 3h4l2 5-3 2a13 13 0 0 0 5 5l2-3 5 2v4a3 3 0 0 1-3 3C10 21 3 14 3 6a3 3 0 0 1 3-3Z"/></svg>
+                </a>}
+            </div>
+        </header>
+        <ul className="medicine-packages">
+            {pharmacy.listings.map(listing => {
+                const { medicine } = listing;
+                const title = arabic ? medicine.name_ar || medicine.name_en : medicine.name_en || medicine.name_ar;
+                const added = cart.some(line => line.listing.id === listing.id);
+                const shown = details === listing.id;
+                const stock = listing.stock_status ?? (listing.available_quantity > 0 ? 'available' : 'unavailable');
+                const information = 'medicine-listing-' + listing.id;
+                const packSize = medicine.pack_size && Number(medicine.pack_size) + ' ' + (medicine.pack_unit ?? '');
+                return <li key={listing.id}>
+                    <div className="medicine-package">
+                        <div className="medicine-identity"><img loading="lazy" className="medicine-package-photo" src={packageImage} width="62" height="47" alt="" />
+                            <div>
+                                <h3>{title}</h3>
+                                <p className="medicine-meta">
+                                    {medicine.strength_text && <bdi>{medicine.strength_text}</bdi>}
+                                    {medicine.strength_text && packSize && ' · '}
+                                    {packSize && <bdi>{packSize}</bdi>}
+                                </p>
+                            </div>
+                        </div>
+                        <div><strong><bdi>{listing.selling_price} {listing.currency}</bdi></strong><span className={'medicine-stock ' + stock}>{words[stock]}</span></div>
+                        <div className="medicine-actions">
+                            <button type="button" className="medicine-icon medicine-add" title={added ? words.added : words.add}
+                                aria-label={(added ? words.added : words.add) + ' · ' + title} disabled={busy || added || stock === 'unavailable'
+                                    || (cart.length > 0 && cart[0].listing.pharmacy.id !== pharmacy.id)}
+                                onClick={() => onAdd(listing)}><Icon name={added ? 'check' : 'plus'} /></button>
+                            <button type="button" className="medicine-icon" aria-expanded={shown} aria-controls={information}
+                                title={words.details} aria-label={words.details + ' · ' + title}
+                                onClick={() => setDetails(shown ? null : listing.id)}><Icon name={shown ? 'viewOff' : 'view'} /></button>
+                        </div>
+                    </div>
+                    <dl id={information} className="medicine-package-details" hidden={!shown}>
+                        {[[words.strength, medicine.strength_text], [words.form, medicine.dosage_form], [words.package, packSize]]
+                            .filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd><bdi>{value}</bdi></dd></div>)}
+                    </dl>
+                </li>;
+            })}
+        </ul>
+    </article>;
+}
+
+export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
+    const [input, setInput] = useState(startingSearch);
+    const [search, setSearch] = useState(startingSearch);
+    const [medicineId, setMedicineId] = useState(() => {
+        const id = params.get('medicine_id');
+        return /^[1-9]\d{0,18}$/.test(id ?? '') ? id : null;
+    });
+    const [filters, setFilters] = useState(initialFilters);
+    const [draft, setDraft] = useState(initialFilters);
+    const [page, setPage] = useState(1);
+    const [view, setView] = useState(initialView);
+    const [sizes, setSizes] = useState(() => {
+        const size = Number(params.get('per_page'));
+        return pageSizes.includes(size) ? { ...defaultPageSizes, [initialView]: size } : defaultPageSizes;
+    });
+    const [results, setResults] = useState(null);
+    const [cities, setCities] = useState([]);
+    const [hasAddress, setHasAddress] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+    const dialog = useRef(null);
+    const sheetTrigger = useRef(null);
+    const browseMode = !search && !medicineId;
+    const perPage = sizes[view];
+
+    useEffect(() => {
+        const controller = new AbortController();
+        const query = new URLSearchParams({ group_by: 'pharmacy', page, radius: filters.radius,
+            in_stock: filters.inStock ? '1' : '0', open_now: filters.open ? '1' : '0' });
+        if (search) query.set('search', search);
+        if (medicineId) query.set('medicine_id', medicineId);
+        if (filters.city) query.set('city', filters.city);
+        if (browseMode) query.set('per_page', perPage);
+        const url = new URL(window.location.href);
+        for (const name of ['search', 'medicine_id', 'radius', 'city', 'in_stock', 'open_now']) {
+            const value = query.get(name);
+            if (value === null) url.searchParams.delete(name);
+            else url.searchParams.set(name, value);
+        }
+        url.searchParams.set('catalog_view', view);
+        url.searchParams.set('per_page', perPage);
+        window.history.replaceState(window.history.state, '', url);
+        const languageLink = document.querySelector('[data-customer-language]');
+        if (languageLink) {
+            url.searchParams.set('lang', arabic ? 'en' : 'ar');
+            languageLink.href = url.href;
+        }
+        setLoading(true);
+        setError('');
+        request('/medicines/search', { query, signal: controller.signal }).then(response => {
+            if (controller.signal.aborted) return;
+            setResults(response);
+            setCities(response.cities);
+            setHasAddress(response.meta.has_address);
+        }).catch(exception => {
+            if (controller.signal.aborted) return;
+            setResults(null);
+            setError(exception.message);
+        }).finally(() => {
+            if (!controller.signal.aborted) setLoading(false);
+        });
+        return () => controller.abort();
+    }, [search, medicineId, filters, page, browseMode, view, perPage]);
+
+    function updateFilters(change) {
+        setPage(1);
+        setFilters(current => ({ ...current, ...change }));
+    }
+
+    function submitSearch(event) {
+        event.preventDefault();
+        showSearch(input.trim());
+    }
+
+    function showSearch(term, id = null) {
+        setInput(term);
+        setPage(1);
+        setSearch(term);
+        setMedicineId(id);
+    }
+
+    const browsing = results?.meta.view === 'catalog';
+    const scope = results?.meta.scope;
+
+    return <section className="medicine-results" aria-labelledby="medicine-results-title">
+        <div className="medicine-search-layout">
+            <div className="medicine-search-intro">
+                <div className="medicine-search-heading">
+                    <button type="button" className="medicine-filter-trigger" ref={sheetTrigger} aria-haspopup="dialog"
+                        onClick={() => { setDraft(filters); dialog.current.showModal(); }}><Icon name="adjust" />{words.filters}</button>
+                    <h1 id="medicine-results-title">{words.title}</h1>
+                </div>
+                <form className="medicine-search-field" role="search" onSubmit={submitSearch}>
+                    <label><span>{words.name}</span><input type="search" dir="auto" maxLength={150} value={input}
+                        onChange={event => setInput(event.target.value)} /></label>
+                    <button className="button primary" type="submit">{words.search}</button>
+                </form>
+                <Notice error>{error}</Notice>
+            </div>
+            <aside className="medicine-filter-sidebar" aria-label={words.filters}>
+                <div className="medicine-filters">
+                    <div className="medicine-filter-heading"><h2><Icon name="adjust" size={17} />{words.filters}</h2>
+                        <button type="button" onClick={() => updateFilters(defaultFilters)}>{words.clear}</button></div>
+                    <FilterFields filters={filters} cities={cities} hasAddress={hasAddress} browseMode={browseMode} onChange={updateFilters} />
+                </div>
+                <CustomerSearchAddress onSaved={() => { setHasAddress(true); updateFilters({}); }} />
+            </aside>
+            <div className="medicine-result-list" aria-busy={loading}>
+                {browseMode && <div className="medicine-catalog-toolbar">
+                    <h2 className="medicine-catalog-title" id="medicine-catalog-title">{words.catalog}</h2>
+                    <div className="medicine-catalog-controls">
+                        <div className="medicine-view-switch" role="group" aria-label={words.view}>
+                            {['cards', 'list'].map(option => <button type="button" key={option} aria-pressed={view === option}
+                                onClick={() => { if (view !== option) { setPage(1); setView(option); } }}>{words[option]}</button>)}
+                        </div>
+                        <label className="medicine-page-size">{words.perPage}
+                            <select value={perPage} onChange={event => {
+                                const size = Number(event.target.value);
+                                setPage(1);
+                                setSizes(current => ({ ...current, [view]: size }));
+                            }}>
+                                {pageSizes.map(size => <option key={size} value={size}>{size}</option>)}
+                            </select>
+                        </label>
+                    </div>
+                </div>}
+                {loading ? <p role="status">{words.loading}</p> : results && <>
+                    <p role="status">
+                        {scope === 'country' && filters.city
+                            ? words.countryWithCity(filters.city) : browsing && scope === 'local' ? null : words[scope]}
+                        {results.data.length === 0 && <span className="medicine-empty-message">{browsing ? words.catalogEmpty : words.empty}</span>}
+                    </p>
+                    {browsing ? <section aria-labelledby="medicine-catalog-title">
+                        <div className={'medicine-catalog-grid' + (view === 'list' ? ' medicine-catalog-list' : '')}>
+                            {results.data.map(medicine => <CatalogCard key={medicine.id} medicine={medicine}
+                                onSelect={(id, name) => showSearch(name, String(id))} />)}
+                        </div>
+                    </section> : <>
+                        <button type="button" className="medicine-back-catalog" onClick={() => showSearch('')}>{words.backToCatalog}</button>
+                        {results.data.map(pharmacy => <PharmacyCard key={pharmacy.id} pharmacy={pharmacy} busy={busy} cart={cart} onAdd={onAdd} />)}
+                    </>}
+                    {results.meta.last_page > 1 && <nav className="customer-list-pagination" aria-label={words.title}>
+                        <button type="button" className="button secondary" disabled={page === 1} onClick={() => setPage(value => value - 1)}>{words.previous}</button>
+                        <bdi>{page} / {results.meta.last_page}</bdi>
+                        <button type="button" className="button secondary" disabled={page >= results.meta.last_page} onClick={() => setPage(value => value + 1)}>{words.next}</button>
+                    </nav>}
+                </>}
+            </div>
+        </div>
+        <dialog ref={dialog} className="medicine-filter-sheet" aria-labelledby="medicine-mobile-filters"
+            onClose={() => sheetTrigger.current?.focus()}>
+            <div className="medicine-filter-heading"><h2 id="medicine-mobile-filters">{words.filters}</h2>
+                <button type="button" onClick={() => setDraft(defaultFilters)}>{words.clear}</button>
+                <button type="button" className="medicine-icon" aria-label={words.close} onClick={() => dialog.current.close()}><Icon name="close" /></button></div>
+            <FilterFields filters={draft} cities={cities} hasAddress={hasAddress} browseMode={browseMode}
+                onChange={change => setDraft(current => ({ ...current, ...change }))} />
+            <button type="button" className="button primary" onClick={() => { updateFilters(draft); dialog.current.close(); }}>{words.apply}</button>
+        </dialog>
+    </section>;
+}

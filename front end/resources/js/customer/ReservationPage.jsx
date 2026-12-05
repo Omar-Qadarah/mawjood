@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AuthProvider, useAuth } from '../context/AuthContext';
-import { searchAvailableMedicines } from '../services/catalog';
 import { refreshCheckout, startCheckout } from '../services/checkout';
 import { attachPickupDocuments, createReservation, getCustomerReservation, getPharmacyReservationStock, getPickupCode, quoteReservation } from '../services/reservations';
 import { Field, Notice, Status } from '../admin/ui';
@@ -11,6 +10,7 @@ import { searchPrescriptionPharmacies, uploadPickupDocuments } from '../services
 import MyReservations from './MyReservations';
 import PickupDocumentFields from './PickupDocumentFields';
 import { readReservationSelection } from './reservationSelection';
+import MedicineResults from './MedicineResults';
 
 const PrescriptionReview = lazy(() => import('./PrescriptionReview'));
 const PrescriptionPharmacyResults = lazy(() => import('./PrescriptionPharmacyResults'));
@@ -24,6 +24,7 @@ const startingSearch = startingQuery.get('search')?.trim().slice(0, 150) ?? '';
 
 const cardSelection = !historyPage && !prescriptionPage && !startingReservation ? readReservationSelection(startingQuery) : null;
 const signupUrl = cardSelection ? '/signup?' + new URLSearchParams(cardSelection) : '/signup';
+const medicineSearchPage = !historyPage && !prescriptionPage && !startingReservation && !cardSelection;
 
 function Totals({ pricing, pickedUp = false, sandboxPaid = false }) {
     return <dl className="reservation-totals">
@@ -70,18 +71,6 @@ function ReservationPage() {
             }
         }).catch((exception) => { if (current) setError(exception.message); });
         return () => { current = false; };
-    }, [user]);
-
-    useEffect(() => {
-        if (prescriptionPage || user?.platform_role !== 'customer' || startingReservation || cardSelection || !startingSearch) return;
-        let active = true;
-        setBusy(true);
-        setError('');
-        searchAvailableMedicines(new URLSearchParams({ search: startingSearch }))
-            .then(({ data }) => { if (active) setResults(data); })
-            .catch(exception => { if (active) setError(exception.message); })
-            .finally(() => { if (active) setBusy(false); });
-        return () => { active = false; };
     }, [user]);
 
     useEffect(() => {
@@ -151,13 +140,9 @@ function ReservationPage() {
 
     function findMedicine(search, page = 1) {
         return run(async () => {
-            if (cardSelection) {
-                const { data, meta } = await getPharmacyReservationStock(cardSelection.pharmacy, { search, page });
-                setResults(data);
-                setLocalSearchPage({ search, current: meta.current_page, last: meta.last_page });
-            } else {
-                setResults((await searchAvailableMedicines(new URLSearchParams({ search }))).data);
-            }
+            const { data, meta } = await getPharmacyReservationStock(cardSelection.pharmacy, { search, page });
+            setResults(data);
+            setLocalSearchPage({ search, current: meta.current_page, last: meta.last_page });
         });
     }
 
@@ -220,8 +205,8 @@ function ReservationPage() {
         window.history.replaceState(null, '', url);
     }
 
-    return <main className="reservation-page">
-        <header><a href="/" className="reservation-brand">Mawjood</a><h1>{historyPage ? 'My reservations' : prescriptionPage && !reservation ? (loadingResume || continuedFromId ? 'Search pharmacies' : 'Read Prescription') : 'Reserve medicine'}</h1></header>
+    return <main className={'reservation-page' + (medicineSearchPage ? ' medicine-search-page' : '')}>
+        {(!medicineSearchPage || reservation) && <header><a href="/" className="reservation-brand">Mawjood</a><h1>{historyPage ? 'My reservations' : prescriptionPage && !reservation ? (loadingResume || continuedFromId ? 'Search pharmacies' : 'Read Prescription') : 'Reserve medicine'}</h1></header>}
         <Notice error>{error}</Notice>
         {user === undefined ? <p role="status">Loading…</p>
             : user === null ? <section className="panel reservation-panel">
@@ -321,7 +306,11 @@ function ReservationPage() {
                     <a className="text-button" href="/reserve">Start a new medicine search</a>
                 </div>}
                 {loadingSelection && <p role="status">Checking pickup availability…</p>}
-                {!prescriptionPage && !review && !loadingSelection && !selectionUnavailable && <section className="panel reservation-panel">
+                {medicineSearchPage && <div hidden={Boolean(review)}>
+                    <MedicineResults startingSearch={startingSearch} busy={busy} cart={cart}
+                        onAdd={listing => updateCart([...cart, { listing, quantity: 1 }])} />
+                </div>}
+                {cardSelection && !review && !loadingSelection && !selectionUnavailable && <section className="panel reservation-panel">
                     <h2>{cardSelection ? 'Find another medicine at this pharmacy' : 'Find a medicine'}</h2>
                     <form className="reservation-search" onSubmit={(event) => {
                         event.preventDefault();

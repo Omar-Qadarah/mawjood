@@ -6,6 +6,7 @@ use App\Http\Controllers\Customer\PublicPharmacyProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'customer-home')->name('customer.home');
+Route::view('/about', 'customer.about')->name('customer.about');
 
 Route::view('/reserve', 'customer-reservation')->name('customer.reserve');
 Route::view('/read-prescription', 'customer-reservation')->name('customer.prescription');

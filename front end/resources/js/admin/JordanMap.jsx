@@ -179,7 +179,7 @@ export function JordanMap({ sites, customers, completed, completedByGovernorate,
     </section>;
 }
 
-export function LocationPicker({ coordinates, governorate, center, onChange }) {
+export function LocationPicker({ coordinates, governorate, center, onChange, labels }) {
     const host = useRef(null);
     const mapRef = useRef(null);
     const markerRef = useRef(null);
@@ -224,11 +224,11 @@ export function LocationPicker({ coordinates, governorate, center, onChange }) {
         markerRef.current.setLatLng(point);
     }, [coordinates]);
 
-    return <fieldset className="wide fieldset"><legend>Map location</legend>
-        <div className="location-picker" ref={host} aria-label="Select a pharmacy location on the map" />
+    return <fieldset className="wide fieldset"><legend>{labels?.legend ?? 'Map location'}</legend>
+        <div className="location-picker" ref={host} aria-label={labels?.map ?? 'Select a pharmacy location on the map'} />
         <div className="location-actions">
-            <button className="button secondary" type="button" onClick={() => place(mapRef.current.getCenter())}>Use map center</button>
-            <span role="status">{coordinates ? 'Pharmacy pin placed.' : 'Click the map or use its center to place a pin.'}</span>
+            <button className="button secondary" type="button" onClick={() => place(mapRef.current.getCenter())}>{labels?.center ?? 'Use map center'}</button>
+            <span role="status">{coordinates ? (labels?.placed ?? 'Pharmacy pin placed.') : (labels?.empty ?? 'Click the map or use its center to place a pin.')}</span>
         </div>
     </fieldset>;
 }
