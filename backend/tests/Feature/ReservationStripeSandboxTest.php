@@ -157,6 +157,41 @@ class ReservationStripeSandboxTest extends TestCase
         $this->assertNotNull($payment->fresh()->paid_at);
     }
 
+    public function test_open_or_paid_stripe_checkout_blocks_customer_cancellation(): void
+    {
+        [$customer, $reservation] = $this->fixture();
+        $payment = $this->pendingPayment($reservation);
+        $url = '/api/v1/reservations/'.$reservation->id.'/cancel';
+
+        $this->actingAs($customer)->getJson('/api/v1/reservations')
+            ->assertOk()->assertJsonPath('data.0.customer_cancellation', 'contact_pharmacy');
+        $this->postJson($url, ['reason' => 'other'])->assertConflict();
+        $payment->update(['expires_at' => now()->subMinute(), 'paid_at' => now()]);
+        $this->postJson($url, ['reason' => 'other'])->assertConflict();
+        $this->assertSame(ReservationStatus::Confirmed, $reservation->fresh()->status);
+    }
+
+    public function test_stripe_session_is_checked_before_cancelling_after_its_local_expiry(): void
+    {
+        [$customer, $reservation] = $this->fixture();
+        $payment = $this->pendingPayment($reservation);
+        $payment->update(['expires_at' => now()->subMinute()]);
+        $paid = $this->checkoutSession($payment, 'cs_test_saved');
+        $expired = $this->checkoutSession($payment, 'cs_test_saved', ['status' => 'expired', 'payment_status' => 'unpaid']);
+
+        $http = $this->createMock(ClientInterface::class);
+        $http->expects($this->exactly(2))->method('request')->willReturn(
+            [json_encode($paid, JSON_THROW_ON_ERROR), 200, []],
+            [json_encode($expired, JSON_THROW_ON_ERROR), 200, []],
+        );
+        ApiRequestor::setHttpClient($http);
+
+        $url = '/api/v1/reservations/'.$reservation->id.'/cancel';
+        $this->actingAs($customer)->postJson($url, ['reason' => 'other'])->assertConflict();
+        $this->assertSame(ReservationStatus::Confirmed, $reservation->fresh()->status);
+        $this->postJson($url, ['reason' => 'other'])->assertOk()->assertJsonPath('data.status', 'cancelled');
+    }
+
     private function fixture(): array
     {
         $customer = User::factory()->create(['email' => 'stripe-demo@example.test', 'platform_role' => PlatformRole::Customer, 'is_active' => true]);

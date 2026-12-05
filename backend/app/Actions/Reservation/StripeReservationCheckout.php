@@ -11,6 +11,7 @@ use Illuminate\Support\Str;
 use Stripe\Checkout\Session;
 use Stripe\Exception\ApiErrorException;
 use Stripe\StripeClient;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class StripeReservationCheckout
 {
@@ -65,6 +66,28 @@ class StripeReservationCheckout
                 $payment->update(['paid_at' => now()]);
             }
         });
+    }
+
+    public function blocksCustomerCancellation(ReservationSandboxPayment $payment): bool
+    {
+        if ($payment->blocksCancellationLocally()) {
+            return true;
+        }
+        if ($payment->stripe_session_id === null) {
+            return false;
+        }
+        if (! StripeReservationSandbox::enabled()) {
+            return true;
+        }
+
+        // A delayed webhook can leave the local record unpaid after the checkout expires.
+        try {
+            $session = $this->retrieve($payment->stripe_session_id);
+        } catch (HttpException) {
+            return true;
+        }
+
+        return ! $this->matches($payment, $session) || $session->status !== 'expired' || $session->payment_status !== 'unpaid';
     }
 
     private function checkoutUrl(Reservation $reservation, ReservationSandboxPayment $payment): string|false|null

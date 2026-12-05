@@ -16,3 +16,5 @@ export const attachPickupDocuments = (id, prescriptionId) => request(customerRes
     method: 'POST', body: { prescription_id: prescriptionId },
 });
 export const getPickupCode = id => request(customerReservations + '/' + id + '/pickup-code', { method: 'POST' });
+
+export const cancelCustomerReservation = (id, reason) => request(customerReservations + '/' + id + '/cancel', { method: 'POST', body: { reason } });

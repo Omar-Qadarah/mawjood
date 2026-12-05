@@ -2,20 +2,37 @@
 
 namespace App\Http\Controllers\Api\V1\Reservation;
 
+use App\Actions\Reservation\CancelReservationAction;
 use App\Actions\Reservation\CreateReservationAction;
 use App\Actions\Reservation\AttachPickupDocumentsAction;
 use App\Actions\Reservation\IssuePickupCodeAction;
 use App\Actions\Reservation\QuoteReservationAction;
+use App\Enums\PlatformRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Reservation\QuoteReservationRequest;
 use App\Http\Requests\Api\V1\Reservation\StoreReservationRequest;
 use App\Http\Resources\Api\V1\Reservation\ReservationResource;
 use App\Models\Reservation;
+use App\Support\CustomerCancellation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
+use Illuminate\Validation\Rule;
+
 class ReservationController extends Controller
 {
+    public function cancel(Request $request, Reservation $reservation, CancelReservationAction $action): JsonResponse
+    {
+        $user = $request->user();
+        abort_unless($user->is_active && $user->platform_role === PlatformRole::Customer, 403);
+        abort_unless((int) $reservation->user_id === (int) $user->id, 404);
+        $data = $request->validate(['reason' => ['required', 'string', Rule::in(array_keys(CustomerCancellation::REASONS))]]);
+        $cancelled = $action->forCustomer($reservation, $user, $data['reason']);
+
+        return response()->json(['data' => ['id' => $cancelled->id, 'status' => $cancelled->status]],
+            headers: ['Cache-Control' => 'private, no-store']);
+    }
+
     public function pickupCode(Request $request, Reservation $reservation, IssuePickupCodeAction $action): JsonResponse
     {
         $code = $action->execute($reservation, $request->user());

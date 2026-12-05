@@ -211,6 +211,94 @@ class CompleteReservationTest extends TestCase
         $this->assertSame(50, (int) $this->item->batches()->sum('quantity_held'));
     }
 
+    public function test_customer_can_cancel_pending_and_confirmed_only_once_and_release_their_holds(): void
+    {
+        $pending = $this->newPendingPickup('customer-cancel-pending');
+        $code = app(IssuePickupCodeAction::class)->execute($this->reservation, $this->customer);
+        $this->actingAs($this->customer, 'web');
+
+        $base = '/api/v1/reservations/';
+        $this->postJson($base.$pending->id.'/cancel')->assertUnprocessable()->assertJsonValidationErrors('reason');
+        $this->postJson($base.$pending->id.'/cancel', ['reason' => 'invented'])->assertUnprocessable();
+        $this->assertSame(55, (int) $this->item->batches()->sum('quantity_held'));
+
+        foreach ([[$pending, 50], [$this->reservation, 0]] as [$reservation, $held]) {
+            $url = $base.$reservation->id.'/cancel';
+            $this->postJson($url, ['reason' => 'unable_to_pick_up'])->assertOk()
+                ->assertJsonPath('data.status', 'cancelled');
+            $this->postJson($url, ['reason' => 'other'])->assertConflict();
+            $this->assertSame($held, (int) $this->item->batches()->sum('quantity_held'));
+            $this->assertSame(['cancelled'], $reservation->allocations()->pluck('release_reason')->unique()->values()->all());
+            $this->assertDatabaseHas('audit_logs', [
+                'actor_id' => $this->customer->id, 'action' => 'reservation.cancelled', 'subject_id' => $reservation->id,
+            ]);
+        }
+        $this->assertSame(72, (int) $this->item->batches()->sum('quantity_on_hand'));
+        $this->assertNull($this->reservation->fresh()->pickup_code_hash);
+        $this->assertNull($this->reservation->fresh()->pickup_code_secret);
+        $this->postJson($this->issueUrl())->assertConflict();
+        $this->getJson($base.'?status=past')->assertOk()
+            ->assertJsonPath('data.0.customer_cancellation_reason', 'Unable to pick up')
+            ->assertJsonPath('data.0.customer_cancellation', null);
+        $this->assertSame(2, DB::table('audit_logs')->where('action', 'reservation.cancelled')->count());
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->owner, 'web')->getJson('/api/v1/pharmacy-operations/reservations/'.$this->reservation->id)
+            ->assertOk()->assertJsonPath('data.customer_cancellation_reason', 'Unable to pick up');
+        $this->postJson($this->completeUrl(), ['pickup_code' => $code])->assertConflict();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->admin, 'web')->getJson('/api/v1/admin/activity-log?action=reservation.cancelled')
+            ->assertOk()->assertJsonPath('data.0.customer_cancellation_reason', 'Unable to pick up');
+    }
+
+    public function test_customer_cancellation_rejects_other_users_closed_pickups_and_passed_deadlines(): void
+    {
+        $body = ['reason' => 'found_elsewhere'];
+        $confirmedUrl = '/api/v1/reservations/'.$this->reservation->id.'/cancel';
+        $this->postJson($confirmedUrl, $body)->assertUnauthorized();
+        $this->actingAs($this->owner, 'web')->postJson($confirmedUrl, $body)->assertNotFound();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->admin, 'web')->postJson($confirmedUrl, $body)->assertForbidden();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->customer, 'web');
+
+        $pending = $this->newPendingPickup('customer-cancel-deadline');
+        $this->travelTo($pending->response_deadline);
+        $this->postJson('/api/v1/reservations/'.$pending->id.'/cancel', $body)->assertConflict();
+        $this->assertSame(ReservationStatus::Pending, $pending->fresh()->status);
+
+        $this->travelTo($this->reservation->pickup_deadline);
+        $this->postJson($confirmedUrl, $body)->assertConflict();
+        $this->assertSame(ReservationStatus::Confirmed, $this->reservation->fresh()->status);
+        foreach ([ReservationStatus::Completed, ReservationStatus::Rejected, ReservationStatus::Expired] as $closed) {
+            $this->reservation->forceFill(['status' => $closed])->save();
+            $this->postJson($confirmedUrl, $body)->assertConflict();
+        }
+        $this->assertSame(55, (int) $this->item->batches()->sum('quantity_held'));
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'reservation.cancelled']);
+    }
+
+    public function test_pickup_code_requests_do_not_consume_customer_cancellation_attempts(): void
+    {
+        $this->actingAs($this->customer, 'web');
+        for ($request = 0; $request < 10; $request++) {
+            $this->postJson($this->issueUrl())->assertCreated();
+        }
+        $this->postJson($this->issueUrl())->assertTooManyRequests();
+
+        $url = '/api/v1/reservations/'.$this->reservation->id.'/cancel';
+        $this->postJson($url, ['reason' => 'other'])->assertOk()->assertJsonPath('data.status', 'cancelled');
+    }
+
+    private function newPendingPickup(string $key): Reservation
+    {
+        return app(CreateReservationAction::class)->execute($this->customer, [
+            'pharmacy_id' => $this->item->pharmacy_id,
+            'idempotency_key' => $key,
+            'items' => [['inventory_item_id' => $this->item->id, 'quantity' => 5]],
+        ]);
+    }
+
     private function issueUrl(): string
     {
         return '/api/v1/reservations/'.$this->reservation->id.'/pickup-code';

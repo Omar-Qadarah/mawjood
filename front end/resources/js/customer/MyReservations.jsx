@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Field, Notice, Status } from '../admin/ui';
 import { listCustomerReservations } from '../services/reservations';
+import CancelPickup from './CancelPickup';
 import ReceiptLinks from './ReceiptLinks';
 import LinkedPrescriptionReservations from './LinkedPrescriptionReservations';
 
@@ -10,13 +11,21 @@ export default function MyReservations() {
     const [result, setResult] = useState(null);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(true);
+    const [revision, setRevision] = useState(0);
+    const [confirmation, setConfirmation] = useState('');
 
     useEffect(() => {
         const request = new AbortController();
         setBusy(true);
         setError('');
         listCustomerReservations({ status, page }, request.signal)
-            .then(setResult)
+            .then(data => {
+                if (data.last_page < page) {
+                    setPage(data.last_page);
+                } else {
+                    setResult(data);
+                }
+            })
             .catch(exception => {
                 if (!request.signal.aborted) {
                     setResult(null);
@@ -25,7 +34,13 @@ export default function MyReservations() {
             })
             .finally(() => { if (!request.signal.aborted) setBusy(false); });
         return () => request.abort();
-    }, [status, page]);
+    }, [status, page, revision]);
+
+    function handleCancelled(reservation) {
+        setResult(null);
+        setConfirmation('Reservation ' + reservation.code + ' was cancelled.');
+        setRevision(current => current + 1);
+    }
 
     return <section className="panel reservation-panel" aria-busy={busy}>
         <Field label="Reservation status">
@@ -35,10 +50,11 @@ export default function MyReservations() {
             </select>
         </Field>
         <Notice error>{error}</Notice>
+        <Notice>{confirmation}</Notice>
         {busy && <p role="status">Loading reservations…</p>}
         {!busy && result?.data.length === 0 && <p>You have no {status} reservations.</p>}
         <ul className="reservation-lines">{result?.data.map(reservation => reservation.linked_reservations ? <li key={reservation.id}>
-            <LinkedPrescriptionReservations reservations={reservation.linked_reservations}
+            <LinkedPrescriptionReservations reservations={reservation.linked_reservations} reasons={result.cancellation_reasons} onCancelled={handleCancelled}
                 remaining={{ items: reservation.remaining_items, resumeFromId: reservation.resume_from_id }} />
         </li> : <li key={reservation.id}>
             <span><strong>{reservation.pharmacy}</strong>
@@ -47,6 +63,7 @@ export default function MyReservations() {
             <div className="customer-reservation-links">
                 <a className="button secondary" href={'/reserve?reservation=' + reservation.id}>View reservation {reservation.code}</a>
                 <ReceiptLinks reservation={reservation} />
+                <CancelPickup reservation={reservation} reasons={result.cancellation_reasons} onCancelled={handleCancelled} />
                 {reservation.can_resume_prescription && <a className="button primary" href={'/read-prescription?continue_from=' + reservation.id}>
                     Search remaining medicines
                 </a>}

@@ -7,6 +7,7 @@ use App\Enums\PlatformRole;
 use App\Enums\ReservationStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Reservation;
+use App\Support\CustomerCancellation;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ class CustomerReservationListController extends Controller
         $rootById = [];
         $rows = Reservation::query()->where('user_id', $user->id)
             ->orderBy('id')->get(['id', 'continued_from_reservation_id', 'status', 'pharmacy_id',
-                'code', 'created_at', 'prescription_remainder']);
+                'code', 'created_at', 'prescription_remainder', 'response_deadline', 'pickup_deadline']);
 
         foreach ($rows as $reservation) {
             $root = $rootById[$reservation->continued_from_reservation_id] ?? $reservation->id;
@@ -40,8 +41,12 @@ class CustomerReservationListController extends Controller
         $page = LengthAwarePaginator::resolveCurrentPage();
         $perPage = 10;
         $pageGroups = $matches->forPage($page, $perPage)->values();
-        (new EloquentCollection($pageGroups->collapse()->all()))
-            ->load(['pharmacy:id,name_en', 'items:id,reservation_id,medicine_name_snapshot,quantity']);
+        $pageReservations = new EloquentCollection($pageGroups->collapse()->all());
+        $pageReservations->load(['pharmacy:id,name_en', 'items:id,reservation_id,medicine_name_snapshot,quantity']);
+        $pageReservations->filter(fn (Reservation $reservation) => $reservation->customerCancellationWindowOpen())
+            ->load('sandboxPayment:id,reservation_id,expires_at,paid_at');
+        $pageReservations->where('status', ReservationStatus::Cancelled)
+            ->load('cancellationAudit:id,subject_id,new_values');
 
         $data = $pageGroups->map(function ($chain) use ($history): array {
             $first = $chain->first();
@@ -62,19 +67,28 @@ class CustomerReservationListController extends Controller
             return $data;
         });
 
-        return response()->json(new LengthAwarePaginator($data, $matches->count(), $perPage, $page, [
+        return response()->json((new LengthAwarePaginator($data, $matches->count(), $perPage, $page, [
             'path' => $request->url(), 'query' => $request->query(),
-        ]), headers: ['Cache-Control' => 'private, no-store']);
+        ]))->toArray() + ['cancellation_reasons' => CustomerCancellation::REASONS],
+            headers: ['Cache-Control' => 'private, no-store']);
     }
 
     private function summary(Reservation $reservation): array
     {
+        $cancellation = $reservation->customerCancellationWindowOpen()
+            ? ($reservation->sandboxPayment?->blocksCancellationLocally() ? 'contact_pharmacy' : 'available')
+            : null;
+
         return [
             'id' => $reservation->id,
             'code' => $reservation->code,
             'status' => $reservation->status,
             'pharmacy' => $reservation->pharmacy?->name_en,
             'created_at' => $reservation->created_at,
+            'customer_cancellation' => $cancellation,
+            'customer_cancellation_reason' => $reservation->relationLoaded('cancellationAudit')
+                ? ($reservation->cancellationAudit?->new_values['customer_cancellation_reason'] ?? null)
+                : null,
             'receipt_url' => $reservation->status === ReservationStatus::Completed
                 ? route('api.v1.reservations.receipt', ['reservation' => $reservation->id], absolute: false)
                 : null,

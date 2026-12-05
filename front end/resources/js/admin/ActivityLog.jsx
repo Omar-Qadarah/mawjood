@@ -73,7 +73,9 @@ export function ActivityLog() {
                     onSort={() => changeFilters({})} />
                 <tbody>{data.length ? data.map((event) => <tr key={event.id}>
                     <td>{activityTime(event.created_at)}</td>
-                    <td>{activityLabel(event.action)}</td>
+                    <td>{activityLabel(event.action)}
+                        {event.customer_cancellation_reason && <small className="table-secondary">{event.customer_cancellation_reason}</small>}
+                    </td>
                     <td>{event.subject_name}</td>
                     <td className="table-cell-centered">{event.status ? <Status status={event.status} /> : <span aria-label="No status">—</span>}</td>
                     <td>{event.actor}</td>

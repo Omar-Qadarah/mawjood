@@ -88,6 +88,26 @@ class Reservation extends Model
         return ReservationPricing::breakdown($this->subtotal, $this->service_fee, $this->pricing_currency);
     }
 
+    public function customerCancellationWindowOpen(): bool
+    {
+        return match ($this->status) {
+            ReservationStatus::Pending => (bool) $this->response_deadline?->isFuture(),
+            ReservationStatus::Confirmed => (bool) $this->pickup_deadline?->isFuture(),
+            default => false,
+        };
+    }
+
+    public function sandboxPayment(): HasOne
+    {
+        return $this->hasOne(ReservationSandboxPayment::class);
+    }
+
+    public function cancellationAudit(): HasOne
+    {
+        return $this->hasOne(AuditLog::class, 'subject_id')->where('subject_type', self::class)
+            ->where('action', 'reservation.cancelled');
+    }
+
     public function pickupReceipt(): ?array
     {
         if ($this->status !== ReservationStatus::Completed || ($pricing = $this->pricing()) === null) {

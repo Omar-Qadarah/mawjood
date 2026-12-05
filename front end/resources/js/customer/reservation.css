@@ -176,6 +176,12 @@
 }
 
 .customer-reservation-links { display: flex; flex-wrap: wrap; gap: .5rem; }
+.customer-cancel-confirmation {
+    flex-basis: 100%;
+    padding-top: .5rem;
+}
+.customer-cancel-confirmation > p:first-child { margin: 0 0 .5rem; }
+.customer-cancel-confirmation .field { margin-bottom: .5rem; }
 
 .linked-prescription, .linked-prescription-pharmacies, .linked-prescription-pharmacy {
     display: grid;

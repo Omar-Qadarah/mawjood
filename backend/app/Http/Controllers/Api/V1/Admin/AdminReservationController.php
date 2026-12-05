@@ -129,6 +129,10 @@ class AdminReservationController extends Controller
             'items.allocations.batch:id,batch_no',
         ]);
 
+        if ($request->routeIs('api.v1.pharmacy-operations.*') && $reservation->status === ReservationStatus::Cancelled) {
+            $reservation->load('cancellationAudit:id,subject_id,new_values');
+        }
+
         if ($request->routeIs('api.v1.pharmacy-operations.*') && $reservation->prescription_id) {
             $reservation->load('prescription:id,user_id,image_path,picker_id_path,image_deleted_at');
         }

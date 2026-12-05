@@ -92,6 +92,7 @@ export function ReservationDetails({ reservation, ownerView, onClose, onUpdated 
                 ...(data.response_deadline && { 'Response deadline': formatReservationTime(data.response_deadline) }),
                 ...(data.pickup_deadline && { 'Pickup deadline': formatReservationTime(data.pickup_deadline) }),
                 ...(data.rejection_reason && { 'Rejection reason': data.rejection_reason }),
+                ...(data.customer_cancellation_reason && { 'Customer cancellation reason': data.customer_cancellation_reason }),
                 ...(data.attention_reason && { 'Needs attention': data.attention_reason.replaceAll('_', ' ') }),
                 ...(data.customer_note && { 'Customer note': data.customer_note }),
             }} />

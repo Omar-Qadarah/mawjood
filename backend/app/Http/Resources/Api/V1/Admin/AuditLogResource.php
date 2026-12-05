@@ -25,6 +25,8 @@ class AuditLogResource extends JsonResource
             'subject_available' => $this->relationLoaded('pharmacy') && $this->pharmacy !== null,
             'actor' => $this->actor?->name ?? ($this->action === AuditLog::UPDATED_WITHOUT_ACTOR ? 'Actor not recorded' : 'System'),
             'status' => $this->subject_type === Pharmacy::class ? ($this->new_values['status'] ?? null) : null,
+            'customer_cancellation_reason' => $this->when($this->action === 'reservation.cancelled',
+                fn () => $this->new_values['customer_cancellation_reason'] ?? null),
             'created_at' => $this->created_at,
         ];
     }

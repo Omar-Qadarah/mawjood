@@ -29,6 +29,8 @@ class ReservationResource extends JsonResource
             'held_quantity' => $this->whenHas('held_quantity', fn () => (int) $this->held_quantity),
             'rejection_reason' => $this->whenLoaded('items', fn () => $this->rejection_reason),
             'attention_reason' => $this->whenLoaded('items', fn () => $this->attention_reason),
+            'customer_cancellation_reason' => $this->whenLoaded('cancellationAudit',
+                fn () => $this->cancellationAudit->new_values['customer_cancellation_reason'] ?? null),
             'pickup_documents_required' => $this->whenLoaded('items', fn () => $this->requiresPickupDocuments()),
             'picker_id_image_url' => $this->whenLoaded('prescription', fn () => $this->acceptsPickupDocuments()
                 && $this->requiresPickupDocuments() && $this->hasPickupDocuments()

@@ -174,6 +174,8 @@ Route::prefix('v1')
                 ->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.pickup-documents');
             Route::get('reservations/{reservation}/prescription/picker-id', [PrescriptionController::class, 'image'])
                 ->whereNumber('reservation')->defaults('document', 'picker-id')->name('reservations.prescription.picker-id');
+            Route::post('reservations/{reservation}/cancel', [ReservationController::class, 'cancel'])
+                ->whereNumber('reservation')->middleware('throttle:10,1,customer-reservation-cancel')->name('reservations.cancel');
             Route::get('reservations/{reservation}/receipt', PickupReceiptController::class)
                 ->whereNumber('reservation')->name('reservations.receipt');
             Route::post('reservations/{reservation}/pickup-code', [ReservationController::class, 'pickupCode'])
