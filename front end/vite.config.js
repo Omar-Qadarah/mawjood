@@ -17,6 +17,7 @@ export default defineConfig({
                 'resources/js/customer/ReservationPage.jsx',
                 'resources/js/customer/landing.js',
                 'resources/js/customer/PharmacyDirectory.jsx',
+                'resources/js/customer/PharmacyProfile.jsx',
                 'resources/js/admin/CustomerSignup.jsx',
                 'resources/js/admin/PasswordRecovery.jsx',
             ],

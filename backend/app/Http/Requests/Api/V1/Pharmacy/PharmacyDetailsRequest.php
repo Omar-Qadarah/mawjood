@@ -4,6 +4,7 @@ namespace App\Http\Requests\Api\V1\Pharmacy;
 
 use App\Enums\PharmacyStatus;
 use App\Rules\LocalizedName;
+use App\Support\PharmacyPhone;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -21,16 +22,7 @@ abstract class PharmacyDetailsRequest extends FormRequest
             return;
         }
 
-        $phone = preg_replace('/[\s().-]+/u', '', $this->input('phone'));
-        if (str_starts_with($phone, '00962')) {
-            $phone = '+962'.substr($phone, 5);
-        } elseif (str_starts_with($phone, '0')) {
-            $phone = '+962'.substr($phone, 1);
-        } elseif (str_starts_with($phone, '962')) {
-            $phone = '+'.$phone;
-        }
-
-        $this->merge(['phone' => $phone === '' ? null : $phone]);
+        $this->merge(['phone' => PharmacyPhone::normalize($this->input('phone'))]);
     }
 
     public function rules(): array
@@ -46,7 +38,7 @@ abstract class PharmacyDetailsRequest extends FormRequest
             'name_ar' => [...$required, 'string', 'max:150', LocalizedName::ARABIC],
             'name_en' => [...$required, 'string', 'max:150', LocalizedName::ENGLISH],
             'license_no' => [...$required, 'string', 'max:100', $license],
-            'phone' => ['sometimes', 'nullable', 'string', 'regex:/^\+962(?:7[0-9]{8}|[2356][0-9]{7})$/D'],
+            'phone' => ['sometimes', 'nullable', 'string', 'regex:'.PharmacyPhone::PATTERN],
             'email' => ['sometimes', 'nullable', 'email', 'max:190'],
             'address' => [...$required, 'string', 'max:255'],
             'governorate' => ['sometimes', 'required', 'string', Rule::in(array_keys(config('jordan')))],

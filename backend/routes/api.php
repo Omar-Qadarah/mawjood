@@ -33,6 +33,8 @@ use App\Http\Controllers\Api\V1\Pharmacy\OwnerPharmacyDetailsController;
 use App\Http\Controllers\Api\V1\Pharmacy\OwnerAttentionController;
 use App\Http\Controllers\Api\V1\Pharmacy\OwnerOverviewController;
 use App\Http\Controllers\Api\V1\Pharmacy\PharmacyController;
+use App\Http\Controllers\Api\V1\Pharmacy\OwnerPharmacyPhotoController;
+use App\Http\Controllers\Api\V1\Pharmacy\PublicPharmacyStockController;
 use App\Http\Controllers\Api\V1\Prescription\CompletePrescriptionStockController;
 use App\Http\Controllers\Api\V1\Prescription\PrescriptionController;
 use App\Http\Controllers\Api\V1\Prescription\ReadPrescriptionController;
@@ -74,6 +76,8 @@ Route::prefix('v1')
             ->name('auth.admin.reset-password');
 
         Route::get('insurance-companies', [InsuranceCompanyController::class, 'publicIndex'])->name('insurance-companies');
+        Route::get('pharmacies/{pharmacy}/medicines', PublicPharmacyStockController::class)
+            ->whereNumber('pharmacy')->middleware('throttle:60,1,public-pharmacy-stock')->name('pharmacies.medicines');
         Route::get('medicines/search', MedicineSearchController::class)->name('medicines.search');
 
         Route::post('medicines/smart-search', SmartMedicineSearchController::class)
@@ -139,6 +143,9 @@ Route::prefix('v1')
                     ->whereNumber('pharmacy')->name('pharmacies.show');
                 Route::patch('pharmacies/{pharmacy}', [OwnerPharmacyDetailsController::class, 'update'])
                     ->whereNumber('pharmacy')->name('pharmacies.update');
+                Route::match(['post', 'delete'], 'pharmacies/{pharmacy}/photos/{photo}', OwnerPharmacyPhotoController::class)
+                    ->whereNumber('pharmacy')->whereIn('photo', ['cover', 'profile'])
+                    ->middleware('throttle:15,1,owner-pharmacy-photos')->name('pharmacies.photos');
                 Route::get('pharmacies/{pharmacy}/insurance', [OwnerPharmacyInsuranceController::class, 'show'])
                     ->whereNumber('pharmacy')->name('pharmacies.insurance.show');
                 Route::patch('pharmacies/{pharmacy}/insurance', [OwnerPharmacyInsuranceController::class, 'update'])

@@ -1,13 +1,9 @@
 import { lazy, Suspense, useState } from 'react';
 import { places } from '../places';
+import { weekdays } from '../pharmacyHours';
 import { Field, Icon, Modal, Notice } from './ui';
 
 const LocationPicker = lazy(() => import('./JordanMap').then(module => ({ default: module.LocationPicker })));
-
-export const weekdays = [
-    ['sunday', 'Sunday'], ['monday', 'Monday'], ['tuesday', 'Tuesday'], ['wednesday', 'Wednesday'],
-    ['thursday', 'Thursday'], ['friday', 'Friday'], ['saturday', 'Saturday'],
-];
 
 function readWeeklyHours(hours) {
     if (Array.isArray(hours)) return hours.filter((slot) => slot?.day);

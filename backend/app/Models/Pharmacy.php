@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\PharmacyStatus;
+use App\Support\PharmacyPhone;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -41,6 +42,8 @@ class Pharmacy extends Model
         'status' => PharmacyStatus::Pending->value,
     ];
 
+    protected $hidden = ['cover_photo_path', 'profile_photo_path'];
+
     protected function casts(): array
     {
         return [
@@ -49,6 +52,33 @@ class Pharmacy extends Model
             'longitude' => 'decimal:6',
             'opening_hours' => 'array',
         ];
+    }
+
+    public function photoPath(string $photo): ?string
+    {
+        return match ($photo) {
+            'cover' => $this->cover_photo_path,
+            'profile' => $this->profile_photo_path,
+        };
+    }
+
+    public function photoUrl(string $photo): ?string
+    {
+        $path = $this->photoPath($photo);
+
+        return $path ? route('customer.pharmacies.photo', [$this, $photo, 'v' => substr(hash('sha256', $path), 0, 12)],
+            absolute: false) : null;
+    }
+
+    public function contactPhone(): ?string
+    {
+        if ($this->status !== PharmacyStatus::Active || $this->phone === null) {
+            return null;
+        }
+
+        $phone = PharmacyPhone::normalize($this->phone);
+
+        return $phone !== null && preg_match(PharmacyPhone::PATTERN, $phone) === 1 ? $phone : null;
     }
 
     public function scopeSearchDirectory(Builder $query, ?string $search): Builder

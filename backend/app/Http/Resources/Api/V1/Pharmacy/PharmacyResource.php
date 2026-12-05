@@ -16,6 +16,10 @@ class PharmacyResource extends JsonResource
             'license_no' => $this->when($request->routeIs('api.v1.pharmacy-operations.pharmacies.*'), $this->license_no),
             'phone' => $this->phone,
             'email' => $this->email,
+            $this->mergeWhen($request->routeIs('api.v1.pharmacy-operations.pharmacies.*'), fn () => [
+                'cover_photo_url' => $this->photoUrl('cover'),
+                'profile_photo_url' => $this->photoUrl('profile'),
+            ]),
             'address' => $this->address,
             'city' => $this->city,
             'governorate' => $this->governorate,

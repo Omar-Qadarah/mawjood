@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Notice, Status } from '../admin/ui';
 import { getPickupCode } from '../services/reservations';
 import CancelPickup from './CancelPickup';
+import ContactPharmacyLink from './ContactPharmacyLink';
 import ReceiptLinks from './ReceiptLinks';
 
 function PharmacyPickupCode({ reservation }) {
@@ -58,6 +59,7 @@ export default function LinkedPrescriptionReservations({ reservations, remaining
                     <a className="button secondary" href={'/reserve?reservation=' + reservation.id}>
                         View reservation {reservation.code}
                     </a>
+                    <ContactPharmacyLink reservation={reservation} />
                     <ReceiptLinks reservation={reservation} />
                     <CancelPickup reservation={reservation} reasons={reasons} onCancelled={onCancelled} />
                 </div>

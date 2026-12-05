@@ -42,7 +42,7 @@ class CustomerReservationListController extends Controller
         $perPage = 10;
         $pageGroups = $matches->forPage($page, $perPage)->values();
         $pageReservations = new EloquentCollection($pageGroups->collapse()->all());
-        $pageReservations->load(['pharmacy:id,name_en', 'items:id,reservation_id,medicine_name_snapshot,quantity']);
+        $pageReservations->load(['pharmacy:id,name_en,status,phone', 'items:id,reservation_id,medicine_name_snapshot,quantity']);
         $pageReservations->filter(fn (Reservation $reservation) => $reservation->customerCancellationWindowOpen())
             ->load('sandboxPayment:id,reservation_id,expires_at,paid_at');
         $pageReservations->where('status', ReservationStatus::Cancelled)
@@ -87,6 +87,9 @@ class CustomerReservationListController extends Controller
             'code' => $reservation->code,
             'status' => $reservation->status,
             'pharmacy' => $reservation->pharmacy?->name_en,
+            'pharmacy_contact_url' => $reservation->pharmacy?->contactPhone() !== null
+                ? route('customer.pharmacies.profile', $reservation->pharmacy, absolute: false)
+                : null,
             'created_at' => $reservation->created_at,
             'customer_cancellation' => $cancellation,
             'customer_cancellation_reason' => $reservation->relationLoaded('cancellationAudit')

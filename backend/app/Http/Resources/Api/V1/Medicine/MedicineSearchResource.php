@@ -17,6 +17,7 @@ class MedicineSearchResource extends JsonResource
                 'name_ar' => $this->medicine->name_ar,
                 'strength_text' => $this->medicine->strength_text,
                 'dosage_form' => $this->medicine->dosage_form,
+                'dispensing_class' => $this->medicine->dispensing_class,
                 'pack_size' => $this->medicine->pack_size,
                 'pack_unit' => $this->medicine->pack_unit,
             ],

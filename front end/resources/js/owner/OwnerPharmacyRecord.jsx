@@ -4,6 +4,7 @@ import { PharmacyDetails } from '../admin/PharmacyDetails';
 import { PharmacyForm } from '../admin/PharmacyForm';
 import { Modal, Notice } from '../admin/ui';
 import { PharmacyInsurance } from './PharmacyInsurance';
+import { PharmacyProfilePhotos } from './PharmacyProfilePhotos';
 
 export function OwnerPharmacyRecord({ pharmacyId, editing, onClose, onSaved }) {
     const [pharmacy, setPharmacy] = useState(null);
@@ -28,6 +29,7 @@ export function OwnerPharmacyRecord({ pharmacyId, editing, onClose, onSaved }) {
         {pharmacy ? <>
             {pharmacy.status === 'pending' && <Notice>This application is waiting for admin approval.</Notice>}
             <PharmacyDetails record={pharmacy} statusLabel="Approval status" />
+            <PharmacyProfilePhotos key={'photos-' + pharmacyId} pharmacy={pharmacy} onSaved={setPharmacy} />
             <PharmacyInsurance key={pharmacyId} pharmacyId={pharmacyId} />
             <footer className="form-actions"><button className="button secondary" type="button" onClick={onClose}>Done</button></footer>
         </> : error ? <Notice error>{error}</Notice> : <Notice>Loading pharmacy details…</Notice>}

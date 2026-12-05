@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Customer\PharmacyDirectoryController;
+use App\Http\Controllers\Customer\PublicPharmacyPhotoController;
+use App\Http\Controllers\Customer\PublicPharmacyProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'customer-home')->name('customer.home');
@@ -11,6 +13,10 @@ Route::view('/my-reservations', 'customer-reservation')->name('customer.reservat
 Route::view('/pharmacy-directory', 'customer-pharmacies')->name('customer.pharmacies');
 Route::post('/pharmacy-directory/search', PharmacyDirectoryController::class)
     ->middleware('throttle:45,1')->name('customer.pharmacies.search');
+Route::get('/pharmacies/{pharmacy}', PublicPharmacyProfileController::class)
+    ->whereNumber('pharmacy')->name('customer.pharmacies.profile');
+Route::get('/pharmacies/{pharmacy}/photos/{photo}', PublicPharmacyPhotoController::class)
+    ->whereNumber('pharmacy')->whereIn('photo', ['cover', 'profile'])->name('customer.pharmacies.photo');
 Route::view('/signup', 'customer-signup')->name('customer.signup');
 Route::view('/login', 'admin.pharmacies')->name('login');
 Route::view('/admin', 'admin.pharmacies')->name('admin.pharmacies');

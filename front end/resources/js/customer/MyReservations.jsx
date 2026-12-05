@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Field, Notice, Status } from '../admin/ui';
 import { listCustomerReservations } from '../services/reservations';
 import CancelPickup from './CancelPickup';
+import ContactPharmacyLink from './ContactPharmacyLink';
 import ReceiptLinks from './ReceiptLinks';
 import LinkedPrescriptionReservations from './LinkedPrescriptionReservations';
 
@@ -64,6 +65,7 @@ export default function MyReservations() {
             <Status status={reservation.status} />
             <div className="customer-reservation-links">
                 <a className="button secondary" href={'/reserve?reservation=' + reservation.id}>View reservation {reservation.code}</a>
+                <ContactPharmacyLink reservation={reservation} />
                 <ReceiptLinks reservation={reservation} />
                 <CancelPickup reservation={reservation} reasons={result.cancellation_reasons} onCancelled={handleCancelled} />
                 {reservation.can_resume_prescription
