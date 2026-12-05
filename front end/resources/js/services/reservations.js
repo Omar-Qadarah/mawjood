@@ -8,7 +8,8 @@ export const getReservationDetails = (owner, id, signal) => request(operations(o
 export const reviewReservation = (owner, id, body) => request(operations(owner) + '/' + id, { method: 'PATCH', body });
 export const completeReservation = (owner, id, body) => request(operations(owner) + '/' + id + '/complete', { method: 'POST', body });
 export const cancelReservation = (owner, id, body) => request(operations(owner) + '/' + id + '/cancel', { method: 'POST', body });
-export const getCustomerReservation = (id, signal) => request(customerReservations + '/' + id, { signal });
+export const listCustomerReservations = (query, signal) => request(customerReservations, { query, signal });
+export const getCustomerReservation = id => request(customerReservations + '/' + id);
 export const quoteReservation = body => request(customerReservations + '/quote', { method: 'POST', body });
 export const createReservation = body => request(customerReservations, { method: 'POST', body });
 export const getPickupCode = id => request(customerReservations + '/' + id + '/pickup-code', { method: 'POST' });

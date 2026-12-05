@@ -35,6 +35,7 @@ use App\Http\Controllers\Api\V1\Pharmacy\OwnerOverviewController;
 use App\Http\Controllers\Api\V1\Pharmacy\PharmacyController;
 use App\Http\Controllers\Api\V1\Prescription\PrescriptionController;
 use App\Http\Controllers\Api\V1\Reservation\ReservationController;
+use App\Http\Controllers\Api\V1\Reservation\CustomerReservationListController;
 use App\Http\Controllers\Api\V1\Reservation\SandboxCheckoutController;
 use App\Http\Controllers\Api\V1\Reservation\StripeReservationWebhookController;
 use App\Http\Middleware\EnsurePharmacyOwner;
@@ -168,6 +169,7 @@ Route::prefix('v1')
 
             Route::post('reservations/{reservation}/pickup-code', [ReservationController::class, 'pickupCode'])
                 ->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.pickup-code');
+            Route::get('reservations', CustomerReservationListController::class)->name('reservations.index');
             Route::post('reservations/quote', [ReservationController::class, 'quote'])
                 ->middleware('throttle:30,1')->name('reservations.quote');
             Route::get('reservations/{reservation}', [ReservationController::class, 'show'])

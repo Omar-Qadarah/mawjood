@@ -1,13 +1,15 @@
 <?php
 
+use App\Http\Controllers\Customer\PharmacyDirectoryController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::view('/', 'customer-home')->name('customer.home');
 
 Route::view('/reserve', 'customer-reservation')->name('customer.reserve');
-Route::view('/profile', 'customer-reservation')->name('customer.profile');
+Route::view('/my-reservations', 'customer-reservation')->name('customer.reservations');
+Route::view('/pharmacy-directory', 'customer-pharmacies')->name('customer.pharmacies');
+Route::post('/pharmacy-directory/search', PharmacyDirectoryController::class)
+    ->middleware('throttle:45,1')->name('customer.pharmacies.search');
 Route::view('/signup', 'customer-signup')->name('customer.signup');
 Route::view('/login', 'admin.pharmacies')->name('login');
 Route::view('/admin', 'admin.pharmacies')->name('admin.pharmacies');

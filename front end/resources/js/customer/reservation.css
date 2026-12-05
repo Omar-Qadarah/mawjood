@@ -64,31 +64,32 @@
     font-variant-numeric: tabular-nums;
 }
 
-
-.reservation-payment {
-    width: 100%;
-    display: grid;
+.customer-directory { width: min(100% - 2rem, 76rem); }
+.customer-directory-controls, .customer-list-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
     gap: .75rem;
-    padding: 1rem;
+}
+.customer-list-pagination {
+    margin-top: .75rem;
+    align-items: center;
+}
+.customer-directory-results {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: start;
+    gap: 1rem;
+    width: 100%;
+}
+.customer-directory-map {
+    min-height: 26rem;
     border: 1px solid var(--line);
     border-radius: .75rem;
-    background: var(--accent-soft);
+    z-index: 0;
 }
-.reservation-payment p {
-    margin: .25rem 0 0;
+.customer-directory-results .reservation-lines li { display: grid; justify-items: start; }
+@media (max-width: 640px) {
+    .customer-directory-results { grid-template-columns: minmax(0, 1fr); }
+    .customer-directory-map { grid-row: 1; min-height: 17rem; }
 }
-.reservation-payment-button {
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: .375rem 1rem;
-    width: 100%;
-}
-.reservation-payment-label { display: inline-flex; align-items: center; gap: .5rem; }
-.reservation-payment-button span:last-child {
-    font-variant-numeric: tabular-nums;
-}
-
-.reservation-address-form { display: grid; gap: .75rem; }
-.reservation-sign-in { justify-self: start; }
-.reservation-paging { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }

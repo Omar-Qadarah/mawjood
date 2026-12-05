@@ -1,0 +1,51 @@
+import { useEffect, useState } from 'react';
+import { Field, Notice, Status } from '../admin/ui';
+import { listCustomerReservations } from '../services/reservations';
+
+export default function MyReservations() {
+    const [status, setStatus] = useState('active');
+    const [page, setPage] = useState(1);
+    const [result, setResult] = useState(null);
+    const [error, setError] = useState('');
+    const [busy, setBusy] = useState(true);
+
+    useEffect(() => {
+        const request = new AbortController();
+        setBusy(true);
+        setError('');
+        listCustomerReservations({ status, page }, request.signal)
+            .then(setResult)
+            .catch(exception => {
+                if (!request.signal.aborted) {
+                    setResult(null);
+                    setError(exception.message);
+                }
+            })
+            .finally(() => { if (!request.signal.aborted) setBusy(false); });
+        return () => request.abort();
+    }, [status, page]);
+
+    return <section className="panel reservation-panel" aria-busy={busy}>
+        <Field label="Reservation status">
+            <select value={status} onChange={event => { setResult(null); setStatus(event.target.value); setPage(1); }}>
+                <option value="active">Active</option>
+                <option value="past">Past</option>
+            </select>
+        </Field>
+        <Notice error>{error}</Notice>
+        {busy && <p role="status">Loading reservations…</p>}
+        {!busy && result?.data.length === 0 && <p>You have no {status} reservations.</p>}
+        <ul className="reservation-lines">{result?.data.map(reservation => <li key={reservation.id}>
+            <span><strong>{reservation.pharmacy}</strong>
+                <small className="table-secondary">{reservation.code} · {new Date(reservation.created_at).toLocaleDateString()}</small></span>
+            <Status status={reservation.status} />
+            <a className="button secondary" href={'/reserve?reservation=' + reservation.id}>View reservation {reservation.code}</a>
+        </li>)}</ul>
+        {result?.last_page > 1 && <nav className="customer-list-pagination" aria-label="Reservation pages">
+            <button className="button secondary" disabled={busy || page === 1} onClick={() => setPage(page - 1)}>Previous</button>
+            <span>Page {page} of {result.last_page}</span>
+            <button className="button secondary" disabled={busy || page >= result.last_page} onClick={() => setPage(page + 1)}>Next</button>
+        </nav>}
+        <a className="text-button" href="/reserve">New reservation</a>
+    </section>;
+}

@@ -1,19 +1,19 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AuthProvider, useAuth } from '../context/AuthContext';
-import { AvailableMedicineSearch } from './AvailableMedicineSearch';
-import { CustomerAddress } from './CustomerAddress';
-import { getCustomerAddress } from '../services/customerAddress';
+import { searchAvailableMedicines } from '../services/catalog';
 import { refreshCheckout, startCheckout } from '../services/checkout';
 import { createReservation, getCustomerReservation, getPickupCode, quoteReservation } from '../services/reservations';
-import { Field, Icon, Notice, Status } from '../admin/ui';
+import { Field, Notice, Status } from '../admin/ui';
 import '../admin/admin.css';
 import './reservation.css';
+import MyReservations from './MyReservations';
 
 const root = document.querySelector('#mawjood-reserve');
+const historyPage = window.location.pathname.endsWith('/my-reservations');
 const startingQuery = new URLSearchParams(window.location.search);
-const profilePage = window.location.pathname.endsWith('/profile');
-const startingReservation = profilePage ? null : startingQuery.get('reservation');
+const startingReservation = startingQuery.get('reservation');
+const startingSearch = startingQuery.get('search')?.trim().slice(0, 150) ?? '';
 
 function Totals({ pricing, pickedUp = false, sandboxPaid = false }) {
     return <dl className="reservation-totals">
@@ -25,9 +25,7 @@ function Totals({ pricing, pickedUp = false, sandboxPaid = false }) {
 
 function ReservationPage() {
     const { user, login, logout } = useAuth();
-    const [signInOpen, setSignInOpen] = useState(profilePage);
-    const [profileAddress, setProfileAddress] = useState(undefined);
-    const [profileAddressOpen, setProfileAddressOpen] = useState(false);
+    const [results, setResults] = useState(null);
     const [cart, setCart] = useState([]);
     const [review, setReview] = useState(null);
     const [reservation, setReservation] = useState(null);
@@ -51,53 +49,16 @@ function ReservationPage() {
     }, [user]);
 
     useEffect(() => {
-        if (!profilePage || user?.platform_role !== 'customer') return;
-        const request = new AbortController();
-        getCustomerAddress(request.signal).then(({ data }) => setProfileAddress(data))
-            .catch(exception => { if (!request.signal.aborted) setError(exception.message); });
-        return () => request.abort();
+        if (user?.platform_role !== 'customer' || startingReservation || !startingSearch) return;
+        let active = true;
+        setBusy(true);
+        setError('');
+        searchAvailableMedicines(new URLSearchParams({ search: startingSearch }))
+            .then(({ data }) => { if (active) setResults(data); })
+            .catch(exception => { if (active) setError(exception.message); })
+            .finally(() => { if (active) setBusy(false); });
+        return () => { active = false; };
     }, [user]);
-
-    useEffect(() => {
-        if (user === null) {
-            setReservation(null);
-            setPickupCode(null);
-            setProfileAddress(undefined);
-            setProfileAddressOpen(false);
-            setReview(null);
-        }
-    }, [user]);
-
-    const pendingId = reservation?.status === 'pending' ? reservation.id : null;
-
-    useEffect(() => {
-        if (!pendingId || user?.platform_role !== 'customer') return;
-        const request = new AbortController();
-        let checking = false;
-
-        async function checkStatus() {
-            if (checking || document.visibilityState !== 'visible') return;
-            checking = true;
-            try {
-                const { data } = await getCustomerReservation(pendingId, request.signal);
-                if (!request.signal.aborted) {
-                    setReservation(current => current?.id === pendingId && current.status === 'pending' ? data : current);
-                }
-            } catch {
-                // The next check retries. The manual refresh button reports errors immediately.
-            } finally {
-                checking = false;
-            }
-        }
-
-        const timer = window.setInterval(checkStatus, 15000);
-        document.addEventListener('visibilitychange', checkStatus);
-        return () => {
-            request.abort();
-            window.clearInterval(timer);
-            document.removeEventListener('visibilitychange', checkStatus);
-        };
-    }, [pendingId, user?.platform_role]);
 
     async function run(action) {
         setBusy(true);
@@ -134,19 +95,11 @@ function ReservationPage() {
     }
 
     return <main className="reservation-page">
-        <header><a href="/" className="reservation-brand">Mawjood</a><h1>{profilePage ? 'My profile' : 'Reserve medicine'}</h1>
-            {user?.platform_role === 'customer' && <a className="text-button" href={profilePage ? '/reserve' : '/profile'}>
-                {profilePage ? 'Find a medicine' : 'My profile'}
-            </a>}
-        </header>
+        <header><a href="/" className="reservation-brand">Mawjood</a><h1>{historyPage ? 'My reservations' : 'Reserve medicine'}</h1></header>
         <Notice error>{error}</Notice>
-        {user !== undefined && !profilePage && !reservation && (user === null || user.platform_role === 'customer') && <AvailableMedicineSearch
-            key={user?.id ?? 'guest'} customerId={user?.id} cart={cart} locked={busy || review !== null}
-            onAdd={listing => updateCart([...cart, { listing, quantity: 1 }])} />}
         {user === undefined ? <p role="status">Loading…</p>
-            : user === null ? (cart.length > 0 || signInOpen ? <section className="panel reservation-panel">
+            : user === null ? <section className="panel reservation-panel">
                 <h2>Customer sign in</h2>
-                {cart.length > 0 && <p>Sign in to reserve your selection at {cart[0].listing.pharmacy.name_en}.</p>}
                 <form onSubmit={(event) => {
                     event.preventDefault();
                     const fields = new FormData(event.currentTarget);
@@ -157,23 +110,12 @@ function ReservationPage() {
                     <button className="button primary" disabled={busy}>Sign in</button>
                     <a className="text-button" href="/signup">Create an account</a>
                 </form>
-            </section> : <button className="button secondary reservation-sign-in" onClick={() => setSignInOpen(true)}>Sign in</button>)
+            </section>
             : user.platform_role !== 'customer' ? <section className="panel reservation-panel">
                 <p>Sign in with a customer account to reserve medicine.</p>
                 <button className="button secondary" disabled={busy} onClick={() => run(logout)}>Sign out</button>
             </section>
-            : profilePage ? <section className="panel reservation-panel">
-                <h2>Saved address</h2>
-                {profileAddress === undefined && !error && <p role="status">Loading address…</p>}
-                {profileAddress === null && <p>Add your address to search for medicine nearby.</p>}
-                {profileAddress && <p>{profileAddress.street}, {profileAddress.building}, {profileAddress.city}</p>}
-                {profileAddress !== undefined && <button className="button primary" onClick={() => setProfileAddressOpen(true)}>
-                    {profileAddress ? 'Edit saved address' : 'Add address'}
-                </button>}
-                <button className="button secondary" disabled={busy} onClick={() => run(logout)}>Sign out</button>
-                {profileAddressOpen && <CustomerAddress address={profileAddress} onClose={() => setProfileAddressOpen(false)}
-                    onSave={saved => { setProfileAddress(saved); setProfileAddressOpen(false); }} />}
-            </section>
+            : historyPage ? <MyReservations />
             : reservation ? <section className="panel reservation-panel">
                 <h2>{reservation.receipt ? 'Pickup receipt' : 'Reservation ' + reservation.code}</h2>
                 <Status status={reservation.status} />
@@ -186,21 +128,14 @@ function ReservationPage() {
                     : ['pending', 'confirmed'].includes(reservation.status) && reservation.pricing
                     && <Totals pricing={reservation.pricing} sandboxPaid={reservation.stripe_sandbox?.paid} />}
                 {reservation.stripe_sandbox?.paid && <p role="status">Stripe sandbox payment verified. No money moved.</p>}
-                {reservation.stripe_sandbox?.can_start && <section className="reservation-payment" aria-labelledby="reservation-payment-title">
-                    <div>
-                        <h3 id="reservation-payment-title">Payment</h3>
-                        <p>Pay online with a Stripe test card, or pay when you pick up your medicine.</p>
-                    </div>
-                    <button className="button primary reservation-payment-button" disabled={busy} onClick={() => run(async () => {
+                {reservation.stripe_sandbox?.can_start && <div className="reservation-sandbox">
+                    <p>Pay at pickup or try Stripe with test card details. Sandbox charges are simulated in USD.</p>
+                    <button className="button secondary" disabled={busy} onClick={() => run(async () => {
                         const { data } = await startCheckout(reservation.id);
                         if (data.url) window.location.assign(data.url);
                         else showReservation((await getCustomerReservation(reservation.id)).data);
-                    })}>
-                        <span className="reservation-payment-label"><Icon name="payment" /> Pay now with Stripe</span>
-                        <span>USD {reservation.stripe_sandbox.amount_usd}</span>
-                    </button>
-                    <small>Test mode · No real charge</small>
-                </section>}
+                    })}>Try Stripe test checkout · USD {reservation.stripe_sandbox.amount_usd}</button>
+                </div>}
                 {reservation.stripe_sandbox?.can_refresh && <button className="button secondary" disabled={busy}
                     onClick={() => run(async () => {
                         const { data } = await refreshCheckout(reservation.id);
@@ -216,6 +151,25 @@ function ReservationPage() {
                 <a className="text-button" href="/reserve">New reservation</a>
             </section>
             : <>
+                <section className="panel reservation-panel">
+                    <h2>Find a medicine</h2>
+                    <form className="reservation-search" onSubmit={(event) => {
+                        event.preventDefault();
+                        const search = new FormData(event.currentTarget).get('search').trim();
+                        if (search) run(async () => setResults((await searchAvailableMedicines(new URLSearchParams({ search }))).data));
+                    }}>
+                        <Field label="Medicine name"><input name="search" type="search" defaultValue={startingSearch} maxLength={150} required /></Field>
+                        <button className="button primary" disabled={busy || review !== null}>Search</button>
+                    </form>
+                    {results?.length === 0 && <p>No available packages found.</p>}
+                    <ul className="reservation-lines">{results?.map(listing => <li key={listing.id}>
+                        <span><strong>{listing.medicine.name_en}</strong> · {listing.pharmacy.name_en}
+                            <small className="table-secondary">{listing.selling_price} {listing.currency} each</small></span>
+                        <button className="button secondary" disabled={busy || review !== null || cart.some(line => line.listing.id === listing.id)
+                            || (cart.length > 0 && cart[0].listing.pharmacy.id !== listing.pharmacy.id)}
+                            onClick={() => updateCart([...cart, { listing, quantity: 1 }])}>Add</button>
+                    </li>)}</ul>
+                </section>
                 {cart.length > 0 && <section className="panel reservation-panel">
                     <h2>{review ? 'Review and confirm' : 'Your reservation'}</h2>
                     <p>{cart[0].listing.pharmacy.name_en}</p>
