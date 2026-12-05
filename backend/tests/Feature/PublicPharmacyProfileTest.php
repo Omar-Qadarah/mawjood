@@ -105,6 +105,35 @@ class PublicPharmacyProfileTest extends TestCase
         $this->getJson($url)->assertNotFound();
     }
 
+    public function test_public_catalog_can_resolve_one_current_listing_without_crossing_pharmacies(): void
+    {
+        $site = $this->pharmacy('Selection shop', '+962791234567');
+        $other = $this->pharmacy('Other selection shop', '+96265551234');
+        $this->seed(DemoMedicineSeeder::class);
+        $medicine = Medicine::where('name_en', 'Demo Paracetamol Tablets')->sole();
+        $price = ['medicine_id' => $medicine->id, 'selling_price' => '2.000', 'is_listed' => true];
+        $item = $site->inventoryItems()->create($price);
+        $otherItem = $other->inventoryItems()->create($price);
+        foreach ([$item, $otherItem] as $listing) {
+            $listing->batches()->create([
+                'batch_no' => 'SELECTION', 'expiry_date' => today('Asia/Amman')->addMonth(),
+                'quantity_on_hand' => 2, 'status' => InventoryBatchStatus::Active,
+            ]);
+        }
+
+        $url = '/api/v1/pharmacies/'.$site->id.'/medicines';
+        $this->getJson($url.'?listing='.$item->id)->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $item->id)->assertJsonPath('data.0.pharmacy.id', $site->id)
+            ->assertJsonPath('data.0.available_quantity', 2);
+        $this->getJson($url.'?listing='.$otherItem->id)->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson($url.'?listing=invalid')->assertUnprocessable()->assertJsonValidationErrors('listing');
+
+        $item->batches()->update(['quantity_held' => 2]);
+        $this->getJson($url.'?listing='.$item->id)->assertOk()->assertJsonCount(0, 'data');
+        $site->forceFill(['status' => PharmacyStatus::Suspended])->save();
+        $this->getJson($url.'?listing='.$item->id)->assertNotFound();
+    }
+
     public function test_owner_can_publish_replace_and_remove_photos_only_for_their_pharmacy(): void
     {
         $disk = Storage::fake('local');

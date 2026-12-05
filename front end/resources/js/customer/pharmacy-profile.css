@@ -71,6 +71,7 @@
 }
 .pharmacy-medicine-cards h3, .pharmacy-medicine-cards p { margin: 0; }
 .pharmacy-medicine-cards strong { color: var(--accent); }
+.pharmacy-medicine-cards .button { justify-self: start; margin-top: .3rem; }
 @media (max-width: 620px) {
     .pharmacy-profile-information { grid-template-columns: minmax(0, 1fr); }
     .pharmacy-profile-identity { align-items: center; padding-inline: .85rem; }

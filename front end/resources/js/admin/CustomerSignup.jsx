@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { signUp } from '../services/auth';
 import { registerPharmacy } from '../services/pharmacies';
+import { readReservationSelection, reservationSelectionUrl } from '../customer/reservationSelection';
 import { AuthLayout } from './AuthLayout';
 import { PharmacyForm } from './PharmacyForm';
 import { Brand, Field, Icon, Notice } from './ui';
@@ -10,7 +11,10 @@ import { NewPasswordFields, useNewPassword } from './NewPasswordFields';
 import './admin.css';
 import '../owner/owner.css';
 
-const ownerSignup = new URLSearchParams(window.location.search).get('from') === 'owner';
+const signupQuery = new URLSearchParams(window.location.search);
+const ownerSignup = signupQuery.get('from') === 'owner';
+const pickupSelection = ownerSignup ? null : readReservationSelection(signupQuery);
+const reservationUrl = pickupSelection ? reservationSelectionUrl(pickupSelection) : '/reserve';
 
 function CustomerSignup() {
     const [error, setError] = useState('');
@@ -74,7 +78,9 @@ function CustomerSignup() {
         <a className="button secondary login-switch" href={ownerSignup ? '/owner' : '/signup?from=owner'}>
             {ownerSignup ? 'Sign in to the owner portal' : 'Register as a pharmacy owner'}
         </a>
-        <a className="text-button" href={ownerSignup ? '/signup' : '/reserve'}>{ownerSignup ? 'Customer registration' : 'Reserve medicine'}</a>
+        <a className="text-button" href={ownerSignup ? '/signup' : reservationUrl}>
+            {ownerSignup ? 'Customer registration' : pickupSelection && created ? 'Sign in to continue reservation' : 'Reserve medicine'}
+        </a>
         <a className="text-button" href="/">Back to home</a>
     </AuthLayout>;
 }

@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { CopyableValue, Details, Field, Notice } from '../admin/ui';
 import { formatHours } from '../pharmacyHours';
+import { reservationSelectionUrl } from './reservationSelection';
 import { listPharmacyMedicines } from '../services/pharmacyDirectory';
 import '../admin/admin.css';
 import './reservation.css';
@@ -60,6 +61,8 @@ function MedicineCatalog() {
                     <p>{Number(medicine.pack_size)} {medicine.pack_unit} per package</p>
                     {medicine.dispensing_class === 'prescription' && <small>Prescription required</small>}
                     <strong>{selling_price} {currency}</strong>
+                    <a className="button primary" href={reservationSelectionUrl({ pharmacy: profile.id, listing: id })}
+                        aria-label={'Reserve for pickup: ' + medicine.name_en}>Reserve for pickup</a>
                 </li>)}
             </ul>}
         {!busy && result?.meta.last_page > 1 && <nav className="customer-list-pagination" aria-label="Pharmacy medicine pages">

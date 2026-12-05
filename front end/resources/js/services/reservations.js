@@ -10,6 +10,8 @@ export const completeReservation = (owner, id, body) => request(operations(owner
 export const cancelReservation = (owner, id, body) => request(operations(owner) + '/' + id + '/cancel', { method: 'POST', body });
 export const listCustomerReservations = (query, signal) => request(customerReservations, { query, signal });
 export const getCustomerReservation = (id, signal) => request(customerReservations + '/' + id, { signal });
+export const getPharmacyReservationStock = (pharmacyId, query, signal) =>
+    request('/pharmacies/' + pharmacyId + '/medicines', { query, signal });
 export const quoteReservation = body => request(customerReservations + '/quote', { method: 'POST', body });
 export const createReservation = body => request(customerReservations, { method: 'POST', body });
 export const attachPickupDocuments = (id, prescriptionId) => request(customerReservations + '/' + id + '/pickup-documents', {

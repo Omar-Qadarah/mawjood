@@ -13,14 +13,16 @@ class PublicPharmacyStockController extends Controller
 {
     public function __invoke(Request $request, Pharmacy $pharmacy): JsonResponse
     {
-        abort_unless($pharmacy->status === PharmacyStatus::Active, 404);
+        abort_unless($pharmacy->status === PharmacyStatus::Active, 404, 'This pharmacy is no longer available for pickup.');
         $filters = $request->validate([
+            'listing' => ['sometimes', 'integer', 'min:1'],
             'search' => ['nullable', 'string', 'max:100'],
             'dispensing' => ['nullable', 'in:prescription,other'],
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);
 
         $items = $pharmacy->inventoryItems()->publicStock(today('Asia/Amman')->toDateString())
+            ->when(isset($filters['listing']), fn ($items) => $items->whereKey($filters['listing']))
             ->whereHas('medicine', function ($medicine) use ($filters): void {
                 if (isset($filters['search'])) {
                     $medicine->matchingCatalogSearch($filters['search']);
