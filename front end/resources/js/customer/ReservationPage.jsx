@@ -82,16 +82,18 @@ function ReservationPage() {
         const request = new AbortController();
         const resume = async () => {
             try {
-                if (!/^\d+$/.test(resumeId)) throw new Error('This saved prescription search is unavailable.');
+                if (!/^\d+$/.test(resumeId)) throw new Error('This saved medicine search is unavailable.');
                 const { data } = await getCustomerReservation(resumeId, request.signal);
                 if (request.signal.aborted) return;
                 const remainder = data.prescription_remainder;
-                if (!remainder?.items.length) throw new Error('This saved prescription search is no longer available.');
+                if (!remainder?.items.length) throw new Error('This saved medicine search is no longer available.');
                 setPrescriptionDraft(remainder.items);
                 setUsedPharmacyIds(remainder.exclude_pharmacy_ids);
                 setContinuedFromId(data.id);
                 setContinuationVersion(remainder.version);
                 setReusePickupDocuments(data.reusable_pickup_documents);
+
+                if (remainder.requires_review) return;
 
                 const matches = await searchPrescriptionPharmacies({
                     items: remainder.items, page: 1, exclude_pharmacy_ids: remainder.exclude_pharmacy_ids,
@@ -180,7 +182,7 @@ function ReservationPage() {
     }
 
     return <main className="reservation-page">
-        <header><a href="/" className="reservation-brand">Mawjood</a><h1>{historyPage ? 'My reservations' : prescriptionPage ? 'Read Prescription' : 'Reserve medicine'}</h1></header>
+        <header><a href="/" className="reservation-brand">Mawjood</a><h1>{historyPage ? 'My reservations' : prescriptionPage && !reservation ? (loadingResume || continuedFromId ? 'Search another pharmacy' : 'Read Prescription') : 'Reserve medicine'}</h1></header>
         <Notice error>{error}</Notice>
         {user === undefined ? <p role="status">Loading…</p>
             : user === null ? <section className="panel reservation-panel">
@@ -264,7 +266,7 @@ function ReservationPage() {
                 <a className="text-button" href="/reserve">New reservation</a>
             </section>
             : <>
-                {prescriptionPage && loadingResume && <p role="status">Loading your saved prescription search…</p>}
+                {prescriptionPage && loadingResume && <p role="status">Loading your saved medicine search…</p>}
                 {prescriptionPage && !loadingResume && <div className="prescription-workflow" hidden={Boolean(review)}>
                     <Suspense fallback={<p role="status">Loading prescription reader…</p>}>
                         <PrescriptionReview busy={busy} initialMedicines={prescriptionDraft}

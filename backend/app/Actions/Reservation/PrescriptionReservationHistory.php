@@ -52,7 +52,8 @@ class PrescriptionReservationHistory
     {
         $latest = $chain->last();
         $saved = $latest->prescription_remainder ?? [];
-        if ($chain->count() === 1 && $saved === []) {
+        $standaloneDecline = $chain->count() === 1 && $latest->status === ReservationStatus::Rejected;
+        if ($chain->count() === 1 && $saved === [] && ! $standaloneDecline) {
             return null;
         }
 
@@ -65,20 +66,45 @@ class PrescriptionReservationHistory
         foreach ($failed->whereNotIn('id', $accounted) as $reservation) {
             foreach ($reservation->items as $line) {
                 [$name, $strength] = array_pad(explode(' · ', $line->medicine_name_snapshot, 3), 2, '');
-                $items[] = ['name' => $name, 'strength' => $strength, 'quantity' => $line->quantity];
+                $items[] = [
+                    'name' => $standaloneDecline ? trim($name) : $name,
+                    'strength' => $standaloneDecline ? trim($strength) : $strength,
+                    'quantity' => $line->quantity,
+                ];
             }
         }
-        $items = collect($items)->groupBy(fn (array $item) => json_encode([$item['name'], $item['strength']]))
+        $items = collect($items)->groupBy(fn (array $item, int $index) =>
+            $standaloneDecline && ! $this->isSearchableLine($item) ? 'incomplete-'.$index : json_encode([$item['name'], $item['strength']]))
             ->map(fn (Collection $same) => array_replace($same->first(), ['quantity' => $same->sum('quantity')]))
-            ->values()->all();
+            ->values();
+
+        $requiresReview = false;
+        if ($standaloneDecline) {
+            $searchableCount = $items->filter($this->isSearchableLine(...))->count();
+            if ($searchableCount === 0) {
+                return null;
+            }
+            $requiresReview = $searchableCount < $items->count() || $items->count() > 12;
+        }
+        $items = $items->all();
+
         $failedIds = $failed->pluck('id')->values()->all();
-        $excluded = $chain->whereNotIn('id', $failedIds)->pluck('pharmacy_id')->unique()->values()->all();
+        $excluded = $standaloneDecline ? [$latest->pharmacy_id]
+            : $chain->whereNotIn('id', $failedIds)->pluck('pharmacy_id')->unique()->values()->all();
 
         return [
             'items' => $items,
             'exclude_pharmacy_ids' => $excluded,
             'accounted_failed_ids' => $failedIds,
+            'requires_review' => $requiresReview,
             'version' => hash('sha256', json_encode([$items, $failedIds], JSON_THROW_ON_ERROR)),
         ];
+    }
+
+    private function isSearchableLine(array $line): bool
+    {
+        return trim($line['name']) !== '' && mb_strlen($line['name']) <= 100
+            && trim($line['strength']) !== '' && mb_strlen($line['strength']) <= 50
+            && $line['quantity'] >= 1 && $line['quantity'] <= 4294967295;
     }
 }

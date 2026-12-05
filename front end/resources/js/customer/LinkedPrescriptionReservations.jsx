@@ -39,7 +39,7 @@ function PharmacyPickupCode({ reservation }) {
 
 export default function LinkedPrescriptionReservations({ reservations, remaining, reasons, onCancelled }) {
     return <article className="linked-prescription">
-        <h2>Linked prescription reservations</h2>
+        <h2>Linked reservations</h2>
         <div className="linked-prescription-pharmacies">
             {reservations.map(reservation => <section className="linked-prescription-pharmacy" key={reservation.id}>
                 <header>

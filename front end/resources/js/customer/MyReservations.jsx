@@ -66,9 +66,11 @@ export default function MyReservations() {
                 <a className="button secondary" href={'/reserve?reservation=' + reservation.id}>View reservation {reservation.code}</a>
                 <ReceiptLinks reservation={reservation} />
                 <CancelPickup reservation={reservation} reasons={result.cancellation_reasons} onCancelled={handleCancelled} />
-                {reservation.can_resume_prescription && <a className="button primary" href={'/read-prescription?continue_from=' + reservation.id}>
-                    Search remaining medicines
-                </a>}
+                {reservation.can_resume_prescription
+                    ? <a className="button primary" href={'/read-prescription?continue_from=' + reservation.id}>
+                        {reservation.status === 'rejected' ? 'Search another pharmacy' : 'Search remaining medicines'}
+                    </a>
+                    : reservation.status === 'rejected' && <a className="button primary" href="/reserve">Start a new medicine search</a>}
             </div>
         </li>)}</ul>
         {result?.last_page > 1 && <nav className="customer-list-pagination" aria-label="Reservation pages">

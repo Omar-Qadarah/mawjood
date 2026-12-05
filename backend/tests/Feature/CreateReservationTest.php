@@ -2,10 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Reservation\ReviewReservationAction;
 use App\Enums\InventoryBatchStatus;
 use App\Enums\PharmacyStatus;
 use App\Enums\PlatformRole;
+use App\Enums\ReservationDeclineReason;
+use App\Enums\ReservationStatus;
 use App\Models\InventoryItem;
+use App\Models\Reservation;
 use App\Models\User;
 use Database\Seeders\DemoInventorySeeder;
 use Database\Seeders\DemoMedicineSeeder;
@@ -200,6 +204,88 @@ class CreateReservationTest extends TestCase
         $this->actingAs($other, 'web')->getJson(self::ENDPOINT.'/'.$id)->assertNotFound();
         $this->postJson(self::ENDPOINT, $followup)->assertNotFound();
         $this->assertDatabaseCount('reservations', 3);
+    }
+
+    public function test_standalone_decline_can_only_be_retried_once_at_another_pharmacy(): void
+    {
+        [$customer, $tablets] = $this->stock();
+        $alternate = $tablets->pharmacy->replicate();
+        $alternate->license_no = 'TEST-STANDALONE-RETRY';
+        $alternate->save();
+        $listing = $tablets->replicate();
+        $listing->pharmacy_id = $alternate->id;
+        $listing->save();
+        $listing->batches()->create([
+            'batch_no' => 'RETRY-PARTIAL', 'status' => InventoryBatchStatus::Active,
+            'expiry_date' => today('Asia/Amman')->addMonth(), 'quantity_on_hand' => 1,
+        ]);
+
+        $this->actingAs($customer, 'web');
+        $id = $this->postJson(self::ENDPOINT, $this->payload($tablets, 3))->assertCreated()
+            ->assertJsonPath('data.prescription_remainder', null)->json('data.id');
+        $source = Reservation::findOrFail($id);
+        app(ReviewReservationAction::class)->execute($source, $customer, ReservationStatus::Rejected, ReservationDeclineReason::InsufficientStock);
+
+        $items = [['name' => $tablets->medicine->name_en, 'strength' => $tablets->medicine->strength_text, 'quantity' => 3]];
+        $this->getJson(self::ENDPOINT.'?status=past')->assertOk()->assertJsonPath('data.0.can_resume_prescription', true);
+        $retry = $this->getJson(self::ENDPOINT.'/'.$id)->assertOk()
+            ->assertJsonPath('data.reusable_pickup_documents', false)
+            ->assertJsonPath('data.prescription_remainder.items', $items)
+            ->assertJsonPath('data.prescription_remainder.requires_review', false)
+            ->assertJsonPath('data.prescription_remainder.exclude_pharmacy_ids', [$tablets->pharmacy_id])
+            ->json('data.prescription_remainder');
+        $this->postJson('/api/v1/prescriptions/pharmacies', [
+            'items' => $items, 'exclude_pharmacy_ids' => $retry['exclude_pharmacy_ids'],
+        ])->assertOk()->assertJsonPath('meta.match_type', 'partial')
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.pharmacy.id', $alternate->id);
+
+        $payload = $this->payload($listing, 1) + [
+            'continued_from_reservation_id' => $id,
+            'continuation_version' => $retry['version'],
+            'remaining_items' => [array_replace($items[0], ['quantity' => 2])],
+        ];
+        $payload['idempotency_key'] = 'first-retry';
+        $this->postJson(self::ENDPOINT, array_replace($payload, [
+            'pharmacy_id' => $tablets->pharmacy_id, 'items' => $this->payload($tablets, 1)['items'],
+        ]))->assertConflict();
+        $this->postJson(self::ENDPOINT, array_replace($payload, ['continuation_version' => str_repeat('a', 64)]))->assertConflict();
+        $this->postJson(self::ENDPOINT, $payload)->assertCreated()->assertJsonPath('data.prescription_remainder.items.0.quantity', 2);
+        $this->postJson(self::ENDPOINT, $payload)->assertOk();
+        $this->postJson(self::ENDPOINT, array_replace($payload, ['idempotency_key' => 'second-retry']))->assertConflict();
+
+        $this->getJson(self::ENDPOINT.'/'.$id)->assertOk()->assertJsonPath('data.prescription_remainder', null);
+        $this->getJson(self::ENDPOINT)->assertOk()
+            ->assertJsonCount(2, 'data.0.linked_reservations')
+            ->assertJsonPath('data.0.linked_reservations.0.decline_message', 'Insufficient stock')
+            ->assertJsonPath('data.0.remaining_items.0.quantity', 2);
+        $this->getJson(self::ENDPOINT.'?status=past')->assertOk()->assertJsonCount(0, 'data');
+
+        $this->app['auth']->forgetGuards();
+        $other = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
+        $this->actingAs($other, 'web')->getJson(self::ENDPOINT.'/'.$id)->assertNotFound();
+        $this->postJson(self::ENDPOINT, $payload)->assertNotFound();
+    }
+
+    public function test_legacy_decline_only_auto_searches_when_all_saved_lines_are_usable(): void
+    {
+        [$customer, $tablets, $liquid] = $this->stock();
+        $this->actingAs($customer, 'web');
+        $payload = $this->payload($tablets, 1);
+        $payload['items'][] = ['inventory_item_id' => $liquid->id, 'quantity' => 2];
+        $id = $this->postJson(self::ENDPOINT, $payload)->assertCreated()->json('data.id');
+        $source = Reservation::findOrFail($id);
+        app(ReviewReservationAction::class)->execute($source, $customer, ReservationStatus::Rejected, ReservationDeclineReason::Other);
+        $source->items()->where('inventory_item_id', $liquid->id)->update(['medicine_name_snapshot' => 'Old suspension label']);
+
+        $this->getJson(self::ENDPOINT.'/'.$id)->assertOk()
+            ->assertJsonPath('data.prescription_remainder.requires_review', true)
+            ->assertJsonCount(2, 'data.prescription_remainder.items')
+            ->assertJsonPath('data.prescription_remainder.items.1.name', 'Old suspension label')
+            ->assertJsonPath('data.prescription_remainder.items.1.strength', '')
+            ->assertJsonPath('data.prescription_remainder.items.1.quantity', 2);
+        $source->items()->where('inventory_item_id', $tablets->id)->update(['medicine_name_snapshot' => 'Old tablets label']);
+        $this->getJson(self::ENDPOINT.'/'.$id)->assertOk()->assertJsonPath('data.prescription_remainder', null);
+        $this->getJson(self::ENDPOINT.'?status=past')->assertOk()->assertJsonPath('data.0.can_resume_prescription', false);
     }
 
     private function stock(): array

@@ -7,8 +7,9 @@ const maxPackageQuantity = 4294967295;
 
 function isReadyForSearch(medicine) {
     const quantity = Number(medicine.quantity);
-    return medicine.name.trim() && medicine.strength.trim() && Number.isInteger(quantity)
-        && quantity >= 1 && quantity <= maxPackageQuantity;
+    return medicine.name.trim() && Array.from(medicine.name).length <= 100
+        && medicine.strength.trim() && Array.from(medicine.strength).length <= 50
+        && Number.isInteger(quantity) && quantity >= 1 && quantity <= maxPackageQuantity;
 }
 
 export default function PrescriptionReview({ busy, initialMedicines, onSearch, onClearResults, onReadAnotherPhoto }) {
@@ -96,8 +97,9 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
                     onClick={() => selectProvider('ollama')}>Try local Ollama</button>}
             </form>
         </> : <>
-            <h2>Review the medicines found</h2>
-            <p>Select the medicines you want to search for, then check their names, strengths, and quantities. Cards with missing details start unselected.</p>
+            <h2>{initialMedicines ? 'Review your medicines' : 'Review the medicines found'}</h2>
+            <p>{initialMedicines ? 'Check the saved names, strengths, and quantities. Fill in any missing details for the medicines you want to search for.'
+                : 'Select the medicines you want to search for, then check their names, strengths, and quantities. Cards with missing details start unselected.'}</p>
             {medicines.length === 0 && <p>No medicine names were clear enough to read. Add a medicine or try a clearer photo.</p>}
             <form className="prescription-confirm" noValidate onSubmit={event => {
                 event.preventDefault();
