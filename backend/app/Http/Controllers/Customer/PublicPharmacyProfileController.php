@@ -32,6 +32,7 @@ class PublicPharmacyProfileController extends Controller
                 'openingHours' => $pharmacy->opening_hours,
                 'coordinates' => [(float) $pharmacy->latitude, (float) $pharmacy->longitude],
                 'phone' => $pharmacy->contactPhone(),
+                'insurers' => $pharmacy->acceptedInsurers()->pluck('name'),
                 'coverUrl' => $pharmacy->photoUrl('cover') ?? asset('images/customer/empty-door.png'),
                 'photoUrl' => $pharmacy->photoUrl('profile'),
                 'photoPosition' => $pharmacy->photoPath('profile') === $photoPath ? ($photoCredit['focus'] ?? null) : null,

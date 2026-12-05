@@ -101,6 +101,7 @@ function PharmacyProfile() {
                     <a className="button primary" href={'tel:' + profile.phone}>Call pharmacy</a>
                 </div> : <p>Phone contact is unavailable.</p>}
                 <Details values={{ 'Opening hours': formatHours(profile.openingHours) || 'Hours not available' }} />
+                <Details values={{ 'Accepted insurers': profile.insurers.join(' · ') || 'None listed' }} />
             </section>
             <section className="panel reservation-panel pharmacy-profile-location">
                 <h2>Location</h2>

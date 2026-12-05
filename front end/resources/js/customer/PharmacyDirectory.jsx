@@ -95,6 +95,9 @@ function Directory() {
                             onClick={() => setSelected(pharmacy.id)}>{pharmacy.name_en}</button>
                         <span className="table-secondary">{[pharmacy.city, pharmacy.address].filter(Boolean).join(' · ')}
                             {pharmacy.distance_km != null && ' · ' + Number(pharmacy.distance_km).toFixed(1) + ' km'}</span>
+                        {pharmacy.accepted_insurers.length > 0 && <span className="table-secondary">
+                            Accepted insurers · {pharmacy.accepted_insurers.join(', ')}
+                        </span>}
                     </li>)}</ul>
                     {result?.pharmacies.last_page > 1 && <nav className="customer-list-pagination" aria-label="Pharmacy pages">
                         <button className="button secondary" disabled={busy || page === 1} onClick={() => { setSelected(null); setPage(page - 1); }}>Previous</button>

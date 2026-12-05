@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\PharmacyStatus;
 use App\Enums\PlatformRole;
 use App\Enums\ReservationStatus;
+use App\Models\InsuranceCompany;
 use App\Models\Pharmacy;
 use App\Models\Reservation;
 use App\Models\User;
@@ -20,12 +21,16 @@ class CustomerLandingTest extends TestCase
         $near = $this->pharmacy('Near', 'Amman', 31.95, PharmacyStatus::Active);
         $far = $this->pharmacy('Far', 'Irbid', 32.55, PharmacyStatus::Active);
         $this->pharmacy('Pending', 'Zarqa', 31.96, PharmacyStatus::Pending);
+        $activeInsurer = InsuranceCompany::create(['name' => 'Accepted Cover', 'is_active' => true]);
+        $inactiveInsurer = InsuranceCompany::create(['name' => 'Inactive Cover', 'is_active' => false]);
+        $near->insuranceCompanies()->attach([$activeInsurer->id, $inactiveInsurer->id]);
 
         $this->postJson('/pharmacy-directory/search', ['latitude' => 31.95, 'longitude' => 35.91])
             ->assertOk()
             ->assertJsonPath('cities', ['Amman', 'Irbid'])
             ->assertJsonCount(2, 'pharmacies.data')
             ->assertJsonPath('pharmacies.data.0.id', $near->id)
+            ->assertJsonPath('pharmacies.data.0.accepted_insurers', ['Accepted Cover'])
             ->assertJsonPath('pharmacies.data.1.id', $far->id);
         $this->postJson('/pharmacy-directory/search', ['city' => 'Irbid'])
             ->assertOk()->assertJsonCount(1, 'pharmacies.data')->assertJsonPath('pharmacies.data.0.id', $far->id);

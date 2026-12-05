@@ -18,6 +18,7 @@ class PharmacyDirectoryController extends Controller
         ]);
         $query = Pharmacy::query()->searchable()
             ->select(['id', 'name_en', 'city', 'address', 'latitude', 'longitude'])
+            ->with('acceptedInsurers')
             ->when($filters['city'] ?? null, fn ($query, $city) => $query->where('city', $city));
 
         if (isset($filters['latitude'], $filters['longitude'])) {
@@ -29,7 +30,11 @@ class PharmacyDirectoryController extends Controller
 
         return response()->json([
             'cities' => Pharmacy::query()->searchable()->whereNotNull('city')->distinct()->orderBy('city')->pluck('city'),
-            'pharmacies' => $query->orderBy('name_en')->orderBy('id')->paginate(12),
+            'pharmacies' => $query->orderBy('name_en')->orderBy('id')->paginate(12)
+                ->through(fn (Pharmacy $pharmacy) => [
+                    ...$pharmacy->attributesToArray(),
+                    'accepted_insurers' => $pharmacy->acceptedInsurers->pluck('name'),
+                ]),
         ], headers: ['Cache-Control' => 'private, no-store']);
     }
 }

@@ -9,7 +9,8 @@ import './reservation.css';
 import { searchPrescriptionPharmacies, uploadPickupDocuments } from '../services/prescriptions';
 import MyReservations from './MyReservations';
 import PickupDocumentFields from './PickupDocumentFields';
-import { readReservationSelection } from './reservationSelection';
+import { readReservationSelection, reservationSelectionUrl } from './reservationSelection';
+import CustomerProfile from './CustomerProfile';
 import MedicineResults from './MedicineResults';
 
 const PrescriptionReview = lazy(() => import('./PrescriptionReview'));
@@ -17,6 +18,7 @@ const PrescriptionPharmacyResults = lazy(() => import('./PrescriptionPharmacyRes
 const prescriptionPage = window.location.pathname.endsWith('/read-prescription');
 const root = document.querySelector('#mawjood-reserve');
 const historyPage = window.location.pathname.endsWith('/my-reservations');
+const profilePage = window.location.pathname.endsWith('/my-profile');
 const startingQuery = new URLSearchParams(window.location.search);
 const startingReservation = startingQuery.get('reservation');
 const resumeId = prescriptionPage ? startingQuery.get('continue_from') : null;
@@ -24,7 +26,7 @@ const startingSearch = startingQuery.get('search')?.trim().slice(0, 150) ?? '';
 
 const cardSelection = !historyPage && !prescriptionPage && !startingReservation ? readReservationSelection(startingQuery) : null;
 const signupUrl = cardSelection ? '/signup?' + new URLSearchParams(cardSelection) : '/signup';
-const medicineSearchPage = !historyPage && !prescriptionPage && !startingReservation && !cardSelection;
+const medicineSearchPage = !profilePage && !historyPage && !prescriptionPage && !startingReservation && !cardSelection;
 
 function Totals({ pricing, pickedUp = false, sandboxPaid = false }) {
     return <dl className="reservation-totals">
@@ -206,9 +208,12 @@ function ReservationPage() {
     }
 
     return <main className={'reservation-page' + (medicineSearchPage ? ' medicine-search-page' : '')}>
-        {(!medicineSearchPage || reservation) && <header><a href="/" className="reservation-brand">Mawjood</a><h1>{historyPage ? 'My reservations' : prescriptionPage && !reservation ? (loadingResume || continuedFromId ? 'Search pharmacies' : 'Read Prescription') : 'Reserve medicine'}</h1></header>}
+        {(!medicineSearchPage || reservation) && <header><a href="/" className="reservation-brand">Mawjood</a><h1>{profilePage ? 'My profile' : historyPage ? 'My reservations' : prescriptionPage && !reservation ? (loadingResume || continuedFromId ? 'Search pharmacies' : 'Read Prescription') : 'Reserve medicine'}</h1></header>}
         <Notice error>{error}</Notice>
         {user === undefined ? <p role="status">Loading…</p>
+            : medicineSearchPage && user?.platform_role !== 'customer' ? <MedicineResults
+                startingSearch={startingSearch} busy={false} cart={[]} canSaveAddress={false}
+                onAdd={listing => window.location.assign(reservationSelectionUrl({ pharmacy: listing.pharmacy.id, listing: listing.id }))} />
             : user === null ? <section className="panel reservation-panel">
                 <h2>Customer sign in</h2>
                 <form onSubmit={(event) => {
@@ -226,6 +231,7 @@ function ReservationPage() {
                 <p>Sign in with a customer account to reserve medicine.</p>
                 <button className="button secondary" disabled={busy} onClick={() => run(logout)}>Sign out</button>
             </section>
+            : profilePage ? <CustomerProfile user={user} onSignOut={() => run(logout)} busy={busy} />
             : historyPage ? <MyReservations />
             : reservation ? <section className="panel reservation-panel">
                 <h2>{reservation.receipt ? 'Pickup receipt' : 'Reservation ' + reservation.code}</h2>

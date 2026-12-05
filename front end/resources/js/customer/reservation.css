@@ -211,3 +211,5 @@
 
 .pickup-documents { display: grid; gap: .65rem; width: 100%; min-width: 0; padding: .85rem; border: 1px solid var(--line); border-radius: .65rem; }
 .pickup-documents input { max-width: 100%; }
+
+.medicine-address-dialog .customer-reservation-links { margin-top: .75rem; }

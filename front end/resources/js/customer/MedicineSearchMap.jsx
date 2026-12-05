@@ -156,6 +156,9 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
                     {pharmacy.open_now !== null && <p className="medicine-meta">{pharmacy.open_now ? words.open : words.closed}</p>}
                 </div>
             </div>
+            {pharmacy.insurance_companies?.length > 0 && <p className="medicine-meta">
+                {pharmacy.insurance_companies.map(insurer => insurer.name).join(' · ')}
+            </p>}
             <p className="medicine-map-medicines">{pharmacy.medicines?.map(localizedName).join(' · ')}</p>
             <a className="button primary" href={pharmacyDirectionsUrl(pharmacy)} target="_blank" rel="noopener noreferrer">
                 <Icon name="location" size={16} />{words.directions}

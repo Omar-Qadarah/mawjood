@@ -8,7 +8,7 @@
         [route('customer.pharmacies', $languageParameters), $arabic ? 'الصيدليات' : 'Pharmacies'],
         [route('customer.about', $languageParameters), $arabic ? 'عن موجود' : 'About'],
         [route('customer.reservations', $languageParameters), $arabic ? 'حجوزاتي' : 'My reservations'],
-        [route('customer.reserve', $languageParameters), $arabic ? 'تسجيل الدخول' : 'Sign in'],
+        [route('customer.profile', $languageParameters), $arabic ? 'ملفي الشخصي' : 'My profile'],
     ];
 @endphp
 <header class="customer-header" lang="{{ $language }}" dir="{{ $arabic ? 'rtl' : 'ltr' }}">

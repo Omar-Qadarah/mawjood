@@ -19,6 +19,19 @@ class CustomerAddressController extends Controller
         return response()->json(['data' => $user->savedAddress()->first()], headers: ['Cache-Control' => 'private, no-store']);
     }
 
+    public function destroy(Request $request): JsonResponse
+    {
+        DB::transaction(function () use ($request): void {
+            $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_unless($user->is_active && $user->anonymized_at === null
+                && $user->platform_role === PlatformRole::Customer, 403);
+
+            $user->savedAddress()->delete();
+        });
+
+        return response()->json(['data' => null], headers: ['Cache-Control' => 'private, no-store']);
+    }
+
     public function update(Request $request): JsonResponse
     {
         abort_unless($request->user()->is_active && $request->user()->platform_role === PlatformRole::Customer, 403);
@@ -33,7 +46,7 @@ class CustomerAddressController extends Controller
 
         $saved = DB::transaction(function () use ($request, $address) {
             $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
-            abort_unless($user->is_active && $user->anonymized_at === null, 403);
+            abort_unless($user->is_active && $user->anonymized_at === null && $user->platform_role === PlatformRole::Customer, 403);
 
             return $user->savedAddress()->updateOrCreate([], $address)->refresh();
         });

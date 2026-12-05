@@ -11,6 +11,7 @@ Route::view('/about', 'customer.about')->name('customer.about');
 Route::view('/reserve', 'customer-reservation')->name('customer.reserve');
 Route::view('/read-prescription', 'customer-reservation')->name('customer.prescription');
 Route::view('/my-reservations', 'customer-reservation')->name('customer.reservations');
+Route::view('/my-profile', 'customer-reservation')->name('customer.profile');
 Route::view('/pharmacy-directory', 'customer-pharmacies')->name('customer.pharmacies');
 Route::post('/pharmacy-directory/search', PharmacyDirectoryController::class)
     ->middleware('throttle:45,1')->name('customer.pharmacies.search');

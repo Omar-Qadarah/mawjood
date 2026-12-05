@@ -96,6 +96,7 @@ class PublicMedicineSearchTest extends TestCase
         $this->getJson($url)->assertOk()->assertJsonCount(2, 'data');
         $this->getJson($url.'&radius=2')->assertUnauthorized();
         $this->getJson($addressUrl)->assertUnauthorized();
+        $this->deleteJson($addressUrl)->assertUnauthorized();
 
         $customer = User::factory()->create(['is_active' => true, 'platform_role' => PlatformRole::Customer]);
         $this->actingAs($customer, 'web');
@@ -110,6 +111,12 @@ class PublicMedicineSearchTest extends TestCase
         $this->getJson($url.'&radius=20&sort=distance')->assertOk()->assertJsonPath('data.0.id', $near->id);
         $this->getJson($url.'&radius=20&sort=price')->assertOk()->assertJsonPath('data.0.id', $far->id);
         $this->getJson($url.'&radius=3')->assertUnprocessable()->assertJsonValidationErrors('radius');
+        $other = User::factory()->create(['is_active' => true, 'platform_role' => PlatformRole::Customer]);
+        $other->savedAddress()->create($fields);
+        $this->deleteJson($addressUrl, ['user_id' => $other->id])->assertOk()->assertJsonPath('data', null);
+        $this->getJson($addressUrl)->assertOk()->assertJsonPath('data', null);
+        $this->assertNotNull($other->savedAddress()->first());
+        $this->getJson($url.'&group_by=pharmacy')->assertOk()->assertJsonPath('meta.has_address', false);
     }
 
     public function test_only_admins_manage_insurers_and_owners_can_assign_them_to_owned_pharmacies(): void
@@ -143,9 +150,23 @@ class PublicMedicineSearchTest extends TestCase
         $this->getJson($search)->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $included->id)
             ->assertJsonPath('data.0.pharmacy.insurance_companies.0.name', 'Demo Insurance');
 
+        $included->pharmacy->update(['latitude' => 32.01]);
+        $customer->savedAddress()->create([
+            'city' => 'Amman', 'street' => 'Demo Street', 'building' => '1', 'latitude' => 31.95, 'longitude' => 35.91,
+        ]);
+        $grouped = $search.'&group_by=pharmacy&include_map=1&radius=2';
+        $this->getJson($grouped)->assertOk()->assertJsonPath('meta.scope', 'expanded')
+            ->assertJsonCount(1, 'data')->assertJsonCount(1, 'map_points')
+            ->assertJsonPath('data.0.insurance_companies.0.name', 'Demo Insurance')
+            ->assertJsonPath('map_points.0.id', $included->pharmacy_id);
+        $this->withoutVite()->get('/pharmacies/'.$included->pharmacy_id)->assertOk()
+            ->assertViewHas('profile.insurers.0', 'Demo Insurance');
+
         $this->actingAs($admin, 'sanctum')->patchJson($directory.'/'.$insurer, ['is_active' => false])->assertOk();
         $this->getJson($public)->assertOk()->assertJsonCount(0, 'data');
         $this->getJson($search)->assertUnprocessable()->assertJsonValidationErrors('insurer_id');
+        $this->getJson($grouped)->assertUnprocessable()->assertJsonValidationErrors('insurer_id');
+        $this->get('/pharmacies/'.$included->pharmacy_id)->assertOk()->assertViewHas('profile.insurers', collect());
     }
 
     private function listing(Medicine $medicine, string $name, PharmacyStatus $status, bool $listed = true): InventoryItem

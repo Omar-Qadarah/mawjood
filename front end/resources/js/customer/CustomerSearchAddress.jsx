@@ -1,6 +1,6 @@
 import { lazy, Suspense, useRef, useState } from 'react';
 import { Field, Icon, Notice } from '../admin/ui';
-import { request } from '../services/laravel';
+import { getCustomerAddress, removeCustomerAddress, saveCustomerAddress } from '../services/customerAddress';
 
 const LocationPicker = lazy(() => import('../admin/JordanMap').then(module => ({ default: module.LocationPicker })));
 const arabic = document.documentElement.lang === 'ar';
@@ -20,7 +20,7 @@ const copy = arabic ? {
     locationUnavailable: 'Device location is unavailable. You can place a pin on the map.',
 };
 
-export default function CustomerSearchAddress({ onSaved }) {
+export default function CustomerSearchAddress({ onSaved, manage = false }) {
     const dialog = useRef(null);
     const trigger = useRef(null);
     const locationRequest = useRef(0);
@@ -30,13 +30,14 @@ export default function CustomerSearchAddress({ onSaved }) {
     const [busy, setBusy] = useState(false);
     const [locating, setLocating] = useState(false);
     const [error, setError] = useState('');
+    const [removing, setRemoving] = useState(false);
 
     async function open() {
         setBusy(true);
         setError('');
         dialog.current.showModal();
         try {
-            const { data } = await request('/customer/address');
+            const { data } = await getCustomerAddress();
             if (!dialog.current?.open) return;
             setAddress(data);
             setCoordinates(data && { latitude: data.latitude, longitude: data.longitude });
@@ -58,10 +59,24 @@ export default function CustomerSearchAddress({ onSaved }) {
         setBusy(true);
         setError('');
         try {
-            await request('/customer/address', { method: 'PATCH', body: {
+            const { data } = await saveCustomerAddress({
                 city: fields.get('city').trim(), street: fields.get('street').trim(), building: fields.get('building').trim(), ...coordinates,
-            } });
-            onSaved();
+            });
+            onSaved(data);
+            dialog.current.close();
+        } catch (exception) {
+            setError(exception.message);
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    async function remove() {
+        setBusy(true);
+        setError('');
+        try {
+            await removeCustomerAddress();
+            onSaved(null);
             dialog.current.close();
         } catch (exception) {
             setError(exception.message);
@@ -97,12 +112,13 @@ export default function CustomerSearchAddress({ onSaved }) {
 
     return <div className="medicine-address">
         <button ref={trigger} type="button" className="button secondary" disabled={busy} aria-haspopup="dialog"
-            onClick={open}><Icon name="location" />{copy.trigger}</button>
+            onClick={open}><Icon name="location" />{manage ? 'Manage address' : copy.trigger}</button>
         <dialog ref={dialog} className="medicine-address-dialog" aria-labelledby="medicine-address-title"
             onClose={() => {
                 locationRequest.current++;
                 setLocating(false);
                 setActive(false);
+                setRemoving(false);
                 trigger.current?.focus();
             }}>
             <div className="medicine-filter-heading">
@@ -124,6 +140,11 @@ export default function CustomerSearchAddress({ onSaved }) {
                 </Suspense>
                 <button className="button primary" disabled={busy}>{copy.save}</button>
             </form>}
+            {manage && active && address && (removing ? <div className="customer-reservation-links">
+                <button className="button secondary" type="button" disabled={busy} onClick={() => setRemoving(false)}>Keep address</button>
+                <button className="button secondary" type="button" disabled={busy} onClick={remove}>Confirm removal</button>
+            </div> : <button className="button secondary" type="button" disabled={busy}
+                onClick={() => setRemoving(true)}>Remove address</button>)}
         </dialog>
     </div>;
 }

@@ -170,6 +170,7 @@ Route::prefix('v1')
 
             Route::get('customer/address', [CustomerAddressController::class, 'show'])->name('customer.address.show');
             Route::patch('customer/address', [CustomerAddressController::class, 'update'])->name('customer.address.update');
+            Route::delete('customer/address', [CustomerAddressController::class, 'destroy'])->name('customer.address.destroy');
 
             Route::get('auth/me', MeController::class)
                 ->name('auth.me');

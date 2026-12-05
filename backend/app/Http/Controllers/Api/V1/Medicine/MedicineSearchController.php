@@ -92,6 +92,7 @@ class MedicineSearchController extends Controller
             'open_now' => ['sometimes', 'boolean'],
             'in_stock' => ['sometimes', 'boolean'],
             'include_map' => ['sometimes', 'boolean'],
+            'insurer_id' => ['nullable', 'integer', Rule::exists('insurance_companies', 'id')->where('is_active', true)],
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', Rule::in([6, 9, 12, 24])],
         ]);
@@ -109,7 +110,9 @@ class MedicineSearchController extends Controller
         $available = fn ($items) => $matches($items)->whereHas('batches', $hasStock);
         $catalog = $inStock ? $available : $matches;
         $base = Pharmacy::query()->searchable()->whereHas('inventoryItems', $catalog)
-            ->withExists(['inventoryItems as has_available_medicine' => $available]);
+            ->withExists(['inventoryItems as has_available_medicine' => $available])
+            ->when(isset($filters['insurer_id']), fn ($query) => $query
+                ->whereHas('acceptedInsurers', fn ($insurers) => $insurers->whereKey($filters['insurer_id'])));
 
         if ($request->boolean('open_now')) {
             $openIds = Pharmacy::query()->searchable()->select('id', 'opening_hours')->cursor()
@@ -155,6 +158,7 @@ class MedicineSearchController extends Controller
             $query->orderBy('distance_km');
         }
         $query->orderBy('name_en')->orderBy('id');
+        $query->with('acceptedInsurers');
         $mapPoints = $request->boolean('include_map') ? (clone $query)
             ->with(['inventoryItems' => fn ($items) => $catalog($items)
                 ->select('id', 'pharmacy_id', 'medicine_id')->with('medicine:id,name_ar,name_en')->orderBy('id')->limit(3)])
@@ -190,6 +194,7 @@ class MedicineSearchController extends Controller
             'distance_km' => $pharmacy->distance_km === null ? null : round((float) $pharmacy->distance_km, 1),
             'profile_url' => route('customer.pharmacies.profile', $pharmacy, absolute: false),
             'photo_url' => $pharmacy->photoUrl('profile'),
+            'insurance_companies' => $pharmacy->acceptedInsurers->map->only(['id', 'name']),
         ];
     }
 
