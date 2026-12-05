@@ -23,11 +23,15 @@ class CreateReservationAction
         $pharmacyId = (int) $data['pharmacy_id'];
         $prescriptionId = isset($data['prescription_id']) ? (int) $data['prescription_id'] : null;
         $note = $data['customer_note'] ?? null;
+        $continuedFromId = isset($data['continued_from_reservation_id']) ? (int) $data['continued_from_reservation_id'] : null;
+        $remainingItems = array_map(fn (array $line) => [
+            'name' => $line['name'], 'strength' => $line['strength'], 'quantity' => (int) $line['quantity'],
+        ], $data['remaining_items'] ?? []);
         $quantities = collect($data['items'])
             ->mapWithKeys(fn (array $line) => [(int) $line['inventory_item_id'] => (int) $line['quantity']])
             ->sortKeys(SORT_NUMERIC)->all();
 
-        return DB::transaction(function () use ($user, $data, $pharmacyId, $prescriptionId, $note, $quantities): Reservation {
+        return DB::transaction(function () use ($user, $data, $pharmacyId, $prescriptionId, $note, $quantities, $continuedFromId, $remainingItems): Reservation {
             // Serialize retry and active-reservation checks for this customer.
             $customer = User::query()->lockForUpdate()->findOrFail($user->id);
             abort_unless($customer->is_active && $customer->platform_role === PlatformRole::Customer, 403);
@@ -40,12 +44,22 @@ class CreateReservationAction
                 abort_unless(
                     (int) $prior->pharmacy_id === $pharmacyId
                         && ($prior->prescription_id === null ? null : (int) $prior->prescription_id) === $prescriptionId
-                        && $prior->customer_note === $note && $previousQuantities === $quantities,
+                        && $prior->customer_note === $note && $previousQuantities === $quantities
+                        && $prior->continued_from_reservation_id === $continuedFromId
+                        && ($prior->prescription_remainder['items'] ?? []) === $remainingItems,
                     409,
                     'This idempotency key was already used for a different reservation.',
                 );
 
                 return $prior;
+            }
+
+            $usedPharmacyIds = [];
+            if ($continuedFromId !== null) {
+                $previous = (clone $customerReservations)->lockForUpdate()->findOrFail($continuedFromId);
+                abort_unless($previous->canResumePrescription(), 409, 'This prescription search is no longer available to resume.');
+                $usedPharmacyIds = $previous->prescription_remainder['exclude_pharmacy_ids'];
+                abort_if(in_array($pharmacyId, $usedPharmacyIds, true), 409, 'Choose another pharmacy for the remaining medicines.');
             }
 
             abort_if($customerReservations->whereIn('status', [
@@ -90,6 +104,11 @@ class CreateReservationAction
                 'user_id' => $customer->id,
                 'pharmacy_id' => $pharmacyId,
                 'prescription_id' => $prescriptionId,
+                'continued_from_reservation_id' => $continuedFromId,
+                'prescription_remainder' => $remainingItems === [] ? null : [
+                    'items' => $remainingItems,
+                    'exclude_pharmacy_ids' => [...$usedPharmacyIds, $pharmacyId],
+                ],
                 'status' => ReservationStatus::Pending,
                 'status_changed_at' => $now,
                 'response_deadline' => $now->copy()->addMinutes(30),

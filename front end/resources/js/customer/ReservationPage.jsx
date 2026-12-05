@@ -17,6 +17,7 @@ const root = document.querySelector('#mawjood-reserve');
 const historyPage = window.location.pathname.endsWith('/my-reservations');
 const startingQuery = new URLSearchParams(window.location.search);
 const startingReservation = startingQuery.get('reservation');
+const resumeId = prescriptionPage ? startingQuery.get('continue_from') : null;
 const startingSearch = startingQuery.get('search')?.trim().slice(0, 150) ?? '';
 
 function Totals({ pricing, pickedUp = false, sandboxPaid = false }) {
@@ -37,6 +38,8 @@ function ReservationPage() {
     const [remainingItems, setRemainingItems] = useState([]);
     const [prescriptionDraft, setPrescriptionDraft] = useState(null);
     const [usedPharmacyIds, setUsedPharmacyIds] = useState([]);
+    const [continuedFromId, setContinuedFromId] = useState(null);
+    const [loadingResume, setLoadingResume] = useState(Boolean(resumeId));
     const [review, setReview] = useState(null);
     const [reservation, setReservation] = useState(null);
     const [pickupCode, setPickupCode] = useState(null);
@@ -70,6 +73,37 @@ function ReservationPage() {
         return () => { active = false; };
     }, [user]);
 
+    useEffect(() => {
+        if (user?.platform_role !== 'customer' || !resumeId) return;
+        const request = new AbortController();
+        const resume = async () => {
+            try {
+                if (!/^\d+$/.test(resumeId)) throw new Error('This saved prescription search is unavailable.');
+                const { data } = await getCustomerReservation(resumeId, request.signal);
+                if (request.signal.aborted) return;
+                const remainder = data.prescription_remainder;
+                if (!remainder?.items.length) throw new Error('This saved prescription search is no longer available.');
+                setPrescriptionDraft(remainder.items);
+                setUsedPharmacyIds(remainder.exclude_pharmacy_ids);
+                setContinuedFromId(data.id);
+
+                const matches = await searchPrescriptionPharmacies({
+                    items: remainder.items, page: 1, exclude_pharmacy_ids: remainder.exclude_pharmacy_ids,
+                }, request.signal);
+                if (request.signal.aborted) return;
+                setConfirmedSearch(remainder.items);
+                setPrescriptionMatches(matches.data);
+                setMatchPage(matches.meta);
+            } catch (exception) {
+                if (!request.signal.aborted) setError(exception.message);
+            } finally {
+                if (!request.signal.aborted) setLoadingResume(false);
+            }
+        };
+        resume();
+        return () => request.abort();
+    }, [user]);
+
     async function run(action) {
         setBusy(true);
         setError('');
@@ -90,12 +124,12 @@ function ReservationPage() {
         updateCart([]);
     }
 
-    function searchReviewedPrescription(items, page = 1, excludePharmacyIds = usedPharmacyIds) {
+    function searchReviewedPrescription(items, page = 1) {
         if (items !== confirmedSearch) updateCart([]);
         setPrescriptionMatches(null);
         setMatchPage(null);
         return run(async () => {
-            const response = await searchPrescriptionPharmacies({ items, page, exclude_pharmacy_ids: excludePharmacyIds });
+            const response = await searchPrescriptionPharmacies({ items, page, exclude_pharmacy_ids: usedPharmacyIds });
             setConfirmedSearch(items);
             setPrescriptionMatches(response.data);
             setMatchPage(response.meta);
@@ -113,21 +147,11 @@ function ReservationPage() {
     function readAnotherPrescription() {
         setPrescriptionDraft(null);
         setUsedPharmacyIds([]);
-        clearPrescriptionResults();
-    }
-
-    function searchRemainingMedicines() {
-        const exclusions = [...usedPharmacyIds, reservation.pharmacy_id];
-        setPrescriptionDraft(remainingItems);
-        setUsedPharmacyIds(exclusions);
-        setReservation(null);
-        setPickupCode(null);
-
+        setContinuedFromId(null);
         const url = new URL(window.location.href);
-        url.searchParams.delete('reservation');
-        url.searchParams.delete('checkout');
+        url.searchParams.delete('continue_from');
         window.history.replaceState(null, '', url);
-        searchReviewedPrescription(remainingItems, 1, exclusions);
+        clearPrescriptionResults();
     }
 
     function payload() {
@@ -141,6 +165,7 @@ function ReservationPage() {
         setReservation(data);
         const url = new URL(window.location.href);
         url.searchParams.set('reservation', data.id);
+        url.searchParams.delete('continue_from');
         url.searchParams.delete('checkout');
         window.history.replaceState(null, '', url);
     }
@@ -199,21 +224,22 @@ function ReservationPage() {
                     })}>Show pickup code</button>)}
                 {['pending', 'confirmed'].includes(reservation.status) && <button className="button secondary" disabled={busy}
                     onClick={() => run(async () => showReservation((await getCustomerReservation(reservation.id)).data))}>Refresh status</button>}
-                {remainingItems.length > 0 && ['pending', 'confirmed', 'completed'].includes(reservation.status)
+                {reservation.prescription_remainder?.items.length > 0
                     && <section className="reservation-remaining" aria-labelledby="remaining-medicines">
                         <h3 id="remaining-medicines">Medicines still needed</h3>
-                        <ul className="reservation-lines">{remainingItems.map(item => <li key={JSON.stringify([item.name, item.strength])}>
+                        <ul className="reservation-lines">{reservation.prescription_remainder.items.map(item => <li key={JSON.stringify([item.name, item.strength])}>
                             <span>{item.name} · {item.strength}</span>
                             <strong>{item.quantity} {item.quantity === 1 ? 'package' : 'packages'}</strong>
                         </li>)}</ul>
-                        <button type="button" className="button primary" disabled={busy} onClick={searchRemainingMedicines}>
+                        <a className="button primary" href={'/read-prescription?continue_from=' + reservation.id}>
                             Search another pharmacy
-                        </button>
+                        </a>
                     </section>}
                 <a className="text-button" href="/reserve">New reservation</a>
             </section>
             : <>
-                {prescriptionPage && <div className="prescription-workflow" hidden={Boolean(review)}>
+                {prescriptionPage && loadingResume && <p role="status">Loading your saved prescription search…</p>}
+                {prescriptionPage && !loadingResume && <div className="prescription-workflow" hidden={Boolean(review)}>
                     <Suspense fallback={<p role="status">Loading prescription reader…</p>}>
                         <PrescriptionReview busy={busy} initialMedicines={prescriptionDraft}
                             onSearch={searchReviewedPrescription} onClearResults={clearPrescriptionResults}
@@ -252,6 +278,7 @@ function ReservationPage() {
                             run(async () => {
                                 const { data } = await createReservation({
                                     ...payload(), idempotency_key: key, expected_total: review.total, expected_currency: review.currency,
+                                    ...(prescriptionPage && { remaining_items: remainingItems, continued_from_reservation_id: continuedFromId }),
                                 });
                                 showReservation(data);
                             });

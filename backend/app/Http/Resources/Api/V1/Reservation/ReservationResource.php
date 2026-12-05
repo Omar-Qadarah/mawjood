@@ -15,6 +15,7 @@ class ReservationResource extends JsonResource
             'code' => $this->code,
             'pharmacy_id' => $this->pharmacy_id,
             'prescription_id' => $this->prescription_id,
+            'prescription_remainder' => $this->canResumePrescription() ? $this->prescription_remainder : null,
             'status' => $this->status->value,
             'status_changed_at' => $this->status_changed_at,
             'response_deadline' => $this->response_deadline,

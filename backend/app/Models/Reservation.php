@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Reservation extends Model
 {
@@ -18,15 +19,17 @@ class Reservation extends Model
     protected $fillable = [
         'code', 'user_id', 'pharmacy_id', 'prescription_id', 'status',
         'status_changed_at', 'idempotency_key', 'response_deadline', 'customer_note',
-        'subtotal', 'service_fee', 'pricing_currency',
+        'subtotal', 'service_fee', 'pricing_currency', 'prescription_remainder', 'continued_from_reservation_id',
     ];
 
-    protected $hidden = ['idempotency_key', 'pickup_code_hash'];
+    protected $hidden = ['idempotency_key', 'pickup_code_hash', 'prescription_remainder'];
 
     protected function casts(): array
     {
         return [
             'status' => ReservationStatus::class,
+            'prescription_remainder' => 'encrypted:array',
+            'continued_from_reservation_id' => 'integer',
             'subtotal' => 'decimal:3',
             'service_fee' => 'decimal:3',
             'cost_of_goods' => 'decimal:3',
@@ -95,6 +98,18 @@ class Reservation extends Model
     public function hashPickupCode(string $code): string
     {
         return hash_hmac('sha256', $this->id.':'.$code, config('app.key'));
+    }
+
+    public function canResumePrescription(): bool
+    {
+        return in_array($this->status, [ReservationStatus::Pending, ReservationStatus::Confirmed, ReservationStatus::Completed], true)
+            && ! empty($this->prescription_remainder['items'])
+            && ! ($this->prescription_continuation_exists ?? $this->prescriptionContinuation()->exists());
+    }
+
+    public function prescriptionContinuation(): HasOne
+    {
+        return $this->hasOne(self::class, 'continued_from_reservation_id');
     }
 
     public function user(): BelongsTo

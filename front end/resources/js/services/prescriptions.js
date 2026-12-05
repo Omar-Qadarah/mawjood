@@ -9,4 +9,4 @@ export function readPrescription(image, provider, consent) {
     return request('/prescriptions/read', { method: 'POST', body });
 }
 
-export const searchPrescriptionPharmacies = body => request('/prescriptions/pharmacies', { method: 'POST', body });
+export const searchPrescriptionPharmacies = (body, signal) => request('/prescriptions/pharmacies', { method: 'POST', body, signal });

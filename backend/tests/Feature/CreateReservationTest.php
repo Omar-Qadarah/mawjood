@@ -142,6 +142,45 @@ class CreateReservationTest extends TestCase
         $this->actingAs($admin, 'web')->postJson(self::ENDPOINT, $this->payload($tablets, 1))->assertForbidden();
     }
 
+    public function test_saved_prescription_search_is_encrypted_private_and_can_only_be_continued_once(): void
+    {
+        [$customer, $tablets, $liquid] = $this->stock();
+        $secondPharmacy = $tablets->pharmacy->replicate();
+        $secondPharmacy->license_no = 'TEST-PRESCRIPTION-CONTINUATION';
+        $secondPharmacy->save();
+        $listing = $liquid->replicate();
+        $listing->pharmacy_id = $secondPharmacy->id;
+        $listing->save();
+        $batch = $liquid->batches()->sole()->replicate();
+        $batch->inventory_item_id = $listing->id;
+        $batch->save();
+
+        $remainder = [['name' => 'Paracetamol', 'strength' => '120 mg/5 mL', 'quantity' => 2]];
+        $first = $this->payload($tablets, 1) + ['remaining_items' => $remainder];
+        $this->actingAs($customer, 'web');
+        $id = $this->postJson(self::ENDPOINT, $first)->assertCreated()
+            ->assertJsonPath('data.prescription_remainder.items', $remainder)->json('data.id');
+        $this->assertStringNotContainsString('Paracetamol', DB::table('reservations')->where('id', $id)->value('prescription_remainder'));
+        $this->getJson(self::ENDPOINT.'/'.$id)->assertOk()->assertJsonPath('data.prescription_remainder.items', $remainder);
+        $this->getJson(self::ENDPOINT)->assertOk()->assertJsonPath('data.0.can_resume_prescription', true);
+
+        $followup = $this->payload($listing, 2) + ['continued_from_reservation_id' => $id];
+        $followup['idempotency_key'] = 'continuation';
+        $samePharmacy = array_replace($followup, $this->payload($tablets, 1), ['idempotency_key' => 'same-site']);
+        $this->postJson(self::ENDPOINT, $samePharmacy)->assertConflict();
+        $this->postJson(self::ENDPOINT, $followup)->assertCreated()->assertJsonPath('data.prescription_remainder', null);
+        $this->postJson(self::ENDPOINT, $followup)->assertOk();
+        $this->postJson(self::ENDPOINT, array_replace($followup, ['idempotency_key' => 'duplicate-continuation']))->assertConflict();
+        $this->getJson(self::ENDPOINT.'/'.$id)->assertOk()->assertJsonPath('data.prescription_remainder', null);
+        $this->getJson(self::ENDPOINT)->assertOk()->assertJsonPath('data.1.can_resume_prescription', false);
+
+        app('auth')->forgetGuards();
+        $other = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
+        $this->actingAs($other, 'web')->getJson(self::ENDPOINT.'/'.$id)->assertNotFound();
+        $this->postJson(self::ENDPOINT, $followup)->assertNotFound();
+        $this->assertDatabaseCount('reservations', 2);
+    }
+
     private function stock(): array
     {
         User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);

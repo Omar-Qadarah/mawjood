@@ -174,3 +174,5 @@
     border: 1px solid var(--line);
     border-radius: .65rem;
 }
+
+.customer-reservation-links { display: flex; flex-wrap: wrap; gap: .5rem; }

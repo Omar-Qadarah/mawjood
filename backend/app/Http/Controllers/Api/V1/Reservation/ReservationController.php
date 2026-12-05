@@ -40,6 +40,7 @@ class ReservationController extends Controller
     {
         $reservation = $action->execute($request->user(), $request->validated());
 
-        return ReservationResource::make($reservation)->response()->setStatusCode($reservation->wasRecentlyCreated ? 201 : 200);
+        return ReservationResource::make($reservation)->response()
+            ->setStatusCode($reservation->wasRecentlyCreated ? 201 : 200)->header('Cache-Control', 'private, no-store');
     }
 }

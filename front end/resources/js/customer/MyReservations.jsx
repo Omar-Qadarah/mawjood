@@ -39,7 +39,12 @@ export default function MyReservations() {
             <span><strong>{reservation.pharmacy}</strong>
                 <small className="table-secondary">{reservation.code} · {new Date(reservation.created_at).toLocaleDateString()}</small></span>
             <Status status={reservation.status} />
-            <a className="button secondary" href={'/reserve?reservation=' + reservation.id}>View reservation {reservation.code}</a>
+            <div className="customer-reservation-links">
+                <a className="button secondary" href={'/reserve?reservation=' + reservation.id}>View reservation {reservation.code}</a>
+                {reservation.can_resume_prescription && <a className="button primary" href={'/read-prescription?continue_from=' + reservation.id}>
+                    Search remaining medicines
+                </a>}
+            </div>
         </li>)}</ul>
         {result?.last_page > 1 && <nav className="customer-list-pagination" aria-label="Reservation pages">
             <button className="button secondary" disabled={busy || page === 1} onClick={() => setPage(page - 1)}>Previous</button>

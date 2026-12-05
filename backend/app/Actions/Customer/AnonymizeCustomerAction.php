@@ -40,6 +40,8 @@ class AnonymizeCustomerAction
             ])->save();
 
             $customer->savedAddress()->delete();
+            DB::table('reservations')->where('user_id', $customer->id)->whereNotNull('prescription_remainder')
+                ->update(['prescription_remainder' => null]);
 
             if ($email !== null) {
                 DB::table(config('auth.passwords.users.table'))->where('email', $email)->delete();
