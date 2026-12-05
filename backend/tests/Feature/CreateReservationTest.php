@@ -15,6 +15,7 @@ use Database\Seeders\DemoInventorySeeder;
 use Database\Seeders\DemoMedicineSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class CreateReservationTest extends TestCase
@@ -286,6 +287,82 @@ class CreateReservationTest extends TestCase
         $source->items()->where('inventory_item_id', $tablets->id)->update(['medicine_name_snapshot' => 'Old tablets label']);
         $this->getJson(self::ENDPOINT.'/'.$id)->assertOk()->assertJsonPath('data.prescription_remainder', null);
         $this->getJson(self::ENDPOINT.'?status=past')->assertOk()->assertJsonPath('data.0.can_resume_prescription', false);
+    }
+
+    #[DataProvider('closedStandaloneScenarios')]
+    public function test_expired_or_cancelled_standalone_pickup_can_be_rebooked_at_the_original_pharmacy(
+        bool $confirmed,
+        bool $expires,
+        ?string $paymentState,
+    ): void {
+        [$customer, $tablets] = $this->stock();
+        $owner = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
+        $owner->pharmacies()->attach($tablets->pharmacy_id, ['role' => 'owner', 'is_active' => true]);
+        $this->actingAs($customer, 'web');
+        $id = $this->postJson(self::ENDPOINT, $this->payload($tablets, 3))->assertCreated()->json('data.id');
+        $source = Reservation::findOrFail($id);
+        if ($confirmed) {
+            $source = app(ReviewReservationAction::class)->execute($source, $owner, ReservationStatus::Confirmed, null);
+        }
+        $payment = $paymentState === null ? null : $source->sandboxPayment()->create([
+            'checkout_key' => '902cdaa4-6d35-4815-8940-4ab02fa30a08',
+            'stripe_session_id' => 'cs_test_original_checkout',
+            'usd_cents' => 400,
+            'expires_at' => now()->addHours(4),
+            'paid_at' => $paymentState === 'paid' ? now() : null,
+        ]);
+        $originalPayment = $payment?->fresh()->getRawOriginal();
+        $payload = array_replace($this->payload($tablets, 3), ['idempotency_key' => 'closed-retry']) + [
+            'continued_from_reservation_id' => $id,
+            'continuation_version' => str_repeat('a', 64),
+        ];
+
+        if ($expires) {
+            $this->travelTo($confirmed ? $source->pickup_deadline : $source->response_deadline);
+            $this->getJson(self::ENDPOINT.'/'.$id)->assertOk()->assertJsonPath('data.prescription_remainder', null);
+            $this->getJson(self::ENDPOINT)->assertOk()->assertJsonPath('data.0.standalone_retry', false);
+            $this->postJson(self::ENDPOINT, $payload)->assertConflict();
+            $this->assertSame(3, (int) $tablets->batches()->sum('quantity_held'));
+            $this->artisan('reservations:expire')->expectsOutput('Expired 1 reservation(s).')->assertSuccessful();
+        } elseif ($confirmed) {
+            $this->app['auth']->forgetGuards();
+            $this->actingAs($owner, 'web')->postJson('/api/v1/pharmacy-operations/reservations/'.$id.'/cancel')->assertOk();
+            $this->app['auth']->forgetGuards();
+            $this->actingAs($customer, 'web');
+        } else {
+            $this->postJson(self::ENDPOINT.'/'.$id.'/cancel', ['reason' => 'other'])->assertOk();
+        }
+
+        $this->assertSame(0, (int) $tablets->batches()->sum('quantity_held'));
+        $this->getJson(self::ENDPOINT.'?status=past')->assertOk()
+            ->assertJsonPath('data.0.standalone_retry', true)->assertJsonPath('data.0.can_resume_prescription', true);
+        $retry = $this->getJson(self::ENDPOINT.'/'.$id)->assertOk()
+            ->assertJsonPath('data.prescription_remainder.items.0.quantity', 3)
+            ->assertJsonPath('data.prescription_remainder.exclude_pharmacy_ids', [])->json('data.prescription_remainder');
+        $this->postJson('/api/v1/prescriptions/pharmacies', ['items' => $retry['items']])->assertOk()
+            ->assertJsonPath('data.0.pharmacy.id', $tablets->pharmacy_id);
+
+        $payload['continuation_version'] = $retry['version'];
+        $replacementId = $this->postJson(self::ENDPOINT, $payload)->assertCreated()->json('data.id');
+        $this->postJson(self::ENDPOINT, array_replace($payload, ['idempotency_key' => 'second-closed-retry']))->assertConflict();
+        $this->getJson(self::ENDPOINT)->assertOk()
+            ->assertJsonPath('data.0.linked_reservations.0.status', $expires ? 'expired' : 'cancelled')
+            ->assertJsonPath('data.0.linked_reservations.1.status', 'pending');
+        $this->assertSame(3, (int) $tablets->batches()->sum('quantity_held'));
+        $this->assertDatabaseMissing('reservation_sandbox_payments', ['reservation_id' => $replacementId]);
+        if ($payment !== null) {
+            $this->assertSame($originalPayment, $payment->fresh()->getRawOriginal());
+        }
+    }
+
+    public static function closedStandaloneScenarios(): array
+    {
+        return [
+            'customer cancellation' => [false, false, null],
+            'pharmacy cancellation with an open test checkout' => [true, false, 'open'],
+            'response deadline' => [false, true, null],
+            'pickup deadline with a paid test checkout' => [true, true, 'paid'],
+        ];
     }
 
     private function stock(): array

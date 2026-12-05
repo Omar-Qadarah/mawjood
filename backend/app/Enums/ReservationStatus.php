@@ -10,4 +10,12 @@ enum ReservationStatus: string
     case Cancelled = 'cancelled';
     case Completed = 'completed';
     case Expired = 'expired';
+
+    public function isUnfulfilled(): bool
+    {
+        return match ($this) {
+            self::Rejected, self::Cancelled, self::Expired => true,
+            default => false,
+        };
+    }
 }

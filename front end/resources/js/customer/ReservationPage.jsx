@@ -182,7 +182,7 @@ function ReservationPage() {
     }
 
     return <main className="reservation-page">
-        <header><a href="/" className="reservation-brand">Mawjood</a><h1>{historyPage ? 'My reservations' : prescriptionPage && !reservation ? (loadingResume || continuedFromId ? 'Search another pharmacy' : 'Read Prescription') : 'Reserve medicine'}</h1></header>
+        <header><a href="/" className="reservation-brand">Mawjood</a><h1>{historyPage ? 'My reservations' : prescriptionPage && !reservation ? (loadingResume || continuedFromId ? 'Search pharmacies' : 'Read Prescription') : 'Reserve medicine'}</h1></header>
         <Notice error>{error}</Notice>
         {user === undefined ? <p role="status">Loading…</p>
             : user === null ? <section className="panel reservation-panel">
@@ -260,7 +260,7 @@ function ReservationPage() {
                             <strong>{item.quantity} {item.quantity === 1 ? 'package' : 'packages'}</strong>
                         </li>)}</ul>
                         <a className="button primary" href={'/read-prescription?continue_from=' + reservation.id}>
-                            Search another pharmacy
+                            {['cancelled', 'expired'].includes(reservation.status) ? 'Search pharmacies again' : 'Search another pharmacy'}
                         </a>
                     </section>}
                 <a className="text-button" href="/reserve">New reservation</a>

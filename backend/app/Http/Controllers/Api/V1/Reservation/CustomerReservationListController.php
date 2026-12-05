@@ -52,7 +52,10 @@ class CustomerReservationListController extends Controller
             $first = $chain->first();
             $latest = $chain->last();
             $remaining = $history->remaining($chain)['items'] ?? [];
-            $data = $this->summary($first) + ['can_resume_prescription' => $remaining !== []];
+            $data = $this->summary($first) + [
+                'can_resume_prescription' => $remaining !== [],
+                'standalone_retry' => $chain->count() === 1 && $first->status->isUnfulfilled(),
+            ];
 
             if ($chain->count() > 1) {
                 $data += [
