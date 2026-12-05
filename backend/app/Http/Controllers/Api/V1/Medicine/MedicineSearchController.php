@@ -92,7 +92,7 @@ class MedicineSearchController extends Controller
             'open_now' => ['sometimes', 'boolean'],
             'in_stock' => ['sometimes', 'boolean'],
             'page' => ['sometimes', 'integer', 'min:1'],
-            'per_page' => ['sometimes', 'integer', Rule::in([3, 6, 9, 12, 24])],
+            'per_page' => ['sometimes', 'integer', Rule::in([6, 9, 12, 24])],
         ]);
         $now = now('Asia/Amman');
         $date = $now->toDateString();
@@ -163,7 +163,7 @@ class MedicineSearchController extends Controller
         if ($address) {
             $query->orderBy('distance_km');
         }
-        $page = $query->orderBy('name_en')->orderBy('id')->paginate(10);
+        $page = $query->orderBy('name_en')->orderBy('id')->paginate($filters['per_page'] ?? 10);
         $data = $page->getCollection()->map(function (Pharmacy $pharmacy) use ($request) {
             $listings = $pharmacy->inventoryItems->map(function (InventoryItem $item) use ($request, $pharmacy) {
                 $item->setRelation('pharmacy', $pharmacy);

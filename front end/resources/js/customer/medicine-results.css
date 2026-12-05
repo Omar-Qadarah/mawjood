@@ -23,9 +23,10 @@
 .medicine-search-intro { grid-area:intro; display:grid; min-width:0; gap:.7rem; }
 .medicine-filter-sidebar {
     grid-area:sidebar;
-    position:sticky; inset-block-start:1rem; min-width:0; max-height:calc(100dvh - 2rem); overflow:auto;
+    align-self:stretch; min-width:0;
     border:1px solid var(--search-line); border-radius:13px; background:#fff;
 }
+.medicine-sidebar-controls { position:sticky; inset-block-start:1rem; max-height:calc(100dvh - 2rem); overflow:auto; border-radius:inherit; }
 .medicine-filters, .medicine-filter-sheet, .medicine-pharmacy {
     border:1px solid var(--search-line); border-radius:13px; background:#fff;
 }
@@ -57,7 +58,7 @@
     background:transparent; color:var(--search-action); font:inherit; font-size:.875rem; font-weight:650;
 }
 .medicine-view-switch button[aria-pressed="true"] { background:var(--search-action); color:#fff; }
-.medicine-page-size { display:flex; align-items:center; gap:.4rem; font-size:.875rem; }
+.medicine-page-size { display:grid; gap:.25rem; font-size:.875rem; }
 .medicine-page-size select { min-height:44px; padding:.3rem .45rem; border:1px solid var(--search-line); border-radius:8px; background:#fff; color:inherit; font:inherit; }
 .medicine-catalog-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.75rem; }
 .medicine-catalog-card { display:grid; grid-template-rows:auto 1fr; min-width:0; overflow:hidden; border:1px solid var(--search-line); border-radius:12px; background:#fff; }
@@ -77,6 +78,15 @@
 .medicine-catalog-list .medicine-catalog-copy button { grid-area:1 / 2 / 3; }
 .medicine-back-catalog { justify-self:start; }
 .medicine-result-list .customer-list-pagination { justify-content:center; }
+.medicine-pagination { flex-wrap:wrap; }
+.medicine-page-jump { display:flex; align-items:center; flex-wrap:wrap; justify-content:center; gap:.4rem; }
+.medicine-page-jump input {
+    box-sizing:border-box; width:3.25rem; min-height:44px; text-align:center;
+    border:1px solid var(--search-line); border-radius:8px; background:#fff; color:inherit; font:inherit;
+}
+.medicine-page-jump input[aria-invalid="true"] { border-color:#a62f36; }
+.medicine-pagination .button { min-height:44px; }
+.medicine-page-error { flex-basis:100%; margin:0; text-align:center; color:#a62f36; font-size:.875rem; }
 .medicine-pharmacy { position:relative; overflow:hidden; }
 .medicine-pharmacy:focus-within { outline:2px solid var(--search-action); outline-offset:2px; }
 .medicine-pharmacy-header { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:center; justify-content:space-between; padding:.8rem 1rem; }
@@ -84,6 +94,14 @@
 .medicine-pharmacy h2, .medicine-pharmacy h3, .medicine-pharmacy p { margin:0; overflow-wrap:anywhere; }
 .medicine-pharmacy h2 { font-size:1.15rem; }
 .medicine-pharmacy h3 { font-size:1rem; }
+.medicine-pharmacy-info { display:grid; min-width:0; }
+.medicine-pharmacy-name { overflow-wrap:anywhere; }
+.medicine-pharmacy-list-row > summary { flex-wrap:nowrap; list-style:none; cursor:pointer; }
+.medicine-pharmacy-list-row > summary::-webkit-details-marker { display:none; }
+.medicine-pharmacy-list-row > summary > svg { flex:none; color:var(--search-action); }
+.medicine-pharmacy-list-row[open] > summary > svg { transform:rotate(180deg); }
+.medicine-pharmacy-list-row .medicine-pharmacy-photo { width:36px; height:36px; }
+.medicine-pharmacy-list-actions { display:flex; justify-content:flex-end; padding:0 1rem .6rem; }
 .medicine-profile-link { color:inherit; text-decoration:underline; text-underline-offset:.2em; }
 .medicine-profile-link::after { content:""; position:absolute; inset:0; z-index:1; }
 .medicine-pharmacy-photo {
@@ -118,13 +136,45 @@
 }
 .medicine-address-dialog::backdrop { background:#10253566; }
 .medicine-address-dialog form { display:grid; gap:.55rem; margin-top:.55rem; }
+@media (min-width: 761px) {
+    .customer-search-shell > #mawjood-reserve { display:flex; flex-direction:column; }
+    .reservation-page.medicine-search-page:has(> .medicine-search-content:not([hidden])) {
+        --medicine-sidebar-width:16rem;
+        --medicine-workspace-gap:clamp(1rem, 2vw, 1.65rem);
+        position:relative; isolation:isolate; display:flex; flex:1; flex-direction:column;
+        width:100%; min-width:0; margin:0; padding:0;
+    }
+    .medicine-search-page:has(> .medicine-search-content:not([hidden]))::before {
+        content:""; position:absolute; z-index:-1; pointer-events:none;
+        inset-block:0; inset-inline-start:0; width:var(--medicine-sidebar-width); box-sizing:border-box;
+        border-inline-end:1px solid #c5dfdf; background:#fff;
+    }
+    .medicine-search-content { display:grid; flex:1; min-width:0; }
+    .medicine-search-content[hidden] { display:none; }
+    .medicine-search-page:has(> .medicine-search-content:not([hidden])) > :not(.medicine-search-content) {
+        margin-inline:calc(var(--medicine-sidebar-width) + var(--medicine-workspace-gap)) var(--medicine-workspace-gap);
+    }
+    .medicine-search-page:has(> .medicine-search-content:not([hidden])) > :last-child:not(.medicine-search-content) {
+        margin-block-end:1.25rem;
+    }
+    .medicine-search-layout {
+        grid-template-columns:var(--medicine-sidebar-width) minmax(0, 1fr);
+        column-gap:var(--medicine-workspace-gap);
+        padding-inline-end:var(--medicine-workspace-gap);
+    }
+    .medicine-search-intro { padding-block-start:1.65rem; }
+    .medicine-result-list { padding-block-end:1.25rem; }
+    .medicine-filter-sidebar { border:0; border-radius:0; background:transparent; }
+    .medicine-sidebar-controls { padding-block-start:.8rem; }
+}
 @media (max-width: 1050px) {
     .medicine-catalog-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media (max-width: 760px) {
     .medicine-search-layout { grid-template-columns:minmax(0,1fr); grid-template-areas:"intro" "sidebar" "results"; grid-template-rows:auto auto 1fr; }
     .medicine-filters { display:none; }
-    .medicine-filter-sidebar { position:static; border:0; background:transparent; max-height:none; overflow:visible; }
+    .medicine-filter-sidebar { border:0; background:transparent; }
+    .medicine-sidebar-controls { position:static; max-height:none; overflow:visible; }
     .medicine-filter-sidebar .medicine-address { padding:0; border:0; }
     .medicine-filter-sidebar .medicine-address > button { width:auto; }
     .medicine-filter-trigger { display:inline-flex; gap:.36rem; align-items:center; justify-content:center; padding-inline:.55rem; font:inherit; font-weight:700; }

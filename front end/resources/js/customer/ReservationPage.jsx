@@ -306,7 +306,7 @@ function ReservationPage() {
                     <a className="text-button" href="/reserve">Start a new medicine search</a>
                 </div>}
                 {loadingSelection && <p role="status">Checking pickup availability…</p>}
-                {medicineSearchPage && <div hidden={Boolean(review)}>
+                {medicineSearchPage && <div className="medicine-search-content" hidden={Boolean(review)}>
                     <MedicineResults startingSearch={startingSearch} busy={busy} cart={cart}
                         onAdd={listing => updateCart([...cart, { listing, quantity: 1 }])} />
                 </div>}

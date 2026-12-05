@@ -13,12 +13,15 @@
     @viteReactRefresh
     @vite('resources/js/customer/ReservationPage.jsx')
 </head>
-<body>
+<body @class(['customer-search-shell' => $searchPage])>
     @if ($searchPage)
         @include('customer.site-header')
     @endif
     <div id="mawjood-reserve" data-api-base="{{ url('/api/v1') }}"
         data-csrf-url="{{ url('/sanctum/csrf-cookie') }}"
         data-package-image="{{ asset('images/customer/medicine-package.svg') }}"></div>
+    @if ($searchPage)
+        @include('customer.site-footer')
+    @endif
 </body>
 </html>

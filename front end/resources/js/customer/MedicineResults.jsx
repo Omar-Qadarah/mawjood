@@ -6,15 +6,16 @@ import './site.css';
 import './medicine-results.css';
 
 const distances = [2, 5, 10, 20];
-const pageSizes = [3, 6, 9, 12, 24];
-const defaultPageSizes = { cards: 9, list: 3 };
+const pageSizes = [6, 9, 12, 24];
+const defaultPageSizes = { cards: 9, list: 6 };
 const params = new URLSearchParams(window.location.search);
 const initialView = params.get('catalog_view') === 'list' ? 'list' : 'cards';
 const arabic = document.documentElement.lang === 'ar';
 const words = arabic ? {
     title: 'البحث عن الأدوية', name: 'اسم الدواء', search: 'بحث', filters: 'الفلاتر', close: 'إغلاق الفلاتر',
     catalog: 'تصفّح الأدوية', findPharmacies: 'اعثر على الصيدليات', backToCatalog: 'عرض جميع الأدوية',
-    cards: 'بطاقات', list: 'قائمة', view: 'طريقة العرض', perPage: 'عدد الأدوية في الصفحة',
+    cards: 'بطاقات', list: 'قائمة', view: 'طريقة العرض', perPage: 'عدد العناصر في الصفحة',
+    pharmacyResults: 'الصيدليات المطابقة', pharmacyProfile: 'صفحة الصيدلية',
     catalogEmpty: 'لا توجد أدوية تطابق هذه الفلاتر.',
     clear: 'مسح الكل', city: 'المدينة', cities: 'جميع المدن', distance: 'المسافة', km: 'كم',
     stock: 'المتوفر فقط', open: 'مفتوح الآن', sort: 'الأقرب مع توفر الدواء', apply: 'عرض النتائج',
@@ -22,6 +23,8 @@ const words = arabic ? {
     add: 'إضافة إلى الحجز', added: 'تمت الإضافة', details: 'تفاصيل الدواء',
     form: 'الشكل الدوائي', strength: 'التركيز', package: 'حجم العبوة',
     previous: 'السابق', next: 'التالي', loading: 'جارٍ البحث…', empty: 'لم نجد أدوية مطابقة بهذه الفلاتر.',
+    pageNumber: 'رقم الصفحة', pageOf: 'من', go: 'انتقال', pagination: 'صفحات النتائج',
+    pageRange: last => `أدخل رقم صفحة من 1 إلى ${last}.`,
     local: 'أقرب الصيدليات التي تتوفر لديها الأدوية',
     expanded: 'لم نجد نتائج ضمن المسافة المختارة. وسّعنا البحث إلى 20 كم.',
     country: 'لم نجد نتائج ضمن 20 كم. وسّعنا البحث ليشمل جميع أنحاء الأردن.',
@@ -30,7 +33,8 @@ const words = arabic ? {
 } : {
     title: 'Medicine search', name: 'Medicine name', search: 'Search', filters: 'Filters', close: 'Close filters',
     catalog: 'Browse medicines', findPharmacies: 'Find pharmacies', backToCatalog: 'Browse all medicines',
-    cards: 'Cards', list: 'List', view: 'Catalog view', perPage: 'Items per page',
+    cards: 'Cards', list: 'List', view: 'Display view', perPage: 'Items per page',
+    pharmacyResults: 'Pharmacy results', pharmacyProfile: 'Pharmacy profile',
     catalogEmpty: 'No medicine packages match these filters.',
     clear: 'Clear all', city: 'City', cities: 'All cities', distance: 'Distance', km: 'km',
     stock: 'In stock only', open: 'Open now', sort: 'Nearest with stock', apply: 'Show results',
@@ -38,6 +42,8 @@ const words = arabic ? {
     add: 'Add to reservation', added: 'Added', details: 'Medicine details',
     form: 'Dosage form', strength: 'Strength', package: 'Pack size',
     previous: 'Previous', next: 'Next', loading: 'Searching…', empty: 'No medicines match these filters.',
+    pageNumber: 'Page number', pageOf: 'of', go: 'Go', pagination: 'Results pages',
+    pageRange: last => `Enter a page number from 1 to ${last}.`,
     local: 'Nearest pharmacies with stock',
     expanded: 'No matches within the selected distance. Showing results within 20 km.',
     country: 'No matches within 20 km. Showing results across Jordan.',
@@ -53,6 +59,48 @@ const initialFilters = {
     open: params.get('open_now') === '1',
 };
 const packageImage = document.getElementById('mawjood-reserve')?.dataset.packageImage;
+
+function PageSizeField({ value, onChange }) {
+    return <label className="medicine-page-size">{words.perPage}
+        <select value={value} onChange={event => onChange(Number(event.target.value))}>
+            {pageSizes.map(size => <option key={size} value={size}>{size}</option>)}
+        </select>
+    </label>;
+}
+
+function ResultsPagination({ current, last, loading, onPage }) {
+    const [value, setValue] = useState(String(current));
+    const [error, setError] = useState(false);
+
+    function jump(event) {
+        event.preventDefault();
+        const digits = value.trim().replace(/[٠-٩۰-۹]/g, digit => String('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'.indexOf(digit) % 10));
+        const target = Number(digits);
+        if (!/^\d+$/.test(digits) || !Number.isSafeInteger(target) || target < 1 || target > last) {
+            setError(true);
+            return;
+        }
+        setError(false);
+        setValue(String(target));
+        onPage(target);
+    }
+
+    return <nav className="customer-list-pagination medicine-pagination" aria-label={words.pagination}>
+        <button type="button" className="button secondary" disabled={loading || current <= 1}
+            onClick={() => onPage(current - 1)}>{words.previous}</button>
+        <form className="medicine-page-jump" onSubmit={jump}>
+            <input type="text" inputMode="numeric" dir="ltr" autoComplete="off" maxLength={10}
+                aria-label={words.pageNumber} aria-invalid={error}
+                aria-describedby={error ? 'medicine-page-error' : 'medicine-page-count'}
+                disabled={loading} value={value} onChange={event => { setValue(event.target.value); setError(false); }} />
+            <span id="medicine-page-count">{words.pageOf} <bdi>{last}</bdi></span>
+            <button type="submit" className="button secondary" disabled={loading}>{words.go}</button>
+        </form>
+        <button type="button" className="button secondary" disabled={loading || current >= last}
+            onClick={() => onPage(current + 1)}>{words.next}</button>
+        {error && <p id="medicine-page-error" className="medicine-page-error" role="alert">{words.pageRange(last)}</p>}
+    </nav>;
+}
 
 function CatalogCard({ medicine, onSelect }) {
     const name = arabic ? medicine.name_ar || medicine.name_en : medicine.name_en || medicine.name_ar;
@@ -90,33 +138,34 @@ function FilterFields({ filters, cities, hasAddress, browseMode, onChange }) {
     </div>;
 }
 
-function PharmacyCard({ pharmacy, busy, cart, onAdd }) {
+function PharmacyCard({ pharmacy, busy, cart, onAdd, compact }) {
     const [details, setDetails] = useState(null);
     const [photo, setPhoto] = useState(pharmacy.photo_url);
     const name = arabic ? pharmacy.name_ar || pharmacy.name_en : pharmacy.name_en || pharmacy.name_ar;
     const initials = name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase();
     const directions = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(pharmacy.coordinates.join(','));
-    return <article className="medicine-pharmacy">
-        <header className="medicine-pharmacy-header">
-            <div className="medicine-identity">
-                <span className="medicine-pharmacy-photo" aria-hidden="true">
-                    {photo ? <img src={photo} alt="" onError={() => setPhoto(null)} /> : initials}
-                </span>
-                <div>
-                    <h2><a className="medicine-profile-link" href={pharmacy.profile_url}>{name}</a></h2>
-                    <p className="medicine-meta">{pharmacy.city}{pharmacy.distance_km !== null && <> · {pharmacy.distance_km} {words.km}</>}</p>
-                </div>
-            </div>
-            <div className="medicine-actions">
-                <a className="medicine-icon" href={directions} target="_blank" rel="noopener noreferrer"
-                    title={words.directions} aria-label={words.directions}><Icon name="location" /></a>
-                {pharmacy.phone && <a className="medicine-icon" href={'tel:' + pharmacy.phone}
-                    title={words.call} aria-label={words.call}>
-                    <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.65"><path d="M6 3h4l2 5-3 2a13 13 0 0 0 5 5l2-3 5 2v4a3 3 0 0 1-3 3C10 21 3 14 3 6a3 3 0 0 1 3-3Z"/></svg>
-                </a>}
-            </div>
-        </header>
-        <ul className="medicine-packages">
+    const IdentityTag = compact ? 'span' : 'div';
+    const identity = <IdentityTag className="medicine-identity">
+        <span className="medicine-pharmacy-photo" aria-hidden="true">
+            {photo ? <img src={photo} alt="" onError={() => setPhoto(null)} /> : initials}
+        </span>
+        <IdentityTag className="medicine-pharmacy-info">
+            {compact ? <strong className="medicine-pharmacy-name">{name}</strong>
+                : <h2><a className="medicine-profile-link" href={pharmacy.profile_url}>{name}</a></h2>}
+            <span className="medicine-meta">{pharmacy.city}{pharmacy.distance_km !== null && <> · {pharmacy.distance_km} {words.km}</>}</span>
+        </IdentityTag>
+    </IdentityTag>;
+    const actions = <div className="medicine-actions">
+        {compact && <a className="medicine-icon" href={pharmacy.profile_url} title={words.pharmacyProfile}
+            aria-label={words.pharmacyProfile + ' · ' + name}><Icon name="pharmacies" /></a>}
+        <a className="medicine-icon" href={directions} target="_blank" rel="noopener noreferrer"
+            title={words.directions} aria-label={words.directions}><Icon name="location" /></a>
+        {pharmacy.phone && <a className="medicine-icon" href={'tel:' + pharmacy.phone}
+            title={words.call} aria-label={words.call}>
+            <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.65"><path d="M6 3h4l2 5-3 2a13 13 0 0 0 5 5l2-3 5 2v4a3 3 0 0 1-3 3C10 21 3 14 3 6a3 3 0 0 1 3-3Z"/></svg>
+        </a>}
+    </div>;
+    const packages = <ul className="medicine-packages">
             {pharmacy.listings.map(listing => {
                 const { medicine } = listing;
                 const title = arabic ? medicine.name_ar || medicine.name_en : medicine.name_en || medicine.name_ar;
@@ -154,7 +203,16 @@ function PharmacyCard({ pharmacy, busy, cart, onAdd }) {
                     </dl>
                 </li>;
             })}
-        </ul>
+        </ul>;
+    if (compact) return <details className="medicine-pharmacy medicine-pharmacy-list-row">
+        <summary className="medicine-pharmacy-header">{identity}<Icon name="chevron" /></summary>
+        <div className="medicine-pharmacy-list-actions">{actions}</div>
+        {packages}
+    </details>;
+
+    return <article className="medicine-pharmacy">
+        <header className="medicine-pharmacy-header">{identity}{actions}</header>
+        {packages}
     </article>;
 }
 
@@ -167,6 +225,7 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
     });
     const [filters, setFilters] = useState(initialFilters);
     const [draft, setDraft] = useState(initialFilters);
+    const [draftSize, setDraftSize] = useState(null);
     const [page, setPage] = useState(1);
     const [view, setView] = useState(initialView);
     const [sizes, setSizes] = useState(() => {
@@ -185,12 +244,11 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
 
     useEffect(() => {
         const controller = new AbortController();
-        const query = new URLSearchParams({ group_by: 'pharmacy', page, radius: filters.radius,
+        const query = new URLSearchParams({ group_by: 'pharmacy', page, per_page: perPage, radius: filters.radius,
             in_stock: filters.inStock ? '1' : '0', open_now: filters.open ? '1' : '0' });
         if (search) query.set('search', search);
         if (medicineId) query.set('medicine_id', medicineId);
         if (filters.city) query.set('city', filters.city);
-        if (browseMode) query.set('per_page', perPage);
         const url = new URL(window.location.href);
         for (const name of ['search', 'medicine_id', 'radius', 'city', 'in_stock', 'open_now']) {
             const value = query.get(name);
@@ -209,6 +267,10 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
         setError('');
         request('/medicines/search', { query, signal: controller.signal }).then(response => {
             if (controller.signal.aborted) return;
+            if (page > response.meta.last_page) {
+                setPage(response.meta.last_page);
+                return;
+            }
             setResults(response);
             setCities(response.cities);
             setHasAddress(response.meta.has_address);
@@ -220,11 +282,16 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
             if (!controller.signal.aborted) setLoading(false);
         });
         return () => controller.abort();
-    }, [search, medicineId, filters, page, browseMode, view, perPage]);
+    }, [search, medicineId, filters, page, view, perPage]);
 
     function updateFilters(change) {
         setPage(1);
         setFilters(current => ({ ...current, ...change }));
+    }
+
+    function changePageSize(size) {
+        setPage(1);
+        setSizes(current => ({ ...current, [view]: size }));
     }
 
     function submitSearch(event) {
@@ -247,7 +314,7 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
             <div className="medicine-search-intro">
                 <div className="medicine-search-heading">
                     <button type="button" className="medicine-filter-trigger" ref={sheetTrigger} aria-haspopup="dialog"
-                        onClick={() => { setDraft(filters); dialog.current.showModal(); }}><Icon name="adjust" />{words.filters}</button>
+                        onClick={() => { setDraft(filters); setDraftSize(perPage); dialog.current.showModal(); }}><Icon name="adjust" />{words.filters}</button>
                     <h1 id="medicine-results-title">{words.title}</h1>
                 </div>
                 <form className="medicine-search-field" role="search" onSubmit={submitSearch}>
@@ -258,32 +325,29 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
                 <Notice error>{error}</Notice>
             </div>
             <aside className="medicine-filter-sidebar" aria-label={words.filters}>
-                <div className="medicine-filters">
-                    <div className="medicine-filter-heading"><h2><Icon name="adjust" size={17} />{words.filters}</h2>
-                        <button type="button" onClick={() => updateFilters(defaultFilters)}>{words.clear}</button></div>
-                    <FilterFields filters={filters} cities={cities} hasAddress={hasAddress} browseMode={browseMode} onChange={updateFilters} />
+                <div className="medicine-sidebar-controls">
+                    <div className="medicine-filters">
+                        <div className="medicine-filter-heading"><h2><Icon name="adjust" size={17} />{words.filters}</h2>
+                            <button type="button" onClick={() => {
+                                updateFilters(defaultFilters);
+                                changePageSize(defaultPageSizes[view]);
+                            }}>{words.clear}</button></div>
+                        <FilterFields filters={filters} cities={cities} hasAddress={hasAddress} browseMode={browseMode} onChange={updateFilters} />
+                        <PageSizeField value={perPage} onChange={changePageSize} />
+                    </div>
+                    <CustomerSearchAddress onSaved={() => { setHasAddress(true); updateFilters({}); }} />
                 </div>
-                <CustomerSearchAddress onSaved={() => { setHasAddress(true); updateFilters({}); }} />
             </aside>
             <div className="medicine-result-list" aria-busy={loading}>
-                {browseMode && <div className="medicine-catalog-toolbar">
-                    <h2 className="medicine-catalog-title" id="medicine-catalog-title">{words.catalog}</h2>
+                <div className="medicine-catalog-toolbar">
+                    <h2 className="medicine-catalog-title" id="medicine-catalog-title">{browseMode ? words.catalog : words.pharmacyResults}</h2>
                     <div className="medicine-catalog-controls">
                         <div className="medicine-view-switch" role="group" aria-label={words.view}>
                             {['cards', 'list'].map(option => <button type="button" key={option} aria-pressed={view === option}
                                 onClick={() => { if (view !== option) { setPage(1); setView(option); } }}>{words[option]}</button>)}
                         </div>
-                        <label className="medicine-page-size">{words.perPage}
-                            <select value={perPage} onChange={event => {
-                                const size = Number(event.target.value);
-                                setPage(1);
-                                setSizes(current => ({ ...current, [view]: size }));
-                            }}>
-                                {pageSizes.map(size => <option key={size} value={size}>{size}</option>)}
-                            </select>
-                        </label>
                     </div>
-                </div>}
+                </div>
                 {loading ? <p role="status">{words.loading}</p> : results && <>
                     <p role="status">
                         {scope === 'country' && filters.city
@@ -297,24 +361,27 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
                         </div>
                     </section> : <>
                         <button type="button" className="medicine-back-catalog" onClick={() => showSearch('')}>{words.backToCatalog}</button>
-                        {results.data.map(pharmacy => <PharmacyCard key={pharmacy.id} pharmacy={pharmacy} busy={busy} cart={cart} onAdd={onAdd} />)}
+                        {results.data.map(pharmacy => <PharmacyCard key={pharmacy.id} pharmacy={pharmacy} busy={busy}
+                            cart={cart} onAdd={onAdd} compact={view === 'list'} />)}
                     </>}
-                    {results.meta.last_page > 1 && <nav className="customer-list-pagination" aria-label={words.title}>
-                        <button type="button" className="button secondary" disabled={page === 1} onClick={() => setPage(value => value - 1)}>{words.previous}</button>
-                        <bdi>{page} / {results.meta.last_page}</bdi>
-                        <button type="button" className="button secondary" disabled={page >= results.meta.last_page} onClick={() => setPage(value => value + 1)}>{words.next}</button>
-                    </nav>}
                 </>}
+                {results?.meta.last_page > 1 && <ResultsPagination key={results.meta.current_page + ':' + results.meta.last_page}
+                    current={results.meta.current_page} last={results.meta.last_page} loading={loading} onPage={setPage} />}
             </div>
         </div>
         <dialog ref={dialog} className="medicine-filter-sheet" aria-labelledby="medicine-mobile-filters"
             onClose={() => sheetTrigger.current?.focus()}>
             <div className="medicine-filter-heading"><h2 id="medicine-mobile-filters">{words.filters}</h2>
-                <button type="button" onClick={() => setDraft(defaultFilters)}>{words.clear}</button>
+                <button type="button" onClick={() => { setDraft(defaultFilters); setDraftSize(defaultPageSizes[view]); }}>{words.clear}</button>
                 <button type="button" className="medicine-icon" aria-label={words.close} onClick={() => dialog.current.close()}><Icon name="close" /></button></div>
             <FilterFields filters={draft} cities={cities} hasAddress={hasAddress} browseMode={browseMode}
                 onChange={change => setDraft(current => ({ ...current, ...change }))} />
-            <button type="button" className="button primary" onClick={() => { updateFilters(draft); dialog.current.close(); }}>{words.apply}</button>
+            <PageSizeField value={draftSize ?? perPage} onChange={setDraftSize} />
+            <button type="button" className="button primary" onClick={() => {
+                updateFilters(draft);
+                if (draftSize !== null) changePageSize(draftSize);
+                dialog.current.close();
+            }}>{words.apply}</button>
         </dialog>
     </section>;
 }
