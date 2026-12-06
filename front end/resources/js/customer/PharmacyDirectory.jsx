@@ -16,7 +16,7 @@ const root = document.getElementById('mawjood-directory');
 const governorates = JSON.parse(root.dataset.places);
 const arabic = document.documentElement.lang === 'ar';
 const words = arabic ? {
-    title: 'تصفّح الصيدليات', filters: 'الفلاتر', clear: 'مسح الكل', search: 'ابحث باسم الصيدلية أو المدينة',
+    title: 'تصفّح الصيدليات', filters: 'الفلاتر', clear: 'مسح الكل', searchArea: 'منطقة البحث', search: 'ابحث باسم الصيدلية أو المدينة',
     find: 'بحث', governorate: 'المحافظة', city: 'المدينة', governorates: 'جميع المحافظات', cities: 'جميع المدن',
     perPage: 'عدد العناصر في الصفحة', nearest: 'الصيدليات الأقرب أولاً',
     profile: 'عرض الصيدلية', count: n => `عدد الصيدليات: ${n}`, insurers: 'التأمين المقبول',
@@ -28,7 +28,7 @@ const words = arabic ? {
     cluster: n => `${n} صيدليات`, choosePharmacy: 'اختر صيدلية', closeDetails: 'إغلاق التفاصيل',
     directions: 'الاتجاهات', km: 'كم',
 } : {
-    title: 'Browse pharmacies', filters: 'Filters', clear: 'Clear all', search: 'Search by pharmacy name or city',
+    title: 'Browse pharmacies', filters: 'Filters', clear: 'Clear all', searchArea: 'Search area', search: 'Search by pharmacy name or city',
     find: 'Search', governorate: 'Governorate', city: 'City', governorates: 'All governorates', cities: 'All cities',
     perPage: 'Items per page', nearest: 'Closest pharmacies first',
     profile: 'View pharmacy', count: n => `${n} ${n === 1 ? 'pharmacy' : 'pharmacies'}`, insurers: 'Accepted insurers',
@@ -137,6 +137,7 @@ function Directory() {
         </div>
         <SearchFilterSidebar className="directory-sidebar" words={words} onReset={reset} filters={<>
             <div className="medicine-filter-fields">
+                <p className="medicine-filter-group-title">{words.searchArea}</p>
                 <AreaFields {...{ filters, governorates, cities, words }} onChange={update} />
             </div>
             <PageSizeField label={words.perPage} value={filters.per_page} sizes={directoryPageSizes}

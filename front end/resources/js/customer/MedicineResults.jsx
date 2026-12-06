@@ -33,7 +33,8 @@ const words = arabic ? {
     closeDetails: 'إغلاق تفاصيل الصيدلية', closed: 'مغلق الآن',
     catalogEmpty: 'لا توجد أدوية تطابق هذه الفلاتر.',
     catalogCount: count => `${count} من عبوات الأدوية`,
-    clear: 'مسح الكل', governorate: 'المحافظة', governorates: 'جميع المحافظات', city: 'المدينة', cities: 'جميع المدن', distance: 'المسافة', km: 'كم',
+    clear: 'مسح الكل', searchArea: 'منطقة البحث', insuranceAndAvailability: 'التأمين والتوفر',
+    governorate: 'المحافظة', governorates: 'جميع المحافظات', city: 'المدينة', cities: 'جميع المدن', distance: 'المسافة', km: 'كم',
     allJordan: 'كل الأردن', noPharmacies: 'لا توجد صيدليات تطابق هذه الفلاتر.',
     stock: 'المتوفر فقط', open: 'مفتوح الآن', sort: 'الأقرب مع توفر الدواء', apply: 'عرض النتائج',
     available: 'متوفر', low: 'كمية محدودة', unavailable: 'غير متوفر', directions: 'الاتجاهات', call: 'اتصال بالصيدلية',
@@ -64,7 +65,8 @@ const words = arabic ? {
     closeDetails: 'Close pharmacy details', closed: 'Closed now',
     catalogEmpty: 'No medicine packages match these filters.',
     catalogCount: count => `${count} medicine ${count === 1 ? 'package' : 'packages'}`,
-    clear: 'Clear all', governorate: 'Governorate', governorates: 'All governorates', city: 'City', cities: 'All cities', distance: 'Distance', km: 'km',
+    clear: 'Clear all', searchArea: 'Search area', insuranceAndAvailability: 'Insurance and availability',
+    governorate: 'Governorate', governorates: 'All governorates', city: 'City', cities: 'All cities', distance: 'Distance', km: 'km',
     allJordan: 'All Jordan', noPharmacies: 'No pharmacies match these filters.',
     stock: 'In stock only', open: 'Open now', sort: 'Nearest with stock', apply: 'Show results',
     available: 'In stock', low: 'Low stock', unavailable: 'Out of stock', directions: 'Directions', call: 'Call pharmacy',
@@ -81,14 +83,16 @@ const words = arabic ? {
     country_without_address: 'Choose a location to apply the distance filter.',
 };
 
-const defaultFilters = { governorate: '', city: '', insurer: '', radius: 20, inStock: false, open: false };
+const defaultFilters = { governorate: '', city: '', insurer: 'none', radius: 20, inStock: false, open: false };
 const initialInsurerId = params.get('insurer_id');
+const initialNoInsurance = params.get('no_insurance');
 const initialGovernorate = params.get('governorate');
 const initialFilters = {
     governorate: Object.hasOwn(places, initialGovernorate) ? initialGovernorate : '',
     city: (params.get('city') ?? '').slice(0, 100),
-    insurer: params.get('no_insurance') === '1' ? 'none'
-        : /^[1-9]\d{0,18}$/.test(initialInsurerId ?? '') ? initialInsurerId : defaultFilters.insurer,
+    insurer: initialNoInsurance === '1' ? 'none'
+        : /^[1-9]\d{0,18}$/.test(initialInsurerId ?? '') ? initialInsurerId
+        : initialNoInsurance === '0' ? '' : defaultFilters.insurer,
     radius: distances.includes(Number(params.get('radius'))) ? Number(params.get('radius')) : defaultFilters.radius,
     inStock: params.get('in_stock') === '1',
     open: params.get('open_now') === '1',

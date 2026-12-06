@@ -44,7 +44,7 @@
 .medicine-filters, .medicine-filter-sheet, .medicine-pharmacy {
     border:1px solid var(--search-line); border-radius:13px; background:#fff;
 }
-.medicine-filters { padding:.85rem; }
+.medicine-filters { padding:.55rem; }
 .medicine-filter-sidebar .medicine-filters { border:0; border-radius:0; }
 .medicine-filter-sidebar .medicine-address { padding:.8rem; border-top:1px solid var(--search-line); }
 .medicine-filter-sidebar .medicine-address > button { width:100%; max-width:100%; justify-content:flex-start; white-space:normal; text-align:start; overflow-wrap:anywhere; }
@@ -103,11 +103,28 @@
 .medicine-location-status { color:var(--search-muted, #435e71); overflow-wrap:anywhere; }
 .medicine-filter-heading h2 { font-size:1.05rem; margin:0; }
 .medicine-filter-heading h2 svg { margin-inline-end:.4rem; vertical-align:middle; }
-.medicine-filter-heading button:not(.medicine-icon) { min-height:40px; color:var(--search-action); background:transparent; font:inherit; border:0; }
-.medicine-filter-fields { display:grid; gap:.65rem; margin:.5rem 0; }
-.medicine-filter-fields label:not(.medicine-filter-check) { display:grid; gap:.2rem; }
-.medicine-filter-check { display:flex; align-items:center; gap:.45rem; min-height:36px; }
-.medicine-filter-check input { width:17px; height:17px; accent-color:var(--search-action); }
+.medicine-filter-heading button:not(.medicine-icon) {
+    min-height:44px; color:inherit; background:transparent; font:inherit; border:0;
+    font-size:.82rem; font-weight:650; text-decoration:underline; text-underline-offset:.18em;
+}
+.medicine-filter-sidebar .medicine-filter-heading, .medicine-filter-sheet .medicine-filter-heading {
+    padding-inline:.55rem; border-radius:.6rem; background:#eaf5f3; color:#086b61;
+}
+.medicine-filter-fields { display:grid; gap:.5rem; margin:.55rem 0; padding-inline:.35rem; }
+.medicine-filter-group-title { grid-column:1 / -1; font-size:.88rem; font-weight:750; margin:.3rem 0 0; }
+.medicine-filter-group-title:not(:first-child) { padding-block-start:.6rem; border-block-start:1px solid var(--search-line); }
+.medicine-filter-fields label:not(.medicine-filter-check) { display:grid; gap:.2rem; min-width:0; font-size:.85rem; font-weight:650; }
+.medicine-filter-fields select:disabled { background:#eaf5f3; color:#086b61; opacity:1; }
+.medicine-filter-check {
+    display:flex; align-items:center; gap:.45rem; min-height:44px; padding-inline:.5rem; border:1px solid var(--search-line);
+    border-radius:.55rem; font-size:.85rem; font-weight:650; cursor:pointer;
+}
+.medicine-filter-check:has(input:checked) { background:#eaf5f3; color:#086b61; }
+.medicine-filter-check input { flex:none; width:17px; height:17px; margin:0; accent-color:#086b61; }
+.medicine-filters .medicine-page-size {
+    display:flex; align-items:center; justify-content:space-between; gap:.5rem; padding:.55rem .35rem .2rem;
+    border-block-start:1px solid var(--search-line);
+}
 .medicine-sort-note, .medicine-meta { color:var(--search-muted); font-size:.83rem; }
 .medicine-sort-note { display:flex; align-items:center; gap:.33rem; }
 .medicine-filter-trigger { display:none; }
@@ -295,15 +312,10 @@ article.medicine-pharmacy .medicine-pharmacy-header { background:#f5fafa; }
 @media (min-width: 761px) {
     .customer-search-shell > #mawjood-reserve { display:flex; flex-direction:column; }
     .reservation-page.medicine-search-page:has(> .medicine-search-content:not([hidden])) {
-        --medicine-sidebar-width:13rem;
+        --medicine-sidebar-width:14rem;
         --medicine-workspace-gap:clamp(1rem, 2vw, 1.65rem);
         position:relative; isolation:isolate; display:flex; flex:1; flex-direction:column;
         width:100%; min-width:0; margin:0; padding:0;
-    }
-    .medicine-search-page:has(> .medicine-search-content:not([hidden]))::before {
-        content:""; position:absolute; z-index:-1; pointer-events:none;
-        inset-block:0; inset-inline-start:0; width:var(--medicine-sidebar-width); box-sizing:border-box;
-        border-inline-end:1px solid #c5dfdf; background:#fff;
     }
     .medicine-search-content { display:grid; flex:1; min-width:0; }
     .medicine-search-content[hidden] { display:none; }
@@ -320,8 +332,11 @@ article.medicine-pharmacy .medicine-pharmacy-header { background:#f5fafa; }
     }
     .medicine-search-intro { padding-block-start:1.65rem; }
     .medicine-result-list { padding-block-end:1.25rem; }
-    .medicine-filter-sidebar { border:0; border-radius:0; background:transparent; }
-    .medicine-sidebar-controls { position:sticky; inset-block-start:1rem; padding-block-start:.8rem; }
+    .medicine-filter-sidebar { border:0; border-inline-end:1px solid var(--search-line); border-radius:0; }
+    .medicine-sidebar-controls {
+        position:sticky; inset-block-start:.75rem; max-block-size:calc(100dvh - 1.5rem);
+        padding-block:.75rem; overflow-y:auto; scrollbar-width:thin;
+    }
 }
 @media (max-width: 1050px) {
     .medicine-catalog-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -334,7 +349,10 @@ article.medicine-pharmacy .medicine-pharmacy-header { background:#f5fafa; }
     .medicine-filter-sidebar .medicine-address { padding:0; border:0; }
     .medicine-filter-sidebar .medicine-address > button { width:auto; }
     .medicine-filter-trigger { display:inline-flex; gap:.36rem; align-items:center; justify-content:center; padding-inline:.55rem; font:inherit; font-weight:700; }
-    .medicine-filter-sheet { box-sizing:border-box; position:fixed; inset:auto 0 0; width:min(100%,34rem); max-width:100%; margin:auto auto 0; padding:1rem; border-radius:16px 16px 0 0; }
+    .medicine-filter-sheet {
+        box-sizing:border-box; position:fixed; inset:auto 0 0; width:min(100%,34rem); max-width:100%;
+        max-block-size:calc(100dvh - 1rem); overflow:auto; margin:auto auto 0; padding:1rem; border-radius:16px 16px 0 0;
+    }
     .medicine-filter-sheet > .button { display:flex; width:100%; justify-content:center; margin-top:.6rem; }
     body.customer-search-shell:has(.medicine-map-open) { overflow:hidden; }
     .customer-search-shell:has(.medicine-map-open) :is(.customer-header,.customer-footer),

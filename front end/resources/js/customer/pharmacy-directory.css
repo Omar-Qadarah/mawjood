@@ -3,15 +3,10 @@
 .medicine-results.directory-layout {
     width:100%;
     padding-inline-end:clamp(1rem, 2vw, 1.65rem);
-    grid-template-columns:13rem minmax(0, 1fr);
+    grid-template-columns:14rem minmax(0, 1fr);
     grid-template-areas:"sidebar intro" "sidebar results";
     gap:.9rem clamp(1rem, 2vw, 1.65rem);
     align-items:start;
-}
-
-.medicine-filter-sidebar.directory-sidebar {
-    border-inline-end:1px solid var(--search-line);
-    background:#fff;
 }
 
 .directory-sidebar .medicine-filters { display:block; }

@@ -44,20 +44,22 @@ export function FilterFields({ filters, results, insurers, browseMode, onChange,
     const cities = filters.governorate ? results?.cities_by_governorate[filters.governorate] ?? [] : results?.cities ?? [];
 
     return <div className="medicine-filter-fields">
+        <p className="medicine-filter-group-title">{words.searchArea}</p>
         <AreaFields {...{ filters, governorates, cities, words }} onChange={area => {
             onChange({ ...area, radius: area.governorate || area.city ? 'all' : filters.radius });
         }} />
+        <label>{words.distance}<select value={hasArea ? 'all' : filters.radius} disabled={hasArea}
+            onChange={event => onChange({ radius: event.target.value === 'all' ? 'all' : Number(event.target.value) })}>
+            {distances.map(distance => <option key={distance} value={distance}>{distance} {words.km}</option>)}
+            <option value="all">{words.allJordan}</option>
+        </select></label>
+        <p className="medicine-filter-group-title">{words.insuranceAndAvailability}</p>
         <label>{arabic ? 'شركة التأمين' : 'Insurance company'}<select value={filters.insurer} onChange={event => onChange({ insurer: event.target.value })}>
             <option value="none">{arabic ? 'بدون تأمين' : 'No insurance'}</option>
             <option value="">{arabic ? 'جميع شركات التأمين' : 'All insurers'}</option>
             {filters.insurer && filters.insurer !== 'none' && !insurers.some(insurer => String(insurer.id) === filters.insurer) &&
                 <option value={filters.insurer} disabled>{arabic ? 'شركة تأمين غير متاحة' : 'Unavailable insurer'}</option>}
             {insurers.map(insurer => <option key={insurer.id} value={insurer.id}>{insurer.name}</option>)}
-        </select></label>
-        <label>{words.distance}<select value={hasArea ? 'all' : filters.radius} disabled={hasArea}
-            onChange={event => onChange({ radius: event.target.value === 'all' ? 'all' : Number(event.target.value) })}>
-            {distances.map(distance => <option key={distance} value={distance}>{distance} {words.km}</option>)}
-            <option value="all">{words.allJordan}</option>
         </select></label>
         <label className="medicine-filter-check"><input type="checkbox" checked={filters.inStock}
             onChange={event => onChange({ inStock: event.target.checked })} />{words.stock}</label>
