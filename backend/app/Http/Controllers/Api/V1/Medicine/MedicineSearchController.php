@@ -9,8 +9,12 @@ use App\Models\InventoryItem;
 use App\Models\Medicine;
 use App\Models\Pharmacy;
 use App\Support\DemoMedicinePhotos;
+use Carbon\CarbonInterface;
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -61,7 +65,7 @@ class MedicineSearchController extends Controller
                     [$address->latitude, $address->latitude, $address->longitude]);
             $query->addSelect(['distance_km' => $distance]);
             if ($radius !== null) {
-                $query->where($distance, '<=', (int) $radius);
+                $query->whereRaw('('.$distance->toSql().') <= ?', [...$distance->getBindings(), (int) $radius]);
             }
         }
 
@@ -86,41 +90,14 @@ class MedicineSearchController extends Controller
 
     private function pharmacyResults(Request $request): JsonResponse
     {
-        $filters = $request->validate([
-            'search' => ['nullable', 'string', 'max:150'],
-            'medicine_id' => ['nullable', 'integer', 'min:1'],
-            'governorate' => ['nullable', 'string', Rule::in(array_keys(config('jordan')))],
-            'city' => ['nullable', 'string', 'max:100'],
-            'radius' => ['nullable', 'string', Rule::in([2, 5, 10, 20, 'all'])],
-            'browse_pharmacies' => ['sometimes', 'boolean'],
-            'ignore_saved_location' => ['sometimes', 'boolean'],
-            'open_now' => ['sometimes', 'boolean'],
-            'in_stock' => ['sometimes', 'boolean'],
-            'include_map' => ['sometimes', 'boolean'],
-            'latitude' => ['required_with:longitude', 'numeric', 'between:29,33.5'],
-            'longitude' => ['required_with:latitude', 'numeric', 'between:34.9,39.4'],
-            'no_insurance' => ['sometimes', 'boolean'],
-            'insurer_id' => ['nullable', 'integer', Rule::prohibitedIf($request->boolean('no_insurance')),
-                Rule::exists('insurance_companies', 'id')->where('is_active', true)],
-            'page' => ['sometimes', 'integer', 'min:1'],
-            'per_page' => ['sometimes', 'integer', Rule::in([6, 9, 12, 24])],
-        ]);
+        [$filters, $inStock, $noInsurance] = $this->pharmacyFilters($request);
         $now = now('Asia/Amman');
         $date = $now->toDateString();
         $term = $filters['search'] ?? null;
         $medicineId = $filters['medicine_id'] ?? null;
         $browsing = $term === null && $medicineId === null;
         $directory = $browsing && $request->boolean('browse_pharmacies');
-        $inStock = $request->boolean('in_stock', true);
-        $noInsurance = $request->boolean('no_insurance');
-        $hasStock = fn ($batches) => $batches->eligibleOn($date)->whereColumn('quantity_on_hand', '>', 'quantity_held');
-        $matches = fn ($items) => $items->where('is_listed', true)
-            ->whereHas('medicine', fn ($medicine) => $medicine->publicCatalog())
-            ->when($medicineId !== null, fn ($items) => $items->where('medicine_id', $medicineId),
-                fn ($items) => $items->when($term !== null, fn ($items) => $items
-                    ->whereHas('medicine', fn ($medicine) => $medicine->matchingCatalogSearch($term))));
-        $available = fn ($items) => $matches($items)->whereHas('batches', $hasStock);
-        $catalog = $inStock ? $available : $matches;
+        [$catalog, $available] = $this->pharmacyInventoryFilters($term, $medicineId, $date, $inStock);
         $base = Pharmacy::query()->searchable()
             ->when(! $directory || $inStock, fn ($query) => $query->whereHas('inventoryItems', $catalog))
             ->withExists(['inventoryItems as has_available_medicine' => $available])
@@ -149,6 +126,132 @@ class MedicineSearchController extends Controller
             'saved_city' => $savedAddress?->city,
             'source' => $address === null ? null : ($address === $savedAddress ? 'saved' : 'temporary'),
         ];
+        [$query, $scope] = $this->pharmacyArea($base, $filters, $address);
+        $mapPoints = $request->boolean('include_map') ? $this->pharmacyMapPoints($query, $catalog, $now) : null;
+
+        if ($directory) {
+            $page = $query->paginate($filters['per_page'] ?? 10);
+            $data = $page->getCollection()->map(fn (Pharmacy $pharmacy) => $this->pharmacyIdentity($pharmacy) + ['listings' => []]);
+
+            return $this->groupedResponse($page, $data, $scope, $address !== null, 'pharmacies', $locations, $location, $mapPoints);
+        }
+
+        if ($browsing) {
+            $filterByPharmacy = $inStock || ($address !== null && ($filters['radius'] ?? 20) !== 'all')
+                || ($filters['governorate'] ?? null) || ($filters['city'] ?? null)
+                || isset($filters['insurer_id']) || $noInsurance || $request->boolean('open_now');
+            $page = $this->pharmacyCatalogPage($query, $catalog, $filterByPharmacy, $filters['per_page'] ?? 9);
+
+            return $this->groupedResponse($page, $page->items(), $scope, $address !== null, 'catalog', $locations, $location, $mapPoints);
+        }
+
+        [$page, $data] = $this->pharmacyListings($query, $catalog, $date, $filters['per_page'] ?? 10, $request);
+        return $this->groupedResponse($page, $data, $scope, $address !== null, 'pharmacies', $locations, $location, $mapPoints);
+    }
+
+    /** @param  Builder<Pharmacy>  $query */
+    private function pharmacyMapPoints(Builder $query, Closure $catalog, CarbonInterface $now): Collection
+    {
+        $map = clone $query;
+        $map->with(['inventoryItems' => fn ($items) => $catalog($items)
+            ->select('id', 'pharmacy_id', 'medicine_id')->with('medicine:id,name_ar,name_en')->orderBy('id')->limit(3)]);
+
+        $points = collect();
+        foreach ($map->get() as $pharmacy) {
+            /** @var Pharmacy $pharmacy */
+            $points->push($this->pharmacyIdentity($pharmacy) + [
+                'open_now' => $pharmacy->isOpenAt($now),
+                'medicines' => $pharmacy->inventoryItems->map(fn (InventoryItem $item) => $item->medicine->only(['name_ar', 'name_en'])),
+            ]);
+        }
+
+        return $points;
+    }
+
+    /** @param  Builder<Pharmacy>  $query */
+    private function pharmacyCatalogPage(Builder $query, Closure $catalog, bool $filterByPharmacy, int|string $perPage): LengthAwarePaginator
+    {
+        $pharmacyIds = (clone $query)->select('pharmacies.id')->reorder();
+        $columns = ['id', 'name_en', 'name_ar', 'strength_text', 'dosage_form', 'pack_size', 'pack_unit'];
+        if (DemoMedicinePhotos::enabled()) {
+            array_push($columns, 'catalog_status', 'demo_photos');
+        }
+
+        $page = Medicine::query()->publicCatalog()
+            ->when($filterByPharmacy, fn ($medicines) => $medicines->whereHas('inventoryItems',
+                fn ($items) => $catalog($items)->whereIn('pharmacy_id', $pharmacyIds)))
+            ->orderBy('name_en')->orderBy('id')->paginate($perPage, $columns);
+        return $page->through(fn (Medicine $medicine) => $medicine->only([
+            'id', 'name_en', 'name_ar', 'strength_text', 'dosage_form', 'pack_size', 'pack_unit',
+        ]) + ['photo_url' => DemoMedicinePhotos::packageUrl($medicine)]);
+    }
+
+    /**
+     * @param  Builder<Pharmacy>  $query
+     * @return array{LengthAwarePaginator, Collection}
+     */
+    private function pharmacyListings(Builder $query, Closure $catalog, string $date, int|string $perPage, Request $request): array
+    {
+        $page = $query->with(['inventoryItems' => fn ($items) => $catalog($items)->with('medicine')
+            ->withAvailableQuantity($date)->orderByDesc('available_quantity')->orderBy('id')])
+            ->paginate($perPage);
+        $data = $page->getCollection()->map(function (Pharmacy $pharmacy) use ($request) {
+            $listings = $pharmacy->inventoryItems->map(function (InventoryItem $item) use ($request, $pharmacy) {
+                $item->setRelation('pharmacy', $pharmacy);
+                return (new MedicineSearchResource($item))->resolve($request) + ['stock_status' => $item->stockStatus()];
+            });
+            return $this->pharmacyIdentity($pharmacy) + ['listings' => $listings];
+        });
+
+        return [$page, $data];
+    }
+
+    private function pharmacyFilters(Request $request): array
+    {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:150'],
+            'medicine_id' => ['nullable', 'integer', 'min:1'],
+            'governorate' => ['nullable', 'string', Rule::in(array_keys(config('jordan')))],
+            'city' => ['nullable', 'string', 'max:100'],
+            'radius' => ['nullable', 'string', Rule::in([2, 5, 10, 20, 'all'])],
+            'browse_pharmacies' => ['sometimes', 'boolean'],
+            'ignore_saved_location' => ['sometimes', 'boolean'],
+            'open_now' => ['sometimes', 'boolean'],
+            'in_stock' => ['sometimes', 'boolean'],
+            'include_map' => ['sometimes', 'boolean'],
+            'latitude' => ['required_with:longitude', 'numeric', 'between:29,33.5'],
+            'longitude' => ['required_with:latitude', 'numeric', 'between:34.9,39.4'],
+            'no_insurance' => ['sometimes', 'boolean'],
+            'insurer_id' => ['nullable', 'integer', Rule::prohibitedIf($request->boolean('no_insurance')),
+                Rule::exists('insurance_companies', 'id')->where('is_active', true)],
+            'page' => ['sometimes', 'integer', 'min:1'],
+            'per_page' => ['sometimes', 'integer', Rule::in([6, 9, 12, 24])],
+        ]);
+
+        return [$filters, $request->boolean('in_stock', true), $request->boolean('no_insurance')];
+    }
+
+    /** @return array{Closure, Closure} */
+    private function pharmacyInventoryFilters(?string $term, int|string|null $medicineId, string $date, bool $inStock): array
+    {
+        $hasStock = fn ($batches) => $batches->eligibleOn($date)->whereColumn('quantity_on_hand', '>', 'quantity_held');
+        $matches = fn ($items) => $items->where('is_listed', true)
+            ->whereHas('medicine', fn ($medicine) => $medicine->publicCatalog())
+            ->when($medicineId !== null, fn ($items) => $items->where('medicine_id', $medicineId),
+                fn ($items) => $items->when($term !== null, fn ($items) => $items
+                    ->whereHas('medicine', fn ($medicine) => $medicine->matchingCatalogSearch($term))));
+        $available = fn ($items) => $matches($items)->whereHas('batches', $hasStock);
+        $catalog = $inStock ? $available : $matches;
+
+        return [$catalog, $available];
+    }
+
+    /**
+     * @param  Builder<Pharmacy>  $base
+     * @return array{Builder<Pharmacy>, string}
+     */
+    private function pharmacyArea(Builder $base, array $filters, ?object $address): array
+    {
         $governorate = $filters['governorate'] ?? null;
         $city = $filters['city'] ?? null;
         $area = (clone $base)
@@ -182,52 +285,8 @@ class MedicineSearchController extends Controller
         }
         $query->orderBy('name_en')->orderBy('id');
         $query->with('acceptedInsurers');
-        $mapPoints = $request->boolean('include_map') ? (clone $query)
-            ->with(['inventoryItems' => fn ($items) => $catalog($items)
-                ->select('id', 'pharmacy_id', 'medicine_id')->with('medicine:id,name_ar,name_en')->orderBy('id')->limit(3)])
-            ->get()->map(fn (Pharmacy $pharmacy) => $this->pharmacyIdentity($pharmacy) + [
-                'open_now' => $pharmacy->isOpenAt($now),
-                'medicines' => $pharmacy->inventoryItems->map(fn (InventoryItem $item) => $item->medicine->only(['name_ar', 'name_en'])),
-            ]) : null;
 
-        if ($directory) {
-            $page = $query->paginate($filters['per_page'] ?? 10);
-            $data = $page->getCollection()->map(fn (Pharmacy $pharmacy) => $this->pharmacyIdentity($pharmacy) + ['listings' => []]);
-
-            return $this->groupedResponse($page, $data, $scope, $address !== null, 'pharmacies', $locations, $location, $mapPoints);
-        }
-
-        if ($browsing) {
-            $filterByPharmacy = $inStock || ($address !== null && $radius !== 'all') || $governorate || $city
-                || isset($filters['insurer_id']) || $noInsurance || $request->boolean('open_now');
-            $pharmacyIds = (clone $query)->select('pharmacies.id')->reorder();
-            $columns = ['id', 'name_en', 'name_ar', 'strength_text', 'dosage_form', 'pack_size', 'pack_unit'];
-            if (DemoMedicinePhotos::enabled()) {
-                array_push($columns, 'catalog_status', 'demo_photos');
-            }
-
-            $page = Medicine::query()->publicCatalog()
-                ->when($filterByPharmacy, fn ($medicines) => $medicines->whereHas('inventoryItems',
-                    fn ($items) => $catalog($items)->whereIn('pharmacy_id', $pharmacyIds)))
-                ->orderBy('name_en')->orderBy('id')->paginate($filters['per_page'] ?? 9, $columns);
-            $data = $page->getCollection()->map(fn (Medicine $medicine) => $medicine->only([
-                'id', 'name_en', 'name_ar', 'strength_text', 'dosage_form', 'pack_size', 'pack_unit',
-            ]) + ['photo_url' => DemoMedicinePhotos::packageUrl($medicine)]);
-
-            return $this->groupedResponse($page, $data, $scope, $address !== null, 'catalog', $locations, $location, $mapPoints);
-        }
-
-        $page = $query->with(['inventoryItems' => fn ($items) => $catalog($items)->with('medicine')
-            ->withAvailableQuantity($date)->orderByDesc('available_quantity')->orderBy('id')])
-            ->paginate($filters['per_page'] ?? 10);
-        $data = $page->getCollection()->map(function (Pharmacy $pharmacy) use ($request) {
-            $listings = $pharmacy->inventoryItems->map(function (InventoryItem $item) use ($request, $pharmacy) {
-                $item->setRelation('pharmacy', $pharmacy);
-                return (new MedicineSearchResource($item))->resolve($request) + ['stock_status' => $item->stockStatus()];
-            });
-            return $this->pharmacyIdentity($pharmacy) + ['listings' => $listings];
-        });
-        return $this->groupedResponse($page, $data, $scope, $address !== null, 'pharmacies', $locations, $location, $mapPoints);
+        return [$query, $scope];
     }
 
     private function pharmacyIdentity(Pharmacy $pharmacy): array
@@ -248,7 +307,7 @@ class MedicineSearchController extends Controller
         ];
     }
 
-    private function groupedResponse(\Illuminate\Pagination\LengthAwarePaginator $page, iterable $data, string $scope, bool $hasAddress, string $view,
+    private function groupedResponse(LengthAwarePaginator $page, iterable $data, string $scope, bool $hasAddress, string $view,
         Collection $locations, array $location, ?iterable $mapPoints = null): JsonResponse
     {
         return response()->json([
