@@ -133,7 +133,9 @@ class MedicineSearchController extends Controller
             $base->whereIntegerInRaw('id', $openIds);
         }
 
-        $locations = (clone $base)->whereNotNull('city')->where('city', '<>', '')
+        $locations = (clone $base)
+            ->when($directory && ! $inStock, fn ($query) => $query->whereHas('inventoryItems', $catalog))
+            ->whereNotNull('city')->where('city', '<>', '')
             ->select('governorate', 'city')->distinct()->orderBy('city')->get();
 
         $user = Auth::guard('sanctum')->user();

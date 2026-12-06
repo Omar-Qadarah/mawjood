@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useStat
 import { Icon, Notice } from '../admin/ui';
 import { places } from '../places';
 import { request } from '../services/laravel';
-import MedicineSearchSidebar, { distances, FilterFields, PageSizeField, pageSizes } from './MedicineSearchSidebar';
+import MedicineSearchSidebar, { distances, FilterFields, matchingGovernorates, PageSizeField, pageSizes } from './MedicineSearchSidebar';
 import { listPublicInsurers } from '../services/insurance';
 import { hasMapCoordinates, pharmacyDirectionsUrl } from './medicine-map-location';
 import './site.css';
@@ -356,6 +356,10 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
             return response;
         }).then(response => {
             if (controller.signal.aborted) return;
+            if (filters.governorate && !matchingGovernorates(response).includes(filters.governorate)) {
+                updateFilters({ governorate: '', city: '' });
+                return;
+            }
             if (!mapOpen && page > response.meta.last_page) {
                 setPage(response.meta.last_page);
                 return;

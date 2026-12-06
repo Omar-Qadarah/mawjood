@@ -237,6 +237,10 @@ class PublicMedicineSearchTest extends TestCase
             ->assertOk()->assertJsonPath('meta.scope', 'nationwide')->assertJsonCount(3, 'data')->assertJsonCount(3, 'map_points');
         $this->getJson(self::ENDPOINT.'?group_by=pharmacy&include_map=1&city=Naour'.$nearAmman)
             ->assertOk()->assertJsonPath('meta.scope', 'area')->assertJsonCount(0, 'data')->assertJsonCount(0, 'map_points');
+        $unlisted = $this->listing($medicine, 'Irbid Without Listings', PharmacyStatus::Active, listed: false);
+        $unlisted->pharmacy->update(['governorate' => 'Irbid', 'city' => 'Irbid']);
+        $this->getJson(self::ENDPOINT.'?group_by=pharmacy&browse_pharmacies=1&radius=all&in_stock=0')
+            ->assertOk()->assertJsonCount(5, 'data')->assertJsonMissingPath('cities_by_governorate.Irbid');
         $this->getJson($url.'&browse_pharmacies=1&radius=all&in_stock=0')
             ->assertOk()->assertJsonPath('meta.view', 'pharmacies')->assertJsonCount(3, 'data')->assertJsonCount(3, 'map_points')
             ->assertJsonPath('data.0.listings', []);

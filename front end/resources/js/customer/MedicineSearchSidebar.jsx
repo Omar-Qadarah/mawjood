@@ -13,18 +13,24 @@ export function PageSizeField({ value, onChange, label }) {
     </label>;
 }
 
+export function matchingGovernorates(results) {
+    return Object.keys(places).filter(name => results?.cities_by_governorate?.[name]?.length > 0);
+}
+
 export function FilterFields({ filters, results, insurers, browseMode, onChange, words, arabic }) {
     const hasArea = Boolean(filters.governorate || filters.city);
+    const governorates = matchingGovernorates(results);
     const cities = filters.governorate ? results?.cities_by_governorate[filters.governorate] ?? [] : results?.cities ?? [];
     const cityOptions = [...new Set([...cities, ...(filters.city ? [filters.city] : [])])];
 
     return <div className="medicine-filter-fields">
-        <label>{words.governorate}<select value={filters.governorate} onChange={event => {
+        <label>{words.governorate}<select value={governorates.includes(filters.governorate) ? filters.governorate : ''}
+            disabled={governorates.length === 0} onChange={event => {
             const governorate = event.target.value;
             onChange({ governorate, city: '', radius: governorate ? 'all' : filters.radius });
         }}>
             <option value="">{words.governorates}</option>
-            {Object.keys(places).map(name => <option key={name} value={name}>{name}</option>)}
+            {governorates.map(name => <option key={name} value={name}>{name}</option>)}
         </select></label>
         <label>{words.city}<select value={filters.city} disabled={cityOptions.length === 0} onChange={event => {
             const city = event.target.value;
