@@ -30,7 +30,7 @@ return [
     ],
 
     'ollama' => [
-        'prescription_model' => 'qwen3-vl:2b-instruct',
+        'prescription_model' => env('OLLAMA_PRESCRIPTION_MODEL', 'qwen3-vl:2b-instruct'),
         'smart_search_model' => env('OLLAMA_SMART_SEARCH_MODEL', 'qwen3-vl:4b-instruct'),
     ],
 
