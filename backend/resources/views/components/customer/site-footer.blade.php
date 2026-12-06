@@ -14,7 +14,7 @@
             <nav aria-labelledby="footer-product">
                 <h2 id="footer-product">{{ $arabic ? 'الخدمات' : 'Product' }}</h2>
                 <a href="{{ route('customer.reserve', $locale) }}">{{ $arabic ? 'البحث عن الأدوية' : 'Search medicines' }}</a>
-                <a href="{{ route('owner.portal', $locale) }}">{{ $arabic ? 'للصيدليات' : 'For pharmacies' }}</a>
+                <a href="{{ route('customer.for-pharmacies', $locale) }}">{{ $arabic ? 'للصيدليات' : 'For pharmacies' }}</a>
                 <a href="{{ route('owner.portal', $locale) }}">{{ $arabic ? 'تجربة لوحة التحكم' : 'Dashboard demo' }}</a>
             </nav>
             <nav aria-labelledby="footer-company">

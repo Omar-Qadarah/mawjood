@@ -135,8 +135,6 @@ canvas{width:145%;max-width:none;margin-left:-45%;object-position:right 72%}
 .track-preview { display:grid; align-content:center; justify-items:start; padding:1.2rem; border:1px solid #d5e0da; border-radius:.8rem; background:#fffdfa; }
 .track-preview h2, .nearby-preview h2 { font-size:clamp(1.2rem, 2.45vw, 1.7rem); }
 .pickup-guide { padding-block:2rem; border:0; }
-.customer-about { display:grid; gap:1rem; padding-block:2rem; }
-.customer-about h1 { max-width:none; }
 @media (max-width:650px) {
     .hero .copy { padding-block-end:.65rem; }
     .landing-how ol, .landing-shortcuts { grid-template-columns:1fr; }

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'customer-home')->name('customer.home');
 Route::view('/about', 'customer.about')->name('customer.about');
+Route::view('/for-pharmacies', 'customer.for-pharmacies')->name('customer.for-pharmacies');
 
 Route::view('/reserve', 'customer-reservation')
     ->middleware(EnsurePortalAccess::class.':reservation')->name('customer.reserve');

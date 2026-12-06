@@ -1,0 +1,25 @@
+@props(['language', 'title', 'section'])
+@php
+    $arabic = $language === 'ar';
+@endphp
+<!doctype html>
+<html lang="{{ $language }}" dir="{{ $arabic ? 'rtl' : 'ltr' }}">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $title }} · {{ $arabic ? 'موجود' : 'Mawjood' }}</title>
+    <link rel="icon" href="{{ asset('mawjood-tab.png') }}">
+    @vite('resources/js/customer/landing.js')
+</head>
+<body class="customer-information">
+    <x-customer.site-header />
+    <main class="information-wrap">
+        <nav class="information-crumb" aria-label="{{ $arabic ? 'مسار الصفحة' : 'Breadcrumb' }}">
+            <a href="{{ route('customer.home', ['lang' => $language]) }}">{{ $arabic ? 'الرئيسية' : 'Home' }}</a>
+            <span aria-hidden="true">›</span><span aria-current="page">{{ $section }}</span>
+        </nav>
+        {{ $slot }}
+    </main>
+    <x-customer.site-footer :language="$language" />
+</body>
+</html>
