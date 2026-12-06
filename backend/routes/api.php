@@ -45,6 +45,7 @@ use App\Http\Controllers\Api\V1\Reservation\CustomerReservationListController;
 use App\Http\Controllers\Api\V1\Reservation\SandboxCheckoutController;
 use App\Http\Controllers\Api\V1\Reservation\StripeReservationWebhookController;
 use App\Http\Middleware\EnsurePharmacyOwner;
+use App\Http\Middleware\EnsurePortalAccess;
 use App\Http\Middleware\RejectAnonymizedAccount;
 use Illuminate\Support\Facades\Route;
 
@@ -123,7 +124,7 @@ Route::prefix('v1')
                     ->name('dashboard.summary');
             });
         Route::get('pharmacy-operations/pharmacies', OwnedPharmaciesController::class)
-            ->middleware(['auth:sanctum', RejectAnonymizedAccount::class])->name('pharmacy-operations.pharmacies.index');
+            ->middleware(['auth:sanctum', RejectAnonymizedAccount::class, EnsurePharmacyOwner::class.':account'])->name('pharmacy-operations.pharmacies.index');
 
         Route::get('pharmacy-operations/pharmacies/directory', [OwnedPharmaciesController::class, 'directory'])
             ->middleware(['auth:sanctum', RejectAnonymizedAccount::class, EnsurePharmacyOwner::class.':account'])
@@ -170,47 +171,48 @@ Route::prefix('v1')
         // Authenticated routes
         Route::middleware(['auth:sanctum', RejectAnonymizedAccount::class])->group(function () {
 
-            Route::get('customer/address', [CustomerAddressController::class, 'show'])->name('customer.address.show');
-            Route::patch('customer/address', [CustomerAddressController::class, 'update'])->name('customer.address.update');
-            Route::delete('customer/address', [CustomerAddressController::class, 'destroy'])->name('customer.address.destroy');
-
             Route::get('auth/me', MeController::class)
                 ->name('auth.me');
-
             Route::post('auth/logout', LogoutController::class)
                 ->name('auth.logout');
-
-            Route::post('reservations/{reservation}/pickup-documents', [ReservationController::class, 'attachPickupDocuments'])
-                ->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.pickup-documents');
             Route::get('reservations/{reservation}/prescription/picker-id', [PrescriptionController::class, 'image'])
                 ->whereNumber('reservation')->defaults('document', 'picker-id')->name('reservations.prescription.picker-id');
-            Route::post('reservations/{reservation}/cancel', [ReservationController::class, 'cancel'])
-                ->whereNumber('reservation')->middleware('throttle:10,1,customer-reservation-cancel')->name('reservations.cancel');
-            Route::get('reservations/{reservation}/receipt', PickupReceiptController::class)
-                ->whereNumber('reservation')->name('reservations.receipt');
-            Route::post('reservations/{reservation}/pickup-code', [ReservationController::class, 'pickupCode'])
-                ->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.pickup-code');
-            Route::get('reservations', CustomerReservationListController::class)->name('reservations.index');
-            Route::post('reservations/quote', [ReservationController::class, 'quote'])
-                ->middleware('throttle:30,1')->name('reservations.quote');
-            Route::get('reservations/{reservation}', [ReservationController::class, 'show'])
-                ->whereNumber('reservation')->name('reservations.show');
-            Route::post('reservations', [ReservationController::class, 'store'])->name('reservations.store');
-            Route::post('reservations/{reservation}/stripe-sandbox', [SandboxCheckoutController::class, 'start'])
-                ->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.stripe-sandbox.start');
-            Route::post('reservations/{reservation}/stripe-sandbox/status', [SandboxCheckoutController::class, 'reconcile'])
-                ->whereNumber('reservation')->middleware('throttle:20,1')->name('reservations.stripe-sandbox.status');
-
-            Route::post('prescriptions/read', ReadPrescriptionController::class)
-                ->middleware('throttle:5,1')->name('prescriptions.read');
-            Route::post('prescriptions/pharmacies', CompletePrescriptionStockController::class)
-                ->middleware('throttle:30,1')->name('prescriptions.pharmacies');
-            Route::post('prescriptions/matches', MedicineSearchController::class)
-                ->middleware('throttle:30,1')->name('prescriptions.matches');
-            Route::post('prescriptions', [PrescriptionController::class, 'store'])
-                ->middleware('throttle:10,1')->name('prescriptions.store');
             Route::get('reservations/{reservation}/prescription/image', [PrescriptionController::class, 'image'])
                 ->whereNumber('reservation')->name('reservations.prescription.image');
+
+            Route::middleware(EnsurePortalAccess::class.':customer')->group(function () {
+                Route::get('customer/address', [CustomerAddressController::class, 'show'])->name('customer.address.show');
+                Route::patch('customer/address', [CustomerAddressController::class, 'update'])->name('customer.address.update');
+                Route::delete('customer/address', [CustomerAddressController::class, 'destroy'])->name('customer.address.destroy');
+
+                Route::post('reservations/{reservation}/pickup-documents', [ReservationController::class, 'attachPickupDocuments'])
+                    ->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.pickup-documents');
+                Route::post('reservations/{reservation}/cancel', [ReservationController::class, 'cancel'])
+                    ->whereNumber('reservation')->middleware('throttle:10,1,customer-reservation-cancel')->name('reservations.cancel');
+                Route::get('reservations/{reservation}/receipt', PickupReceiptController::class)
+                    ->whereNumber('reservation')->name('reservations.receipt');
+                Route::post('reservations/{reservation}/pickup-code', [ReservationController::class, 'pickupCode'])
+                    ->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.pickup-code');
+                Route::get('reservations', CustomerReservationListController::class)->name('reservations.index');
+                Route::post('reservations/quote', [ReservationController::class, 'quote'])
+                    ->middleware('throttle:30,1')->name('reservations.quote');
+                Route::get('reservations/{reservation}', [ReservationController::class, 'show'])
+                    ->whereNumber('reservation')->name('reservations.show');
+                Route::post('reservations', [ReservationController::class, 'store'])->name('reservations.store');
+                Route::post('reservations/{reservation}/stripe-sandbox', [SandboxCheckoutController::class, 'start'])
+                    ->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.stripe-sandbox.start');
+                Route::post('reservations/{reservation}/stripe-sandbox/status', [SandboxCheckoutController::class, 'reconcile'])
+                    ->whereNumber('reservation')->middleware('throttle:20,1')->name('reservations.stripe-sandbox.status');
+
+                Route::post('prescriptions/read', ReadPrescriptionController::class)
+                    ->middleware('throttle:5,1')->name('prescriptions.read');
+                Route::post('prescriptions/pharmacies', CompletePrescriptionStockController::class)
+                    ->middleware('throttle:30,1')->name('prescriptions.pharmacies');
+                Route::post('prescriptions/matches', MedicineSearchController::class)
+                    ->middleware('throttle:30,1')->name('prescriptions.matches');
+                Route::post('prescriptions', [PrescriptionController::class, 'store'])
+                    ->middleware('throttle:10,1')->name('prescriptions.store');
+            });
 
             // Pharmacy
             Route::post('pharmacies', [PharmacyController::class, 'store'])

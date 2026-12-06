@@ -4,7 +4,7 @@ import { getSession, signIn, signOut } from '../services/auth';
 
 const AuthContext = createContext(null);
 
-export function AuthProvider({ children, adminOnly = false, checkSession = true }) {
+export function AuthProvider({ children, checkSession = true }) {
     const [user, setUser] = useState(() => checkSession ? undefined : null);
     const [sessionExpired, setSessionExpired] = useState(false);
 
@@ -12,10 +12,10 @@ export function AuthProvider({ children, adminOnly = false, checkSession = true 
         if (!checkSession) return;
         const request = new AbortController();
         getSession(request.signal).then(({ data }) => {
-            if (!request.signal.aborted) setUser(adminOnly && data.platform_role !== 'admin' ? null : data);
+            if (!request.signal.aborted) setUser(data);
         }).catch(() => { if (!request.signal.aborted) setUser(null); });
         return () => request.abort();
-    }, [adminOnly, checkSession]);
+    }, [checkSession]);
 
     useEffect(() => {
         if (!user) return;
@@ -30,14 +30,11 @@ export function AuthProvider({ children, adminOnly = false, checkSession = true 
     }, [user]);
 
     async function login(credentials) {
-        const account = await signIn(credentials);
-        if (adminOnly && account.platform_role !== 'admin') {
-            await signOut();
-            throw new Error('An administrator account is required.');
-        }
-
+        const { data, redirect_url: destination } = await signIn(credentials);
         setSessionExpired(false);
-        setUser(account);
+        setUser(data);
+
+        return destination;
     }
 
     async function logout() {

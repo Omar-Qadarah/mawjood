@@ -3,6 +3,7 @@ import logo from './mawjood-logo.png';
 
 export function Icon({ name, size = 19 }) {
     const paths = {
+        home: 'm3 10 9-7 9 7M5 9v11h5v-6h4v6h5V9',
         overview: 'M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z',
         pharmacies: 'M4 12h16c-.8 3.2-3.7 5.5-8 5.5S4.8 15.2 4 12zM12 17.5V21m-4 0h8M12 12c0-1.6 1-2.2 2.4-2.9 1.3-.6 2.1-1.5 1.9-2.8-.2-1.8-2-2.9-3.8-2.5-1 .2-1.8.9-2.2 1.8L9 6l1.6.7M13 5.5h.05',
         medicines: 'M18.4 5.6a4.5 4.5 0 0 1 0 6.4l-6.4 6.4a4.5 4.5 0 0 1-6.4-6.4L12 5.6a4.5 4.5 0 0 1 6.4 0zM8.8 8.8l6.4 6.4',

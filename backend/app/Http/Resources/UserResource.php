@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Enums\PlatformRole;
+use App\Support\PortalAccess;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -29,6 +30,7 @@ class UserResource extends JsonResource
             'phone' => $this->phone,
             'locale' => $this->locale,
             'platform_role' => $this->platform_role->value,
+            'portal' => PortalAccess::role($this->resource),
             'created_at' => $this->created_at,
         ];
     }

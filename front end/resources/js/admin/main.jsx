@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { getDirectoryRecord } from '../services/directory';
-import { AuthLayout } from './AuthLayout';
+import { AuthHomeLink, AuthLayout, SignupSwitch } from './AuthLayout';
 import { PasswordField } from './PasswordField';
 import { Field, Icon, Modal, Notice } from './ui';
 import { Sidebar, sections } from './Sidebar';
@@ -22,7 +22,7 @@ const ProfileSettings = lazy(() => import('./ProfileSettings').then(module => ({
 const root = document.querySelector('#mawjood-admin');
 const currentHash = () => location.hash.slice(1);
 
-function Login({ onLogin, message }) {
+function Login() {
     const { login } = useAuth();
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
@@ -33,8 +33,10 @@ function Login({ onLogin, message }) {
         setError('');
         setBusy(true);
         try {
-            await login({ email: form.get('email'), password: form.get('password'), remember: form.has('remember') });
-            onLogin();
+            const destination = await login({ email: form.get('email'), password: form.get('password'), remember: form.has('remember') });
+            const portal = new URL(destination, window.location.origin);
+            if (['/admin', '/owner'].includes(portal.pathname)) portal.hash = window.location.hash;
+            window.location.replace(portal);
         } catch (exception) {
             setError(exception.message);
         } finally {
@@ -42,15 +44,19 @@ function Login({ onLogin, message }) {
         }
     }
 
-    return <AuthLayout title="Manage the pharmacy network." subtitle="Review listings and coordinate the Mawjood directory.">
-        <h2>Administrator sign in</h2>
-        <Notice>{message}</Notice><Notice error>{error}</Notice>
+    return <AuthLayout title="Welcome to Mawjood." subtitle="Sign in to find medicine, manage your pharmacy, or administer the network." brandSubtitle={null}>
+        <div className="login-heading">
+            <h2>Sign in</h2>
+            <AuthHomeLink />
+        </div>
+        <SignupSwitch />
+        <Notice error>{error}</Notice>
         <form onSubmit={submit}>
             <Field label="Email"><input type="email" name="email" autoComplete="username" required /></Field>
             <PasswordField label="Password" name="password" autoComplete="current-password" required />
             <div className="login-options">
                 <label className="checkbox"><input type="checkbox" name="remember" />Remember me</label>
-                <a href={root.dataset.passwordRequestUrl}>Forgot password?</a>
+                <a className="login-recovery-link" href={root.dataset.passwordRequestUrl}>Forgot admin password?</a>
             </div>
             <button className="button primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}<Icon name="arrow" /></button>
         </form>
@@ -78,12 +84,7 @@ function App() {
     }, []);
 
     useEffect(() => {
-        if (user === undefined) return;
-
-        const destination = new URL(user ? root.dataset.dashboardUrl : root.dataset.signInUrl);
-        if (location.pathname !== destination.pathname) {
-            window.history.replaceState(window.history.state, '', destination.pathname + location.search + location.hash);
-        }
+        if (user !== undefined && user?.portal !== 'admin') window.location.replace(root.dataset.signInUrl);
     }, [user]);
 
     function clearRouteFilters() {
@@ -123,7 +124,7 @@ function App() {
     }
 
     if (user === undefined) return <main className="loading" role="status">Loading Mawjood…</main>;
-    if (!user) return <Login message={message?.text} onLogin={() => setMessage(null)} />;
+    if (user?.portal !== 'admin') return null;
 
     let content;
     if (tab === 'overview') {
@@ -163,4 +164,5 @@ function App() {
     </div></TableFilterAccount.Provider>;
 }
 
-createRoot(root).render(<AuthProvider adminOnly><App /></AuthProvider>);
+const loginPage = root.dataset.loginPage === 'true';
+createRoot(root).render(<AuthProvider checkSession={!loginPage}>{loginPage ? <Login /> : <App />}</AuthProvider>);

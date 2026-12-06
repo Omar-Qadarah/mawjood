@@ -26,7 +26,6 @@ const resumeId = prescriptionPage ? startingQuery.get('continue_from') : null;
 const startingSearch = startingQuery.get('search')?.trim().slice(0, 150) ?? '';
 
 const cardSelection = !historyPage && !prescriptionPage && !startingReservation ? readReservationSelection(startingQuery) : null;
-const signupUrl = cardSelection ? '/signup?' + new URLSearchParams(cardSelection) : '/signup';
 const medicineSearchPage = !profilePage && !historyPage && !prescriptionPage && !startingReservation && !cardSelection;
 
 function Totals({ pricing, pickedUp = false, sandboxPaid = false }) {
@@ -38,7 +37,10 @@ function Totals({ pricing, pickedUp = false, sandboxPaid = false }) {
 }
 
 function ReservationPage() {
-    const { user, login, logout } = useAuth();
+    const { user, logout } = useAuth();
+    useEffect(() => {
+        if (!medicineSearchPage && user !== undefined && user?.portal !== 'customer') window.location.replace('/login');
+    }, [user]);
     const [results, setResults] = useState(null);
     const [localSearchPage, setLocalSearchPage] = useState(null);
     const [loadingSelection, setLoadingSelection] = useState(Boolean(cardSelection));
@@ -63,7 +65,7 @@ function ReservationPage() {
     const [key, setKey] = useState(() => crypto.randomUUID());
 
     useEffect(() => {
-        if (historyPage || user?.platform_role !== 'customer' || !/^\d+$/.test(startingReservation ?? '')) return;
+        if (historyPage || user?.portal !== 'customer' || !/^\d+$/.test(startingReservation ?? '')) return;
         let current = true;
         getCustomerReservation(startingReservation).then(async ({ data }) => {
             if (!current) return;
@@ -77,7 +79,7 @@ function ReservationPage() {
     }, [user]);
 
     useEffect(() => {
-        if (user?.platform_role !== 'customer' || !resumeId) return;
+        if (user?.portal !== 'customer' || !resumeId) return;
         const request = new AbortController();
         const resume = async () => {
             try {
@@ -112,7 +114,7 @@ function ReservationPage() {
     }, [user]);
 
     useEffect(() => {
-        if (!cardSelection || user?.platform_role !== 'customer') return;
+        if (!cardSelection || user?.portal !== 'customer') return;
         const request = new AbortController();
         getPharmacyReservationStock(cardSelection.pharmacy, { listing: cardSelection.listing }, request.signal)
             .then(({ data: [listing] }) => {
@@ -212,28 +214,12 @@ function ReservationPage() {
         {(!medicineSearchPage || reservation) && <header><a href="/" className="reservation-brand">Mawjood</a><h1>{profilePage ? 'My profile' : historyPage ? 'My reservations' : prescriptionPage && !reservation ? (loadingResume || continuedFromId ? 'Search pharmacies' : 'Read Prescription') : 'Reserve medicine'}</h1></header>}
         <Notice error>{error}</Notice>
         {user === undefined ? <p role="status">Loading…</p>
-            : medicineSearchPage && user?.platform_role !== 'customer' ? <div className="medicine-search-content">
+            : medicineSearchPage && user?.portal !== 'customer' ? <div className="medicine-search-content">
                 <MedicineResults
                     startingSearch={startingSearch} busy={false} cart={[]} canSaveAddress={false}
                     onAdd={listing => window.location.assign(reservationSelectionUrl({ pharmacy: listing.pharmacy.id, listing: listing.id }))} />
             </div>
-            : user === null ? <section className="panel reservation-panel">
-                <h2>Customer sign in</h2>
-                <form onSubmit={(event) => {
-                    event.preventDefault();
-                    const fields = new FormData(event.currentTarget);
-                    run(() => login({ email: fields.get('email'), password: fields.get('password') }));
-                }}>
-                    <Field label="Email"><input name="email" type="email" autoComplete="username" required /></Field>
-                    <Field label="Password"><input name="password" type="password" autoComplete="current-password" required /></Field>
-                    <button className="button primary" disabled={busy}>Sign in</button>
-                    <a className="text-button" href={signupUrl}>Create an account</a>
-                </form>
-            </section>
-            : user.platform_role !== 'customer' ? <section className="panel reservation-panel">
-                <p>Sign in with a customer account to reserve medicine.</p>
-                <button className="button secondary" disabled={busy} onClick={() => run(logout)}>Sign out</button>
-            </section>
+            : user?.portal !== 'customer' ? null
             : profilePage ? <CustomerProfile user={user} onSignOut={() => run(logout)} busy={busy} />
             : historyPage ? <MyReservations />
             : reservation ? <section className="panel reservation-panel">

@@ -4,8 +4,6 @@ import { AuthProvider, useAuth } from '../context/AuthContext';
 import { getOwnedPharmacies, listOwnedPharmacies } from '../services/pharmacies';
 import { listInventory } from '../services/inventory';
 import { listReservations } from '../services/reservations';
-import { AuthLayout } from '../admin/AuthLayout';
-import { PasswordField } from '../admin/PasswordField';
 import { TableFilterAccount } from '../admin/useSavedTableFilters';
 import { Sidebar } from '../admin/Sidebar';
 import { Field, Icon, Modal, Notice, Status } from '../admin/ui';
@@ -21,39 +19,6 @@ const InventoryListingForm = lazy(() => import('../admin/InventoryListingForm').
 const Reservations = lazy(() => import('../admin/Reservations').then(module => ({ default: module.Reservations })));
 const ReservationDetails = lazy(() => import('../admin/ReservationDetails').then(module => ({ default: module.ReservationDetails })));
 const ProfileSettings = lazy(() => import('../admin/ProfileSettings').then(module => ({ default: module.ProfileSettings })));
-
-function OwnerLogin({ sessionExpired }) {
-    const { login } = useAuth();
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState('');
-
-    async function submit(event) {
-        event.preventDefault();
-        const form = new FormData(event.currentTarget);
-        setError('');
-        setBusy(true);
-        try {
-            await login({ email: form.get('email'), password: form.get('password'), remember: form.has('remember') });
-        } catch (exception) {
-            setError(exception.message);
-        } finally {
-            setBusy(false);
-        }
-    }
-
-    return <AuthLayout brandSubtitle="Pharmacy owner" title="Manage your pharmacy." subtitle="Manage reservations and stock for the pharmacies you own.">
-        <h2>Pharmacy owner sign in</h2>
-        <Notice>{sessionExpired ? 'Your session ended. Sign in to continue.' : ''}</Notice>
-        <Notice error>{error}</Notice>
-        <form onSubmit={submit}>
-            <Field label="Email"><input type="email" name="email" autoComplete="username" required /></Field>
-            <PasswordField label="Password" name="password" autoComplete="current-password" required />
-            <div className="login-options"><label className="checkbox"><input type="checkbox" name="remember" />Remember me</label></div>
-            <button className="button primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
-        </form>
-        <a className="button secondary login-switch" href="/signup?from=owner">Register as a pharmacy owner</a>
-    </AuthLayout>;
-}
 
 const ownerNavigation = [['dashboard', 'Dashboard'], ['reservations', 'Reservations'], ['inventory', 'Inventory'], ['pharmacies', 'My pharmacies']];
 const ownerSections = ['dashboard', 'reservations', 'inventory', 'pending', 'deadline', 'awaiting-response', 'blocked', 'low', 'expiring', 'pharmacies', 'profile'];
@@ -273,10 +238,13 @@ function OwnerWorkspace({ user, onUpdated }) {
 }
 
 function OwnerApp() {
-    const { user, sessionExpired, setUser } = useAuth();
+    const { user, setUser } = useAuth();
+    useEffect(() => {
+        if (user !== undefined && user?.portal !== 'owner') window.location.replace('/login');
+    }, [user]);
 
     if (user === undefined) return <main className="loading" role="status">Loading Mawjood…</main>;
-    if (!user) return <OwnerLogin sessionExpired={sessionExpired} />;
+    if (user?.portal !== 'owner') return null;
     return <OwnerWorkspace key={user.id} user={user} onUpdated={setUser} />;
 }
 

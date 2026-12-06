@@ -1,4 +1,20 @@
-import { Brand } from './ui';
+import { Brand, Icon } from './ui';
+
+export function AuthHomeLink() {
+    return <a className="icon-button login-home" href="/" aria-label="Back to home" title="Back to home"><Icon name="home" /></a>;
+}
+
+export function SignupSwitch({ selected, selectionQuery = '' }) {
+    return <div className="login-signup">
+        <p className="login-signup-label" id="login-signup">Create an account</p>
+        <nav className="login-signup-switch" aria-labelledby="login-signup">
+            <a href={'/signup' + (selectionQuery ? '?' + selectionQuery : '')}
+                aria-current={selected === 'customer' ? 'page' : undefined}>Customer</a>
+            <a href={'/signup?from=owner' + (selectionQuery ? '&' + selectionQuery : '')}
+                aria-current={selected === 'owner' ? 'page' : undefined}>Pharmacy owner</a>
+        </nav>
+    </div>;
+}
 
 export function AuthLayout({ title, subtitle, brandSubtitle, children }) {
     return <main className="login-page">
