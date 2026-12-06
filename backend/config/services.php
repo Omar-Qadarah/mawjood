@@ -31,11 +31,11 @@ return [
 
     'ollama' => [
         'prescription_model' => 'qwen3-vl:2b-instruct',
+        'smart_search_model' => env('OLLAMA_SMART_SEARCH_MODEL', 'qwen3-vl:4b-instruct'),
     ],
 
     'openai' => [
         'key' => env('OPENAI_API_KEY'),
-        'smart_search_model' => env('OPENAI_SMART_SEARCH_MODEL', 'gpt-4.1-mini'),
     ],
 
     'postmark' => [

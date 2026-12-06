@@ -18,17 +18,20 @@ class SmartMedicineSearchTest extends TestCase
 
     public function test_smart_search_uses_catalog_availability_and_logs_only_metadata(): void
     {
-        config(['services.openai.key' => 'test-key']);
         $admin = User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);
         $this->seed([DemoMedicineSeeder::class, DemoInventorySeeder::class]);
         $query = 'Do you stock paracetmol tablets?';
-        Http::fake(['api.openai.com/*' => Http::response($this->modelReply('Demo Paracetamol Tablets'))]);
+        Http::preventStrayRequests();
+        Http::fake(['http://127.0.0.1:11434/api/chat' => Http::response($this->modelReply('Demo Paracetamol Tablets'))]);
 
         $this->actingAs($admin, 'web')->postJson(self::URL, ['search' => $query])->assertOk()
+            ->assertJsonPath('suggested_term', 'Demo Paracetamol Tablets')
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.medicine.name_en', 'Demo Paracetamol Tablets')
             ->assertJsonPath('data.0.available_quantity', 72);
-        Http::assertSent(fn ($request) => $request['input'] === $query && $request['store'] === false);
+        Http::assertSent(fn ($request) => $request['messages'][1]['content'] === $query
+            && $request->url() === 'http://127.0.0.1:11434/api/chat'
+            && $request['stream'] === false);
         $this->assertDatabaseHas('ai_requests', [
             'user_id' => $admin->id, 'feature' => 'smart_search', 'status' => 'ok',
             'prescription_id' => null, 'input_tokens' => 65, 'output_tokens' => 12, 'cost_usd' => null,
@@ -38,19 +41,17 @@ class SmartMedicineSearchTest extends TestCase
 
     public function test_rejections_and_provider_failures_are_logged_without_provider_messages(): void
     {
-        config(['services.openai.key' => null]);
-        Http::fake(['api.openai.com/*' => Http::sequence()
+        Http::preventStrayRequests();
+        Http::fake(['http://127.0.0.1:11434/api/chat' => Http::sequence()
             ->push($this->modelReply(null))->push(['error' => 'private sample content'], 500)]);
         $this->postJson(self::URL)->assertUnprocessable()->assertJsonValidationErrors('search');
-        $this->postJson(self::URL, ['search' => 'Paracetamol'])->assertServiceUnavailable();
         Http::assertNothingSent();
 
-        config(['services.openai.key' => 'test-key']);
-        $this->postJson(self::URL, ['search' => 'What can I take for a headache?'])->assertUnprocessable();
+        $this->postJson(self::URL, ['search' => 'What can I take for a headache?'])->assertUnprocessable()
+            ->assertJsonPath('code', 'no_medicine_named');
         $this->postJson(self::URL, ['search' => 'Paracetamol'])->assertStatus(502)->assertDontSee('private sample content');
         foreach ([
             'invalid_input' => 'rejected',
-            'provider_not_configured' => 'rejected',
             'no_medicine_named' => 'rejected',
             'provider_error' => 'failed',
         ] as $error => $status) {
@@ -58,32 +59,46 @@ class SmartMedicineSearchTest extends TestCase
                 'feature' => 'smart_search', 'status' => $status, 'error_code' => $error, 'user_id' => null,
             ]);
         }
-        $this->assertDatabaseCount('ai_requests', 4);
+        $this->assertDatabaseCount('ai_requests', 3);
+    }
+
+    public function test_smart_search_rejects_symptoms_and_medicines_not_named_in_the_phrase(): void
+    {
+        $this->seed(DemoMedicineSeeder::class);
+        Http::preventStrayRequests();
+        Http::fake(['http://127.0.0.1:11434/api/chat' => Http::sequence()
+            ->push($this->modelReply('Headache'))
+            ->push($this->modelReply('Demo Paracetamol Tablets'))]);
+
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            $this->postJson(self::URL, ['search' => 'What can I take for a headache?'])
+                ->assertUnprocessable()->assertJsonPath('code', 'no_medicine_named');
+        }
     }
 
     public function test_throttled_requests_are_logged_without_calling_the_provider(): void
     {
-        config(['services.openai.key' => null]);
-        Http::fake();
+        Http::preventStrayRequests();
+        Http::fake(['http://127.0.0.1:11434/api/chat' => Http::response($this->modelReply(null))]);
 
         for ($request = 0; $request < 10; $request++) {
-            $this->postJson(self::URL, ['search' => 'Paracetamol'])->assertServiceUnavailable();
+            $this->postJson(self::URL, ['search' => 'Headache'])->assertUnprocessable();
         }
 
         $this->postJson(self::URL, ['search' => 'Paracetamol'])->assertTooManyRequests();
         $this->assertDatabaseHas('ai_requests', ['feature' => 'smart_search', 'status' => 'rejected', 'error_code' => 'rate_limited']);
         $this->assertDatabaseCount('ai_requests', 11);
-        Http::assertNothingSent();
+        Http::assertSentCount(10);
     }
 
     private function modelReply(?string $term): array
     {
         return [
-            'status' => 'completed',
-            'output' => [['type' => 'message', 'content' => [
-                ['type' => 'output_text', 'text' => json_encode(['term' => $term], JSON_THROW_ON_ERROR)],
-            ]]],
-            'usage' => ['input_tokens' => 65, 'output_tokens' => 12],
+            'done' => true,
+            'done_reason' => 'stop',
+            'message' => ['content' => json_encode(['term' => $term], JSON_THROW_ON_ERROR)],
+            'prompt_eval_count' => 65,
+            'eval_count' => 12,
         ];
     }
 }

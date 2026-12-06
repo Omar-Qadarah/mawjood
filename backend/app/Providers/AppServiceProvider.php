@@ -32,7 +32,7 @@ class AppServiceProvider extends ServiceProvider
                     DB::table('ai_requests')->insert([
                         'user_id' => $userId,
                         'feature' => 'smart_search',
-                        'model' => config('services.openai.smart_search_model'),
+                        'model' => config('services.ollama.smart_search_model'),
                         'status' => 'rejected',
                         'error_code' => 'rate_limited',
                         'created_at' => now(),
