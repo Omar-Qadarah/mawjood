@@ -189,6 +189,49 @@ class ReservationStripeSandboxTest extends TestCase
             ->get($url)->assertNotFound();
     }
 
+    public function test_history_shows_each_pickups_payment_without_contacting_stripe(): void
+    {
+        [$customer, $paidPickup] = $this->fixture();
+        $paidPickup->update(['status' => ReservationStatus::Completed]);
+        $this->pendingPayment($paidPickup)->update(['paid_at' => now()]);
+        $unpaidPickup = $paidPickup->replicate()->forceFill([
+            'continued_from_reservation_id' => $paidPickup->id, 'code' => 'SANDTEST02',
+            'idempotency_key' => 'sandbox-unpaid', 'status' => ReservationStatus::Confirmed,
+            'subtotal' => '3.000',
+        ]);
+        $unpaidPickup->save();
+        ReservationSandboxPayment::create([
+            'reservation_id' => $unpaidPickup->id, 'checkout_key' => 'd08c797b-9802-4fb3-8b21-49d9bb05bb13',
+            'stripe_session_id' => 'cs_test_unpaid', 'usd_cents' => 451, 'expires_at' => now()->addHour(),
+        ]);
+
+        config(['services.stripe_reservations.enabled' => false]);
+        $http = $this->createMock(ClientInterface::class);
+        $http->expects($this->never())->method('request');
+        ApiRequestor::setHttpClient($http);
+
+        $this->actingAs($customer)->getJson('/api/v1/reservations')
+            ->assertOk()
+            ->assertJsonPath('data.0.linked_reservations.0.payment', [
+                'method' => 'stripe_test', 'stripe_amount_usd' => '5.92',
+                'reservation_total' => '4.200', 'reservation_currency' => 'JOD',
+            ])
+            ->assertJsonPath('data.0.linked_reservations.1.payment', [
+                'method' => 'pay_at_pickup', 'stripe_amount_usd' => null,
+                'reservation_total' => '3.200', 'reservation_currency' => 'JOD',
+            ])
+            ->assertJsonPath('data.0.linked_reservations.1.customer_cancellation', 'contact_pharmacy')
+            ->assertJsonMissingPath('data.0.linked_reservations.0.payment.stripe_session_id');
+
+        $unpaidPickup->update(['status' => ReservationStatus::Cancelled]);
+        $this->getJson('/api/v1/reservations?status=past')->assertOk()
+            ->assertJsonPath('data.0.linked_reservations.0.payment.stripe_amount_usd', '5.92')
+            ->assertJsonPath('data.0.linked_reservations.1.payment', null);
+
+        $this->actingAs(User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]))
+            ->getJson('/api/v1/reservations?status=past')->assertOk()->assertJsonCount(0, 'data');
+    }
+
     public function test_open_or_paid_stripe_checkout_blocks_customer_cancellation(): void
     {
         [$customer, $reservation] = $this->fixture();

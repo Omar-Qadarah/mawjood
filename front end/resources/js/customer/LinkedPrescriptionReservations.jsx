@@ -4,6 +4,7 @@ import { getPickupCode } from '../services/reservations';
 import CancelPickup from './CancelPickup';
 import ContactPharmacyLink from './ContactPharmacyLink';
 import ReceiptLinks from './ReceiptLinks';
+import PickupPayment from './PickupPayment';
 
 function PharmacyPickupCode({ reservation }) {
     const [code, setCode] = useState(null);
@@ -47,6 +48,7 @@ export default function LinkedPrescriptionReservations({ reservations, remaining
                     <h3>{reservation.pharmacy}</h3>
                     {reservation.status === 'pending' ? <span>Awaiting confirmation</span> : <Status status={reservation.status} />}
                 </header>
+                <PickupPayment payment={reservation.payment} />
                 {reservation.decline_message && <small className="table-secondary">{reservation.decline_message}</small>}
                 <ul className="reservation-lines">
                     {reservation.items.map((item, index) => <li key={index}>

@@ -175,6 +175,19 @@
     border-radius: .65rem;
 }
 
+.pickup-payment {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: .6rem;
+    row-gap: .2rem;
+    margin: .4rem 0 0;
+    font-size: .875rem;
+}
+
+.pickup-payment strong { color: var(--accent); }
+.linked-prescription-pharmacy .pickup-payment { margin: 0; }
+
 .customer-reservation-links { display: flex; flex-wrap: wrap; gap: .5rem; }
 .customer-cancel-confirmation {
     flex-basis: 100%;

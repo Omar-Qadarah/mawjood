@@ -4,6 +4,7 @@ import { listCustomerReservations } from '../services/reservations';
 import CancelPickup from './CancelPickup';
 import ContactPharmacyLink from './ContactPharmacyLink';
 import ReceiptLinks from './ReceiptLinks';
+import PickupPayment from './PickupPayment';
 import LinkedPrescriptionReservations from './LinkedPrescriptionReservations';
 
 export default function MyReservations() {
@@ -58,10 +59,11 @@ export default function MyReservations() {
             <LinkedPrescriptionReservations reservations={reservation.linked_reservations} reasons={result.cancellation_reasons} onCancelled={handleCancelled}
                 remaining={{ items: reservation.remaining_items, resumeFromId: reservation.resume_from_id }} />
         </li> : <li key={reservation.id}>
-            <span><strong>{reservation.pharmacy}</strong>
+            <div><strong>{reservation.pharmacy}</strong>
                 <small className="table-secondary">{reservation.code} · {new Date(reservation.created_at).toLocaleDateString()}</small>
                 {reservation.decline_message && <small className="table-secondary">{reservation.decline_message}</small>}
-            </span>
+                <PickupPayment payment={reservation.payment} />
+            </div>
             <Status status={reservation.status} />
             <div className="customer-reservation-links">
                 <a className="button secondary" href={'/reserve?reservation=' + reservation.id}>View reservation {reservation.code}</a>

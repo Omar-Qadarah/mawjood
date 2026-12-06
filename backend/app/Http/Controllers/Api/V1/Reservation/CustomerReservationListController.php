@@ -25,7 +25,8 @@ class CustomerReservationListController extends Controller
         $rootById = [];
         $rows = Reservation::query()->where('user_id', $user->id)
             ->orderBy('id')->get(['id', 'continued_from_reservation_id', 'status', 'pharmacy_id',
-                'code', 'created_at', 'prescription_remainder', 'response_deadline', 'pickup_deadline', 'decline_reason_code']);
+                'code', 'created_at', 'prescription_remainder', 'response_deadline', 'pickup_deadline', 'decline_reason_code',
+                'subtotal', 'service_fee', 'pricing_currency']);
 
         foreach ($rows as $reservation) {
             $root = $rootById[$reservation->continued_from_reservation_id] ?? $reservation->id;
@@ -42,9 +43,11 @@ class CustomerReservationListController extends Controller
         $perPage = 10;
         $pageGroups = $matches->forPage($page, $perPage)->values();
         $pageReservations = new EloquentCollection($pageGroups->collapse()->all());
-        $pageReservations->load(['pharmacy:id,name_en,status,phone', 'items:id,reservation_id,medicine_name_snapshot,quantity']);
-        $pageReservations->filter(fn (Reservation $reservation) => $reservation->customerCancellationWindowOpen())
-            ->load('sandboxPayment:id,reservation_id,expires_at,paid_at');
+        $pageReservations->load([
+            'pharmacy:id,name_en,status,phone',
+            'items:id,reservation_id,medicine_name_snapshot,quantity',
+            'sandboxPayment:id,reservation_id,expires_at,paid_at,usd_cents',
+        ]);
         $pageReservations->where('status', ReservationStatus::Cancelled)
             ->load('cancellationAudit:id,subject_id,new_values');
 
@@ -91,6 +94,7 @@ class CustomerReservationListController extends Controller
                 ? route('customer.pharmacies.profile', $reservation->pharmacy, absolute: false)
                 : null,
             'created_at' => $reservation->created_at,
+            'payment' => $this->paymentSummary($reservation),
             'customer_cancellation' => $cancellation,
             'customer_cancellation_reason' => $reservation->relationLoaded('cancellationAudit')
                 ? ($reservation->cancellationAudit?->new_values['customer_cancellation_reason'] ?? null)
@@ -99,6 +103,24 @@ class CustomerReservationListController extends Controller
             'receipt_url' => $reservation->status === ReservationStatus::Completed
                 ? route('api.v1.reservations.receipt', ['reservation' => $reservation->id], absolute: false)
                 : null,
+        ];
+    }
+
+    private function paymentSummary(Reservation $reservation): ?array
+    {
+        $payment = $reservation->sandboxPayment;
+        $stripePaid = $payment?->paid_at !== null;
+        if (! $stripePaid && $reservation->status->isUnfulfilled()) {
+            return null;
+        }
+
+        $pricing = $reservation->pricing();
+
+        return [
+            'method' => $stripePaid ? 'stripe_test' : 'pay_at_pickup',
+            'stripe_amount_usd' => $stripePaid ? number_format($payment->usd_cents / 100, 2, '.', '') : null,
+            'reservation_total' => $pricing['total'] ?? null,
+            'reservation_currency' => $pricing['currency'] ?? null,
         ];
     }
 }
