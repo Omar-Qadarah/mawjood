@@ -18,6 +18,7 @@ import MedicineResults from './MedicineResults';
 const PrescriptionReview = lazy(() => import('./PrescriptionReview'));
 const PrescriptionPharmacyResults = lazy(() => import('./PrescriptionPharmacyResults'));
 const prescriptionPage = window.location.pathname.endsWith('/read-prescription');
+const arabic = document.documentElement.lang === 'ar';
 const root = document.querySelector('#mawjood-reserve');
 const historyPage = window.location.pathname.endsWith('/my-reservations');
 const profilePage = window.location.pathname.endsWith('/my-profile');
@@ -212,12 +213,18 @@ function ReservationPage() {
     }
 
     return <main className={'reservation-page' + (medicineSearchPage ? ' medicine-search-page' : '') + (prescriptionPage ? ' prescription-page' : '')}>
-        {(!medicineSearchPage || reservation) && <header><a href="/" className="reservation-brand">Mawjood</a><h1>{profilePage ? 'My profile' : historyPage ? 'My reservations' : prescriptionPage && !reservation ? (loadingResume || continuedFromId ? 'Search pharmacies' : 'Read Prescription') : 'Reserve medicine'}</h1></header>}
+        {(!medicineSearchPage || reservation) && <header>
+            {!prescriptionPage && <a href="/" className="reservation-brand">Mawjood</a>}
+            <h1>{profilePage ? 'My profile' : historyPage ? 'My reservations' : prescriptionPage && !reservation
+                ? (loadingResume || continuedFromId ? (arabic ? 'ابحث عن صيدليات' : 'Search pharmacies')
+                    : (arabic ? 'قراءة الوصفة الطبية' : 'Read prescription'))
+                : 'Reserve medicine'}</h1>
+        </header>}
         <Notice error>{error}</Notice>
         {user === undefined ? <p role="status">Loading…</p>
             : medicineSearchPage && user?.portal !== 'customer' ? <div className="medicine-search-content">
                 <MedicineResults
-                    startingSearch={startingSearch} busy={false} cart={[]} canSaveAddress={false}
+                    startingSearch={startingSearch} busy={false} cart={[]}
                     onAdd={listing => window.location.assign(reservationSelectionUrl({ pharmacy: listing.pharmacy.id, listing: listing.id }))} />
             </div>
             : user?.portal !== 'customer' ? null
@@ -277,7 +284,7 @@ function ReservationPage() {
                     && <section className="reservation-remaining" aria-labelledby="remaining-medicines">
                         <h3 id="remaining-medicines">Medicines still needed</h3>
                         <ul className="reservation-lines">{reservation.prescription_remainder.items.map(item => <li key={JSON.stringify([item.name, item.strength])}>
-                            <span>{item.name} · {item.strength}</span>
+                            <span>{[item.name, item.strength].filter(Boolean).join(' · ')}</span>
                             <strong>{item.quantity} {item.quantity === 1 ? 'package' : 'packages'}</strong>
                         </li>)}</ul>
                         <a className="button primary" href={'/read-prescription?continue_from=' + reservation.id}>

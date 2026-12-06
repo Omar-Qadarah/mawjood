@@ -147,6 +147,17 @@ class CreateReservationTest extends TestCase
         $this->actingAs($admin, 'web')->postJson(self::ENDPOINT, $this->payload($tablets, 1))->assertForbidden();
     }
 
+    public function test_reservation_can_save_a_remaining_medicine_without_strength(): void
+    {
+        [$customer, $tablets] = $this->stock();
+        $remainder = ['name' => 'Paracetamol', 'quantity' => 2];
+
+        $this->actingAs($customer, 'web')->postJson(self::ENDPOINT, $this->payload($tablets, 1) + ['remaining_items' => [$remainder]])
+            ->assertCreated()->assertJsonPath('data.prescription_remainder.items.0', [
+                'name' => 'Paracetamol', 'strength' => '', 'quantity' => 2,
+            ]);
+    }
+
     public function test_saved_prescription_search_is_encrypted_private_and_can_only_be_continued_once(): void
     {
         [$customer, $tablets, $liquid] = $this->stock();

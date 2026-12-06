@@ -26,7 +26,7 @@ class CreateReservationAction
         $note = $data['customer_note'] ?? null;
         $continuedFromId = isset($data['continued_from_reservation_id']) ? (int) $data['continued_from_reservation_id'] : null;
         $remainingItems = array_map(fn (array $line) => [
-            'name' => $line['name'], 'strength' => $line['strength'], 'quantity' => (int) $line['quantity'],
+            'name' => $line['name'], 'strength' => $line['strength'] ?? '', 'quantity' => (int) $line['quantity'],
         ], $data['remaining_items'] ?? []);
         $quantities = collect($data['items'])
             ->mapWithKeys(fn (array $line) => [(int) $line['inventory_item_id'] => (int) $line['quantity']])

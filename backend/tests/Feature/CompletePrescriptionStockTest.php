@@ -87,6 +87,21 @@ class CompletePrescriptionStockTest extends TestCase
         ]]])->assertOk()->assertJsonPath('meta.match_type', 'none')->assertJsonCount(0, 'data');
     }
 
+    public function test_search_without_strength_returns_available_strengths_without_selecting_a_package(): void
+    {
+        User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);
+        $this->seed([DemoMedicineSeeder::class, DemoInventorySeeder::class]);
+        $this->actingAs(User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]), 'web');
+
+        $this->postJson(self::ENDPOINT, ['items' => [
+            ['name' => 'Paracetamol', 'quantity' => 1],
+            ['name' => 'Paracetamol', 'strength' => null, 'quantity' => 1],
+        ]])->assertOk()->assertJsonPath('meta.match_type', 'complete')
+            ->assertJsonCount(1, 'data.0.items')->assertJsonPath('data.0.items.0.quantity', 2)
+            ->assertJsonPath('data.0.items.0.selected_listing_id', null)
+            ->assertJsonCount(2, 'data.0.items.0.packages');
+    }
+
     public function test_search_does_not_count_the_same_listing_for_multiple_confirmed_lines(): void
     {
         User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);

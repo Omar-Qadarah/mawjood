@@ -73,7 +73,7 @@ export default function LinkedPrescriptionReservations({ reservations, remaining
             <h3>Medicines still needed</h3>
             {remaining.items.length === 0 ? <p>No remaining medicines in this search.</p>
                 : <ul className="reservation-lines">{remaining.items.map((item, index) => <li key={index}>
-                    <span>{item.name} · {item.strength}</span>
+                    <span>{[item.name, item.strength].filter(Boolean).join(' · ')}</span>
                     <strong>{item.quantity} {item.quantity === 1 ? 'package' : 'packages'}</strong>
                 </li>)}</ul>}
             {remaining.resumeFromId && <a className="button primary" href={'/read-prescription?continue_from=' + remaining.resumeFromId}>

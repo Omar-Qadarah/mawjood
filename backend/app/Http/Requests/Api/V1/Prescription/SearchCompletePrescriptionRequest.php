@@ -20,7 +20,7 @@ class SearchCompletePrescriptionRequest extends FormRequest
             'items' => ['required', 'array', 'list', 'min:1', 'max:12'],
             'items.*' => ['required', 'array:name,strength,quantity'],
             'items.*.name' => ['required', 'string', 'max:100'],
-            'items.*.strength' => ['required', 'string', 'max:50'],
+            'items.*.strength' => ['nullable', 'string', 'max:50'],
             'items.*.quantity' => ['required', 'integer', 'between:1,4294967295'],
             'exclude_pharmacy_ids' => ['sometimes', 'array', 'list', 'max:100'],
             'exclude_pharmacy_ids.*' => ['required', 'integer', 'min:1', 'distinct'],

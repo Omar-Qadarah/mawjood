@@ -136,7 +136,7 @@ class ReadPrescriptionTest extends TestCase
         $this->assertDatabaseHas('ai_requests', ['feature' => 'prescription_read', 'status' => 'failed']);
     }
 
-    public function test_reviewed_stock_search_requires_and_matches_the_selected_strength(): void
+    public function test_reviewed_stock_search_filters_by_strength_when_provided(): void
     {
         Http::preventStrayRequests();
         Http::fake();
@@ -144,7 +144,7 @@ class ReadPrescriptionTest extends TestCase
         $this->seed([DemoMedicineSeeder::class, DemoInventorySeeder::class]);
 
         $this->actingAs($this->customer(), 'web')->postJson(self::MATCHES, ['search' => 'Paracetamol'])
-            ->assertUnprocessable()->assertJsonValidationErrors('strength');
+            ->assertOk()->assertJsonCount(2, 'data');
         $this->postJson(self::MATCHES, ['search' => 'Paracetamol', 'strength' => '500 MG'])
             ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.medicine.name_en', 'Demo Paracetamol Tablets');
         $this->postJson(self::MATCHES, ['search' => 'أقراص باراسيتامول تجريبية', 'strength' => '٥٠٠ ملغ'])

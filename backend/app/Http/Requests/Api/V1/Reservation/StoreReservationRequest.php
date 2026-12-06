@@ -12,7 +12,7 @@ class StoreReservationRequest extends QuoteReservationRequest
             'remaining_items' => ['sometimes', 'array', 'list', 'max:12'],
             'remaining_items.*' => ['required', 'array:name,strength,quantity'],
             'remaining_items.*.name' => ['required', 'string', 'max:100'],
-            'remaining_items.*.strength' => ['required', 'string', 'max:50'],
+            'remaining_items.*.strength' => ['nullable', 'string', 'max:50'],
             'remaining_items.*.quantity' => ['required', 'integer', 'between:1,4294967295'],
             'prescription_id' => ['nullable', 'integer', 'min:1'],
             'customer_note' => ['nullable', 'string', 'max:500'],

@@ -10,6 +10,7 @@ function PharmacyMatch({ match, partial, busy, onChoose }) {
     const reservation = items.flatMap((_, index) => quantities[index] > 0
         ? [{ listing: selectedPackages[index], quantity: quantities[index], partial }] : []);
     const duplicate = new Set(reservation.map(item => item.listing.id)).size !== reservation.length;
+    const needsPackage = !partial && selectedPackages.some(listing => !listing);
 
     return <article className="prescription-pharmacy">
         <header>
@@ -19,7 +20,7 @@ function PharmacyMatch({ match, partial, busy, onChoose }) {
         <div className="prescription-package-options">
             {items.map((item, index) => {
                 const quantity = quantities[index];
-                const medicine = item.name + ' · ' + item.strength;
+                const medicine = [item.name, item.strength].filter(Boolean).join(' · ');
                 if (item.packages.length === 0) {
                     return <div className="prescription-unavailable" key={index}>
                         <span>{medicine}</span>
@@ -33,9 +34,9 @@ function PharmacyMatch({ match, partial, busy, onChoose }) {
                             const selected = event.target.value ? Number(event.target.value) : null;
                             setSelectedIds(current => current.map((id, line) => line === index ? selected : id));
                         }}>
-                            {partial && <option value="">Skip this medicine</option>}
+                            {(partial || !item.strength) && <option value="">{partial ? 'Skip this medicine' : 'Choose a package'}</option>}
                             {item.packages.map(option => <option key={option.id} value={option.id}>
-                                {option.medicine.name_en} · {option.medicine.pack_size} {option.medicine.pack_unit} · {option.selling_price} {option.currency}
+                                {[option.medicine.name_en, option.medicine.strength_text, `${option.medicine.pack_size} ${option.medicine.pack_unit}`, `${option.selling_price} ${option.currency}`].filter(Boolean).join(' · ')}
                                 {partial && ' · ' + Math.min(item.quantity, option.available_quantity) + ' available for this order'}
                             </option>)}
                         </select>
@@ -47,7 +48,7 @@ function PharmacyMatch({ match, partial, busy, onChoose }) {
             })}
         </div>
         {duplicate && <p role="status">Choose a different package for each medicine line.</p>}
-        <button type="button" className="button primary" disabled={busy || duplicate || reservation.length === 0}
+        <button type="button" className="button primary" disabled={busy || duplicate || needsPackage || reservation.length === 0}
             onClick={() => onChoose(reservation, items.flatMap((item, index) => {
                 const quantity = item.quantity - quantities[index];
                 return quantity > 0 ? [{ name: item.name, strength: item.strength, quantity }] : [];
@@ -63,7 +64,7 @@ export default function PrescriptionPharmacyResults({ matches, page, busy, onPag
         <h2>{partial ? 'Pharmacies with partial stock' : page.match_type === 'none'
             ? 'No matching stock' : 'Pharmacies with every medicine in stock'}</h2>
         {partial && <p>No pharmacy can fill the full order. Choose a pharmacy and review which medicines and quantities you want to reserve there.</p>}
-        {page.match_type === 'none' && <p>No pharmacy has stock matching the selected medicines and strengths.</p>}
+        {page.match_type === 'none' && <p>No pharmacy has stock matching the selected medicines.</p>}
         {matches.map(match => <PharmacyMatch key={match.pharmacy.id} match={match}
             partial={partial} busy={busy} onChoose={onChoose} />)}
         {page.last_page > 1 && <nav className="customer-list-pagination" aria-label="Matching pharmacy pages">

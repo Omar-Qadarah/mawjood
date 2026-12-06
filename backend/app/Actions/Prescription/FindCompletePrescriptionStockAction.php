@@ -13,8 +13,9 @@ class FindCompletePrescriptionStockAction
     {
         $lines = [];
         foreach ($items as $item) {
-            $key = mb_strtolower($item['name'])."\0".Medicine::normalizePrescriptionStrength($item['strength']);
-            $lines[$key] ??= ['name' => $item['name'], 'strength' => $item['strength'], 'quantity' => 0];
+            $strength = $item['strength'] ?? '';
+            $key = mb_strtolower($item['name'])."\0".Medicine::normalizePrescriptionStrength($strength);
+            $lines[$key] ??= ['name' => $item['name'], 'strength' => $strength, 'quantity' => 0];
             $lines[$key]['quantity'] += (int) $item['quantity'];
             if ($lines[$key]['quantity'] > 4294967295) {
                 throw ValidationException::withMessages(['items' => 'The combined package quantity is too large.']);
@@ -30,7 +31,8 @@ class FindCompletePrescriptionStockAction
                 ->publicStock($date)
                 ->whereNotIn('pharmacy_id', $excludePharmacyIds)
                 ->whereHas('medicine', fn (Builder $medicine) => $medicine
-                    ->matchingPrescriptionName($item['name'])->matchingPrescriptionStrength($item['strength']))
+                    ->matchingPrescriptionName($item['name'])
+                    ->when($item['strength'] !== '', fn (Builder $query) => $query->matchingPrescriptionStrength($item['strength'])))
                 ->orderBy('selling_price')->orderBy('id')->get()->groupBy('pharmacy_id');
 
             foreach ($packagesByPharmacy as $pharmacyId => $packages) {
@@ -75,7 +77,7 @@ class FindCompletePrescriptionStockAction
                 'matched_lines' => $matched,
                 'items' => array_map(fn (array $item, int $index) => [
                     ...$item,
-                    'selected_listing_id' => $listingByLine[$index] ?? null,
+                    'selected_listing_id' => $item['strength'] !== '' ? ($listingByLine[$index] ?? null) : null,
                     'available_quantity' => (int) ($packagesByLine[$index] ?? collect())->max('available_quantity'),
                     'packages' => $complete ? $eligible[$index] : ($packagesByLine[$index] ?? collect()),
                 ], $items, array_keys($items)),

@@ -34,11 +34,11 @@ class MedicineSearchController extends Controller
             'radius' => ['nullable', 'integer', Rule::in([2, 5, 10, 20])],
             'sort' => ['nullable', Rule::in(['distance', 'price'])],
             'insurer_id' => ['nullable', 'integer', Rule::exists('insurance_companies', 'id')->where('is_active', true)],
-        ] + ($prescriptionMatch ? ['strength' => ['required', 'string', 'max:50']] : []));
+        ] + ($prescriptionMatch ? ['strength' => ['nullable', 'string', 'max:50']] : []));
         $query = InventoryItem::query()->publicMedicineSearch($filters['search'], today('Asia/Amman')->toDateString())
             ->with('pharmacy.acceptedInsurers');
 
-        if ($prescriptionMatch) {
+        if ($prescriptionMatch && isset($filters['strength'])) {
             $query->whereHas('medicine', fn ($medicine) => $medicine->matchingPrescriptionStrength($filters['strength']));
         }
 

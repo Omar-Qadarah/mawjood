@@ -17,8 +17,8 @@ const words = arabic ? {
     foundHelp: 'اختر الأدوية التي تريد البحث عنها وراجع أسماءها وتركيزاتها وكمياتها.',
     none: 'لم نتمكن من قراءة أسماء الأدوية بوضوح. أضف دواءً أو جرّب صورة أوضح.',
     add: 'أضف دواءً', selectAll: 'اختر الكل', clear: 'مسح الاختيار', selected: (n, total) => `تم اختيار ${n} من ${total}`,
-    medicine: 'دواء', name: 'اسم الدواء', strength: 'التركيز', example: 'مثل ٥٠٠ ملغ', quantity: 'العبوات',
-    max: n => `اختر حتى ${n} دواءً في كل بحث.`, required: 'أكمل الاسم والتركيز والكمية لكل دواء مختار.',
+    medicine: 'دواء', name: 'اسم الدواء', strength: 'التركيز (اختياري)', example: 'مثل ٥٠٠ ملغ', quantity: 'العبوات',
+    max: n => `اختر حتى ${n} دواءً في كل بحث.`, required: 'أدخل الاسم والكمية لكل دواء مختار.',
     searching: 'جارٍ البحث…', confirm: 'تأكيد الاختيار والبحث', another: 'امسح صورة أخرى', manual: 'ابحث باسم الدواء',
     preview: 'معاينة الوصفة', previewEmpty: 'ستظهر صورة الوصفة هنا بعد اختيارها.', recognized: 'النص المقروء',
     show: 'إظهار التمييز', hide: 'إخفاء التمييز', noLocations: 'لم يحدّد القارئ مواضع الكلمات في الصورة.',
@@ -35,8 +35,8 @@ const words = arabic ? {
     foundHelp: 'Select the medicines you want to search for, then check their names, strengths, and quantities.',
     none: 'No medicine names were clear enough to read. Add a medicine or try a clearer photo.',
     add: 'Add medicine', selectAll: 'Select all', clear: 'Clear selection', selected: (n, total) => `${n} of ${total} selected`,
-    medicine: 'Medicine', name: 'Medicine name', strength: 'Strength', example: 'e.g. 500 mg', quantity: 'Packages',
-    max: n => `Select up to ${n} medicines per search.`, required: 'Fill in the name, strength, and quantity for each selected medicine.',
+    medicine: 'Medicine', name: 'Medicine name', strength: 'Strength (optional)', example: 'e.g. 500 mg', quantity: 'Packages',
+    max: n => `Select up to ${n} medicines per search.`, required: 'Enter a name and quantity for each selected medicine.',
     searching: 'Searching…', confirm: 'Confirm selected and search', another: 'Scan another photo', manual: 'Search by medicine name instead',
     preview: 'Prescription preview', previewEmpty: 'Your prescription photo will appear here.', recognized: 'Recognized text',
     show: 'Show highlights', hide: 'Hide highlights', noLocations: 'The reader did not locate the words on the photo.',
@@ -46,7 +46,7 @@ const words = arabic ? {
 function isReadyForSearch(medicine) {
     const quantity = Number(medicine.quantity);
     return medicine.name.trim() && Array.from(medicine.name).length <= 100
-        && medicine.strength.trim() && Array.from(medicine.strength).length <= 50
+        && Array.from(medicine.strength.trim()).length <= 50
         && Number.isInteger(quantity) && quantity >= 1 && quantity <= maxPackageQuantity;
 }
 
@@ -54,7 +54,9 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
     const [image, setImage] = useState(null);
     const [provider, setProvider] = useState('gemini');
     const [consent, setConsent] = useState(false);
-    const [medicines, setMedicines] = useState(() => initialMedicines?.map(item => ({ ...item, selected: true })) ?? null);
+    const [medicines, setMedicines] = useState(() => initialMedicines?.map(item => ({
+        ...item, strength: item.strength ?? '', selected: true,
+    })) ?? null);
     const [reading, setReading] = useState(false);
     const [error, setError] = useState('');
     const [photoUrl, setPhotoUrl] = useState(null);
@@ -89,7 +91,7 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
             setShowHighlights(true);
             setMedicines(data.map(medicine => ({
                 ...medicine, strength: medicine.strength ?? '', quantity: 1,
-                selected: Boolean(medicine.name.trim() && medicine.strength?.trim()),
+                selected: Boolean(medicine.name.trim()),
             })));
             setConsent(false);
         } catch (exception) {
@@ -197,7 +199,7 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
                                 onChange={event => edit(index, 'name', event.target.value)} />
                         </Field>
                         <Field label={words.strength + ' ' + (index + 1)}>
-                            <input required={medicine.selected} maxLength={50} value={medicine.strength} placeholder={words.example} disabled={busy} dir="auto"
+                            <input maxLength={50} value={medicine.strength} placeholder={words.example} disabled={busy} dir="auto"
                                 onChange={event => edit(index, 'strength', event.target.value)} />
                         </Field>
                         <Field label={words.quantity + ' ' + (index + 1)}>
