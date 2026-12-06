@@ -2,23 +2,38 @@ import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { Field, Icon, Notice } from '../admin/ui';
 import { request } from '../services/laravel';
 import { getCustomerAddress, removeCustomerAddress, saveCustomerAddress } from '../services/customerAddress';
+import { mapFieldUpdates, useMapAddress } from '../hooks/mapAddress';
 
 const LocationPicker = lazy(() => import('../admin/JordanMap').then(module => ({ default: module.LocationPicker })));
 const arabic = document.documentElement.lang === 'ar';
 const copy = arabic ? {
+    useSaved: 'استخدم الموقع المحفوظ', clearLocation: 'مسح موقع البحث', searchLocation: 'موقع البحث',
+    temporaryLocation: 'موقع هذا البحث', nationwide: 'كل الأردن',
     trigger: 'عنوان البحث', title: 'احفظ عنوان البحث القريب', city: 'المدينة', street: 'الشارع', building: 'المبنى',
     save: 'حفظ العنوان', close: 'إغلاق', loading: 'جارٍ التحميل…', missing: 'حدّد موقعك على الخريطة.',
     legend: 'الموقع على الخريطة', map: 'حدّد موقع عنوانك على الخريطة',
     center: 'استخدم مركز الخريطة', placed: 'تم تحديد الموقع.', empty: 'اضغط على الخريطة أو استخدم مركزها لتحديد الموقع.',
+    addSaved: 'إضافة موقع', editSaved: 'تغيير الموقع', removeSaved: 'إزالة الموقع',
+    removeTitle: 'إزالة الموقع المحفوظ؟', removeHelp: 'يمكنك اختيار موقع لبحث معيّن.',
+    manage: 'إدارة العنوان', keep: 'الاحتفاظ بالعنوان', confirmRemoval: 'تأكيد الإزالة', remove: 'إزالة العنوان',
     device: 'استخدم موقع الجهاز', locating: 'جارٍ تحديد الموقع…',
     locationUnavailable: 'تعذّر استخدام موقع الجهاز. يمكنك تحديد الموقع يدويًا على الخريطة.',
+    addressLoading: 'جارٍ البحث عن تفاصيل العنوان…', addressMissing: 'لم تُعثر على تفاصيل عنوان لهذا الموقع.',
+    addressUnavailable: 'البحث عن تفاصيل العنوان غير متاح الآن.',
 } : {
+    useSaved: 'Use saved location', clearLocation: 'Clear search location', searchLocation: 'Search location',
+    temporaryLocation: 'Location for this search', nationwide: 'All Jordan',
     trigger: 'Search address', title: 'Save an address for nearby search', city: 'City', street: 'Street', building: 'Building',
     save: 'Save address', close: 'Close', loading: 'Loading…', missing: 'Select your location on the map.',
     legend: 'Map location', map: 'Select your address on the map',
     center: 'Use map center', placed: 'Location pinned.', empty: 'Click the map or use its center to place a pin.',
+    addSaved: 'Add location', editSaved: 'Change location', removeSaved: 'Remove location',
+    removeTitle: 'Remove saved location?', removeHelp: 'You can still use a location for an individual search.',
+    manage: 'Manage address', keep: 'Keep address', confirmRemoval: 'Confirm removal', remove: 'Remove address',
     device: 'Use device location', locating: 'Finding your location…',
     locationUnavailable: 'Device location is unavailable. You can place a pin on the map.',
+    addressLoading: 'Looking up the address…', addressMissing: 'No address details were found for this pin.',
+    addressUnavailable: 'Address lookup is unavailable right now.',
 };
 
 const placesCopy = arabic ? {
@@ -26,21 +41,24 @@ const placesCopy = arabic ? {
     use: 'استخدم هذا الموقع', clear: 'إزالة دبوس البحث',
     empty: 'لا توجد أماكن مطابقة. جرّب اسمًا آخر أو ضع دبوسًا على الخريطة.',
     unavailable: 'البحث في الخريطة غير متاح مؤقتًا. يمكنك وضع دبوس يدويًا.',
-    source: 'يُرسل نص البحث أثناء الكتابة إلى Photon للبحث في OpenStreetMap.',
+    source: 'يستخدم Photon نص البحث وموقع الدبوس المختار للبحث في OpenStreetMap.',
 } : {
     title: 'Choose a location', search: 'Search for a city or place', matches: 'Matching places',
     use: 'Use this location', clear: 'Clear search pin',
     empty: 'No matching places. Try a different name or drop a pin on the map.',
     unavailable: 'Map search is temporarily unavailable. You can still drop a pin.',
-    source: 'Photon searches OpenStreetMap as you type.',
+    source: 'Photon looks up search text and selected pins in OpenStreetMap.',
 };
 
-export default function CustomerSearchAddress({ onSaved, manage = false, searchPin, onPinChange }) {
+export default function CustomerSearchAddress({ onSaved, manage = false, searchPin, onPinChange, location, onUseSaved, savedAddress }) {
     const dialog = useRef(null);
     const titleId = useId();
     const resultsId = useId();
     const trigger = useRef(null);
     const locationRequest = useRef(0);
+    const addressForm = useRef(null);
+    const autoFields = useRef({});
+    const mapAddress = useMapAddress();
     const temporary = Boolean(onPinChange);
     const [placeText, setPlaceText] = useState('');
     const [placeQuery, setPlaceQuery] = useState('');
@@ -52,6 +70,7 @@ export default function CustomerSearchAddress({ onSaved, manage = false, searchP
     const [center, setCenter] = useState(null);
     const [address, setAddress] = useState(null);
     const [coordinates, setCoordinates] = useState(null);
+    const [pinAddress, setPinAddress] = useState('');
     const [active, setActive] = useState(false);
     const [busy, setBusy] = useState(false);
     const [locating, setLocating] = useState(false);
@@ -90,7 +109,8 @@ export default function CustomerSearchAddress({ onSaved, manage = false, searchP
         document.getElementById(resultsId + '-' + highlighted)?.scrollIntoView({ block: 'nearest' });
     }, [suggestionsOpen, highlighted, resultsId]);
 
-    async function open() {
+    async function open(removeRequested = false) {
+        setRemoving(removeRequested);
         setError('');
         setCenter(null);
         dialog.current.showModal();
@@ -160,6 +180,15 @@ export default function CustomerSearchAddress({ onSaved, manage = false, searchP
         setLocating(false);
         setError('');
         setCoordinates(position);
+        setPinAddress('');
+        const apply = mapFieldUpdates(addressForm.current, ['city', 'street', 'building'], autoFields.current);
+        mapAddress.lookup(position, arabic ? 'ar' : 'en', data => {
+            if (temporary) {
+                setPinAddress([data.building, data.street, data.city].filter(Boolean).join(arabic ? '، ' : ', '));
+            } else {
+                apply(data);
+            }
+        });
     }
 
     function queuePlaceSearch(value) {
@@ -227,14 +256,31 @@ export default function CustomerSearchAddress({ onSaved, manage = false, searchP
         }, { maximumAge: 60000, timeout: 10000 });
     }
 
-    return <div className="medicine-address">
+    const searchLocation = Boolean(onUseSaved);
+    const usingSaved = location?.source === 'saved';
+    const canClear = searchPin || usingSaved;
+    const canRestore = location?.saved_city && !usingSaved;
+
+    return <div className={'medicine-address' + (searchLocation ? ' medicine-search-location' : '')}>
         <button ref={trigger} type="button" className="button secondary" disabled={busy} aria-haspopup="dialog"
-            onClick={open}><Icon name="location" />{temporary ? placesCopy.title : manage ? 'Manage address' : copy.trigger}</button>
-        {temporary && searchPin && <button type="button" className="text-button" onClick={() => onPinChange(null)}>
-            {placesCopy.clear}
+            onClick={() => open()}><Icon name="location" />{searchLocation ? copy.searchLocation : temporary ? placesCopy.title
+                : manage ? (savedAddress ? copy.editSaved : copy.addSaved) : copy.trigger}</button>
+        {manage && savedAddress && <button type="button" className="button secondary customer-profile-danger" disabled={busy}
+            onClick={() => open(true)}><Icon name="delete" />{copy.removeSaved}</button>}
+        {searchLocation && <span className="medicine-location-status" role="status" dir="auto">
+            {searchPin ? copy.temporaryLocation : usingSaved ? location.saved_city : copy.nationwide}
+        </span>}
+        {searchLocation && canRestore && <button type="button" className="button secondary" onClick={onUseSaved}>
+            <Icon name="location" />{copy.useSaved}
+        </button>}
+        {temporary && canClear && <button type="button" className="button secondary" onClick={() => onPinChange(null)}>
+            <Icon name="close" />{searchLocation ? copy.clearLocation : placesCopy.clear}
         </button>}
         <dialog ref={dialog} className="medicine-address-dialog" aria-labelledby={titleId}
             onClose={() => {
+                mapAddress.clear();
+                autoFields.current = {};
+                setPinAddress('');
                 locationRequest.current++;
                 resetPlaceSearch();
                 setPlaceText('');
@@ -244,13 +290,15 @@ export default function CustomerSearchAddress({ onSaved, manage = false, searchP
                 trigger.current?.focus();
             }}>
             <div className="medicine-filter-heading">
-                <h2 id={titleId}>{temporary ? placesCopy.title : copy.title}</h2>
+                <h2 id={titleId}>{removing ? copy.removeTitle : temporary ? placesCopy.title : copy.title}</h2>
                 <button type="button" className="medicine-icon" aria-label={copy.close}
                     onClick={() => dialog.current.close()}><Icon name="close" /></button>
             </div>
+            {searchLocation && location?.saved_city && <button type="button" className="button secondary"
+                onClick={() => { onUseSaved(); dialog.current.close(); }}><Icon name="location" />{copy.useSaved}</button>}
             <Notice error>{error}</Notice>
             {busy && !active && <p role="status">{copy.loading}</p>}
-            {active && <>
+            {active && !removing && <>
                 <div className="medicine-place-search">
                     <Field label={placesCopy.search}>
                         <input name="place" type="search" role="combobox" aria-autocomplete="list"
@@ -288,7 +336,7 @@ export default function CustomerSearchAddress({ onSaved, manage = false, searchP
                 <p className="medicine-place-source"><a href="https://www.openstreetmap.org/copyright" target="_blank"
                     rel="noopener noreferrer">{placesCopy.source}</a></p>
             </>}
-            {active && <form onSubmit={save}>
+            {active && !removing && <form ref={addressForm} onSubmit={save}>
                 {!temporary && ['city', 'street', 'building'].map(field => <Field key={field} label={copy[field]}>
                     <input name={field} maxLength={field === 'street' ? 150 : 100} defaultValue={address?.[field]} required />
                 </Field>)}
@@ -298,13 +346,19 @@ export default function CustomerSearchAddress({ onSaved, manage = false, searchP
                 <Suspense fallback={<p role="status">{copy.loading}</p>}>
                     <LocationPicker coordinates={coordinates} center={center} onChange={placePin} labels={copy} />
                 </Suspense>
-                <button className="button primary" disabled={busy || (temporary && !coordinates)}>{temporary ? placesCopy.use : copy.save}</button>
+                {pinAddress && <p role="status" dir="auto">{pinAddress}</p>}
+                {mapAddress.status === 'loading' && <p role="status">{copy.addressLoading}</p>}
+                {mapAddress.status === 'missing' && <p role="status">{copy.addressMissing}</p>}
+                {mapAddress.status === 'unavailable' && <p role="status">{copy.addressUnavailable}</p>}
+                <button className="button primary" disabled={busy || (temporary ? !coordinates : mapAddress.status === 'loading')}>{temporary ? placesCopy.use : copy.save}</button>
             </form>}
-            {manage && active && address && (removing ? <div className="customer-reservation-links">
-                <button className="button secondary" type="button" disabled={busy} onClick={() => setRemoving(false)}>Keep address</button>
-                <button className="button secondary" type="button" disabled={busy} onClick={remove}>Confirm removal</button>
-            </div> : <button className="button secondary" type="button" disabled={busy}
-                onClick={() => setRemoving(true)}>Remove address</button>)}
+            {manage && active && removing && <>
+                <p>{copy.removeHelp}</p>
+                <div className="customer-reservation-links">
+                    <button className="button secondary" type="button" disabled={busy} onClick={() => dialog.current.close()}><Icon name="close" />{copy.keep}</button>
+                    <button className="button secondary customer-profile-danger" type="button" disabled={busy} onClick={remove}><Icon name="delete" />{copy.confirmRemoval}</button>
+                </div>
+            </>}
         </dialog>
     </div>;
 }

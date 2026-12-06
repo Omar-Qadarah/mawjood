@@ -25,7 +25,8 @@ final class PortalAccess
 
     public static function destination(User $user, ?string $intended): string
     {
-        $paths = match (self::role($user)) {
+        $role = self::role($user);
+        $paths = match ($role) {
             'admin' => ['/admin'],
             'owner' => ['/owner'],
             'customer' => ['/my-reservations', '/my-profile', '/read-prescription', '/reserve'],
@@ -33,6 +34,12 @@ final class PortalAccess
         };
 
         $target = parse_url($intended ?? '');
+        if (($target['path'] ?? null) === '/signup' && in_array($role, ['owner', 'customer'], true)) {
+            parse_str($target['query'] ?? '', $query);
+            if (($query['from'] ?? null) === 'owner') {
+                return route('customer.signup', ['from' => 'owner', 'lang' => ($query['lang'] ?? null) === 'ar' ? 'ar' : 'en'], absolute: false);
+            }
+        }
         if (in_array($target['path'] ?? null, $paths, true)) {
             return $target['path'].(isset($target['query']) ? '?'.$target['query'] : '');
         }

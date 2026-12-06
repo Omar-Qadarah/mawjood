@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\Admin\InsuranceCompanyController;
 use App\Http\Controllers\Api\V1\Auth\CustomerAddressController;
 use App\Http\Controllers\Api\V1\Pharmacy\OwnerPharmacyInsuranceController;
 use App\Http\Controllers\Api\V1\Auth\ChangePasswordController;
+use App\Http\Controllers\Api\V1\Auth\CloseCustomerAccountController;
 use App\Http\Controllers\Api\V1\Admin\AdminPharmacyController;
 use App\Http\Controllers\Api\V1\Auth\AccountProfileController;
 use App\Http\Controllers\Api\V1\Admin\AdminReservationController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\Api\V1\Auth\ResetAdminPasswordController;
 use App\Http\Controllers\Api\V1\Auth\SendAdminPasswordResetController;
 use App\Http\Controllers\Api\V1\Medicine\MedicineSearchController;
 use App\Http\Controllers\Api\V1\Medicine\PlaceSearchController;
+use App\Http\Controllers\Api\V1\Medicine\ReversePlaceController;
 use App\Http\Controllers\Api\V1\Medicine\SmartMedicineSearchController;
 use App\Http\Controllers\Api\V1\Pharmacy\InventoryCatalogController;
 use App\Http\Controllers\Api\V1\Pharmacy\OwnedPharmaciesController;
@@ -82,6 +84,7 @@ Route::prefix('v1')
             ->whereNumber('pharmacy')->middleware('throttle:60,1,public-pharmacy-stock')->name('pharmacies.medicines');
         Route::get('medicines/search', MedicineSearchController::class)->name('medicines.search');
         Route::get('places/search', PlaceSearchController::class)->middleware('throttle:30,1,place-search')->name('places.search');
+        Route::get('places/reverse', ReversePlaceController::class)->middleware('throttle:30,1,place-reverse')->name('places.reverse');
 
         Route::post('medicines/smart-search', SmartMedicineSearchController::class)
             ->middleware('throttle:smart-search')->name('medicines.smart-search');
@@ -181,6 +184,18 @@ Route::prefix('v1')
                 ->whereNumber('reservation')->name('reservations.prescription.image');
 
             Route::middleware(EnsurePortalAccess::class.':customer')->group(function () {
+                Route::post('customer/profile/avatar', [AccountProfileController::class, 'updateCustomerAvatar'])
+                    ->middleware('throttle:10,1,customer-avatar')->name('customer.profile.avatar.update');
+                Route::delete('customer/profile/avatar', [AccountProfileController::class, 'removeCustomerAvatar'])
+                    ->middleware('throttle:10,1,customer-avatar')->name('customer.profile.avatar.destroy');
+                Route::patch('customer/profile/password', ChangePasswordController::class)
+                    ->middleware('throttle:10,1,customer-password')->name('customer.profile.password');
+                Route::delete('customer/profile', CloseCustomerAccountController::class)
+                    ->middleware('throttle:5,1,customer-close')->name('customer.profile.destroy');
+                Route::get('customer/profile/avatar', [AccountProfileController::class, 'avatar'])->name('customer.profile.avatar');
+                Route::get('customer/profile/avatar/original', [AccountProfileController::class, 'originalAvatar'])
+                    ->name('customer.profile.avatar.original');
+
                 Route::get('customer/address', [CustomerAddressController::class, 'show'])->name('customer.address.show');
                 Route::patch('customer/address', [CustomerAddressController::class, 'update'])->name('customer.address.update');
                 Route::delete('customer/address', [CustomerAddressController::class, 'destroy'])->name('customer.address.destroy');

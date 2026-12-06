@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Icon, Notice } from '../admin/ui';
 import { places } from '../places';
 import SmartMedicineSearch from './SmartMedicineSearch';
+import CustomerSearchAddress from './CustomerSearchAddress';
 import PrescriptionSearchField from './PrescriptionSearchField';
 import CatalogCard, { MedicinePackageImage } from './CatalogCard';
 import { request } from '../services/laravel';
@@ -241,6 +242,7 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
     const [insurers, setInsurers] = useState([]);
     const [insurersError, setInsurersError] = useState(false);
     const [searchPin, setSearchPin] = useState(null);
+    const [ignoreSavedLocation, setIgnoreSavedLocation] = useState(params.get('location') === 'none');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const dialog = useRef(null);
@@ -281,6 +283,7 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
         if (filters.insurer && filters.insurer !== 'none') query.set('insurer_id', filters.insurer);
         else query.set('no_insurance', filters.insurer === 'none' ? '1' : '0');
         if (mapOpen) query.set('include_map', '1');
+        if (ignoreSavedLocation) query.set('ignore_saved_location', '1');
         if (searchPin) {
             query.set('latitude', searchPin.latitude);
             query.set('longitude', searchPin.longitude);
@@ -291,6 +294,8 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
             if (value === null) url.searchParams.delete(name);
             else url.searchParams.set(name, value);
         }
+        if (ignoreSavedLocation) url.searchParams.set('location', 'none');
+        else url.searchParams.delete('location');
         if (corrected) url.searchParams.set('smart_correction', '1');
         else url.searchParams.delete('smart_correction');
         url.searchParams.set('catalog_view', view);
@@ -330,7 +335,7 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
             if (!controller.signal.aborted) setLoading(false);
         });
         return () => controller.abort();
-    }, [search, medicineId, filters, page, view, perPage, mapOpen, searchPin, browsePharmacies, corrected]);
+    }, [search, medicineId, filters, page, view, perPage, mapOpen, searchPin, ignoreSavedLocation, browsePharmacies, corrected]);
 
     function updateFilters(change) {
         setPage(1);
@@ -363,6 +368,15 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
         dialog.current.showModal();
     }
 
+    function changeSearchLocation(mode, pin = null) {
+        setPage(1);
+        setSearchPin(pin);
+        setIgnoreSavedLocation(mode !== 'saved');
+        if (mode !== 'clear' && filters.radius === 'all' && !filters.governorate && !filters.city) {
+            updateFilters({ radius: defaultFilters.radius });
+        }
+    }
+
     function closeMap() {
         setMapOpen(false);
         requestAnimationFrame(() => mapTrigger.current?.focus({ preventScroll: true }));
@@ -392,13 +406,14 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
                     </form>
                     <SmartMedicineSearch getInput={() => searchInput.current} onSearch={(term, changed) => showSearch(term, null, changed)} />
                 </div>
+                <CustomerSearchAddress searchPin={searchPin} location={results?.meta.location}
+                    onPinChange={pin => changeSearchLocation(pin ? 'temporary' : 'clear', pin)}
+                    onUseSaved={() => changeSearchLocation('saved')} />
                 {!mapOpen && <Notice error>{error}</Notice>}
             </div>
-            <MedicineSearchSidebar {...{ words, arabic, filters, results, insurers, browseMode, perPage,
-                searchPin, insurersError }}
+            <MedicineSearchSidebar {...{ words, arabic, filters, results, insurers, browseMode, perPage, insurersError }}
                 onChange={updateFilters} onPageSizeChange={changePageSize}
-                onReset={() => { updateFilters(defaultFilters); changePageSize(defaultPageSizes[view]); }}
-                onPinChange={pin => { setPage(1); setSearchPin(pin); }} />
+                onReset={() => { updateFilters(defaultFilters); changePageSize(defaultPageSizes[view]); }} />
             <div className="medicine-result-list" aria-busy={loading}>
                 {mapOpen && <div className="medicine-mobile-map-toolbar">
                     <button type="button" className="medicine-icon medicine-map-back" ref={mobileMapBack} aria-label={words.backToResults}
@@ -413,7 +428,6 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
                         {(!browseMode || browsePharmacies) && !mapOpen && <button type="button" className="medicine-icon"
                             aria-label={words.backToCatalog} title={words.backToCatalog}
                             onClick={() => {
-                                setSearchPin(null);
                                 updateFilters(defaultFilters);
                                 showSearch('');
                             }}><Icon name="medicines" /></button>}

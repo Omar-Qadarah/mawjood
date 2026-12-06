@@ -7,7 +7,18 @@ const clampPosition = value => Math.round(Math.max(0, Math.min(100, value)));
 const clampZoom = value => Math.round(Math.max(1, Math.min(3, value)) * 20) / 20;
 const touchDistance = ([first, second]) => Math.hypot(first.x - second.x, first.y - second.y);
 
-export function ProfilePhotoCrop({ source, initialCrop, onApply, onBack }) {
+export function ProfilePhotoCrop({ source, initialCrop, onApply, onBack, arabic = false }) {
+    const copy = arabic ? {
+        badImage: 'تعذّر فتح الصورة.', cropError: 'تعذّر قص الصورة. أعد المحاولة.',
+        preview: 'معاينة القص الدائري', help: 'اسحب لتغيير الموضع. استخدم إصبعين أو شريط التكبير.',
+        zoom: 'التكبير', horizontal: 'الموضع الأفقي', vertical: 'الموضع العمودي',
+        back: 'رجوع', reset: 'إعادة ضبط القص', apply: 'اعتماد القص',
+    } : {
+        badImage: 'This photo could not be opened.', cropError: 'The crop could not be created. Try again.',
+        preview: 'Circular crop preview', help: 'Drag to reposition. Pinch, scroll, or use the slider to zoom.',
+        zoom: 'Zoom', horizontal: 'Horizontal position', vertical: 'Vertical position',
+        back: 'Back', reset: 'Reset crop', apply: 'Apply crop',
+    };
     const [crop, setCrop] = useState(() => initialCrop ? {
         zoom: Number(initialCrop.zoom), horizontal: Number(initialCrop.horizontal), vertical: Number(initialCrop.vertical),
     } : centered);
@@ -22,10 +33,10 @@ export function ProfilePhotoCrop({ source, initialCrop, onApply, onBack }) {
     useEffect(() => {
         const photo = new Image();
         photo.onload = () => setImage(photo);
-        photo.onerror = () => setError('This photo could not be opened.');
+        photo.onerror = () => setError(copy.badImage);
         photo.src = source;
         return () => { photo.onload = null; photo.onerror = null; };
-    }, [source]);
+    }, [source, copy.badImage]);
 
     useEffect(() => {
         if (!image) return;
@@ -122,7 +133,7 @@ export function ProfilePhotoCrop({ source, initialCrop, onApply, onBack }) {
             if (blob) {
                 onApply(new File([blob], 'profile-crop.png', { type: 'image/png' }), crop);
             } else {
-                setError('The crop could not be created. Try again.');
+                setError(copy.cropError);
                 setApplying(false);
             }
         }, 'image/png');
@@ -130,22 +141,22 @@ export function ProfilePhotoCrop({ source, initialCrop, onApply, onBack }) {
 
     return <div className="profile-crop">
         <Notice error>{error}</Notice>
-        <canvas ref={canvas} width={size} height={size} role="img" aria-label="Circular crop preview" aria-describedby="profile-crop-help"
+        <canvas ref={canvas} width={size} height={size} role="img" aria-label={copy.preview} aria-describedby="profile-crop-help"
             onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag}
             onPointerCancel={endDrag} onLostPointerCapture={endDrag} />
-        <p id="profile-crop-help">Drag to reposition. Pinch, scroll, or use the slider to zoom.</p>
+        <p id="profile-crop-help">{copy.help}</p>
         <fieldset className="profile-crop-controls" disabled={!image || applying}>
-            <Field label="Zoom"><input type="range" min="1" max="3" step="0.05" value={crop.zoom}
+            <Field label={copy.zoom}><input type="range" min="1" max="3" step="0.05" value={crop.zoom}
                 onChange={event => change('zoom', event.target.value)} /></Field>
-            <Field label="Horizontal position"><input type="range" min="0" max="100" value={crop.horizontal}
+            <Field label={copy.horizontal}><input type="range" min="0" max="100" value={crop.horizontal}
                 onChange={event => change('horizontal', event.target.value)} /></Field>
-            <Field label="Vertical position"><input type="range" min="0" max="100" value={crop.vertical}
+            <Field label={copy.vertical}><input type="range" min="0" max="100" value={crop.vertical}
                 onChange={event => change('vertical', event.target.value)} /></Field>
         </fieldset>
         <footer className="form-actions">
-            <button className="button secondary" type="button" onClick={onBack}>Back</button>
-            <button className="button secondary" type="button" disabled={!image || applying} onClick={() => setCrop(centered)}>Reset crop</button>
-            <button className="button primary" type="button" disabled={!image || applying} onClick={applyCrop}>Apply crop</button>
+            <button className="button secondary" type="button" onClick={onBack}>{copy.back}</button>
+            <button className="button secondary" type="button" disabled={!image || applying} onClick={() => setCrop(centered)}>{copy.reset}</button>
+            <button className="button primary" type="button" disabled={!image || applying} onClick={applyCrop}>{copy.apply}</button>
         </footer>
     </div>;
 }

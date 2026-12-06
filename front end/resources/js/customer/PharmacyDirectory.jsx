@@ -73,6 +73,7 @@ function Directory() {
     const [filters, setFilters] = useState(blankFilters);
     const [input, setInput] = useState('');
     const [location, setLocation] = useState(null);
+    const [ignoreSavedLocation, setIgnoreSavedLocation] = useState(() => new URLSearchParams(window.location.search).get('location') === 'none');
     const [page, setPage] = useState(1);
     const [result, setResult] = useState(null);
     const [view, setView] = useState('cards');
@@ -87,12 +88,14 @@ function Directory() {
         setBusy(true);
         setError(false);
         setMapError(false);
-        searchPharmacies(root.dataset.searchUrl, { ...filters, ...location, page, include_map: includeMap }, request.signal)
+        searchPharmacies(root.dataset.searchUrl, {
+            ...filters, ...location, page, include_map: includeMap, ignore_saved_location: ignoreSavedLocation,
+        }, request.signal)
             .then(data => { if (!request.signal.aborted) setResult(data); })
             .catch(() => { if (!request.signal.aborted) { setResult(null); setError(true); } })
             .finally(() => { if (!request.signal.aborted) setBusy(false); });
         return () => request.abort();
-    }, [filters, location, page, view]);
+    }, [filters, location, ignoreSavedLocation, page, view]);
 
     function update(change) {
         setPage(1);
@@ -103,12 +106,16 @@ function Directory() {
         setPage(1);
         setInput('');
         setFilters(blankFilters);
-        setLocation(null);
     }
 
-    function updateLocation(pin) {
+    function updateLocation(pin, useSaved = false) {
         setPage(1);
         setLocation(pin);
+        setIgnoreSavedLocation(!useSaved);
+        const url = new URL(window.location.href);
+        if (useSaved) url.searchParams.delete('location');
+        else url.searchParams.set('location', 'none');
+        window.history.replaceState(window.history.state, '', url);
     }
 
     const pharmacies = result?.pharmacies;
@@ -125,6 +132,8 @@ function Directory() {
                     dir="auto" aria-label={words.search} placeholder={words.search} />
                 <button type="submit" className="button primary medicine-search-submit" aria-label={words.find}><Icon name="search" /></button>
             </form>
+            <CustomerSearchAddress searchPin={location} location={result?.location} onPinChange={updateLocation}
+                onUseSaved={() => updateLocation(null, true)} />
         </div>
         <SearchFilterSidebar className="directory-sidebar" words={words} onReset={reset} filters={<>
             <div className="medicine-filter-fields">
@@ -133,8 +142,7 @@ function Directory() {
             <PageSizeField label={words.perPage} value={filters.per_page} sizes={directoryPageSizes}
                 onChange={per_page => update({ per_page })} />
         </>}>
-            <CustomerSearchAddress searchPin={location} onPinChange={updateLocation} />
-            {location && <p className="directory-nearest" role="status">{words.nearest}</p>}
+            {result?.location?.source && <p className="directory-nearest" role="status">{words.nearest}</p>}
         </SearchFilterSidebar>
         <section className="directory-content" aria-labelledby="directory-title">
             <div className="directory-toolbar">

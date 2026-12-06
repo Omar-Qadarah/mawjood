@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\Auth\LogoutController;
 use App\Http\Controllers\Customer\DemoMedicinePhotoController;
 use App\Http\Controllers\Customer\PharmacyDirectoryController;
 use App\Http\Controllers\Customer\PublicPharmacyPhotoController;
@@ -29,6 +30,7 @@ Route::get('/pharmacies/{pharmacy}/photos/{photo}', PublicPharmacyPhotoControlle
     ->whereNumber('pharmacy')->whereIn('photo', ['cover', 'profile'])->name('customer.pharmacies.photo');
 Route::view('/signup', 'customer-signup')->name('customer.signup');
 Route::get('/login', LoginPageController::class)->name('login');
+Route::post('/logout', [LogoutController::class, 'redirectHome'])->middleware('auth')->name('logout');
 Route::view('/admin', 'admin.pharmacies')->middleware(EnsurePortalAccess::class.':admin')->name('admin.pharmacies');
 Route::view('/owner', 'owner.portal')->middleware(EnsurePortalAccess::class.':owner')->name('owner.portal');
 Route::view('/forgot-password', 'admin.password-recovery', ['mode' => 'request'])->name('admin.password.request');

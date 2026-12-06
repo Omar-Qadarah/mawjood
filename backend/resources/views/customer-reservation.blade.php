@@ -2,11 +2,17 @@
     $searchPage = request()->routeIs('customer.reserve') && !request()->filled('reservation')
         && !(request()->filled('pharmacy') && request()->filled('listing'));
     $prescriptionPage = request()->routeIs('customer.prescription');
-    $showNavigation = $searchPage || $prescriptionPage;
+    $profilePage = request()->routeIs('customer.profile');
+    $historyPage = request()->routeIs('customer.reservations');
+    $showNavigation = $searchPage || $prescriptionPage || $profilePage || $historyPage;
     $language = $showNavigation && request()->query('lang') !== 'en' ? 'ar' : 'en';
-    $title = $prescriptionPage
-        ? ($language === 'ar' ? 'موجود · قراءة الوصفة الطبية' : 'Mawjood · Read prescription')
-        : ($language === 'ar' ? 'موجود · البحث عن الأدوية' : 'Mawjood · Reserve medicine');
+    $title = match (true) {
+        $profilePage && request()->query('section') === 'settings' => $language === 'ar' ? 'موجود · الإعدادات' : 'Mawjood · Settings',
+        $profilePage => $language === 'ar' ? 'موجود · ملفي الشخصي' : 'Mawjood · My profile',
+        $historyPage => $language === 'ar' ? 'موجود · حجوزاتي' : 'Mawjood · My reservations',
+        $prescriptionPage => $language === 'ar' ? 'موجود · قراءة الوصفة الطبية' : 'Mawjood · Read prescription',
+        default => $language === 'ar' ? 'موجود · البحث عن الأدوية' : 'Mawjood · Reserve medicine',
+    };
 @endphp
 <!doctype html>
 <html lang="{{ $language }}" dir="{{ $language === 'ar' ? 'rtl' : 'ltr' }}">
@@ -18,7 +24,7 @@
     @viteReactRefresh
     @vite('resources/js/customer/ReservationPage.jsx')
 </head>
-<body @class(['customer-search-shell' => $searchPage, 'customer-prescription-page' => $prescriptionPage])>
+<body @class(['customer-search-shell' => $searchPage, 'customer-prescription-page' => $prescriptionPage, 'customer-profile-shell' => $profilePage, 'customer-reservation-history-shell' => $historyPage])>
     @if ($showNavigation)
         <x-customer.site-header />
     @endif

@@ -50,10 +50,13 @@
             @if ($role)
                 <details class="customer-account-menu" name="customer-header-menu">
                     <summary class="customer-avatar-button" aria-label="{{ $accountLabel }}" title="{{ $accountLabel }}">
-                        @if ($avatarUrl)
-                            <img src="{{ $avatarUrl }}" width="40" height="40" alt="">
+                        <img data-account-avatar @if ($avatarUrl) src="{{ $avatarUrl }}" @else hidden @endif width="40" height="40" alt="">
+                        @if ($initials)
+                            <span data-account-avatar-fallback @if ($avatarUrl) hidden @endif aria-hidden="true">{{ $initials }}</span>
                         @else
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4"/><path d="M4 21a8 8 0 0 1 16 0Z"/></svg>
+                            <svg data-account-avatar-fallback @if ($avatarUrl) hidden @endif viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="12" cy="7.5" r="4"/><path d="M4 21a8 8 0 0 1 16 0Z"/>
+                            </svg>
                         @endif
                     </summary>
                     <nav aria-label="{{ $accountLabel }}">
@@ -61,6 +64,10 @@
                         @foreach ($accountLinks as $route => $label)
                             <a href="{{ route($route, $locale) }}">{{ $label }}</a>
                         @endforeach
+                        <form class="customer-account-sign-out" method="post" action="{{ route('logout', $locale) }}">
+                            @csrf
+                            <button type="submit">{{ $arabic ? 'تسجيل الخروج' : 'Sign out' }}</button>
+                        </form>
                     </nav>
                 </details>
             @else

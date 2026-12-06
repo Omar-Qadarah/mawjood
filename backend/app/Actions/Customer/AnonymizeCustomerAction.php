@@ -3,21 +3,35 @@
 namespace App\Actions\Customer;
 
 use App\Enums\PlatformRole;
+use App\Enums\ReservationStatus;
 use App\Models\AuditLog;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class AnonymizeCustomerAction
 {
-    public function execute(User $customer, User $admin): User
+    public function execute(User $customer, User $actor, ?string $currentPassword = null): User
     {
-        return DB::transaction(function () use ($customer, $admin): User {
+        return DB::transaction(function () use ($customer, $actor, $currentPassword): User {
             $customer = User::query()->lockForUpdate()->findOrFail($customer->id);
             abort_unless($customer->platform_role === PlatformRole::Customer, 404);
 
             if ($customer->anonymized_at !== null) {
                 return $customer;
+            }
+
+            if ($actor->is($customer)) {
+                abort_unless($customer->is_active, 403);
+                if (! $customer->password || ! Hash::check($currentPassword ?? '', $customer->password)) {
+                    throw ValidationException::withMessages(['current_password' => 'The current password is incorrect.']);
+                }
+
+                abort_if(DB::table('reservations')->where('user_id', $customer->id)
+                    ->whereIn('status', [ReservationStatus::Pending->value, ReservationStatus::Confirmed->value])->exists(),
+                    409, 'Finish or cancel your active reservations before deleting your account.');
             }
 
             $email = $customer->email;
@@ -55,7 +69,7 @@ class AnonymizeCustomerAction
             }
 
             AuditLog::forceCreate([
-                'actor_id' => $admin->id,
+                'actor_id' => $actor->id,
                 'action' => 'customer.anonymized',
                 'subject_type' => $customer->getMorphClass(),
                 'subject_id' => $customer->id,

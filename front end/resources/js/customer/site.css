@@ -37,12 +37,20 @@
 }
 .customer-avatar-button svg { width:24px; height:24px; fill:currentColor; }
 .customer-avatar-button img { width:100%; height:100%; object-fit:cover; }
+.customer-avatar-button [hidden] { display:none; }
+.customer-avatar-button span[data-account-avatar-fallback] { font-weight:750; }
 .customer-header :is(.customer-mobile-menu,.customer-account-menu) nav {
     position: absolute; inset-block-start: calc(100% + 6px); inset-inline-end: 0; min-width: 190px;
     padding: 5px 12px; background: #fff; border: 1px solid #d5e6e2; border-radius: 10px;
 }
 .customer-header :is(.customer-mobile-menu,.customer-account-menu) nav a { display:flex; align-items:center; min-height:44px; }
 .customer-header :is(.customer-mobile-menu,.customer-account-menu) nav a + a { border-top:1px solid #d5e6e2; }
+.customer-account-sign-out { margin:0; border-top:1px solid #d5e6e2; }
+.customer-account-sign-out button {
+    display:block; width:100%; min-height:44px; padding:0; border:0;
+    background:none; color:inherit; font:inherit; text-align:start; cursor:pointer;
+}
+.customer-account-sign-out button:hover { text-decoration:underline; text-underline-offset:.2em; }
 .customer-header nav a[aria-current="page"], .customer-desktop-nav a:hover { color:#09636a; background:#e4f5f2; }
 .customer-header details nav a:hover { text-decoration:underline; text-underline-offset:.2em; }
 .customer-account-name { margin:.65rem 0 0; padding-block-end:.5rem; border-bottom:1px solid #d5e6e2; color:#435e71; font-weight:650; overflow-wrap:anywhere; }

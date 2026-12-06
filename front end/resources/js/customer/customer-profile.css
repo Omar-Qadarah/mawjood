@@ -1,0 +1,119 @@
+.customer-profile-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background: #f1f6f5;
+}
+
+.customer-profile-shell #mawjood-reserve { flex: 1; }
+
+.customer-profile-page {
+    width: min(calc(100% - 2rem), 66rem);
+    margin: clamp(1.5rem, 5vw, 3.5rem) auto;
+    color: #143656;
+}
+
+.customer-profile-heading,
+.customer-profile-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .65rem;
+}
+
+.customer-profile-heading {
+    justify-content: space-between;
+    margin-block-end: 1.25rem;
+}
+
+.customer-profile-page :where(h1, h2, h3, p) { margin: 0; }
+.customer-profile-heading h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); }
+.customer-profile-card h2 { font-size: 1.2rem; }
+.customer-profile-card h3 { font-size: 1rem; }
+.customer-profile-card p:not(.notice) { color: #476075; margin-block-start: .3rem; }
+
+.customer-profile-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
+}
+
+.customer-profile-card {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+    padding: clamp(1rem, 3vw, 1.6rem);
+    background: #fff;
+    border: 1px solid #ccdfdc;
+    border-radius: 1rem;
+}
+
+.customer-profile-photo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem;
+    background: #eef7f6;
+    border-radius: .75rem;
+}
+
+.customer-profile-avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: clamp(4rem, 15vw, 5.25rem);
+    aspect-ratio: 1;
+    overflow: hidden;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: #d5eeea;
+    color: #086b61;
+    font-size: 1.35rem;
+    font-weight: 750;
+}
+
+.customer-profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.customer-profile-photo-controls { flex: 1 1 12rem; min-width: 0; }
+.customer-profile-photo-controls .customer-profile-actions { margin-block-start: .7rem; }
+.customer-profile-page .button { min-height: 44px; white-space: normal; text-align: start; }
+.customer-profile-card .details { margin: 0; overflow-wrap: anywhere; }
+.customer-profile-card address { font-style: normal; overflow-wrap: anywhere; }
+
+.customer-account-layout { display:grid; grid-template-columns: 10rem minmax(0,1fr); gap:1rem; align-items:start; }
+.customer-account-sidebar {
+    display:grid; gap:.3rem; padding:.55rem; background:#fff; border:1px solid #ccdfdc; border-radius:.8rem;
+}
+.customer-account-sidebar a {
+    display:flex; align-items:center; gap:.55rem; min-height:44px; padding:.45rem .55rem;
+    text-decoration:none; color:#143656; border-radius:.5rem;
+}
+.customer-account-sidebar a[aria-current="page"] { background:#e4f5f2; color:#086b61; font-weight:700; }
+.customer-account-sidebar svg, .customer-profile-card h2 svg { flex:none; }
+.customer-profile-card h2 { display:flex; align-items:center; gap:.45rem; }
+.customer-profile-page .customer-account-mobile-toggle { display:none; }
+.customer-account-settings, .customer-account-form { display:grid; gap:1rem; }
+.customer-account-form { gap:.7rem; justify-items:start; }
+.customer-account-form .field { width:min(100%,28rem); margin:0; }
+.customer-profile-danger, .customer-profile-page .customer-profile-danger { color:#a12d38; }
+.customer-profile-photo-controls > .customer-profile-danger { margin-block-start:.45rem; border-color:transparent; background:transparent; padding-inline:0; }
+.customer-profile-page .modal .button { display:inline-flex; align-items:center; gap:.4rem; }
+.customer-profile-crop .profile-crop-controls input { direction:ltr; }
+.customer-profile-crop .profile-crop canvas { width:min(100%,255px); }
+
+@media (max-width: 760px) {
+    .customer-account-layout { grid-template-columns:minmax(0,1fr); }
+    .customer-account-layout > aside { display:none; }
+    .customer-profile-page .customer-account-mobile-toggle { display:inline-flex; }
+    .customer-profile-page .modal:has(.customer-profile-crop) { inset:0; width:100%; max-width:none; height:100dvh; max-height:none; margin:0; border-radius:0; }
+    .customer-profile-page .modal:has(.customer-account-mobile-nav) {
+        inset-block:0; inset-inline:0 auto; width:min(82%,18rem); max-height:none; height:100dvh;
+        margin:0; border-radius:0;
+    }
+}
+.customer-profile-address-empty { padding: .75rem; background: #eef7f6; border-radius: .65rem; }
+
+@media (max-width: 760px) {
+    .customer-profile-grid { grid-template-columns: minmax(0, 1fr); }
+}

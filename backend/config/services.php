@@ -27,6 +27,7 @@ return [
 
     'photon' => [
         'url' => env('PHOTON_SEARCH_URL', 'https://photon.komoot.io/api/'),
+        'reverse_url' => env('PHOTON_REVERSE_URL', rtrim(dirname(rtrim(env('PHOTON_SEARCH_URL', 'https://photon.komoot.io/api/'), '/')), '/').'/reverse'),
     ],
 
     'ollama' => [

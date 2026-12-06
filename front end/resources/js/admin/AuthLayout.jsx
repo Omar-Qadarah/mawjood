@@ -16,8 +16,8 @@ export function SignupSwitch({ selected, selectionQuery = '' }) {
     </div>;
 }
 
-export function AuthLayout({ title, subtitle, brandSubtitle, children }) {
-    return <main className="login-page">
+export function AuthLayout({ title, subtitle, brandSubtitle, className, children }) {
+    return <main className={className ? 'login-page ' + className : 'login-page'}>
         <section className="login-identity">
             <Brand subtitle={brandSubtitle} />
             <div className="login-intro"><h1>{title}</h1><p>{subtitle}</p></div>

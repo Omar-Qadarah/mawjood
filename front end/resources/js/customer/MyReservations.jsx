@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Field, Notice, Status } from '../admin/ui';
+import { Notice } from '../admin/ui';
 import { listCustomerReservations } from '../services/reservations';
 import CancelPickup from './CancelPickup';
 import ContactPharmacyLink from './ContactPharmacyLink';
@@ -8,6 +8,30 @@ import PickupPayment from './PickupPayment';
 import PickupCheckout, { clearHistoryCheckout } from './PickupCheckout';
 import { refreshCheckout } from '../services/checkout';
 import LinkedPrescriptionReservations from './LinkedPrescriptionReservations';
+
+const language = document.documentElement.lang === 'ar' ? 'ar' : 'en';
+const copy = language === 'ar' ? {
+    title: 'حجوزاتي', intro: 'تابع حالة الاستلام وراجع حجوزاتك السابقة.',
+    newReservation: 'حجز جديد', filter: 'حالة الحجز', active: 'الحجوزات النشطة', past: 'الحجوزات السابقة',
+    loading: 'جارٍ تحميل الحجوزات…', emptyActive: 'لا توجد حجوزات نشطة', emptyPast: 'لا توجد حجوزات سابقة',
+    activeHint: 'عند حجز دواء للاستلام، يمكنك متابعة حالة الحجز هنا.',
+    pastHint: 'ستظهر هنا الحجوزات المكتملة أو المغلقة.',
+    details: 'عرض الحجز', pages: 'صفحات الحجوزات', previous: 'السابق', next: 'التالي',
+    page: (current, total) => `صفحة ${current} من ${total}`,
+    cancelled: code => `تم إلغاء الحجز ${code}.`,
+    statuses: { pending: 'بانتظار التأكيد', confirmed: 'مؤكد', completed: 'مكتمل', rejected: 'مرفوض', cancelled: 'ملغى', expired: 'منتهي' },
+} : {
+    title: 'My reservations', intro: 'Track pickup status and look up past reservations.',
+    newReservation: 'New reservation', filter: 'Reservation status', active: 'Active reservations', past: 'Past reservations',
+    loading: 'Loading reservations…', emptyActive: 'No active reservations', emptyPast: 'No past reservations',
+    activeHint: 'When you reserve medicine for pickup, you can track it here.',
+    pastHint: 'Completed and closed reservations will appear here.',
+    details: 'View reservation', pages: 'Reservation pages', previous: 'Previous', next: 'Next',
+    page: (current, total) => `Page ${current} of ${total}`,
+    cancelled: code => `Reservation ${code} was cancelled.`,
+    statuses: { pending: 'Awaiting confirmation', confirmed: 'Confirmed', completed: 'Completed', rejected: 'Declined', cancelled: 'Cancelled', expired: 'Expired' },
+};
+const dateFormat = new Intl.DateTimeFormat(language === 'ar' ? 'ar-JO' : 'en', { dateStyle: 'medium' });
 
 export default function MyReservations() {
     const [status, setStatus] = useState('active');
@@ -85,51 +109,76 @@ export default function MyReservations() {
 
     function handleCancelled(reservation) {
         setResult(null);
-        setConfirmation('Reservation ' + reservation.code + ' was cancelled.');
+        setConfirmation(copy.cancelled(reservation.code));
         setRevision(current => current + 1);
     }
 
-    return <section className="panel reservation-panel" aria-busy={busy}>
-        <Field label="Reservation status">
-            <select value={status} onChange={event => { setResult(null); setStatus(event.target.value); setPage(1); }}>
-                <option value="active">Active</option>
-                <option value="past">Past</option>
-            </select>
-        </Field>
-        <Notice error>{error}</Notice>
-        <Notice>{confirmation}</Notice>
-        {busy && <p role="status">Loading reservations…</p>}
-        {!busy && result?.data.length === 0 && <p>You have no {status} reservations.</p>}
-        <ul className="reservation-lines">{result?.data.map(reservation => reservation.linked_reservations ? <li key={reservation.id}>
-            <LinkedPrescriptionReservations reservations={reservation.linked_reservations} reasons={result.cancellation_reasons} onCancelled={handleCancelled}
-                checkoutProps={checkoutProps} remaining={{ items: reservation.remaining_items, resumeFromId: reservation.resume_from_id }} />
-        </li> : <li key={reservation.id} id={'pickup-' + reservation.id}>
-            <div><strong>{reservation.pharmacy}</strong>
-                <small className="table-secondary">{reservation.code} · {new Date(reservation.created_at).toLocaleDateString()}</small>
-                {reservation.decline_message && <small className="table-secondary">{reservation.decline_message}</small>}
-                <PickupPayment payment={reservation.payment} />
-                <PickupCheckout reservation={reservation} {...checkoutProps} />
+    function changeStatus(next) {
+        if (next === status) return;
+        setBusy(true);
+        setResult(null);
+        setStatus(next);
+        setPage(1);
+    }
+
+    return <>
+        <header className="reservation-booking-header reservation-history-header">
+            <div>
+                <h1>{copy.title}</h1>
+                <p>{copy.intro}</p>
             </div>
-            <Status status={reservation.status} />
-            <div className="customer-reservation-links">
-                <a className="button secondary" href={'/reserve?reservation=' + reservation.id}>View reservation {reservation.code}</a>
-                <ContactPharmacyLink reservation={reservation} />
-                <ReceiptLinks reservation={reservation} />
-                <CancelPickup reservation={reservation} reasons={result.cancellation_reasons} onCancelled={handleCancelled} />
-                {reservation.can_resume_prescription
-                    ? <a className="button primary" href={'/read-prescription?continue_from=' + reservation.id}>
-                        {reservation.standalone_retry
-                            ? (reservation.status === 'rejected' ? 'Search another pharmacy' : 'Search pharmacies again')
-                            : 'Search remaining medicines'}
-                    </a>
-                    : reservation.standalone_retry && <a className="button primary" href="/reserve">Start a new medicine search</a>}
+            <a className="button secondary" href={'/reserve?lang=' + language}>{copy.newReservation}</a>
+        </header>
+        <section className="reservation-history-content" aria-label={copy.title} aria-busy={busy}>
+            <div className="reservation-history-filters" role="group" aria-label={copy.filter}>
+                {['active', 'past'].map(value => <button key={value} className="button secondary" type="button"
+                    aria-pressed={status === value} onClick={() => changeStatus(value)}>{copy[value]}</button>)}
             </div>
-        </li>)}</ul>
-        {result?.last_page > 1 && <nav className="customer-list-pagination" aria-label="Reservation pages">
-            <button className="button secondary" disabled={busy || page === 1} onClick={() => setPage(page - 1)}>Previous</button>
-            <span>Page {page} of {result.last_page}</span>
-            <button className="button secondary" disabled={busy || page >= result.last_page} onClick={() => setPage(page + 1)}>Next</button>
-        </nav>}
-        <a className="text-button" href="/reserve">New reservation</a>
-    </section>;
+            <Notice error>{error}</Notice>
+            <Notice>{confirmation}</Notice>
+            {busy && <p role="status">{copy.loading}</p>}
+            {!busy && result?.data.length === 0 && <div className="panel reservation-booking-card reservation-history-empty" role="status">
+                <h2>{status === 'active' ? copy.emptyActive : copy.emptyPast}</h2>
+                <p>{status === 'active' ? copy.activeHint : copy.pastHint}</p>
+            </div>}
+            {result?.data.length > 0 && <ul className="reservation-history-list">{result.data.map(reservation => reservation.linked_reservations
+                ? <li className="panel reservation-history-card" key={reservation.id}>
+                <LinkedPrescriptionReservations reservations={reservation.linked_reservations} reasons={result.cancellation_reasons} onCancelled={handleCancelled}
+                    checkoutProps={checkoutProps} remaining={{ items: reservation.remaining_items, resumeFromId: reservation.resume_from_id }} />
+            </li> : <li className="panel reservation-history-card" key={reservation.id} id={'pickup-' + reservation.id}>
+                <div className="reservation-history-card-header">
+                    <div>
+                        <h2 dir="auto">{reservation.pharmacy}</h2>
+                        <small className="table-secondary"><bdi>{reservation.code}</bdi> · <time dateTime={reservation.created_at}>
+                            {dateFormat.format(new Date(reservation.created_at))}
+                        </time></small>
+                    </div>
+                    <span className={'status status-' + reservation.status}>{copy.statuses[reservation.status] ?? reservation.status}</span>
+                </div>
+                <div>
+                    {reservation.decline_message && <small className="table-secondary">{reservation.decline_message}</small>}
+                    <PickupPayment payment={reservation.payment} />
+                    <PickupCheckout reservation={reservation} {...checkoutProps} />
+                </div>
+                <div className="customer-reservation-links">
+                    <a className="button secondary" href={'/reserve?reservation=' + reservation.id} aria-label={copy.details + ' ' + reservation.code}>{copy.details}</a>
+                    <ContactPharmacyLink reservation={reservation} />
+                    <ReceiptLinks reservation={reservation} />
+                    <CancelPickup reservation={reservation} reasons={result.cancellation_reasons} onCancelled={handleCancelled} />
+                    {reservation.can_resume_prescription
+                        ? <a className="button primary" href={'/read-prescription?continue_from=' + reservation.id}>
+                            {reservation.standalone_retry
+                                ? (reservation.status === 'rejected' ? 'Search another pharmacy' : 'Search pharmacies again')
+                                : 'Search remaining medicines'}
+                        </a>
+                        : reservation.standalone_retry && <a className="button primary" href="/reserve">Start a new medicine search</a>}
+                </div>
+            </li>)}</ul>}
+            {result?.last_page > 1 && <nav className="customer-list-pagination" aria-label={copy.pages}>
+                <button className="button secondary" disabled={busy || page === 1} onClick={() => setPage(page - 1)}>{copy.previous}</button>
+                <span>{copy.page(page, result.last_page)}</span>
+                <button className="button secondary" disabled={busy || page >= result.last_page} onClick={() => setPage(page + 1)}>{copy.next}</button>
+            </nav>}
+        </section>
+    </>;
 }

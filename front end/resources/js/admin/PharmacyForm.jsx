@@ -1,4 +1,5 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
+import { mapFieldUpdates, useMapAddress } from '../hooks/mapAddress';
 import { places } from '../places';
 import { weekdays } from '../pharmacyHours';
 import { Field, Icon, Modal, Notice } from './ui';
@@ -78,8 +79,14 @@ const fields = [
     ['phone', 'Jordan phone'], ['email', 'Email'], ['address', 'Address'],
 ];
 
-export function PharmacyForm({ pharmacy, registration = false, ownerEditing = false, inline = false, onClose, onSave }) {
+export const pharmacyNamePatterns = {
+    name_ar: /^(?=.*(?=\p{Script=Arabic})\p{L})(?:(?=\p{Script=Arabic})\p{L}|\p{M}|[ .،&’'–-])+$/u,
+    name_en: /^(?=.*[A-Za-z])[A-Za-z .&’'–-]+$/,
+};
+
+export function PharmacyForm({ pharmacy, initialFields, registration = false, ownerEditing = false, inline = false, onClose, onSave }) {
     const [governorate, setGovernorate] = useState(pharmacy?.governorate || '');
+    const [mapGovernorate, setMapGovernorate] = useState(governorate);
     const [city, setCity] = useState(pharmacy?.city || '');
     const [coordinates, setCoordinates] = useState(pharmacy ? { latitude: Number(pharmacy.latitude), longitude: Number(pharmacy.longitude) } : null);
     const [weekly, setWeekly] = useState(() => readWeeklyHours(pharmacy?.opening_hours));
@@ -89,9 +96,26 @@ export function PharmacyForm({ pharmacy, registration = false, ownerEditing = fa
     const [hoursChanged, setHoursChanged] = useState(false);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
+    const formRef = useRef(null);
+    const areaRevision = useRef(0);
+    const autoFields = useRef({});
+    const mapAddress = useMapAddress();
     const cities = places[governorate]?.cities ?? [];
     const savedHours = pharmacy?.opening_hours;
     const hasLegacy = savedHours != null && (!Array.isArray(savedHours) || savedHours.some((slot) => !slot?.day && !slot?.date));
+
+    function chooseLocation(position) {
+        setCoordinates(position);
+        const revision = areaRevision.current;
+        const apply = mapFieldUpdates(formRef.current, ['address'], autoFields.current);
+        mapAddress.lookup(position, 'en', address => {
+            const streetAddress = [address.building, address.street].filter(Boolean).join(' ');
+            apply({ address: streetAddress ? [streetAddress, address.city].filter(Boolean).join(', ') : '' });
+            if (areaRevision.current !== revision || !address.governorate) return;
+            setGovernorate(address.governorate);
+            setCity(current => address.directory_city || (places[address.governorate]?.cities.includes(current) ? current : ''));
+        });
+    }
 
     async function submit(event) {
         event.preventDefault();
@@ -116,11 +140,11 @@ export function PharmacyForm({ pharmacy, registration = false, ownerEditing = fa
             }
         }
 
-        if (body.name_ar !== undefined && !/^(?=.*(?=\p{Script=Arabic})\p{L})(?:(?=\p{Script=Arabic})\p{L}|\p{M}|[ .،&’'–-])+$/u.test(body.name_ar)) {
+        if (body.name_ar !== undefined && !pharmacyNamePatterns.name_ar.test(body.name_ar)) {
             setError('Enter the Arabic name using Arabic letters.');
             return;
         }
-        if (body.name_en !== undefined && !/^(?=.*[A-Za-z])[A-Za-z .&’'–-]+$/.test(body.name_en)) {
+        if (body.name_en !== undefined && !pharmacyNamePatterns.name_en.test(body.name_en)) {
             setError('Enter the English name using English letters.');
             return;
         }
@@ -147,31 +171,44 @@ export function PharmacyForm({ pharmacy, registration = false, ownerEditing = fa
         }
     }
 
-    const form = <form className="form-grid" onSubmit={submit}>
+    const form = <form ref={formRef} className="form-grid" onSubmit={submit}>
             <div className="wide"><Notice error>{error}</Notice></div>
-            {fields.map(([key, label]) => <Field label={label} key={key} wide={key === 'address'}>
+            {fields.map(([key, label]) => <Field label={label} key={key} wide={key === 'address' && !registration}>
                 <input name={ownerEditing && key === 'license_no' ? undefined : key} readOnly={ownerEditing && key === 'license_no'} dir={key === 'name_ar' ? 'rtl' : undefined} lang={key === 'name_ar' ? 'ar' : undefined}
                     type={key === 'phone' ? 'tel' : key === 'email' ? 'email' : 'text'}
-                    defaultValue={pharmacy?.[key] ?? ''} maxLength={key === 'address' ? 255 : key === 'license_no' ? 100 : key === 'phone' ? 30 : key === 'email' ? 190 : 150}
+                    defaultValue={pharmacy?.[key] ?? initialFields?.[key] ?? ''} maxLength={key === 'address' ? 255 : key === 'license_no' ? 100 : key === 'phone' ? 30 : key === 'email' ? 190 : 150}
                     required={!['phone', 'email'].includes(key)} placeholder={key === 'phone' ? '079 123 4567' : undefined} />
             </Field>)}
             <Field label="Governorate"><select name="governorate" value={governorate} required={!pharmacy || Boolean(pharmacy.governorate)}
-                onChange={(event) => { setGovernorate(event.target.value); setCity(''); }}>
+                onChange={(event) => {
+                    areaRevision.current++;
+                    setGovernorate(event.target.value);
+                    setMapGovernorate(event.target.value);
+                    setCity('');
+                }}>
                 <option value="">Choose a governorate</option>{Object.keys(places).map((name) => <option key={name}>{name}</option>)}
             </select></Field>
-            <Field label="City"><select name="city" value={city} onChange={(event) => setCity(event.target.value)} required>
+            <Field label="City"><select name="city" value={city} onChange={(event) => {
+                areaRevision.current++;
+                setCity(event.target.value);
+            }} required>
                 <option value="">Choose a city</option>{cities.map((name) => <option key={name}>{name}</option>)}
                 {city && !cities.includes(city) && <option value={city}>{city} (existing)</option>}
             </select></Field>
             <Suspense fallback={<p className="wide" role="status">Loading location map…</p>}>
-                <LocationPicker coordinates={coordinates} governorate={governorate} center={places[governorate]?.center} onChange={setCoordinates} />
+                <LocationPicker coordinates={coordinates} governorate={mapGovernorate} center={places[mapGovernorate]?.center} onChange={chooseLocation} />
             </Suspense>
+            {mapAddress.status !== 'idle' && <p className="wide" role="status">
+                {mapAddress.status === 'loading' ? 'Looking up the address in OpenStreetMap…'
+                    : mapAddress.status === 'found' ? 'Review the address details found for this pin.'
+                    : 'No address details could be filled. Enter the address manually.'}
+            </p>}
             {!registration && !ownerEditing && <Field label="Status"><select name="status" defaultValue={pharmacy?.status ?? 'pending'}>
                 {['pending', 'active', 'suspended'].map((status) => <option key={status} value={status}>{status[0].toUpperCase() + status.slice(1)}</option>)}
             </select></Field>}
             <WeeklyHours schedule={weekly} hasLegacy={hasLegacy && !hoursChanged} onChange={(next) => { setWeekly(next); setHoursChanged(true); }} />
             {(ownerEditing || registration) && <DatedHours schedule={dated} onChange={(next) => { setDated(next); setHoursChanged(true); }} />}
-            <footer className="form-actions wide"><button type="button" className="button secondary" onClick={onClose} disabled={busy}>Cancel</button><button className="button primary" disabled={busy}>{busy ? 'Saving…' : registration ? 'Submit application' : pharmacy ? 'Save changes' : 'Create pharmacy'}</button></footer>
+            <footer className="form-actions wide"><button type="button" className="button secondary" onClick={onClose} disabled={busy}>Cancel</button><button className="button primary" disabled={busy || mapAddress.status === 'loading'}>{busy ? 'Saving…' : registration ? 'Submit application' : pharmacy ? 'Save changes' : 'Create pharmacy'}</button></footer>
         </form>;
 
     if (inline) return <div className="panel owner-application-form">{form}</div>;

@@ -1206,9 +1206,8 @@ td .row-actions {
     display: grid;
     gap: 9px;
 }
-.login-box form:not(:has(> button[type="submit"]:active)) .signup-password-fields:not(:focus-within) :is(.password-checks, .password-match[data-met="true"]) {
+.signup-password-fields[data-ready="true"] .password-checks {
     display: none;
-    transition: display 150ms allow-discrete;
 }
 .password-checks {
     display: grid;

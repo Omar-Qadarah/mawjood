@@ -12,6 +12,43 @@ class PlaceSearchTest extends TestCase
     use RefreshDatabase;
 
     private const ENDPOINT = '/api/v1/places/search?';
+    private const REVERSE = '/api/v1/places/reverse?';
+
+    public function test_reverse_lookup_returns_address_fields_and_directory_city(): void
+    {
+        Http::fake([config('services.photon.reverse_url').'*' => Http::response(['features' => [
+            ['properties' => ['countrycode' => 'PS', 'city' => 'Outside Jordan'], 'geometry' => ['coordinates' => [36.045, 32.017]]],
+            ['properties' => [
+                'countrycode' => 'JO', 'type' => 'house', 'city' => 'Al-Ruseifa',
+                'state' => 'Zarqa Governorate', 'street' => 'Test Street', 'housenumber' => '18',
+            ], 'geometry' => ['coordinates' => [36.045, 32.017]]],
+        ]])]);
+        $query = http_build_query(['latitude' => 32.017, 'longitude' => 36.045, 'lang' => 'en', 'email' => 'private@example.test']);
+
+        $this->getJson(self::REVERSE.$query)->assertOk()->assertJsonPath('data', [
+            'city' => 'Al-Ruseifa', 'street' => 'Test Street', 'building' => '18',
+            'governorate' => 'Zarqa', 'directory_city' => 'Russeifa',
+        ]);
+        $this->getJson(self::REVERSE.$query)->assertOk();
+        $this->getJson(self::REVERSE.'latitude=40&longitude=36.045')->assertUnprocessable()->assertJsonValidationErrors('latitude');
+        Http::assertSentCount(1);
+        Http::assertSent(function (Request $request): bool {
+            parse_str(parse_url($request->url(), PHP_URL_QUERY) ?? '', $parameters);
+
+            return $parameters === ['lat' => '32.017', 'lon' => '36.045', 'limit' => '6', 'radius' => '2']
+                && ! $request->hasHeader('Cookie') && ! $request->hasHeader('Authorization');
+        });
+    }
+
+    public function test_reverse_lookup_omits_a_building_number_from_a_nearby_property(): void
+    {
+        Http::fake([config('services.photon.reverse_url').'*' => Http::response(['features' => [[
+            'properties' => ['countrycode' => 'JO', 'city' => 'Amman', 'street' => 'Test Street', 'housenumber' => '22'],
+            'geometry' => ['coordinates' => [35.91, 31.9505]],
+        ]]])]);
+        $this->getJson(self::REVERSE.'latitude=31.95&longitude=35.91')->assertOk()
+            ->assertJsonPath('data.street', 'Test Street')->assertJsonPath('data.building', null);
+    }
 
     public function test_map_search_sends_only_the_query_and_language_as_customer_data(): void
     {

@@ -5,14 +5,15 @@ import { signUp } from '../services/auth';
 import { registerPharmacy } from '../services/pharmacies';
 import { readReservationSelection, reservationSelectionUrl } from '../customer/reservationSelection';
 import { AuthHomeLink, AuthLayout, SignupSwitch } from './AuthLayout';
-import { PharmacyForm } from './PharmacyForm';
-import { Brand, Field, Icon, Notice } from './ui';
+import { PharmacyForm, pharmacyNamePatterns } from './PharmacyForm';
+import { Field, Icon, Notice } from './ui';
 import { NewPasswordFields, useNewPassword } from './NewPasswordFields';
 import './admin.css';
 import '../owner/owner.css';
 
 const signupQuery = new URLSearchParams(window.location.search);
 const ownerSignup = signupQuery.get('from') === 'owner';
+const ownerSignInUrl = '/login?' + new URLSearchParams({ from: 'owner', lang: signupQuery.get('lang') === 'ar' ? 'ar' : 'en' });
 const selectedPickup = readReservationSelection(signupQuery);
 const selectionQuery = selectedPickup ? new URLSearchParams(selectedPickup).toString() : '';
 const pickupSelection = ownerSignup ? null : selectedPickup;
@@ -22,14 +23,20 @@ function CustomerSignup() {
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
     const [created, setCreated] = useState(false);
-    const { user, login } = useAuth();
+    const [accountStep, setAccountStep] = useState(false);
+    const { user, login, logout } = useAuth();
     const applying = ownerSignup && ['customer', 'owner'].includes(user?.portal);
     const successHeading = useRef(null);
     const passwordSetup = useNewPassword();
+    const ownerHeading = useRef(null);
 
     useEffect(() => {
         if (created) successHeading.current?.focus();
     }, [created]);
+
+    useEffect(() => {
+        if (applying) ownerHeading.current?.focus();
+    }, [applying, accountStep]);
 
     async function submit(event) {
         event.preventDefault();
@@ -51,21 +58,48 @@ function CustomerSignup() {
         }
     }
 
-    if (applying) return <main className="owner-application-page">
-        <header className="owner-application-brand"><Brand subtitle="Pharmacy owner" />
-            {user.portal === 'owner' && <a className="text-button" href="/owner">Owner portal</a>}
+    async function switchAccount() {
+        setError('');
+        setBusy(true);
+        try {
+            await logout();
+            window.location.assign(ownerSignInUrl);
+        } catch (exception) {
+            setError(exception.message);
+            setBusy(false);
+        }
+    }
+
+    if (applying) return <AuthLayout className="owner-application-page" title="Apply to list your pharmacy."
+        brandSubtitle="Pharmacy owner" subtitle="Add your pharmacy’s location and opening hours for review.">
+        <header className="owner-application-heading">
+            <p className="owner-step">Step {accountStep ? 1 : 2} of 2</p>
+            <div className="login-heading">
+                <h2 ref={ownerHeading} tabIndex={-1}>{accountStep ? 'Owner account' : 'Pharmacy application'}</h2><AuthHomeLink />
+            </div>
+            <div className="owner-application-actions">
+                {!accountStep && <button className="button secondary" type="button" disabled={busy} onClick={() => setAccountStep(true)}>Back to step 1</button>}
+                <button className="button secondary" type="button" disabled={busy} onClick={switchAccount}>Sign in with another account</button>
+                {user.portal === 'owner' && <a className="text-button" href="/owner">Owner portal</a>}
+            </div>
         </header>
-        <header>
-            <p className="owner-step">Step 2 of 2</p>
-            <div className="login-heading"><h1>Pharmacy application</h1><AuthHomeLink /></div>
-            <SignupSwitch selected="owner" selectionQuery={selectionQuery} />
-            <p>Enter your pharmacy details for admin review.</p>
-        </header>
-        <PharmacyForm registration inline onClose={() => window.location.assign(user.portal === 'owner' ? '/owner#pharmacies' : '/')} onSave={async (body) => {
-            const { data } = await registerPharmacy(body);
-            window.location.assign('/owner?pharmacy=' + data.id + '#pharmacies');
-        }} />
-    </main>;
+        <Notice error>{error}</Notice>
+        {accountStep && <div className="panel owner-application-form owner-account-review">
+            <Field label="Full name"><input value={user.name} readOnly /></Field>
+            <Field label="Email"><input type="email" value={user.email} readOnly /></Field>
+            <button className="button primary" type="button" disabled={busy} onClick={() => setAccountStep(false)}>Continue</button>
+        </div>}
+        <div hidden={accountStep}>
+            <PharmacyForm registration inline initialFields={{
+                email: user.email,
+                name_ar: pharmacyNamePatterns.name_ar.test(user.name) ? user.name : '',
+                name_en: pharmacyNamePatterns.name_en.test(user.name) ? user.name : '',
+            }} onClose={() => window.location.assign(user.portal === 'owner' ? '/owner#pharmacies' : '/')} onSave={async (body) => {
+                const { data } = await registerPharmacy(body);
+                window.location.assign('/owner?pharmacy=' + data.id + '#pharmacies');
+            }} />
+        </div>
+    </AuthLayout>;
 
     return <AuthLayout title={ownerSignup ? 'Apply to list your pharmacy.' : 'Find medicine near you.'}
         subtitle={ownerSignup ? 'Create an account to start your pharmacy application.' : 'Search for medicines and reserve them at a pharmacy.'} brandSubtitle={null}>
@@ -83,13 +117,15 @@ function CustomerSignup() {
             <form onSubmit={submit}>
                 <Field label="Full name"><input name="name" autoComplete="name" maxLength={150} required /></Field>
                 <Field label="Email"><input type="email" name="email" autoComplete="email" maxLength={190} required /></Field>
-                <div className="signup-password-fields"><NewPasswordFields setup={passwordSetup} /></div>
+                <div className="signup-password-fields" data-ready={passwordSetup.ready}>
+                    <NewPasswordFields setup={passwordSetup} />
+                </div>
                 <button className="button primary" type="submit" disabled={busy || !passwordSetup.ready}>
                     {busy ? 'Creating account…' : ownerSignup ? 'Continue' : 'Create account'}<Icon name="arrow" />
                 </button>
             </form>
         </>}
-        <a className="button secondary login-switch" href={ownerSignup ? '/owner' : pickupSelection ? reservationUrl : '/login'}>
+        <a className="button secondary login-switch" href={ownerSignup ? ownerSignInUrl : pickupSelection ? reservationUrl : '/login'}>
             Sign in
         </a>
     </AuthLayout>;

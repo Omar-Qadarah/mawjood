@@ -98,7 +98,9 @@
 .medicine-place-result-label { display:grid; min-width:0; gap:.12rem; overflow-wrap:anywhere; }
 .medicine-place-result-label small { color:var(--search-muted, #435e71); font-size:.8rem; }
 .medicine-place-source, .medicine-place-status { margin:.35rem 0; color:var(--search-muted, #435e71); font-size:.8rem; }
-.medicine-address > .text-button { margin-block-start:.45rem; }
+.medicine-search-location { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem; margin-block-start:.55rem; }
+.medicine-search-location .button { min-height:44px; }
+.medicine-location-status { color:var(--search-muted, #435e71); overflow-wrap:anywhere; }
 .medicine-filter-heading h2 { font-size:1.05rem; margin:0; }
 .medicine-filter-heading h2 svg { margin-inline-end:.4rem; vertical-align:middle; }
 .medicine-filter-heading button:not(.medicine-icon) { min-height:40px; color:var(--search-action); background:transparent; font:inherit; border:0; }

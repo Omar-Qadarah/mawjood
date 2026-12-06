@@ -14,11 +14,20 @@ use Throwable;
 
 class AccountProfileController extends Controller
 {
+    private const PHOTO_RULES = ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:min_width=1,min_height=1'];
+
     public function update(Request $request): UserResource
     {
-        $photoRules = ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048', 'dimensions:min_width=1,min_height=1'];
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:150'],
+        $data = $request->validate(['name' => ['required', 'string', 'max:150']] + $this->avatarRules($request));
+
+        return $this->saveProfile($request, $data, $request->routeIs('api.v1.admin.*') ? 'admin-avatars' : 'owner-avatars');
+    }
+
+    private function avatarRules(Request $request): array
+    {
+        $photoRules = ['nullable', ...self::PHOTO_RULES];
+
+        return [
             'avatar' => $photoRules,
             'avatar_crop' => $photoRules,
             'avatar_use_original' => ['sometimes', 'accepted', 'prohibits:avatar,avatar_crop'],
@@ -30,14 +39,47 @@ class AccountProfileController extends Controller
             'avatar_crop_settings.zoom' => ['required_with:avatar_crop', 'numeric', 'between:1,3'],
             'avatar_crop_settings.horizontal' => ['required_with:avatar_crop', 'integer', 'between:0,100'],
             'avatar_crop_settings.vertical' => ['required_with:avatar_crop', 'integer', 'between:0,100'],
-        ]);
+        ];
+    }
 
+    public function updateCustomerAvatar(Request $request): UserResource
+    {
+        $data = $request->validate([
+            'avatar' => ['required_without:avatar_crop', ...self::PHOTO_RULES],
+            'avatar_crop' => ['required_without:avatar', ...self::PHOTO_RULES],
+            'avatar_use_original' => ['prohibited'],
+        ] + $this->avatarRules($request));
+
+        return $this->saveProfile($request, $data, 'customer-avatars');
+    }
+
+    public function removeCustomerAvatar(Request $request): UserResource
+    {
+        [$user, $paths] = DB::transaction(function () use ($request): array {
+            $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            abort_if($user->anonymized_at !== null, 401);
+            abort_unless($user->is_active, 403);
+
+            $paths = array_unique(array_filter([$user->avatar_path, $user->avatar_original_path]));
+            $user->forceFill(['avatar_path' => null, 'avatar_original_path' => null, 'avatar_crop_settings' => null])->save();
+
+            return [$user, $paths];
+        }, attempts: 3);
+
+        if ($paths !== []) {
+            Storage::disk('local')->delete($paths);
+        }
+
+        return UserResource::make($user);
+    }
+
+    private function saveProfile(Request $request, array $data, string $folder): UserResource
+    {
         $disk = Storage::disk('local');
         $stored = [];
         try {
             foreach (['avatar', 'avatar_crop'] as $field) {
                 if (isset($data[$field])) {
-                    $folder = $request->routeIs('api.v1.admin.*') ? 'admin-avatars' : 'owner-avatars';
                     $path = $disk->putFile($folder, $data[$field]);
                     abort_if($path === false, 503, 'Could not store the profile photo.');
                     $stored[$field] = $path;
@@ -56,7 +98,7 @@ class AccountProfileController extends Controller
                         && $disk->exists($source), 409, 'The original profile photo changed or is unavailable. Reload your profile or upload the photo again.');
                 }
 
-                $user->name = $data['name'];
+                $user->name = $data['name'] ?? $user->name;
                 if (isset($stored['avatar_crop'])) {
                     $user->avatar_path = $stored['avatar_crop'];
                     $user->avatar_original_path = $source;

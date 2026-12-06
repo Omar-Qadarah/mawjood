@@ -93,6 +93,7 @@ class MedicineSearchController extends Controller
             'city' => ['nullable', 'string', 'max:100'],
             'radius' => ['nullable', 'string', Rule::in([2, 5, 10, 20, 'all'])],
             'browse_pharmacies' => ['sometimes', 'boolean'],
+            'ignore_saved_location' => ['sometimes', 'boolean'],
             'open_now' => ['sometimes', 'boolean'],
             'in_stock' => ['sometimes', 'boolean'],
             'include_map' => ['sometimes', 'boolean'],
@@ -139,10 +140,15 @@ class MedicineSearchController extends Controller
             ->select('governorate', 'city')->distinct()->orderBy('city')->get();
 
         $user = Auth::guard('sanctum')->user();
+        $savedAddress = $user?->is_active && $user->anonymized_at === null && $user->platform_role === PlatformRole::Customer
+            ? $user->savedAddress()->first() : null;
         $address = isset($filters['latitude'], $filters['longitude'])
             ? (object) ['latitude' => $filters['latitude'], 'longitude' => $filters['longitude']]
-            : ($user?->is_active && $user->anonymized_at === null && $user->platform_role === PlatformRole::Customer
-                ? $user->savedAddress()->first() : null);
+            : ($request->boolean('ignore_saved_location') ? null : $savedAddress);
+        $location = [
+            'saved_city' => $savedAddress?->city,
+            'source' => $address === null ? null : ($address === $savedAddress ? 'saved' : 'temporary'),
+        ];
         $governorate = $filters['governorate'] ?? null;
         $city = $filters['city'] ?? null;
         $area = (clone $base)
@@ -188,7 +194,7 @@ class MedicineSearchController extends Controller
             $page = $query->paginate($filters['per_page'] ?? 10);
             $data = $page->getCollection()->map(fn (Pharmacy $pharmacy) => $this->pharmacyIdentity($pharmacy) + ['listings' => []]);
 
-            return $this->groupedResponse($page, $data, $scope, $address !== null, 'pharmacies', $locations, $mapPoints);
+            return $this->groupedResponse($page, $data, $scope, $address !== null, 'pharmacies', $locations, $location, $mapPoints);
         }
 
         if ($browsing) {
@@ -208,7 +214,7 @@ class MedicineSearchController extends Controller
                 'id', 'name_en', 'name_ar', 'strength_text', 'dosage_form', 'pack_size', 'pack_unit',
             ]) + ['photo_url' => DemoMedicinePhotos::packageUrl($medicine)]);
 
-            return $this->groupedResponse($page, $data, $scope, $address !== null, 'catalog', $locations, $mapPoints);
+            return $this->groupedResponse($page, $data, $scope, $address !== null, 'catalog', $locations, $location, $mapPoints);
         }
 
         $page = $query->with(['inventoryItems' => fn ($items) => $catalog($items)->with('medicine')
@@ -221,7 +227,7 @@ class MedicineSearchController extends Controller
             });
             return $this->pharmacyIdentity($pharmacy) + ['listings' => $listings];
         });
-        return $this->groupedResponse($page, $data, $scope, $address !== null, 'pharmacies', $locations, $mapPoints);
+        return $this->groupedResponse($page, $data, $scope, $address !== null, 'pharmacies', $locations, $location, $mapPoints);
     }
 
     private function pharmacyIdentity(Pharmacy $pharmacy): array
@@ -243,14 +249,14 @@ class MedicineSearchController extends Controller
     }
 
     private function groupedResponse(\Illuminate\Pagination\LengthAwarePaginator $page, iterable $data, string $scope, bool $hasAddress, string $view,
-        Collection $locations, ?iterable $mapPoints = null): JsonResponse
+        Collection $locations, array $location, ?iterable $mapPoints = null): JsonResponse
     {
         return response()->json([
             'data' => $data,
             'cities' => $locations->pluck('city')->unique()->values(),
             'cities_by_governorate' => $locations->groupBy('governorate')->map->pluck('city'),
             'meta' => ['scope' => $scope, 'current_page' => $page->currentPage(),
-                'last_page' => $page->lastPage(), 'total' => $page->total(), 'has_address' => $hasAddress, 'view' => $view],
+                'last_page' => $page->lastPage(), 'total' => $page->total(), 'has_address' => $hasAddress, 'view' => $view, 'location' => $location],
         ] + ($mapPoints === null ? [] : ['map_points' => $mapPoints]), headers: ['Cache-Control' => 'private, no-store']);
     }
 }

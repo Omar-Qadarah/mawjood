@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Http\Controllers\Controller;
+use App\Support\PortalAccess;
 use App\Models\Pharmacy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,7 @@ class PharmacyDirectoryController extends Controller
             'governorate' => ['nullable', 'string', Rule::in(array_keys(config('jordan')))],
             'search' => ['nullable', 'string', 'max:100'],
             'include_map' => ['sometimes', 'boolean'],
+            'ignore_saved_location' => ['sometimes', 'boolean'],
             'per_page' => ['sometimes', 'integer', Rule::in([6, 12, 24])],
             'latitude' => ['required_with:longitude', 'nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['required_with:latitude', 'nullable', 'numeric', 'between:-180,180'],
@@ -28,10 +30,16 @@ class PharmacyDirectoryController extends Controller
             ->when($filters['governorate'] ?? null, fn ($query, $governorate) => $query->where('governorate', $governorate))
             ->when($filters['city'] ?? null, fn ($query, $city) => $query->where('city', $city));
 
-        if (isset($filters['latitude'], $filters['longitude'])) {
+        $user = $request->user();
+        $saved = $user && PortalAccess::role($user) === 'customer' ? $user->savedAddress()->first() : null;
+        $address = isset($filters['latitude'], $filters['longitude'])
+            ? (object) ['latitude' => $filters['latitude'], 'longitude' => $filters['longitude']]
+            : ($request->boolean('ignore_saved_location') ? null : $saved);
+
+        if ($address !== null) {
             $query->selectRaw('12742 * ASIN(SQRT(LEAST(1, POWER(SIN(RADIANS(latitude - ?) / 2), 2)
                 + COS(RADIANS(?)) * COS(RADIANS(latitude)) * POWER(SIN(RADIANS(longitude - ?) / 2), 2)))) AS distance_km',
-                [$filters['latitude'], $filters['latitude'], $filters['longitude']])
+                [$address->latitude, $address->latitude, $address->longitude])
                 ->orderBy('distance_km');
         }
 
@@ -56,6 +64,10 @@ class PharmacyDirectoryController extends Controller
 
         return response()->json([
             'cities' => $cities,
+            'location' => [
+                'saved_city' => $saved?->city,
+                'source' => $address === null ? null : ($address === $saved ? 'saved' : 'temporary'),
+            ],
             'pharmacies' => (clone $query)->paginate($filters['per_page'] ?? 12)->through($present),
         ] + ($request->boolean('include_map') ? ['map_points' => $query->get()->map($present)] : []),
             headers: ['Cache-Control' => 'private, no-store']);

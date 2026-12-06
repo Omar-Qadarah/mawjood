@@ -13,7 +13,12 @@ class UserResource extends JsonResource
     {
         $source = $this->avatarSourcePath();
         $sourceVersion = $source ? hash('sha256', $source) : null;
-        $profileRoute = $this->platform_role === PlatformRole::Admin ? 'api.v1.admin.profile' : 'api.v1.pharmacy-operations.profile';
+        $portal = PortalAccess::role($this->resource);
+        $profileRoute = match (true) {
+            $this->platform_role === PlatformRole::Admin => 'api.v1.admin.profile',
+            $portal === 'customer' => 'api.v1.customer.profile',
+            default => 'api.v1.pharmacy-operations.profile',
+        };
 
         return [
             'id' => $this->id,
@@ -30,7 +35,7 @@ class UserResource extends JsonResource
             'phone' => $this->phone,
             'locale' => $this->locale,
             'platform_role' => $this->platform_role->value,
-            'portal' => PortalAccess::role($this->resource),
+            'portal' => $portal,
             'created_at' => $this->created_at,
         ];
     }

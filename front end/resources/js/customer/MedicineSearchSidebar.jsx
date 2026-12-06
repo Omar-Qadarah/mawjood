@@ -1,6 +1,5 @@
 import { Icon, Notice } from '../admin/ui';
 import { places } from '../places';
-import CustomerSearchAddress from './CustomerSearchAddress';
 
 export const distances = [2, 5, 10, 20];
 export const pageSizes = [6, 9, 12, 24];
@@ -85,13 +84,12 @@ export function SearchFilterSidebar({ words, onReset, filters, children, classNa
 
 export default function MedicineSearchSidebar({
     words, arabic, filters, results, insurers, browseMode, onChange, onReset,
-    perPage, onPageSizeChange, searchPin, onPinChange, insurersError,
+    perPage, onPageSizeChange, insurersError,
 }) {
     return <SearchFilterSidebar words={words} onReset={onReset} filters={<>
         <FilterFields {...{ filters, results, insurers, browseMode, onChange, words, arabic }} />
         <PageSizeField value={perPage} onChange={onPageSizeChange} label={words.perPage} />
     </>}>
-        <CustomerSearchAddress searchPin={searchPin} onPinChange={onPinChange} />
         {insurersError && <Notice error>{arabic ? 'تعذّر تحميل شركات التأمين.' : 'Could not load insurers.'}</Notice>}
     </SearchFilterSidebar>;
 }
