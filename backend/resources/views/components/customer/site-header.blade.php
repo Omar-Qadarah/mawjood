@@ -5,6 +5,7 @@
     $alternate = request()->fullUrlWithQuery(['lang' => $arabic ? 'en' : 'ar']);
     $links = [
         [route('customer.home', $languageParameters), $arabic ? 'الرئيسية' : 'Home'],
+        [route('customer.reserve', $languageParameters), $arabic ? 'الأدوية' : 'Medicines'],
         [route('customer.pharmacies', $languageParameters), $arabic ? 'الصيدليات' : 'Pharmacies'],
         [route('customer.about', $languageParameters), $arabic ? 'عن موجود' : 'About'],
     ];
