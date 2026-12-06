@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Customer\DemoMedicinePhotoController;
 use App\Http\Controllers\Customer\PharmacyDirectoryController;
 use App\Http\Controllers\Customer\PublicPharmacyPhotoController;
 use App\Http\Controllers\Customer\PublicPharmacyProfileController;
@@ -28,3 +29,10 @@ Route::view('/reset-password', 'admin.password-recovery', ['mode' => 'reset'])->
 
 Route::view('/admin/forgot-password', 'admin.password-recovery', ['mode' => 'request']);
 Route::view('/admin/reset-password', 'admin.password-recovery', ['mode' => 'reset']);
+
+if (app()->environment('local')) {
+    Route::get('/demo/medicines', [DemoMedicinePhotoController::class, 'index'])
+        ->name('demo.medicines.index');
+    Route::get('/demo/medicines/{medicine}/photos/{photo}', [DemoMedicinePhotoController::class, 'show'])
+        ->whereNumber('medicine')->whereIn('photo', ['package', 'contents', 'combined'])->name('demo.medicines.photo');
+}

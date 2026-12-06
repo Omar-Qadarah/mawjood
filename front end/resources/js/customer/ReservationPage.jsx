@@ -212,9 +212,11 @@ function ReservationPage() {
         {(!medicineSearchPage || reservation) && <header><a href="/" className="reservation-brand">Mawjood</a><h1>{profilePage ? 'My profile' : historyPage ? 'My reservations' : prescriptionPage && !reservation ? (loadingResume || continuedFromId ? 'Search pharmacies' : 'Read Prescription') : 'Reserve medicine'}</h1></header>}
         <Notice error>{error}</Notice>
         {user === undefined ? <p role="status">Loading…</p>
-            : medicineSearchPage && user?.platform_role !== 'customer' ? <MedicineResults
-                startingSearch={startingSearch} busy={false} cart={[]} canSaveAddress={false}
-                onAdd={listing => window.location.assign(reservationSelectionUrl({ pharmacy: listing.pharmacy.id, listing: listing.id }))} />
+            : medicineSearchPage && user?.platform_role !== 'customer' ? <div className="medicine-search-content">
+                <MedicineResults
+                    startingSearch={startingSearch} busy={false} cart={[]} canSaveAddress={false}
+                    onAdd={listing => window.location.assign(reservationSelectionUrl({ pharmacy: listing.pharmacy.id, listing: listing.id }))} />
+            </div>
             : user === null ? <section className="panel reservation-panel">
                 <h2>Customer sign in</h2>
                 <form onSubmit={(event) => {

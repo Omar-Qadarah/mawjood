@@ -169,6 +169,26 @@ class PublicMedicineSearchTest extends TestCase
         $this->get('/pharmacies/'.$included->pharmacy_id)->assertOk()->assertViewHas('profile.insurers', collect());
     }
 
+    public function test_catalog_can_include_unstocked_packages_while_the_map_only_shows_matching_pharmacies(): void
+    {
+        $this->seed(DemoMedicineSeeder::class);
+        $medicine = Medicine::where('name_en', 'Demo Paracetamol Tablets')->sole();
+        $listing = $this->listing($medicine, 'Public', PharmacyStatus::Active);
+        $this->batch($listing, InventoryBatchStatus::Active, today('Asia/Amman')->addDay()->toDateString(), 10);
+        $catalog = self::ENDPOINT.'?group_by=pharmacy&include_map=1&in_stock=';
+
+        $this->getJson($catalog.'0&per_page=6&page=2')->assertOk()
+            ->assertJsonPath('meta.view', 'catalog')
+            ->assertJsonPath('meta.current_page', 2)
+            ->assertJsonPath('meta.total', Medicine::where('catalog_status', 'active')->count())
+            ->assertJsonCount(6, 'data')
+            ->assertJsonCount(1, 'map_points')
+            ->assertJsonPath('map_points.0.id', $listing->pharmacy_id);
+        $this->getJson($catalog.'1')->assertOk()
+            ->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $medicine->id);
+    }
+
     private function listing(Medicine $medicine, string $name, PharmacyStatus $status, bool $listed = true): InventoryItem
     {
         $pharmacy = new Pharmacy([

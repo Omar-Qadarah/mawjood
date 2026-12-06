@@ -27,6 +27,7 @@ const words = arabic ? {
     choosePharmacy: 'اختر صيدلية', cluster: count => `${count} صيدليات في هذا الموقع`,
     closeDetails: 'إغلاق تفاصيل الصيدلية', closed: 'مغلق الآن',
     catalogEmpty: 'لا توجد أدوية تطابق هذه الفلاتر.',
+    catalogCount: count => `${count} من عبوات الأدوية`,
     clear: 'مسح الكل', city: 'المدينة', cities: 'جميع المدن', distance: 'المسافة', km: 'كم',
     stock: 'المتوفر فقط', open: 'مفتوح الآن', sort: 'الأقرب مع توفر الدواء', apply: 'عرض النتائج',
     available: 'متوفر', low: 'كمية محدودة', unavailable: 'غير متوفر', directions: 'الاتجاهات', call: 'اتصال بالصيدلية',
@@ -39,7 +40,8 @@ const words = arabic ? {
     expanded: 'لم نجد نتائج ضمن المسافة المختارة. وسّعنا البحث إلى 20 كم.',
     country: 'لم نجد نتائج ضمن 20 كم. وسّعنا البحث ليشمل جميع أنحاء الأردن.',
     countryWithCity: city => `لم نجد نتائج ضمن 20 كم في ${city}. وسّعنا البحث ليشمل جميع مدن الأردن.`,
-    country_without_address: 'نعرض نتائج البحث دون حساب المسافة. أضف عنوانًا للبحث بالقرب منك.',
+    country_without_address: 'يمكنك تصفح الأدوية دون عنوان. حدّد موقعًا لمعرفة المسافة.',
+    country_without_city_matches: city => `لا توجد نتائج في ${city}. نعرض النتائج في جميع أنحاء الأردن.`,
 } : {
     title: 'Medicine search', name: 'Medicine name', search: 'Search', filters: 'Filters', close: 'Close filters',
     catalog: 'Browse medicines', findPharmacies: 'Find pharmacies', backToCatalog: 'Browse all medicines',
@@ -54,6 +56,7 @@ const words = arabic ? {
     choosePharmacy: 'Choose a pharmacy', cluster: count => `${count} pharmacies at this location`,
     closeDetails: 'Close pharmacy details', closed: 'Closed now',
     catalogEmpty: 'No medicine packages match these filters.',
+    catalogCount: count => `${count} medicine ${count === 1 ? 'package' : 'packages'}`,
     clear: 'Clear all', city: 'City', cities: 'All cities', distance: 'Distance', km: 'km',
     stock: 'In stock only', open: 'Open now', sort: 'Nearest with stock', apply: 'Show results',
     available: 'In stock', low: 'Low stock', unavailable: 'Out of stock', directions: 'Directions', call: 'Call pharmacy',
@@ -66,15 +69,16 @@ const words = arabic ? {
     expanded: 'No matches within the selected distance. Showing results within 20 km.',
     country: 'No matches within 20 km. Showing results across Jordan.',
     countryWithCity: city => `No matches within 20 km in ${city}. The wider search includes all cities in Jordan.`,
-    country_without_address: 'Distances are unavailable. Save an address to search nearby.',
+    country_without_address: 'Browse without an address, or choose a search location to see distances.',
+    country_without_city_matches: city => `No matches in ${city}. Showing results across Jordan.`,
 };
 
-const defaultFilters = { city: '', insurer: '', radius: 20, inStock: true, open: false };
+const defaultFilters = { city: '', insurer: '', radius: 20, inStock: false, open: false };
 const initialFilters = {
     city: (params.get('city') ?? '').slice(0, 100),
     insurer: /^[1-9]\d{0,18}$/.test(params.get('insurer_id') ?? '') ? params.get('insurer_id') : '',
     radius: distances.includes(Number(params.get('radius'))) ? Number(params.get('radius')) : 20,
-    inStock: params.get('in_stock') !== '0',
+    inStock: params.get('in_stock') === '1',
     open: params.get('open_now') === '1',
 };
 const packageImage = document.getElementById('mawjood-reserve')?.dataset.packageImage;
@@ -129,10 +133,19 @@ function ResultsPagination({ current, last, loading, onPage }) {
     </nav>;
 }
 
+function MedicinePackageImage({ photo, ...attributes }) {
+    function usePlaceholder(event) {
+        const image = event.currentTarget;
+        if (image.getAttribute('src') !== packageImage) image.src = packageImage;
+    }
+
+    return <img src={photo || packageImage} onError={usePlaceholder} loading="lazy" alt="" {...attributes} />;
+}
+
 function CatalogCard({ medicine, onSelect }) {
     const name = arabic ? medicine.name_ar || medicine.name_en : medicine.name_en || medicine.name_ar;
     return <article className="medicine-catalog-card">
-        <div className="medicine-catalog-picture"><img src={packageImage} width="96" height="72" alt="" /></div>
+        <div className="medicine-catalog-picture"><MedicinePackageImage photo={medicine.photo_url} width="144" height="100" /></div>
         <div className="medicine-catalog-copy">
             <h3><bdi>{name}</bdi></h3>
             <p className="medicine-meta">
@@ -212,7 +225,7 @@ function PharmacyCard({ pharmacy, busy, cart, onAdd, compact, mapFallback = fals
                 const packSize = medicine.pack_size && Number(medicine.pack_size) + ' ' + (medicine.pack_unit ?? '');
                 return <li key={listing.id}>
                     <div className="medicine-package">
-                        <div className="medicine-identity"><img loading="lazy" className="medicine-package-photo" src={packageImage} width="62" height="47" alt="" />
+                        <div className="medicine-identity"><MedicinePackageImage photo={medicine.photo_url} className="medicine-package-photo" width="62" height="47" />
                             <div>
                                 <h3>{title}</h3>
                                 <p className="medicine-meta">
@@ -275,6 +288,7 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
     const [insurers, setInsurers] = useState([]);
     const [insurersError, setInsurersError] = useState(false);
     const [hasAddress, setHasAddress] = useState(false);
+    const [searchPin, setSearchPin] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const dialog = useRef(null);
@@ -310,6 +324,10 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
         if (filters.city) query.set('city', filters.city);
         if (filters.insurer) query.set('insurer_id', filters.insurer);
         if (mapOpen) query.set('include_map', '1');
+        if (searchPin) {
+            query.set('latitude', searchPin.latitude);
+            query.set('longitude', searchPin.longitude);
+        }
         const url = new URL(window.location.href);
         for (const name of ['search', 'medicine_id', 'radius', 'city', 'insurer_id', 'in_stock', 'open_now']) {
             const value = query.get(name);
@@ -336,7 +354,7 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
             return response;
         }).then(response => {
             if (controller.signal.aborted) return;
-            if (page > response.meta.last_page) {
+            if (!mapOpen && page > response.meta.last_page) {
                 setPage(response.meta.last_page);
                 return;
             }
@@ -351,7 +369,7 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
             if (!controller.signal.aborted) setLoading(false);
         });
         return () => controller.abort();
-    }, [search, medicineId, filters, page, view, perPage, mapOpen]);
+    }, [search, medicineId, filters, page, view, perPage, mapOpen, searchPin]);
 
     function updateFilters(change) {
         setPage(1);
@@ -421,6 +439,10 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
                         <FilterFields filters={filters} cities={cities} insurers={insurers} hasAddress={hasAddress} browseMode={browseMode} onChange={updateFilters} />
                         <PageSizeField value={perPage} onChange={changePageSize} />
                     </div>
+                    <CustomerSearchAddress searchPin={searchPin} onPinChange={pin => {
+                        setPage(1);
+                        setSearchPin(pin);
+                    }} />
                     {canSaveAddress && <CustomerSearchAddress onSaved={() => { setHasAddress(true); updateFilters({}); }} />}
                     {insurersError && <Notice error>{arabic ? 'تعذّر تحميل شركات التأمين.' : 'Could not load insurers.'}</Notice>}
                 </div>
@@ -440,34 +462,36 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
                     {!browseMode && !mapOpen && <button type="button" className="medicine-back-catalog"
                         onClick={() => showSearch('')}>{words.backToCatalog}</button>}
                     <div className="medicine-result-actions">
-                        {!mapOpen && <button type="button" className="medicine-icon" aria-label={layoutLabel} title={layoutLabel}
-                            onClick={() => { setPage(1); setView(view === 'cards' ? 'list' : 'cards'); }}>
-                            <Icon name={view === 'cards' ? 'menu' : 'overview'} />
-                        </button>}
-                        {!browseMode && <button type="button" className={'medicine-icon' + (mapOpen ? ' medicine-map-back' : '')}
+                        <button type="button" className={'medicine-icon' + (mapOpen ? ' medicine-map-back' : '')}
                             ref={mapTrigger} aria-label={mapOpen ? words.backToResults : words.showMap}
                             title={mapOpen ? words.backToResults : words.showMap} onClick={mapOpen ? closeMap : () => setMapOpen(true)}>
                             {mapOpen ? <Icon name="arrow" /> : <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"
                                 fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
                                 <path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15" />
                             </svg>}
+                        </button>
+                        {!mapOpen && <button type="button" className="medicine-icon" aria-label={layoutLabel} title={layoutLabel}
+                            onClick={() => { setPage(1); setView(view === 'cards' ? 'list' : 'cards'); }}>
+                            <Icon name={view === 'cards' ? 'menu' : 'overview'} />
                         </button>}
                     </div>
                 </div>
                 {mapOpen && <Notice error>{error}</Notice>}
                 {loading ? <p role="status">{words.loading}</p> : results && <>
                     <p role="status">
-                        {scope === 'country' && filters.city
+                        {scope === 'country_without_city_matches' ? words.country_without_city_matches(filters.city)
+                            : scope === 'country' && filters.city
                             ? words.countryWithCity(filters.city) : browsing && scope === 'local' ? null : words[scope]}
                         {results.data.length === 0 && <span className="medicine-empty-message">{browsing ? words.catalogEmpty : words.empty}</span>}
                     </p>
-                    {browsing ? <section aria-labelledby="medicine-catalog-title">
+                    {mapOpen && mapFailed && <p role="status" className="medicine-map-notice">{words.mapUnavailable}</p>}
+                    {browsing && showPharmacyList ? <section aria-labelledby="medicine-catalog-title">
+                        <p className="medicine-meta">{words.catalogCount(results.meta.total)}</p>
                         <div className={'medicine-catalog-grid' + (view === 'list' ? ' medicine-catalog-list' : '')}>
                             {results.data.map(medicine => <CatalogCard key={medicine.id} medicine={medicine}
                                 onSelect={(id, name) => showSearch(name, String(id))} />)}
                         </div>
                     </section> : showPharmacyList ? <>
-                        {mapOpen && mapFailed && <p role="status" className="medicine-map-notice">{words.mapUnavailable}</p>}
                         {results.data.map(pharmacy => <PharmacyCard key={pharmacy.id} pharmacy={pharmacy} busy={busy}
                             cart={cart} onAdd={onAdd} compact={!mapOpen && view === 'list'} mapFallback={mapOpen} />)}
                     </> : <>

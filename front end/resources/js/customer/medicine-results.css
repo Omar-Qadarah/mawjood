@@ -35,6 +35,11 @@
 .medicine-filter-sidebar .medicine-address { padding:.8rem; border-top:1px solid var(--search-line); }
 .medicine-filter-sidebar .medicine-address > button { width:100%; justify-content:flex-start; }
 .medicine-filter-heading { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; justify-content:space-between; }
+.medicine-place-search { display:flex; align-items:end; flex-wrap:wrap; gap:.55rem; }
+.medicine-place-search .field { flex:1 1 12rem; }
+.medicine-place-results { display:grid; gap:.35rem; padding-inline-start:1rem; }
+.medicine-place-results button { text-align:start; }
+.medicine-address > .text-button { margin-block-start:.45rem; }
 .medicine-filter-heading h2 { font-size:1.05rem; margin:0; }
 .medicine-filter-heading h2 svg { margin-inline-end:.4rem; vertical-align:middle; }
 .medicine-filter-heading button:not(.medicine-icon) { min-height:40px; color:var(--search-action); background:transparent; font:inherit; border:0; }
@@ -60,7 +65,7 @@
 .medicine-catalog-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.75rem; }
 .medicine-catalog-card { display:grid; grid-template-rows:auto 1fr; min-width:0; overflow:hidden; border:1px solid var(--search-line); border-radius:12px; background:#fff; }
 .medicine-catalog-picture { display:grid; place-items:center; min-height:84px; padding:.45rem; background:#edf5f6; }
-.medicine-catalog-picture img { display:block; }
+.medicine-catalog-picture img { display:block; max-width:100%; object-fit:contain; }
 .medicine-catalog-copy { display:grid; grid-template-rows:auto 1fr auto; gap:.35rem; min-width:0; padding:.7rem; }
 .medicine-catalog-copy h3, .medicine-catalog-copy p { margin:0; overflow-wrap:anywhere; }
 .medicine-catalog-copy h3 { font-size:1rem; }
@@ -69,7 +74,7 @@
 .medicine-catalog-grid.medicine-catalog-list { grid-template-columns:minmax(0, 1fr); }
 .medicine-catalog-list .medicine-catalog-card { grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto; }
 .medicine-catalog-list .medicine-catalog-picture { min-height:0; }
-.medicine-catalog-list .medicine-catalog-picture img { width:65px; height:auto; }
+.medicine-catalog-list .medicine-catalog-picture img { width:65px; height:54px; }
 .medicine-catalog-list .medicine-catalog-copy { grid-template-columns:minmax(0,1fr) auto; grid-template-rows:auto auto; align-items:center; }
 .medicine-catalog-list .medicine-catalog-copy p { grid-column:1; }
 .medicine-catalog-list .medicine-catalog-copy button { grid-area:1 / 2 / 3; }
@@ -106,7 +111,7 @@
     border-radius:9px; background:#e2f2ef; color:var(--search-action); font-weight:750;
 }
 .medicine-pharmacy-photo img { display:block; width:100%; height:100%; object-fit:cover; }
-.medicine-package-photo { display:block; flex:none; border-radius:7px; }
+.medicine-package-photo { display:block; flex:none; border-radius:7px; object-fit:contain; }
 .medicine-packages { list-style:none; margin:0; padding:0; }
 .medicine-packages li { padding:.7rem 1rem; border-top:1px solid var(--search-line); }
 .medicine-package { display:grid; grid-template-columns:minmax(0, 1fr) auto auto; align-items:center; gap:.45rem .75rem; }
@@ -175,7 +180,7 @@
 @media (min-width: 761px) {
     .customer-search-shell > #mawjood-reserve { display:flex; flex-direction:column; }
     .reservation-page.medicine-search-page:has(> .medicine-search-content:not([hidden])) {
-        --medicine-sidebar-width:16rem;
+        --medicine-sidebar-width:13rem;
         --medicine-workspace-gap:clamp(1rem, 2vw, 1.65rem);
         position:relative; isolation:isolate; display:flex; flex:1; flex-direction:column;
         width:100%; min-width:0; margin:0; padding:0;

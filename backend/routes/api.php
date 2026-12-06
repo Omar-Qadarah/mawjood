@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\V1\Auth\RegisterController;
 use App\Http\Controllers\Api\V1\Auth\ResetAdminPasswordController;
 use App\Http\Controllers\Api\V1\Auth\SendAdminPasswordResetController;
 use App\Http\Controllers\Api\V1\Medicine\MedicineSearchController;
+use App\Http\Controllers\Api\V1\Medicine\PlaceSearchController;
 use App\Http\Controllers\Api\V1\Medicine\SmartMedicineSearchController;
 use App\Http\Controllers\Api\V1\Pharmacy\InventoryCatalogController;
 use App\Http\Controllers\Api\V1\Pharmacy\OwnedPharmaciesController;
@@ -79,6 +80,7 @@ Route::prefix('v1')
         Route::get('pharmacies/{pharmacy}/medicines', PublicPharmacyStockController::class)
             ->whereNumber('pharmacy')->middleware('throttle:60,1,public-pharmacy-stock')->name('pharmacies.medicines');
         Route::get('medicines/search', MedicineSearchController::class)->name('medicines.search');
+        Route::get('places/search', PlaceSearchController::class)->middleware('throttle:30,1,place-search')->name('places.search');
 
         Route::post('medicines/smart-search', SmartMedicineSearchController::class)
             ->middleware('throttle:smart-search')->name('medicines.smart-search');

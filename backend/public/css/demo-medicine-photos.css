@@ -1,0 +1,16 @@
+:root { color-scheme: light; font-family: system-ui, sans-serif; color: #14322d; background: #f5faf8; }
+body { margin: 0; }
+main { max-width: 75rem; margin: auto; padding: 2rem 1rem 4rem; }
+header { margin-block-end: 2rem; }
+header a { font-size: 1.125rem; font-weight: 700; }
+h1 { margin: .65rem 0 .25rem; font-size: clamp(2rem, 5vw, 3rem); }
+h2 { margin: 0; font-size: 1.125rem; }
+p { margin: .4rem 0 0; color: #475b56; }
+a { color: #136a58; text-underline-offset: .16em; }
+.medicines { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
+article { border: 1px solid #d7e6e0; border-radius: .8rem; background: white; padding: 1rem; }
+.photos { display: flex; flex-wrap: wrap; gap: .65rem; margin-block-start: .8rem; }
+figure { flex: 1 1 7rem; min-width: 0; margin: 0; }
+img { display: block; width: 100%; height: 10rem; object-fit: contain; }
+figcaption { margin-block-start: .4rem; font-size: .8125rem; line-height: 1.45; }
+.missing-contents { font-size: .8125rem; margin-block-start: .6rem; }

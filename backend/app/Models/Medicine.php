@@ -32,14 +32,22 @@ class Medicine extends Model
         'catalog_status',
     ];
 
+    protected $hidden = ['demo_photos'];
+
     protected function casts(): array
     {
         return [
+            'demo_photos' => 'array',
             'pack_size' => 'decimal:3',
             'official_price' => 'decimal:3',
             'official_price_effective_date' => 'date',
             'registration_expiry' => 'date',
         ];
+    }
+
+    public function scopePublicCatalog(Builder $query): Builder
+    {
+        return $query->whereIn('catalog_status', ['listed', 'active']);
     }
 
     public function scopeMatchingCatalogSearch(Builder $query, string $search): Builder

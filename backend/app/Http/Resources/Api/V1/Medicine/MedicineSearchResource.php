@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Api\V1\Medicine;
 
+use App\Support\DemoMedicinePhotos;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -20,6 +21,7 @@ class MedicineSearchResource extends JsonResource
                 'dispensing_class' => $this->medicine->dispensing_class,
                 'pack_size' => $this->medicine->pack_size,
                 'pack_unit' => $this->medicine->pack_unit,
+                'photo_url' => DemoMedicinePhotos::packageUrl($this->medicine),
             ],
             'pharmacy' => [
                 'id' => $this->pharmacy->id,

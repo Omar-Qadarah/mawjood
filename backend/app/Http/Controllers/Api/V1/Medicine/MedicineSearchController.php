@@ -8,6 +8,7 @@ use App\Http\Resources\Api\V1\Medicine\MedicineSearchResource;
 use App\Models\InventoryItem;
 use App\Models\Medicine;
 use App\Models\Pharmacy;
+use App\Support\DemoMedicinePhotos;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -92,6 +93,8 @@ class MedicineSearchController extends Controller
             'open_now' => ['sometimes', 'boolean'],
             'in_stock' => ['sometimes', 'boolean'],
             'include_map' => ['sometimes', 'boolean'],
+            'latitude' => ['required_with:longitude', 'numeric', 'between:29,33.5'],
+            'longitude' => ['required_with:latitude', 'numeric', 'between:34.9,39.4'],
             'insurer_id' => ['nullable', 'integer', Rule::exists('insurance_companies', 'id')->where('is_active', true)],
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', Rule::in([6, 9, 12, 24])],
@@ -104,6 +107,7 @@ class MedicineSearchController extends Controller
         $inStock = $request->boolean('in_stock', true);
         $hasStock = fn ($batches) => $batches->eligibleOn($date)->whereColumn('quantity_on_hand', '>', 'quantity_held');
         $matches = fn ($items) => $items->where('is_listed', true)
+            ->whereHas('medicine', fn ($medicine) => $medicine->publicCatalog())
             ->when($medicineId !== null, fn ($items) => $items->where('medicine_id', $medicineId),
                 fn ($items) => $items->when($term !== null, fn ($items) => $items
                     ->whereHas('medicine', fn ($medicine) => $medicine->matchingCatalogSearch($term))));
@@ -121,8 +125,10 @@ class MedicineSearchController extends Controller
         }
 
         $user = Auth::guard('sanctum')->user();
-        $address = $user?->is_active && $user->platform_role === PlatformRole::Customer
-            ? $user->savedAddress()->first() : null;
+        $address = isset($filters['latitude'], $filters['longitude'])
+            ? (object) ['latitude' => $filters['latitude'], 'longitude' => $filters['longitude']]
+            : ($user?->is_active && $user->anonymized_at === null && $user->platform_role === PlatformRole::Customer
+                ? $user->savedAddress()->first() : null);
         $local = (clone $base)->when($filters['city'] ?? null, fn ($query, $city) => $query->where('city', $city));
         $query = $local;
         $scope = $address ? 'local' : 'country_without_address';
@@ -141,16 +147,9 @@ class MedicineSearchController extends Controller
                 $scope = 'country';
             }
             $query->selectRaw($distance.' AS distance_km', $coordinates);
-        }
-
-        if ($browsing) {
-            $pharmacyIds = (clone $query)->select('pharmacies.id')->reorder();
-            $page = Medicine::query()->whereHas('inventoryItems', fn ($items) => $catalog($items)
-                ->whereIn('pharmacy_id', $pharmacyIds))
-                ->orderBy('name_en')->orderBy('id')->paginate($filters['per_page'] ?? 9, [
-                    'id', 'name_en', 'name_ar', 'strength_text', 'dosage_form', 'pack_size', 'pack_unit',
-                ]);
-            return $this->groupedResponse($page, $page->items(), $scope, $address !== null, 'catalog');
+        } elseif (! empty($filters['city']) && ! $local->exists()) {
+            $query = clone $base;
+            $scope = 'country_without_city_matches';
         }
 
         $query->orderByDesc('has_available_medicine');
@@ -166,6 +165,26 @@ class MedicineSearchController extends Controller
                 'open_now' => $pharmacy->isOpenAt($now),
                 'medicines' => $pharmacy->inventoryItems->map(fn (InventoryItem $item) => $item->medicine->only(['name_ar', 'name_en'])),
             ]) : null;
+
+        if ($browsing) {
+            $filterByPharmacy = $inStock || $address !== null || ($scope !== 'country_without_city_matches' && ! empty($filters['city']))
+                || isset($filters['insurer_id']) || $request->boolean('open_now');
+            $pharmacyIds = (clone $query)->select('pharmacies.id')->reorder();
+            $columns = ['id', 'name_en', 'name_ar', 'strength_text', 'dosage_form', 'pack_size', 'pack_unit'];
+            if (DemoMedicinePhotos::enabled()) {
+                array_push($columns, 'catalog_status', 'demo_photos');
+            }
+
+            $page = Medicine::query()->publicCatalog()
+                ->when($filterByPharmacy, fn ($medicines) => $medicines->whereHas('inventoryItems',
+                    fn ($items) => $catalog($items)->whereIn('pharmacy_id', $pharmacyIds)))
+                ->orderBy('name_en')->orderBy('id')->paginate($filters['per_page'] ?? 9, $columns);
+            $data = $page->getCollection()->map(fn (Medicine $medicine) => $medicine->only([
+                'id', 'name_en', 'name_ar', 'strength_text', 'dosage_form', 'pack_size', 'pack_unit',
+            ]) + ['photo_url' => DemoMedicinePhotos::packageUrl($medicine)]);
+
+            return $this->groupedResponse($page, $data, $scope, $address !== null, 'catalog', $mapPoints);
+        }
 
         $page = $query->with(['inventoryItems' => fn ($items) => $catalog($items)->with('medicine')
             ->withAvailableQuantity($date)->orderByDesc('available_quantity')->orderBy('id')])

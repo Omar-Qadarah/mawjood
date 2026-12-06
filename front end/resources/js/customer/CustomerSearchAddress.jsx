@@ -1,5 +1,6 @@
-import { lazy, Suspense, useRef, useState } from 'react';
+import { lazy, Suspense, useId, useRef, useState } from 'react';
 import { Field, Icon, Notice } from '../admin/ui';
+import { request } from '../services/laravel';
 import { getCustomerAddress, removeCustomerAddress, saveCustomerAddress } from '../services/customerAddress';
 
 const LocationPicker = lazy(() => import('../admin/JordanMap').then(module => ({ default: module.LocationPicker })));
@@ -20,10 +21,26 @@ const copy = arabic ? {
     locationUnavailable: 'Device location is unavailable. You can place a pin on the map.',
 };
 
-export default function CustomerSearchAddress({ onSaved, manage = false }) {
+const placesCopy = arabic ? {
+    title: 'اختر موقع البحث', search: 'ابحث عن مدينة أو مكان', find: 'ابحث عن مكان',
+    use: 'استخدم هذا الموقع', clear: 'إزالة دبوس البحث',
+    empty: 'لا توجد نتائج في دليل موجود. يمكنك وضع دبوس على الخريطة.',
+} : {
+    title: 'Choose a search location', search: 'Search for a city or place', find: 'Find a place',
+    use: 'Use this location', clear: 'Clear search pin',
+    empty: 'No places matched in the Mawjood directory. You can drop a pin on the map.',
+};
+
+export default function CustomerSearchAddress({ onSaved, manage = false, searchPin, onPinChange }) {
     const dialog = useRef(null);
+    const titleId = useId();
     const trigger = useRef(null);
     const locationRequest = useRef(0);
+    const placeRequest = useRef(null);
+    const temporary = Boolean(onPinChange);
+    const [places, setPlaces] = useState(null);
+    const [searching, setSearching] = useState(false);
+    const [center, setCenter] = useState(null);
     const [address, setAddress] = useState(null);
     const [coordinates, setCoordinates] = useState(null);
     const [active, setActive] = useState(false);
@@ -33,9 +50,16 @@ export default function CustomerSearchAddress({ onSaved, manage = false }) {
     const [removing, setRemoving] = useState(false);
 
     async function open() {
-        setBusy(true);
         setError('');
+        setPlaces(null);
+        setCenter(null);
         dialog.current.showModal();
+        if (temporary) {
+            setCoordinates(searchPin);
+            setActive(true);
+            return;
+        }
+        setBusy(true);
         try {
             const { data } = await getCustomerAddress();
             if (!dialog.current?.open) return;
@@ -55,6 +79,12 @@ export default function CustomerSearchAddress({ onSaved, manage = false }) {
             setError(copy.missing);
             return;
         }
+        if (temporary) {
+            onPinChange(coordinates);
+            dialog.current.close();
+            return;
+        }
+
         const fields = new FormData(event.currentTarget);
         setBusy(true);
         setError('');
@@ -92,6 +122,26 @@ export default function CustomerSearchAddress({ onSaved, manage = false }) {
         setCoordinates(position);
     }
 
+    async function findPlaces(event) {
+        event.preventDefault();
+        const q = new FormData(event.currentTarget).get('place').trim();
+        if (q.length < 2) return;
+        placeRequest.current?.abort();
+        const pending = new AbortController();
+        placeRequest.current = pending;
+        setSearching(true);
+        setPlaces(null);
+        setError('');
+        try {
+            const { data } = await request('/places/search', { query: { q }, signal: pending.signal });
+            if (!pending.signal.aborted) setPlaces(data);
+        } catch (exception) {
+            if (!pending.signal.aborted) setError(exception.message);
+        } finally {
+            if (!pending.signal.aborted) setSearching(false);
+        }
+    }
+
     function locate() {
         if (!window.isSecureContext || !navigator.geolocation) {
             setError(copy.locationUnavailable);
@@ -103,6 +153,7 @@ export default function CustomerSearchAddress({ onSaved, manage = false }) {
         navigator.geolocation.getCurrentPosition(({ coords }) => {
             if (requestId !== locationRequest.current) return;
             placePin({ latitude: coords.latitude, longitude: coords.longitude });
+            setCenter([coords.latitude, coords.longitude]);
         }, () => {
             if (requestId !== locationRequest.current) return;
             setLocating(false);
@@ -112,33 +163,52 @@ export default function CustomerSearchAddress({ onSaved, manage = false }) {
 
     return <div className="medicine-address">
         <button ref={trigger} type="button" className="button secondary" disabled={busy} aria-haspopup="dialog"
-            onClick={open}><Icon name="location" />{manage ? 'Manage address' : copy.trigger}</button>
-        <dialog ref={dialog} className="medicine-address-dialog" aria-labelledby="medicine-address-title"
+            onClick={open}><Icon name="location" />{temporary ? placesCopy.title : manage ? 'Manage address' : copy.trigger}</button>
+        {temporary && searchPin && <button type="button" className="text-button" onClick={() => onPinChange(null)}>
+            {placesCopy.clear}
+        </button>}
+        <dialog ref={dialog} className="medicine-address-dialog" aria-labelledby={titleId}
             onClose={() => {
                 locationRequest.current++;
+                placeRequest.current?.abort();
+                setSearching(false);
                 setLocating(false);
                 setActive(false);
                 setRemoving(false);
                 trigger.current?.focus();
             }}>
             <div className="medicine-filter-heading">
-                <h2 id="medicine-address-title">{copy.title}</h2>
+                <h2 id={titleId}>{temporary ? placesCopy.title : copy.title}</h2>
                 <button type="button" className="medicine-icon" aria-label={copy.close}
                     onClick={() => dialog.current.close()}><Icon name="close" /></button>
             </div>
             <Notice error>{error}</Notice>
             {busy && !active && <p role="status">{copy.loading}</p>}
+            {active && <>
+                <form className="medicine-place-search" onSubmit={findPlaces}>
+                    <Field label={placesCopy.search}><input name="place" type="search" required minLength={2} maxLength={100} /></Field>
+                    <button className="button secondary" disabled={searching}>{searching ? copy.loading : placesCopy.find}</button>
+                </form>
+                {places?.length === 0 && <p role="status">{placesCopy.empty}</p>}
+                {places?.length > 0 && <ul className="medicine-place-results">{places.map(place => <li key={place.label}>
+                    <button type="button" className="text-button" onClick={() => {
+                        placePin({ latitude: place.latitude, longitude: place.longitude });
+                        setCenter([place.latitude, place.longitude]);
+                        setPlaces(null);
+                    }}>{place.label}</button>
+                </li>)}</ul>}
+            </>}
             {active && <form onSubmit={save}>
-                {['city', 'street', 'building'].map(field => <Field key={field} label={copy[field]}>
+                {!temporary && ['city', 'street', 'building'].map(field => <Field key={field} label={copy[field]}>
                     <input name={field} maxLength={field === 'street' ? 150 : 100} defaultValue={address?.[field]} required />
                 </Field>)}
                 <button type="button" className="button secondary" disabled={locating} onClick={locate}>
                     <Icon name="location" />{locating ? copy.locating : copy.device}
                 </button>
                 <Suspense fallback={<p role="status">{copy.loading}</p>}>
-                    <LocationPicker coordinates={coordinates} onChange={placePin} labels={copy} />
+                    <LocationPicker coordinates={coordinates} center={center} onChange={placePin} labels={copy} />
                 </Suspense>
-                <button className="button primary" disabled={busy}>{copy.save}</button>
+                <button className="button primary" disabled={busy || (temporary && !coordinates)}>{temporary ? placesCopy.use : copy.save}</button>
             </form>}
             {manage && active && address && (removing ? <div className="customer-reservation-links">
                 <button className="button secondary" type="button" disabled={busy} onClick={() => setRemoving(false)}>Keep address</button>
