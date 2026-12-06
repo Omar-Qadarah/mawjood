@@ -694,6 +694,94 @@
   "medicines": [
     {
       "record": {
+        "generic_name_en": "Amoxicillin",
+        "generic_name_ar": "أموكسيسيلين",
+        "name_en": "Amoxil Capsule",
+        "name_ar": "أموكسيل كبسولات",
+        "dosage_form": "capsule",
+        "route": "oral",
+        "strength_text": "250 mg",
+        "brand_name": "Amoxil",
+        "manufacturer_name": "سميث كلاين بيجم",
+        "pack_size": 20,
+        "pack_unit": "capsule",
+        "barcode": "6251621000038",
+        "jfda_registration_no": null,
+        "registration_status": null,
+        "official_price": 1.25,
+        "currency": "JOD",
+        "dispensing_class": "prescription",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Amoxicillin",
+          "name_ar": "أموكسيسيلين",
+          "strength_value": "250",
+          "strength_unit": "mg",
+          "per_value": null,
+          "per_unit": null
+        }
+      ],
+      "source": {
+        "product_code": 60392,
+        "public_product_name": "Amoxil Caps.",
+        "published_pack": "20",
+        "registered_workbook_match": false,
+        "atc_code": "J01CA04",
+        "jfda_public_price_search": "https://drugapplication.jfda.jo/PRep/publicDrugSearch"
+      }
+    },
+    {
+      "record": {
+        "generic_name_en": "Amoxicillin and Clavulanic Acid",
+        "generic_name_ar": "أموكسيسيلين وحمض الكلافولانيك",
+        "name_en": "Augmentin Tablet",
+        "name_ar": "أوجمنتين أقراص",
+        "dosage_form": "tablet",
+        "route": "oral",
+        "strength_text": "500 mg, 125 mg",
+        "brand_name": "Augmentin",
+        "manufacturer_name": "SmithKline Beecham  LTD/UK (Trading as SmithKline Beecham Pharmaceutical /UK)",
+        "pack_size": 20,
+        "pack_unit": "tablet",
+        "barcode": "06291107439365",
+        "jfda_registration_no": null,
+        "registration_status": null,
+        "official_price": 5.92,
+        "currency": "JOD",
+        "dispensing_class": "prescription",
+        "catalog_status": "listed"
+      },
+      "ingredients": [
+        {
+          "name_en": "Amoxicillin",
+          "name_ar": "أموكسيسيلين",
+          "strength_value": "500",
+          "strength_unit": "mg",
+          "per_value": "1",
+          "per_unit": "tab"
+        },
+        {
+          "name_en": "Clavulanic Acid",
+          "name_ar": "حمض الكلافولانيك",
+          "strength_value": "125",
+          "strength_unit": "mg",
+          "per_value": "1",
+          "per_unit": "tab"
+        }
+      ],
+      "source": {
+        "product_code": 60406,
+        "public_product_name": "Augmentin Tab",
+        "published_pack": "20",
+        "registered_workbook_match": false,
+        "atc_code": "J01CR02",
+        "jfda_public_price_search": "https://drugapplication.jfda.jo/PRep/publicDrugSearch"
+      }
+    },
+    {
+      "record": {
         "generic_name_en": "Paracetamol and Caffeine",
         "generic_name_ar": "باراسيتامول وكافيين",
         "name_en": "Panadol Extra Tablet",

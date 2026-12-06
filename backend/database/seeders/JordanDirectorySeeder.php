@@ -23,31 +23,44 @@ class JordanDirectorySeeder extends Seeder
         DB::transaction(function () use ($directory): void {
             $this->seedPharmacies($directory['pharmacies']);
 
-            foreach ($directory['medicines'] as $entry) {
-                $record = $entry['record'];
-                $record['search_normalized'] = Str::lower(implode(' ', array_filter(Arr::only(
-                    $record,
-                    ['name_en', 'name_ar', 'generic_name_en', 'generic_name_ar', 'strength_text', 'barcode'],
-                ))));
+            $this->seedMedicines($directory['medicines']);
+        });
+    }
 
-                $medicine = Medicine::updateOrCreate(
-                    Arr::only($record, ['name_en', 'strength_text', 'pack_size', 'pack_unit']),
-                    $record,
+    public function importMedicinePackages(array $barcodes): void
+    {
+        $directory = json_decode(file_get_contents(__DIR__.'/data/jordan_directory.json'), true, flags: JSON_THROW_ON_ERROR);
+        $medicines = array_filter($directory['medicines'], fn (array $entry) => in_array($entry['record']['barcode'], $barcodes, true));
+
+        DB::transaction(fn () => $this->seedMedicines($medicines));
+    }
+
+    private function seedMedicines(array $medicines): void
+    {
+        foreach ($medicines as $entry) {
+            $record = $entry['record'];
+            $record['search_normalized'] = Str::lower(implode(' ', array_filter(Arr::only(
+                $record,
+                ['name_en', 'name_ar', 'generic_name_en', 'generic_name_ar', 'strength_text', 'barcode'],
+            ))));
+
+            $medicine = Medicine::updateOrCreate(
+                Arr::only($record, ['name_en', 'strength_text', 'pack_size', 'pack_unit']),
+                $record,
+            );
+
+            foreach ($entry['ingredients'] as $ingredient) {
+                $activeIngredient = ActiveIngredient::firstOrCreate(
+                    Arr::only($ingredient, ['name_en']),
+                    Arr::only($ingredient, ['name_ar']),
                 );
 
-                foreach ($entry['ingredients'] as $ingredient) {
-                    $activeIngredient = ActiveIngredient::firstOrCreate(
-                        Arr::only($ingredient, ['name_en']),
-                        Arr::only($ingredient, ['name_ar']),
-                    );
-
-                    $medicine->ingredients()->updateOrCreate(
-                        ['active_ingredient_id' => $activeIngredient->id],
-                        Arr::only($ingredient, ['strength_value', 'strength_unit', 'per_value', 'per_unit']),
-                    );
-                }
+                $medicine->ingredients()->updateOrCreate(
+                    ['active_ingredient_id' => $activeIngredient->id],
+                    Arr::only($ingredient, ['strength_value', 'strength_unit', 'per_value', 'per_unit']),
+                );
             }
-        });
+        }
     }
 
     public function refreshVerifiedPharmacies(): void
