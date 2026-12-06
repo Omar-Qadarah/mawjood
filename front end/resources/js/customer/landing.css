@@ -14,7 +14,11 @@ canvas{display:block;width:100%;height:100%;object-fit:cover;object-position:rig
 h1,p,h2{margin:0}
 h1{font-size:clamp(2rem,4vw,3.75rem);letter-spacing:-.055em;line-height:1.05;max-width:11ch}
 .description{margin:.85rem 0 1.15rem;max-width:min(36ch,34vw);text-wrap:pretty}
-.actions{width:min(34rem,39vw);display:grid;gap:.45rem;grid-template-columns:minmax(0,1fr) 44px 44px;position:relative}
+.actions{width:min(34rem,39vw);display:grid;gap:.45rem;grid-template-columns:minmax(0,1fr) 44px}
+.actions > form{display:grid;gap:.45rem;grid-template-columns:minmax(0,1fr) 44px 44px;position:relative}
+#mawjood-home-smart-search{display:contents}
+.actions .medicine-smart-trigger{width:44px;padding:0}
+.actions .medicine-smart-trigger span{display:none}
 input,button{font:inherit;border:1px solid #b6c8c2;border-radius:.6rem;background:white;color:#075e56;min-width:0}
 input{padding:.45rem .7rem;color:#142539}
 button{cursor:pointer}

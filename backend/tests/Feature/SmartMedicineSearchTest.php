@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\PlatformRole;
+use App\Models\Medicine;
 use App\Models\User;
 use Database\Seeders\DemoInventorySeeder;
 use Database\Seeders\DemoMedicineSeeder;
@@ -25,10 +26,10 @@ class SmartMedicineSearchTest extends TestCase
         Http::fake(['http://127.0.0.1:11434/api/chat' => Http::response($this->modelReply('Demo Paracetamol Tablets'))]);
 
         $this->actingAs($admin, 'web')->postJson(self::URL, ['search' => $query])->assertOk()
-            ->assertJsonPath('suggested_term', 'Demo Paracetamol Tablets')
-            ->assertJsonPath('meta.total', 1)
-            ->assertJsonPath('data.0.medicine.name_en', 'Demo Paracetamol Tablets')
-            ->assertJsonPath('data.0.available_quantity', 72);
+            ->assertJsonPath('suggested_term', 'Paracetamol')
+            ->assertJsonPath('meta.total', 2)
+            ->assertJsonFragment(['name_en' => 'Demo Paracetamol Tablets'])
+            ->assertJsonFragment(['available_quantity' => 72]);
         Http::assertSent(fn ($request) => $request['messages'][1]['content'] === $query
             && $request->url() === 'http://127.0.0.1:11434/api/chat'
             && $request['stream'] === false);
@@ -37,6 +38,41 @@ class SmartMedicineSearchTest extends TestCase
             'prescription_id' => null, 'input_tokens' => 65, 'output_tokens' => 12, 'cost_usd' => null,
         ]);
         $this->assertDatabaseCount('ai_requests', 1);
+    }
+
+    public function test_smart_search_corrects_catalog_typos_in_english_and_arabic(): void
+    {
+        $this->seed(DemoMedicineSeeder::class);
+        Http::preventStrayRequests();
+        Http::fake(['http://127.0.0.1:11434/api/chat' => Http::sequence()
+            ->push($this->modelReply('paracetmol'))
+            ->push($this->modelReply('paraceta'))
+            ->push($this->modelReply('بارسيتامول'))]);
+
+        $this->postJson(self::URL, ['search' => 'paracetmol'])->assertOk()
+            ->assertJsonPath('suggested_term', 'Paracetamol');
+        $this->postJson(self::URL, ['search' => 'paraceta'])->assertUnprocessable()
+            ->assertJsonPath('code', 'no_medicine_named');
+        $this->postJson(self::URL, ['search' => 'بارسيتامول'])->assertOk()
+            ->assertJsonPath('suggested_term', 'باراسيتامول');
+    }
+
+    public function test_smart_search_does_not_guess_between_equally_close_names(): void
+    {
+        $this->seed(DemoMedicineSeeder::class);
+        $original = Medicine::where('name_en', 'Demo Paracetamol Tablets')->sole();
+        foreach (['Demovax', 'Demovex'] as $brand) {
+            $medicine = $original->replicate(['barcode', 'jfda_registration_no']);
+            $medicine->fill(['name_en' => $brand.' Tablet', 'brand_name' => $brand])->save();
+        }
+
+        Http::preventStrayRequests();
+        Http::fake(['http://127.0.0.1:11434/api/chat' => Http::response($this->modelReply('Demovax'))]);
+
+        $this->postJson(self::URL, ['search' => 'Demovix'])->assertUnprocessable()
+            ->assertJsonPath('code', 'no_medicine_named');
+        $this->postJson(self::URL, ['search' => 'Demovex'])->assertOk()
+            ->assertJsonPath('suggested_term', 'Demovex');
     }
 
     public function test_rejections_and_provider_failures_are_logged_without_provider_messages(): void

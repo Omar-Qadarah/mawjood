@@ -1,0 +1,14 @@
+.medicine-smart-trigger {
+    display:inline-flex; align-items:center; justify-content:center; gap:.35rem; min-width:44px; min-height:44px;
+    white-space:nowrap;
+}
+.medicine-smart-trigger:disabled { opacity:.65; cursor:default; }
+.medicine-smart-feedback { grid-column:1 / -1; margin:0; color:#435e71; font-size:.875rem; }
+.medicine-smart-error { color:#9d2833; }
+.medicine-smart-correction {
+    padding:.6rem .8rem; border-radius:8px; background:#e8f5f2; color:#174b48;
+}
+@media (max-width: 550px) {
+    .medicine-smart-trigger { padding-inline:.45rem; }
+    .medicine-smart-trigger span { display:none; }
+}

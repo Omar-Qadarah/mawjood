@@ -15,6 +15,7 @@ const params = new URLSearchParams(window.location.search);
 const initialView = params.get('catalog_view') === 'list' ? 'list' : 'cards';
 const arabic = document.documentElement.lang === 'ar';
 const words = arabic ? {
+    didYouMean: 'هل تقصد', questionMark: '؟',
     title: 'البحث عن الأدوية', name: 'اسم الدواء', search: 'بحث', filters: 'الفلاتر', close: 'إغلاق الفلاتر',
     catalog: 'تصفّح الأدوية', findPharmacies: 'اعثر على الصيدليات', backToCatalog: 'عرض جميع الأدوية',
     cards: 'بطاقات', list: 'قائمة', view: 'طريقة العرض', perPage: 'عدد العناصر في الصفحة',
@@ -44,6 +45,7 @@ const words = arabic ? {
     nationwide: 'نعرض النتائج المطابقة في جميع أنحاء الأردن.',
     country_without_address: 'اختر موقعًا لتطبيق فلتر المسافة.',
 } : {
+    didYouMean: 'Did you mean', questionMark: '?',
     title: 'Medicine search', name: 'Medicine name', search: 'Search', filters: 'Filters', close: 'Close filters',
     catalog: 'Browse medicines', findPharmacies: 'Find pharmacies', backToCatalog: 'Browse all medicines',
     cards: 'Cards', list: 'List', view: 'Display view', perPage: 'Items per page',
@@ -269,6 +271,7 @@ function PharmacyCard({ pharmacy, busy, cart, onAdd, compact, mapFallback = fals
 export default function MedicineResults({ startingSearch, busy, cart, onAdd, canSaveAddress = true }) {
     const [input, setInput] = useState(startingSearch);
     const [search, setSearch] = useState(startingSearch);
+    const [corrected, setCorrected] = useState(() => Boolean(startingSearch) && params.get('smart_correction') === '1');
     const [medicineId, setMedicineId] = useState(() => {
         const id = params.get('medicine_id');
         return /^[1-9]\d{0,18}$/.test(id ?? '') ? id : null;
@@ -292,6 +295,7 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
     const [error, setError] = useState('');
     const dialog = useRef(null);
     const sheetTrigger = useRef(null);
+    const searchInput = useRef(null);
     const mobileMapBack = useRef(null);
     const mapTrigger = useRef(null);
     const openedBy = useRef(null);
@@ -337,6 +341,8 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
             if (value === null) url.searchParams.delete(name);
             else url.searchParams.set(name, value);
         }
+        if (corrected) url.searchParams.set('smart_correction', '1');
+        else url.searchParams.delete('smart_correction');
         url.searchParams.set('catalog_view', view);
         url.searchParams.set('per_page', perPage);
         window.history.replaceState(window.history.state, '', url);
@@ -374,7 +380,7 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
             if (!controller.signal.aborted) setLoading(false);
         });
         return () => controller.abort();
-    }, [search, medicineId, filters, page, view, perPage, mapOpen, searchPin, browsePharmacies]);
+    }, [search, medicineId, filters, page, view, perPage, mapOpen, searchPin, browsePharmacies, corrected]);
 
     function updateFilters(change) {
         setPage(1);
@@ -391,7 +397,8 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
         showSearch(input.trim());
     }
 
-    function showSearch(term, id = null) {
+    function showSearch(term, id = null, wasCorrected = false) {
+        setCorrected(wasCorrected);
         setMapOpen(false);
         setInput(term);
         setPage(1);
@@ -426,12 +433,12 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
                     <form className="medicine-search-field" role="search" onSubmit={submitSearch}>
                         <button type="button" className="medicine-filter-trigger" ref={sheetTrigger} aria-haspopup="dialog"
                             title={words.filters} aria-label={words.filters} onClick={openFilters}><Icon name="adjust" /></button>
-                        <input type="search" aria-label={words.name} placeholder={words.name} dir="auto" maxLength={150} value={input}
+                        <input ref={searchInput} type="search" aria-label={words.name} placeholder={words.name} dir="auto" maxLength={150} value={input}
                             onChange={event => setInput(event.target.value)} />
                         <button className="button primary medicine-search-submit" type="submit" aria-label={words.search}
                             title={words.search}><Icon name="search" /></button>
                     </form>
-                    <SmartMedicineSearch initialQuery={input} onSearch={showSearch} />
+                    <SmartMedicineSearch getInput={() => searchInput.current} onSearch={(term, changed) => showSearch(term, null, changed)} />
                 </div>
                 {!mapOpen && <Notice error>{error}</Notice>}
             </div>
@@ -473,6 +480,9 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
                     </div>
                 </div>
                 {mapOpen && <Notice error>{error}</Notice>}
+                {!mapOpen && corrected && <p role="status" className="medicine-smart-correction">
+                    {words.didYouMean} <strong><bdi>{search}</bdi></strong>{words.questionMark}
+                </p>}
                 {loading ? <p role="status">{words.loading}</p> : results && <>
                     <p role="status">
                         {scope === 'area' ? (results.data.length > 0 ? words.area(filters.city || filters.governorate) : null)

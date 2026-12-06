@@ -3,6 +3,11 @@ import './site.css';
 
 if (document.querySelector('.hero')) initializeLanding();
 
+const smartSearch = document.getElementById('mawjood-home-smart-search');
+if (smartSearch) {
+    import('./LandingSmartSearch').then(({ default: mount }) => mount(smartSearch));
+}
+
 function initializeLanding() {
     const art = document.body.dataset;
     const tip = document.getElementById('prescription-tip');

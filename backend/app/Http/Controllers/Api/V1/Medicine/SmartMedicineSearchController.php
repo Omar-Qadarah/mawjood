@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Api\V1\Medicine;
 
 use App\Actions\Medicine\InterpretMedicineSearchAction;
+use App\Actions\Medicine\ResolveMedicineSearchName;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Medicine\MedicineSearchResource;
 use App\Models\InventoryItem;
-use App\Models\Medicine;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -16,7 +16,8 @@ use Throwable;
 
 class SmartMedicineSearchController extends Controller
 {
-    public function __invoke(Request $request, InterpretMedicineSearchAction $interpret): AnonymousResourceCollection|JsonResponse
+    public function __invoke(Request $request, InterpretMedicineSearchAction $interpret,
+        ResolveMedicineSearchName $resolve): AnonymousResourceCollection|JsonResponse
     {
         $model = config('services.ollama.smart_search_model');
         $started = hrtime(true);
@@ -35,15 +36,14 @@ class SmartMedicineSearchController extends Controller
                 abort(502, 'Smart search is unavailable. Use the standard medicine search.');
             }
 
-            $term = $match['term'];
-            $catalogMatch = $term !== null && Medicine::query()->publicCatalog()->matchingCatalogSearch($term)->exists();
+            $term = $match['term'] === null ? null : $resolve->execute($match['term'], $data['search']);
             $metadata = [
-                'status' => $catalogMatch ? 'ok' : 'rejected',
-                'error_code' => $catalogMatch ? null : 'no_medicine_named',
+                'status' => $term !== null ? 'ok' : 'rejected',
+                'error_code' => $term !== null ? null : 'no_medicine_named',
                 'input_tokens' => $match['input_tokens'],
                 'output_tokens' => $match['output_tokens'],
             ];
-            if (! $catalogMatch) {
+            if ($term === null) {
                 return response()->json([
                     'message' => 'Enter one medicine or active ingredient name.',
                     'code' => 'no_medicine_named',

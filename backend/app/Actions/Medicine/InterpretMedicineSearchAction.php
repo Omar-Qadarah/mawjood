@@ -41,41 +41,9 @@ class InterpretMedicineSearchAction
         }
 
         return [
-            'term' => $term !== null && $this->matchesNamedTerm($term, $search) ? $term : null,
+            'term' => $term,
             'input_tokens' => $result['prompt_eval_count'] ?? null,
             'output_tokens' => $result['eval_count'] ?? null,
         ];
-    }
-
-    private function matchesNamedTerm(string $term, string $search): bool
-    {
-        $searchWords = $this->words($search);
-        $formWords = ['tablet', 'tablets', 'capsule', 'capsules', 'suspension', 'syrup', 'cream', 'gel',
-            'اقراص', 'قرص', 'كبسوله', 'كبسولات', 'شراب', 'كريم', 'معلق'];
-        $nameWords = array_diff($this->words($term), $formWords);
-
-        foreach ($nameWords as $name) {
-            foreach ($searchWords as $word) {
-                if ($name === $word) {
-                    return true;
-                }
-
-                // Allow a small spelling change while requiring some evidence of the name in the phrase.
-                if (mb_strlen($name) >= 5 && mb_strlen($word) >= 4
-                    && levenshtein($name, $word) <= (strlen($name) === mb_strlen($name) ? 1 : 2)) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    private function words(string $text): array
-    {
-        $text = strtr(mb_strtolower($text), ['أ' => 'ا', 'إ' => 'ا', 'آ' => 'ا', 'ى' => 'ي', 'ة' => 'ه', 'ـ' => '']);
-        $text = preg_replace('/\p{M}+/u', '', $text);
-
-        return preg_split('/[^\p{L}\p{N}]+/u', $text, flags: PREG_SPLIT_NO_EMPTY);
     }
 }

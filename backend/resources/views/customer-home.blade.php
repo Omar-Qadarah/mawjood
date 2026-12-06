@@ -23,18 +23,22 @@
             <h1 id="title">{{ $arabic ? 'اعثر عليه بالقرب منك. واستلمه.' : 'Find it nearby. Pick it up.' }}</h1>
             <p class="description">{{ $arabic ? 'ابحث عن دوائك واعثر على صيدلية قريبة يتوفر فيها. قارن الأسعار وساعات العمل، واحجزه عبر الموقع، ثم استلمه بعد تأكيد الصيدلية.' : 'Search for a medicine to find nearby pharmacies with it in stock. Compare prices, check hours, choose a pharmacy, and reserve your medicine online. Pick it up after the pharmacy confirms.' }}</p>
             <p class="description-mobile">{{ $arabic ? 'اعثر على دوائك في صيدلية قريبة واحجزه للاستلام.' : 'Find medicine in stock nearby and reserve it for pickup.' }}</p>
-            <form class="actions" action="{{ route('customer.reserve') }}" method="get" role="search">
-                <input type="hidden" name="lang" value="{{ $language }}">
-                <input name="search" type="search" dir="auto" aria-label="{{ $arabic ? 'اسم الدواء' : 'Medicine name' }}"
-                    placeholder="{{ $arabic ? 'أدخل اسم الدواء' : 'Enter a medicine name' }}" maxlength="150" required>
-                <button class="icon primary" type="submit" aria-label="{{ $arabic ? 'ابحث عن دواء' : 'Find medicine' }}"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4.5 4.5"/></svg></button>
-                <a class="icon" href="{{ route('customer.prescription', $locale) }}" aria-label="{{ $arabic ? 'اقرأ وصفة طبية' : 'Read Prescription' }}" aria-describedby="prescription-tip"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5m4-6h8m-8 3h8m-8 3h5"/></svg></a>
-                <div class="tip" id="prescription-tip" hidden>
-                    <strong>{{ $arabic ? 'اقرأ وصفة طبية' : 'Read Prescription' }}</strong>
-                    {{ $arabic ? 'اقرأ أسماء الأدوية وتركيزاتها من صورة الوصفة.' : 'Read medicine names and strengths from a photo.' }}
-                    <button type="button" data-dismiss-tip aria-label="{{ $arabic ? 'إغلاق التنبيه' : 'Dismiss prescription tip' }}">×</button>
-                </div>
-            </form>
+            <div class="actions">
+                <form id="landing-medicine-search" action="{{ route('customer.reserve') }}" method="get" role="search">
+                    <input type="hidden" name="lang" value="{{ $language }}">
+                    <input name="search" type="search" dir="auto" aria-label="{{ $arabic ? 'اسم الدواء' : 'Medicine name' }}"
+                        placeholder="{{ $arabic ? 'أدخل اسم الدواء' : 'Enter a medicine name' }}" maxlength="150" required>
+                    <button class="icon primary" type="submit" aria-label="{{ $arabic ? 'ابحث عن دواء' : 'Find medicine' }}"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4.5 4.5"/></svg></button>
+                    <a class="icon" href="{{ route('customer.prescription', $locale) }}" aria-label="{{ $arabic ? 'اقرأ وصفة طبية' : 'Read Prescription' }}" aria-describedby="prescription-tip"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5m4-6h8m-8 3h8m-8 3h5"/></svg></a>
+                    <div class="tip" id="prescription-tip" hidden>
+                        <strong>{{ $arabic ? 'اقرأ وصفة طبية' : 'Read Prescription' }}</strong>
+                        {{ $arabic ? 'اقرأ أسماء الأدوية وتركيزاتها من صورة الوصفة.' : 'Read medicine names and strengths from a photo.' }}
+                        <button type="button" data-dismiss-tip aria-label="{{ $arabic ? 'إغلاق التنبيه' : 'Dismiss prescription tip' }}">×</button>
+                    </div>
+                </form>
+                <div id="mawjood-home-smart-search" data-api-base="{{ url('/api/v1') }}"
+                    data-csrf-url="{{ url('/sanctum/csrf-cookie') }}"></div>
+            </div>
         </div>
         <div class="mobile-art" aria-hidden="true"><canvas width="1672" height="941"></canvas></div>
         <div class="art"><canvas width="1672" height="941" role="img" aria-label="{{ $arabic ? 'مسار من خريطة الهاتف إلى باب صيدلية في عمّان' : 'A route from a phone map to a pharmacy in Amman.' }}"></canvas></div>
