@@ -1,15 +1,15 @@
 <?php
 
+use App\Support\CheckedTable;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('inventory_items', function (Blueprint $table): void {
+        CheckedTable::create('inventory_items', function (Blueprint $table): void {
             $table->engine('InnoDB');
             $table->id();
             $table->foreignId('pharmacy_id')->constrained()->restrictOnDelete();
@@ -21,11 +21,9 @@ return new class extends Migration
 
             $table->unique(['pharmacy_id', 'medicine_id']);
             $table->unique(['pharmacy_id', 'id']);
-        });
-
-        DB::statement(
-            'ALTER TABLE inventory_items ADD CONSTRAINT inventory_items_selling_price_check CHECK (selling_price >= 0)'
-        );
+        }, [
+            'inventory_items_selling_price_check' => 'selling_price >= 0',
+        ]);
     }
 
     public function down(): void

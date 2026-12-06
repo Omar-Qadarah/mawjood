@@ -11,6 +11,7 @@ use App\Models\Pharmacy;
 use App\Support\DemoMedicinePhotos;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -60,7 +61,7 @@ class MedicineSearchController extends Controller
                     [$address->latitude, $address->latitude, $address->longitude]);
             $query->addSelect(['distance_km' => $distance]);
             if ($radius !== null) {
-                $query->having('distance_km', '<=', $radius);
+                $query->where($distance, '<=', (int) $radius);
             }
         }
 
@@ -88,8 +89,10 @@ class MedicineSearchController extends Controller
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:150'],
             'medicine_id' => ['nullable', 'integer', 'min:1'],
+            'governorate' => ['nullable', 'string', Rule::in(array_keys(config('jordan')))],
             'city' => ['nullable', 'string', 'max:100'],
-            'radius' => ['nullable', 'integer', Rule::in([2, 5, 10, 20])],
+            'radius' => ['nullable', 'string', Rule::in([2, 5, 10, 20, 'all'])],
+            'browse_pharmacies' => ['sometimes', 'boolean'],
             'open_now' => ['sometimes', 'boolean'],
             'in_stock' => ['sometimes', 'boolean'],
             'include_map' => ['sometimes', 'boolean'],
@@ -106,6 +109,7 @@ class MedicineSearchController extends Controller
         $term = $filters['search'] ?? null;
         $medicineId = $filters['medicine_id'] ?? null;
         $browsing = $term === null && $medicineId === null;
+        $directory = $browsing && $request->boolean('browse_pharmacies');
         $inStock = $request->boolean('in_stock', true);
         $noInsurance = $request->boolean('no_insurance');
         $hasStock = fn ($batches) => $batches->eligibleOn($date)->whereColumn('quantity_on_hand', '>', 'quantity_held');
@@ -116,7 +120,8 @@ class MedicineSearchController extends Controller
                     ->whereHas('medicine', fn ($medicine) => $medicine->matchingCatalogSearch($term))));
         $available = fn ($items) => $matches($items)->whereHas('batches', $hasStock);
         $catalog = $inStock ? $available : $matches;
-        $base = Pharmacy::query()->searchable()->whereHas('inventoryItems', $catalog)
+        $base = Pharmacy::query()->searchable()
+            ->when(! $directory || $inStock, fn ($query) => $query->whereHas('inventoryItems', $catalog))
             ->withExists(['inventoryItems as has_available_medicine' => $available])
             ->when(isset($filters['insurer_id']), fn ($query) => $query
                 ->whereHas('acceptedInsurers', fn ($insurers) => $insurers->whereKey($filters['insurer_id'])))
@@ -128,32 +133,39 @@ class MedicineSearchController extends Controller
             $base->whereIntegerInRaw('id', $openIds);
         }
 
+        $locations = (clone $base)->whereNotNull('city')->where('city', '<>', '')
+            ->select('governorate', 'city')->distinct()->orderBy('city')->get();
+
         $user = Auth::guard('sanctum')->user();
         $address = isset($filters['latitude'], $filters['longitude'])
             ? (object) ['latitude' => $filters['latitude'], 'longitude' => $filters['longitude']]
             : ($user?->is_active && $user->anonymized_at === null && $user->platform_role === PlatformRole::Customer
                 ? $user->savedAddress()->first() : null);
-        $local = (clone $base)->when($filters['city'] ?? null, fn ($query, $city) => $query->where('city', $city));
-        $query = $local;
-        $scope = $address ? 'local' : 'country_without_address';
+        $governorate = $filters['governorate'] ?? null;
+        $city = $filters['city'] ?? null;
+        $area = (clone $base)
+            ->when($governorate, fn ($query) => $query->where('governorate', $governorate))
+            ->when($city, fn ($query) => $query->where('city', $city));
+        $query = $area;
+        $radius = $filters['radius'] ?? 20;
+        $scope = $governorate || $city ? 'area'
+            : ($radius === 'all' ? 'nationwide' : ($address ? 'local' : 'country_without_address'));
         if ($address) {
             $distance = '12742 * ASIN(SQRT(LEAST(1, POWER(SIN(RADIANS(latitude - ?) / 2), 2)'
                 .' + COS(RADIANS(?)) * COS(RADIANS(latitude)) * POWER(SIN(RADIANS(longitude - ?) / 2), 2))))';
             $coordinates = [$address->latitude, $address->latitude, $address->longitude];
-            $radius = $filters['radius'] ?? 20;
-            $query = (clone $local)->whereRaw($distance.' <= ?', [...$coordinates, $radius]);
-            if (!$query->exists() && $radius < 20) {
-                $query = (clone $local)->whereRaw($distance.' <= ?', [...$coordinates, 20]);
-                $scope = 'expanded';
-            }
-            if (!$query->exists()) {
-                $query = clone $base;
-                $scope = 'country';
+            if ($scope === 'local') {
+                $query = (clone $area)->whereRaw($distance.' <= ?', [...$coordinates, (int) $radius]);
+                if (! $query->exists() && (int) $radius < 20) {
+                    $query = (clone $area)->whereRaw($distance.' <= ?', [...$coordinates, 20]);
+                    $scope = 'expanded';
+                }
+                if (! $query->exists()) {
+                    $query = $area;
+                    $scope = 'country';
+                }
             }
             $query->selectRaw($distance.' AS distance_km', $coordinates);
-        } elseif (! empty($filters['city']) && ! $local->exists()) {
-            $query = clone $base;
-            $scope = 'country_without_city_matches';
         }
 
         $query->orderByDesc('has_available_medicine');
@@ -170,8 +182,15 @@ class MedicineSearchController extends Controller
                 'medicines' => $pharmacy->inventoryItems->map(fn (InventoryItem $item) => $item->medicine->only(['name_ar', 'name_en'])),
             ]) : null;
 
+        if ($directory) {
+            $page = $query->paginate($filters['per_page'] ?? 10);
+            $data = $page->getCollection()->map(fn (Pharmacy $pharmacy) => $this->pharmacyIdentity($pharmacy) + ['listings' => []]);
+
+            return $this->groupedResponse($page, $data, $scope, $address !== null, 'pharmacies', $locations, $mapPoints);
+        }
+
         if ($browsing) {
-            $filterByPharmacy = $inStock || $address !== null || ($scope !== 'country_without_city_matches' && ! empty($filters['city']))
+            $filterByPharmacy = $inStock || ($address !== null && $radius !== 'all') || $governorate || $city
                 || isset($filters['insurer_id']) || $noInsurance || $request->boolean('open_now');
             $pharmacyIds = (clone $query)->select('pharmacies.id')->reorder();
             $columns = ['id', 'name_en', 'name_ar', 'strength_text', 'dosage_form', 'pack_size', 'pack_unit'];
@@ -187,7 +206,7 @@ class MedicineSearchController extends Controller
                 'id', 'name_en', 'name_ar', 'strength_text', 'dosage_form', 'pack_size', 'pack_unit',
             ]) + ['photo_url' => DemoMedicinePhotos::packageUrl($medicine)]);
 
-            return $this->groupedResponse($page, $data, $scope, $address !== null, 'catalog', $mapPoints);
+            return $this->groupedResponse($page, $data, $scope, $address !== null, 'catalog', $locations, $mapPoints);
         }
 
         $page = $query->with(['inventoryItems' => fn ($items) => $catalog($items)->with('medicine')
@@ -200,7 +219,7 @@ class MedicineSearchController extends Controller
             });
             return $this->pharmacyIdentity($pharmacy) + ['listings' => $listings];
         });
-        return $this->groupedResponse($page, $data, $scope, $address !== null, 'pharmacies', $mapPoints);
+        return $this->groupedResponse($page, $data, $scope, $address !== null, 'pharmacies', $locations, $mapPoints);
     }
 
     private function pharmacyIdentity(Pharmacy $pharmacy): array
@@ -222,11 +241,12 @@ class MedicineSearchController extends Controller
     }
 
     private function groupedResponse(\Illuminate\Pagination\LengthAwarePaginator $page, iterable $data, string $scope, bool $hasAddress, string $view,
-        ?iterable $mapPoints = null): JsonResponse
+        Collection $locations, ?iterable $mapPoints = null): JsonResponse
     {
         return response()->json([
             'data' => $data,
-            'cities' => Pharmacy::query()->searchable()->whereNotNull('city')->distinct()->orderBy('city')->pluck('city'),
+            'cities' => $locations->pluck('city')->unique()->values(),
+            'cities_by_governorate' => $locations->groupBy('governorate')->map->pluck('city'),
             'meta' => ['scope' => $scope, 'current_page' => $page->currentPage(),
                 'last_page' => $page->lastPage(), 'total' => $page->total(), 'has_address' => $hasAddress, 'view' => $view],
         ] + ($mapPoints === null ? [] : ['map_points' => $mapPoints]), headers: ['Cache-Control' => 'private, no-store']);

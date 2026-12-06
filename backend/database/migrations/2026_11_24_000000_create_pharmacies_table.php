@@ -1,15 +1,15 @@
 <?php
 
+use App\Support\CheckedTable;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('pharmacies', function (Blueprint $table) {
+        CheckedTable::create('pharmacies', function (Blueprint $table) {
             $table->id();
             $table->string('name_ar', 150);
             $table->string('name_en', 150);
@@ -25,25 +25,11 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['latitude', 'longitude'], 'pharmacies_coordinates_index');
-        });
-
-        DB::statement(
-            "ALTER TABLE pharmacies
-             ADD CONSTRAINT pharmacies_status_check
-             CHECK (status IN ('pending', 'active', 'suspended'))"
-        );
-
-        DB::statement(
-            'ALTER TABLE pharmacies
-             ADD CONSTRAINT pharmacies_latitude_check
-             CHECK (latitude BETWEEN -90 AND 90)'
-        );
-
-        DB::statement(
-            'ALTER TABLE pharmacies
-             ADD CONSTRAINT pharmacies_longitude_check
-             CHECK (longitude BETWEEN -180 AND 180)'
-        );
+        }, [
+            'pharmacies_status_check' => "status IN ('pending', 'active', 'suspended')",
+            'pharmacies_latitude_check' => 'latitude BETWEEN -90 AND 90',
+            'pharmacies_longitude_check' => 'longitude BETWEEN -180 AND 180',
+        ]);
     }
 
     public function down(): void

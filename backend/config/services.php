@@ -25,6 +25,10 @@ return [
         'prescription_model' => 'gemini-3.1-flash-lite',
     ],
 
+    'photon' => [
+        'url' => env('PHOTON_SEARCH_URL', 'https://photon.komoot.io/api/'),
+    ],
+
     'ollama' => [
         'prescription_model' => 'qwen3-vl:2b-instruct',
     ],

@@ -15,13 +15,14 @@
 </head>
 <body @class(['customer-search-shell' => $searchPage])>
     @if ($searchPage)
-        @include('customer.site-header')
+        <x-customer.site-header />
     @endif
     <div id="mawjood-reserve" data-api-base="{{ url('/api/v1') }}"
         data-csrf-url="{{ url('/sanctum/csrf-cookie') }}"
+        @if ($searchPage) data-places="{{ json_encode(config('jordan'), JSON_THROW_ON_ERROR) }}" @endif
         data-package-image="{{ asset('images/customer/medicine-package.svg') }}"></div>
     @if ($searchPage)
-        @include('customer.site-footer')
+        <x-customer.site-footer :language="$language" />
     @endif
 </body>
 </html>

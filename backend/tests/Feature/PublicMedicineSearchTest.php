@@ -199,6 +199,51 @@ class PublicMedicineSearchTest extends TestCase
             ->assertJsonPath('data.0.id', $medicine->id);
     }
 
+    public function test_governorate_and_city_scope_the_catalog_pharmacy_results_and_map(): void
+    {
+        $this->seed(DemoMedicineSeeder::class);
+        $medicine = Medicine::where('name_en', 'Demo Paracetamol Tablets')->sole();
+        $amman = $this->listing($medicine, 'Amman Center', PharmacyStatus::Active);
+        $sahab = $this->listing($medicine, 'Sahab Center', PharmacyStatus::Active);
+        $zarqa = $this->listing($medicine, 'Zarqa Center', PharmacyStatus::Active);
+        $naour = $this->listing($medicine, 'Naour Without Stock', PharmacyStatus::Active);
+        $naour->pharmacy->update(['governorate' => 'Amman', 'city' => 'Naour']);
+        $amman->pharmacy->update(['governorate' => 'Amman']);
+        $sahab->pharmacy->update(['governorate' => 'Amman', 'city' => 'Sahab', 'latitude' => 31.85, 'longitude' => 36.05]);
+        $zarqa->pharmacy->update(['governorate' => 'Zarqa', 'city' => 'Zarqa', 'latitude' => 32.09, 'longitude' => 36.09]);
+        foreach ([$amman, $sahab, $zarqa] as $item) {
+            $this->batch($item, InventoryBatchStatus::Active, today('Asia/Amman')->addDay()->toDateString(), 5);
+        }
+
+        $url = self::ENDPOINT.'?group_by=pharmacy&include_map=1&governorate=Amman';
+        $this->getJson($url.'&search=Paracetamol')->assertOk()->assertJsonCount(2, 'data')
+            ->assertJsonCount(2, 'map_points')
+            ->assertJsonPath('cities', ['Amman', 'Sahab', 'Zarqa'])
+            ->assertJsonPath('cities_by_governorate.Amman', ['Amman', 'Sahab']);
+        $this->getJson($url.'&search=Paracetamol&in_stock=0')->assertOk()
+            ->assertJsonPath('cities_by_governorate.Amman', ['Amman', 'Naour', 'Sahab']);
+        $this->getJson($url.'&search=not-a-matching-medicine')->assertOk()->assertJsonCount(0, 'cities');
+        $this->getJson($url.'&city=Sahab&search=Paracetamol&latitude=29.53&longitude=35.01&radius=2')
+            ->assertOk()->assertJsonPath('meta.scope', 'area')->assertJsonCount(1, 'data')->assertJsonCount(1, 'map_points')
+            ->assertJsonPath('data.0.id', $sahab->pharmacy_id)->assertJsonPath('map_points.0.id', $sahab->pharmacy_id);
+        $this->getJson($url.'&city=Sahab&in_stock=0')->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $medicine->id)
+            ->assertJsonCount(1, 'map_points')->assertJsonPath('map_points.0.id', $sahab->pharmacy_id);
+        $this->getJson($url.'&city=Zarqa&in_stock=0')->assertOk()->assertJsonCount(0, 'data')->assertJsonCount(0, 'map_points');
+        $nearAmman = '&search=Paracetamol&latitude=31.95&longitude=35.91';
+        $this->getJson($url.$nearAmman.'&radius=2')->assertOk()->assertJsonPath('meta.scope', 'area')
+            ->assertJsonCount(2, 'data')->assertJsonCount(2, 'map_points');
+        $this->getJson(self::ENDPOINT.'?group_by=pharmacy&include_map=1&radius=all'.$nearAmman)
+            ->assertOk()->assertJsonPath('meta.scope', 'nationwide')->assertJsonCount(3, 'data')->assertJsonCount(3, 'map_points');
+        $this->getJson(self::ENDPOINT.'?group_by=pharmacy&include_map=1&city=Naour'.$nearAmman)
+            ->assertOk()->assertJsonPath('meta.scope', 'area')->assertJsonCount(0, 'data')->assertJsonCount(0, 'map_points');
+        $this->getJson($url.'&browse_pharmacies=1&radius=all&in_stock=0')
+            ->assertOk()->assertJsonPath('meta.view', 'pharmacies')->assertJsonCount(3, 'data')->assertJsonCount(3, 'map_points')
+            ->assertJsonPath('data.0.listings', []);
+        $this->getJson(self::ENDPOINT.'?group_by=pharmacy&governorate=Unknown')
+            ->assertUnprocessable()->assertJsonValidationErrors('governorate');
+    }
+
     private function listing(Medicine $medicine, string $name, PharmacyStatus $status, bool $listed = true): InventoryItem
     {
         $pharmacy = new Pharmacy([

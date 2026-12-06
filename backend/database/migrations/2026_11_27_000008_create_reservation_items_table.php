@@ -1,15 +1,15 @@
 <?php
 
+use App\Support\CheckedTable;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('reservation_items', function (Blueprint $table): void {
+        CheckedTable::create('reservation_items', function (Blueprint $table): void {
             $table->engine('InnoDB');
             $table->id();
             $table->unsignedBigInteger('reservation_id');
@@ -26,13 +26,9 @@ return new class extends Migration
                 ->references(['id', 'pharmacy_id'])->on('reservations')->restrictOnDelete();
             $table->foreign(['pharmacy_id', 'inventory_item_id'], 'reservation_items_inventory_pharmacy_fk')
                 ->references(['pharmacy_id', 'id'])->on('inventory_items')->restrictOnDelete();
-        });
-
-        DB::statement(<<<'SQL'
-            ALTER TABLE reservation_items
-                ADD CONSTRAINT reservation_items_quantity_check
-                    CHECK (quantity > 0)
-            SQL);
+        }, [
+            'reservation_items_quantity_check' => 'quantity > 0',
+        ]);
     }
 
     public function down(): void

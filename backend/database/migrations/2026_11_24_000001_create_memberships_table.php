@@ -1,15 +1,15 @@
 <?php
 
+use App\Support\CheckedTable;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('memberships', function (Blueprint $table) {
+        CheckedTable::create('memberships', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')
                 ->constrained()
@@ -22,13 +22,9 @@ return new class extends Migration
             $table->timestamps();
 
             $table->unique(['user_id', 'pharmacy_id'], 'memberships_user_pharmacy_unique');
-        });
-
-        DB::statement(
-            "ALTER TABLE memberships
-             ADD CONSTRAINT memberships_role_check
-             CHECK (role IN ('owner', 'staff'))"
-        );
+        }, [
+            'memberships_role_check' => "role IN ('owner', 'staff')",
+        ]);
     }
 
     public function down(): void

@@ -1,14 +1,13 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Icon, Notice } from '../admin/ui';
+import { places } from '../places';
 import { request } from '../services/laravel';
-import CustomerSearchAddress from './CustomerSearchAddress';
+import MedicineSearchSidebar, { distances, FilterFields, PageSizeField, pageSizes } from './MedicineSearchSidebar';
 import { listPublicInsurers } from '../services/insurance';
 import { hasMapCoordinates, pharmacyDirectionsUrl } from './medicine-map-location';
 import './site.css';
 import './medicine-results.css';
 
-const distances = [2, 5, 10, 20];
-const pageSizes = [6, 9, 12, 24];
 const mobileLayout = window.matchMedia('(max-width: 760px)');
 const defaultPageSizes = { cards: mobileLayout.matches ? 6 : 9, list: 6 };
 const params = new URLSearchParams(window.location.search);
@@ -28,10 +27,11 @@ const words = arabic ? {
     closeDetails: 'إغلاق تفاصيل الصيدلية', closed: 'مغلق الآن',
     catalogEmpty: 'لا توجد أدوية تطابق هذه الفلاتر.',
     catalogCount: count => `${count} من عبوات الأدوية`,
-    clear: 'مسح الكل', city: 'المدينة', cities: 'جميع المدن', distance: 'المسافة', km: 'كم',
+    clear: 'مسح الكل', governorate: 'المحافظة', governorates: 'جميع المحافظات', city: 'المدينة', cities: 'جميع المدن', distance: 'المسافة', km: 'كم',
+    allJordan: 'كل الأردن', noPharmacies: 'لا توجد صيدليات تطابق هذه الفلاتر.',
     stock: 'المتوفر فقط', open: 'مفتوح الآن', sort: 'الأقرب مع توفر الدواء', apply: 'عرض النتائج',
     available: 'متوفر', low: 'كمية محدودة', unavailable: 'غير متوفر', directions: 'الاتجاهات', call: 'اتصال بالصيدلية',
-    add: 'إضافة إلى الحجز', added: 'تمت الإضافة', details: 'تفاصيل الدواء',
+    add: 'إضافة إلى الحجز', added: 'تمت الإضافة', details: 'تفاصيل الدواء', showPhoto: 'عرض صورة الدواء',
     form: 'الشكل الدوائي', strength: 'التركيز', package: 'حجم العبوة',
     previous: 'السابق', next: 'التالي', loading: 'جارٍ البحث…', empty: 'لم نجد أدوية مطابقة بهذه الفلاتر.',
     pageNumber: 'رقم الصفحة', pageOf: 'من', go: 'انتقال', pagination: 'صفحات النتائج',
@@ -39,9 +39,9 @@ const words = arabic ? {
     local: 'أقرب الصيدليات التي تتوفر لديها الأدوية',
     expanded: 'لم نجد نتائج ضمن المسافة المختارة. وسّعنا البحث إلى 20 كم.',
     country: 'لم نجد نتائج ضمن 20 كم. وسّعنا البحث ليشمل جميع أنحاء الأردن.',
-    countryWithCity: city => `لم نجد نتائج ضمن 20 كم في ${city}. وسّعنا البحث ليشمل جميع مدن الأردن.`,
+    area: area => `نعرض جميع النتائج المطابقة في ${area}.`,
+    nationwide: 'نعرض النتائج المطابقة في جميع أنحاء الأردن.',
     country_without_address: 'اختر موقعًا لتطبيق فلتر المسافة.',
-    country_without_city_matches: city => `لا توجد نتائج في ${city}. نعرض النتائج في جميع أنحاء الأردن.`,
 } : {
     title: 'Medicine search', name: 'Medicine name', search: 'Search', filters: 'Filters', close: 'Close filters',
     catalog: 'Browse medicines', findPharmacies: 'Find pharmacies', backToCatalog: 'Browse all medicines',
@@ -57,10 +57,11 @@ const words = arabic ? {
     closeDetails: 'Close pharmacy details', closed: 'Closed now',
     catalogEmpty: 'No medicine packages match these filters.',
     catalogCount: count => `${count} medicine ${count === 1 ? 'package' : 'packages'}`,
-    clear: 'Clear all', city: 'City', cities: 'All cities', distance: 'Distance', km: 'km',
+    clear: 'Clear all', governorate: 'Governorate', governorates: 'All governorates', city: 'City', cities: 'All cities', distance: 'Distance', km: 'km',
+    allJordan: 'All Jordan', noPharmacies: 'No pharmacies match these filters.',
     stock: 'In stock only', open: 'Open now', sort: 'Nearest with stock', apply: 'Show results',
     available: 'In stock', low: 'Low stock', unavailable: 'Out of stock', directions: 'Directions', call: 'Call pharmacy',
-    add: 'Add to reservation', added: 'Added', details: 'Medicine details',
+    add: 'Add to reservation', added: 'Added', details: 'Medicine details', showPhoto: 'Show medicine photo',
     form: 'Dosage form', strength: 'Strength', package: 'Pack size',
     previous: 'Previous', next: 'Next', loading: 'Searching…', empty: 'No medicines match these filters.',
     pageNumber: 'Page number', pageOf: 'of', go: 'Go', pagination: 'Results pages',
@@ -68,20 +69,25 @@ const words = arabic ? {
     local: 'Nearest pharmacies with stock',
     expanded: 'No matches within the selected distance. Showing results within 20 km.',
     country: 'No matches within 20 km. Showing results across Jordan.',
-    countryWithCity: city => `No matches within 20 km in ${city}. The wider search includes all cities in Jordan.`,
+    area: area => `Showing all matching results in ${area}.`,
+    nationwide: 'Showing matching results across Jordan.',
     country_without_address: 'Choose a location to apply the distance filter.',
-    country_without_city_matches: city => `No matches in ${city}. Showing results across Jordan.`,
 };
 
-const defaultFilters = { city: '', insurer: '', radius: 20, inStock: false, open: false };
+const defaultFilters = { governorate: '', city: '', insurer: 'none', radius: 20, inStock: false, open: false };
+const initialInsurerId = params.get('insurer_id');
+const initialGovernorate = params.get('governorate');
 const initialFilters = {
+    governorate: Object.hasOwn(places, initialGovernorate) ? initialGovernorate : '',
     city: (params.get('city') ?? '').slice(0, 100),
     insurer: params.get('no_insurance') === '1' ? 'none'
-        : /^[1-9]\d{0,18}$/.test(params.get('insurer_id') ?? '') ? params.get('insurer_id') : '',
-    radius: distances.includes(Number(params.get('radius'))) ? Number(params.get('radius')) : 20,
+        : /^[1-9]\d{0,18}$/.test(initialInsurerId ?? '') ? initialInsurerId
+        : params.get('no_insurance') === '0' ? '' : defaultFilters.insurer,
+    radius: distances.includes(Number(params.get('radius'))) ? Number(params.get('radius')) : defaultFilters.radius,
     inStock: params.get('in_stock') === '1',
     open: params.get('open_now') === '1',
 };
+if (initialFilters.governorate || initialFilters.city || params.get('radius') === 'all') initialFilters.radius = 'all';
 const packageImage = document.getElementById('mawjood-reserve')?.dataset.packageImage;
 const localizedName = item => (arabic ? item.name_ar || item.name_en : item.name_en || item.name_ar) ?? '';
 
@@ -91,14 +97,6 @@ function MapLoadFailure({ onUnavailable }) {
 }
 
 const MedicineSearchMap = lazy(() => import('./MedicineSearchMap').catch(() => ({ default: MapLoadFailure })));
-
-function PageSizeField({ value, onChange }) {
-    return <label className="medicine-page-size">{words.perPage}
-        <select value={value} onChange={event => onChange(Number(event.target.value))}>
-            {pageSizes.map(size => <option key={size} value={size}>{size}</option>)}
-        </select>
-    </label>;
-}
 
 function ResultsPagination({ current, last, loading, onPage }) {
     const [value, setValue] = useState(String(current));
@@ -143,51 +141,48 @@ function MedicinePackageImage({ photo, ...attributes }) {
     return <img src={photo || packageImage} onError={usePlaceholder} loading="lazy" alt="" {...attributes} />;
 }
 
-function CatalogCard({ medicine, onSelect }) {
+function CatalogCard({ medicine, onSelect, listView }) {
+    const [flipped, setFlipped] = useState(false);
+    const detailsId = useId();
     const name = arabic ? medicine.name_ar || medicine.name_en : medicine.name_en || medicine.name_ar;
-    return <article className="medicine-catalog-card">
-        <div className="medicine-catalog-picture"><MedicinePackageImage photo={medicine.photo_url} width="144" height="100" /></div>
+    const packSize = medicine.pack_size ? Number(medicine.pack_size) + ' ' + (medicine.pack_unit ?? '') : '';
+    const photo = <div className="medicine-catalog-picture"><MedicinePackageImage photo={medicine.photo_url} width="144" height="100" /></div>;
+    const findPharmacies = <button type="button" className="medicine-catalog-find" aria-label={words.findPharmacies + ' · ' + name}
+        onClick={() => onSelect(medicine.id, name)}>{words.findPharmacies}</button>;
+
+    if (listView) return <article className="medicine-catalog-card">
+        {photo}
         <div className="medicine-catalog-copy">
             <h3><bdi>{name}</bdi></h3>
             <p className="medicine-meta">
                 <bdi>{medicine.strength_text}</bdi>
-                {medicine.strength_text && medicine.pack_size && ' · '}
-                {medicine.pack_size && <bdi>{Number(medicine.pack_size)} {medicine.pack_unit}</bdi>}
+                {medicine.strength_text && packSize && ' · '}
+                {packSize && <bdi>{packSize}</bdi>}
             </p>
-            <button type="button" aria-label={words.findPharmacies + ' · ' + name} onClick={() => onSelect(medicine.id, name)}>
-                {words.findPharmacies}
-            </button>
+            {findPharmacies}
         </div>
     </article>;
-}
 
-function FilterFields({ filters, cities, insurers, browseMode, onChange }) {
-    return <div className="medicine-filter-fields">
-        <label>{words.city}<select value={filters.city} onChange={event => onChange({ city: event.target.value })}>
-            <option value="">{words.cities}</option>
-            {cities.map(city => <option key={city} value={city}>{city}</option>)}
-        </select></label>
-        <label>{arabic ? 'شركة التأمين' : 'Insurance company'}<select aria-label={arabic ? 'شركة التأمين' : 'Insurance company'} value={filters.insurer} onChange={event => onChange({ insurer: event.target.value })}>
-            <option value="">{arabic ? 'جميع شركات التأمين' : 'All insurers'}</option>
-            <option value="none">{arabic ? 'بدون تأمين' : 'No insurance'}</option>
-            {filters.insurer && filters.insurer !== 'none' && !insurers.some(insurer => String(insurer.id) === filters.insurer) &&
-                <option value={filters.insurer} disabled>{arabic ? 'شركة تأمين غير متاحة' : 'Unavailable insurer'}</option>}
-            {insurers.map(insurer => <option key={insurer.id} value={insurer.id}>{insurer.name}</option>)}
-        </select></label>
-        <label className="medicine-distance">
-            <span>{words.distance}</span>
-            <output>{filters.radius} {words.km}</output>
-            <input type="range" min="0" max={distances.length - 1} step="1" value={distances.indexOf(filters.radius)}
-                aria-label={words.distance} aria-valuetext={filters.radius + ' ' + words.km}
-                style={{ '--distance-progress': 100 * distances.indexOf(filters.radius) / (distances.length - 1) + '%' }}
-                onChange={event => onChange({ radius: distances[Number(event.target.value)] })} />
-        </label>
-        <label className="medicine-filter-check"><input type="checkbox" checked={filters.inStock}
-            onChange={event => onChange({ inStock: event.target.checked })} />{words.stock}</label>
-        <label className="medicine-filter-check"><input type="checkbox" checked={filters.open}
-            onChange={event => onChange({ open: event.target.checked })} />{words.open}</label>
-        {!browseMode && <p className="medicine-sort-note"><Icon name="adjust" size={16} />{words.sort}</p>}
-    </div>;
+    return <article className="medicine-catalog-card medicine-catalog-flip" data-flipped={flipped}>
+        <div className="medicine-catalog-faces">
+            {photo}
+            <div id={detailsId} className="medicine-catalog-back" aria-hidden={!flipped}>
+                {photo}
+                <h3><bdi>{name}</bdi></h3>
+                <dl>
+                    {[[words.strength, medicine.strength_text], [words.form, medicine.dosage_form], [words.package, packSize]]
+                        .filter(([, value]) => value).map(([label, value]) => <div key={label}>
+                            <dt>{label}</dt><dd><bdi>{value}</bdi></dd>
+                        </div>)}
+                </dl>
+            </div>
+        </div>
+        <button type="button" className="medicine-catalog-toggle" aria-label={(flipped ? words.showPhoto : words.details) + ' · ' + name}
+            aria-expanded={flipped} aria-controls={detailsId} onClick={() => setFlipped(current => !current)}>
+            <span><Icon name={flipped ? 'viewOff' : 'view'} /></span>
+        </button>
+        {!flipped && findPharmacies}
+    </article>;
 }
 
 function PharmacyCard({ pharmacy, busy, cart, onAdd, compact, mapFallback = false }) {
@@ -220,7 +215,7 @@ function PharmacyCard({ pharmacy, busy, cart, onAdd, compact, mapFallback = fals
             <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.65"><path d="M6 3h4l2 5-3 2a13 13 0 0 0 5 5l2-3 5 2v4a3 3 0 0 1-3 3C10 21 3 14 3 6a3 3 0 0 1 3-3Z"/></svg>
         </a>}
     </div>;
-    const packages = <ul className="medicine-packages">
+    const packages = pharmacy.listings.length > 0 && <ul className="medicine-packages">
             {pharmacy.listings.map(listing => {
                 const { medicine } = listing;
                 const title = arabic ? medicine.name_ar || medicine.name_en : medicine.name_en || medicine.name_ar;
@@ -290,7 +285,6 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
         return pageSizes.includes(size) ? { ...defaultPageSizes, [initialView]: size } : defaultPageSizes;
     });
     const [results, setResults] = useState(null);
-    const [cities, setCities] = useState([]);
     const [insurers, setInsurers] = useState([]);
     const [insurersError, setInsurersError] = useState(false);
     const [searchPin, setSearchPin] = useState(null);
@@ -302,6 +296,7 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
     const mapTrigger = useRef(null);
     const openedBy = useRef(null);
     const browseMode = !search && !medicineId;
+    const browsePharmacies = browseMode && filters.radius === 'all';
     const perPage = sizes[view];
     const mapPoints = results?.map_points;
     const pins = useMemo(() => (mapPoints ?? []).filter(hasMapCoordinates), [mapPoints]);
@@ -326,16 +321,18 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
             in_stock: filters.inStock ? '1' : '0', open_now: filters.open ? '1' : '0' });
         if (search) query.set('search', search);
         if (medicineId) query.set('medicine_id', medicineId);
+        if (browsePharmacies) query.set('browse_pharmacies', '1');
+        if (filters.governorate) query.set('governorate', filters.governorate);
         if (filters.city) query.set('city', filters.city);
-        if (filters.insurer === 'none') query.set('no_insurance', '1');
-        else if (filters.insurer) query.set('insurer_id', filters.insurer);
+        if (filters.insurer && filters.insurer !== 'none') query.set('insurer_id', filters.insurer);
+        else query.set('no_insurance', filters.insurer === 'none' ? '1' : '0');
         if (mapOpen) query.set('include_map', '1');
         if (searchPin) {
             query.set('latitude', searchPin.latitude);
             query.set('longitude', searchPin.longitude);
         }
         const url = new URL(window.location.href);
-        for (const name of ['search', 'medicine_id', 'radius', 'city', 'insurer_id', 'no_insurance', 'in_stock', 'open_now']) {
+        for (const name of ['search', 'medicine_id', 'radius', 'governorate', 'city', 'insurer_id', 'no_insurance', 'in_stock', 'open_now']) {
             const value = query.get(name);
             if (value === null) url.searchParams.delete(name);
             else url.searchParams.set(name, value);
@@ -365,7 +362,6 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
                 return;
             }
             setResults(response);
-            setCities(response.cities);
         }).catch(exception => {
             if (controller.signal.aborted) return;
             setResults(null);
@@ -374,7 +370,7 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
             if (!controller.signal.aborted) setLoading(false);
         });
         return () => controller.abort();
-    }, [search, medicineId, filters, page, view, perPage, mapOpen, searchPin]);
+    }, [search, medicineId, filters, page, view, perPage, mapOpen, searchPin, browsePharmacies]);
 
     function updateFilters(change) {
         setPage(1);
@@ -432,25 +428,11 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
                 </form>
                 {!mapOpen && <Notice error>{error}</Notice>}
             </div>
-            <aside className="medicine-filter-sidebar" aria-label={words.filters}>
-                <div className="medicine-sidebar-controls">
-                    <div className="medicine-filters">
-                        <div className="medicine-filter-heading"><h2><Icon name="adjust" size={17} />{words.filters}</h2>
-                            <button type="button" onClick={() => {
-                                updateFilters(defaultFilters);
-                                changePageSize(defaultPageSizes[view]);
-                            }}>{words.clear}</button></div>
-                        <FilterFields filters={filters} cities={cities} insurers={insurers} browseMode={browseMode} onChange={updateFilters} />
-                        <PageSizeField value={perPage} onChange={changePageSize} />
-                    </div>
-                    <CustomerSearchAddress searchPin={searchPin} onPinChange={pin => {
-                        setPage(1);
-                        setSearchPin(pin);
-                    }} />
-                    {canSaveAddress && <CustomerSearchAddress onSaved={() => updateFilters({})} />}
-                    {insurersError && <Notice error>{arabic ? 'تعذّر تحميل شركات التأمين.' : 'Could not load insurers.'}</Notice>}
-                </div>
-            </aside>
+            <MedicineSearchSidebar {...{ words, arabic, filters, results, insurers, browseMode, perPage,
+                searchPin, canSaveAddress, insurersError }}
+                onChange={updateFilters} onPageSizeChange={changePageSize} onSaved={() => updateFilters({})}
+                onReset={() => { updateFilters(defaultFilters); changePageSize(defaultPageSizes[view]); }}
+                onPinChange={pin => { setPage(1); setSearchPin(pin); }} />
             <div className="medicine-result-list" aria-busy={loading}>
                 {mapOpen && <div className="medicine-mobile-map-toolbar">
                     <button type="button" className="medicine-icon medicine-map-back" ref={mobileMapBack} aria-label={words.backToResults}
@@ -460,7 +442,7 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
                         title={words.filters} onClick={openFilters}><Icon name="adjust" /></button>
                 </div>}
                 <div className="medicine-catalog-toolbar">
-                    <h2 className="medicine-catalog-title" id="medicine-catalog-title">{browseMode ? words.catalog : words.pharmacyResults}</h2>
+                    <h2 className="medicine-catalog-title" id="medicine-catalog-title">{browseMode && !browsePharmacies ? words.catalog : words.pharmacyResults}</h2>
                     <div className="medicine-result-actions">
                         {!browseMode && !mapOpen && <button type="button" className="medicine-icon"
                             aria-label={words.backToCatalog} title={words.backToCatalog}
@@ -482,16 +464,17 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
                 {mapOpen && <Notice error>{error}</Notice>}
                 {loading ? <p role="status">{words.loading}</p> : results && <>
                     <p role="status">
-                        {scope === 'country_without_city_matches' ? words.country_without_city_matches(filters.city)
-                            : scope === 'country' && filters.city
-                            ? words.countryWithCity(filters.city) : browsing && scope === 'local' ? null : words[scope]}
-                        {results.data.length === 0 && <span className="medicine-empty-message">{browsing ? words.catalogEmpty : words.empty}</span>}
+                        {scope === 'area' ? (results.data.length > 0 ? words.area(filters.city || filters.governorate) : null)
+                            : browsing && scope === 'local' ? null : words[scope]}
+                        {results.data.length === 0 && <span className="medicine-empty-message">
+                            {browsePharmacies ? words.noPharmacies : browsing ? words.catalogEmpty : words.empty}
+                        </span>}
                     </p>
                     {mapOpen && mapFailed && <p role="status" className="medicine-map-notice">{words.mapUnavailable}</p>}
                     {browsing && showPharmacyList ? <section aria-labelledby="medicine-catalog-title">
                         <p className="medicine-meta">{words.catalogCount(results.meta.total)}</p>
                         <div className={'medicine-catalog-grid' + (view === 'list' ? ' medicine-catalog-list' : '')}>
-                            {results.data.map(medicine => <CatalogCard key={medicine.id} medicine={medicine}
+                            {results.data.map(medicine => <CatalogCard key={medicine.id} medicine={medicine} listView={view === 'list'}
                                 onSelect={(id, name) => showSearch(name, String(id))} />)}
                         </div>
                     </section> : showPharmacyList ? <>
@@ -514,9 +497,9 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
             <div className="medicine-filter-heading"><h2 id="medicine-mobile-filters">{words.filters}</h2>
                 <button type="button" onClick={() => { setDraft(defaultFilters); setDraftSize(defaultPageSizes[view]); }}>{words.clear}</button>
                 <button type="button" className="medicine-icon" aria-label={words.close} onClick={() => dialog.current.close()}><Icon name="close" /></button></div>
-            <FilterFields filters={draft} cities={cities} insurers={insurers} browseMode={browseMode}
+            <FilterFields filters={draft} results={results} insurers={insurers} browseMode={browseMode} words={words} arabic={arabic}
                 onChange={change => setDraft(current => ({ ...current, ...change }))} />
-            <PageSizeField value={draftSize ?? perPage} onChange={setDraftSize} />
+            <PageSizeField value={draftSize ?? perPage} onChange={setDraftSize} label={words.perPage} />
             <button type="button" className="button primary" onClick={() => {
                 updateFilters(draft);
                 if (draftSize !== null) changePageSize(draftSize);

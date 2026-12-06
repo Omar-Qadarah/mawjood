@@ -12,7 +12,7 @@
     @vite('resources/js/customer/landing.js')
 </head>
 <body>
-    @include('customer.site-header')
+    <x-customer.site-header />
     <main class="wrap customer-about">
         <h1>{{ $arabic ? 'عن موجود' : 'About Mawjood' }}</h1>
         <p>{{ $arabic ? 'يساعدك موجود في العثور على دوائك لدى صيدلية وحجزه للاستلام بعد تأكيد الصيدلية.' : 'Mawjood helps you find medicine at a pharmacy and reserve it for pickup after the pharmacy confirms.' }}</p>

@@ -1,0 +1,75 @@
+import { Icon, Notice } from '../admin/ui';
+import { places } from '../places';
+import CustomerSearchAddress from './CustomerSearchAddress';
+
+export const distances = [2, 5, 10, 20];
+export const pageSizes = [6, 9, 12, 24];
+
+export function PageSizeField({ value, onChange, label }) {
+    return <label className="medicine-page-size">{label}
+        <select value={value} onChange={event => onChange(Number(event.target.value))}>
+            {pageSizes.map(size => <option key={size} value={size}>{size}</option>)}
+        </select>
+    </label>;
+}
+
+export function FilterFields({ filters, results, insurers, browseMode, onChange, words, arabic }) {
+    const hasArea = Boolean(filters.governorate || filters.city);
+    const cities = filters.governorate ? results?.cities_by_governorate[filters.governorate] ?? [] : results?.cities ?? [];
+    const cityOptions = [...new Set([...cities, ...(filters.city ? [filters.city] : [])])];
+
+    return <div className="medicine-filter-fields">
+        <label>{words.governorate}<select value={filters.governorate} onChange={event => {
+            const governorate = event.target.value;
+            onChange({ governorate, city: '', radius: governorate ? 'all' : filters.radius });
+        }}>
+            <option value="">{words.governorates}</option>
+            {Object.keys(places).map(name => <option key={name} value={name}>{name}</option>)}
+        </select></label>
+        <label>{words.city}<select value={filters.city} disabled={cityOptions.length === 0} onChange={event => {
+            const city = event.target.value;
+            onChange({ city, radius: city ? 'all' : filters.radius });
+        }}>
+            <option value="">{words.cities}</option>
+            {cityOptions.map(city => <option key={city} value={city}>{city}</option>)}
+        </select></label>
+        <label>{arabic ? 'شركة التأمين' : 'Insurance company'}<select value={filters.insurer} onChange={event => onChange({ insurer: event.target.value })}>
+            <option value="none">{arabic ? 'بدون تأمين' : 'No insurance'}</option>
+            <option value="">{arabic ? 'جميع شركات التأمين' : 'All insurers'}</option>
+            {filters.insurer && filters.insurer !== 'none' && !insurers.some(insurer => String(insurer.id) === filters.insurer) &&
+                <option value={filters.insurer} disabled>{arabic ? 'شركة تأمين غير متاحة' : 'Unavailable insurer'}</option>}
+            {insurers.map(insurer => <option key={insurer.id} value={insurer.id}>{insurer.name}</option>)}
+        </select></label>
+        <label>{words.distance}<select value={hasArea ? 'all' : filters.radius} disabled={hasArea}
+            onChange={event => onChange({ radius: event.target.value === 'all' ? 'all' : Number(event.target.value) })}>
+            {distances.map(distance => <option key={distance} value={distance}>{distance} {words.km}</option>)}
+            <option value="all">{words.allJordan}</option>
+        </select></label>
+        <label className="medicine-filter-check"><input type="checkbox" checked={filters.inStock}
+            onChange={event => onChange({ inStock: event.target.checked })} />{words.stock}</label>
+        <label className="medicine-filter-check"><input type="checkbox" checked={filters.open}
+            onChange={event => onChange({ open: event.target.checked })} />{words.open}</label>
+        {!browseMode && <p className="medicine-sort-note"><Icon name="adjust" size={16} />{words.sort}</p>}
+    </div>;
+}
+
+export default function MedicineSearchSidebar({
+    words, arabic, filters, results, insurers, browseMode, onChange, onReset,
+    perPage, onPageSizeChange, searchPin, onPinChange, canSaveAddress, onSaved, insurersError,
+}) {
+    return <aside className="medicine-filter-sidebar" aria-label={words.filters}>
+        <div className="medicine-sidebar-controls">
+            <div className="medicine-filters">
+                <div className="medicine-filter-heading">
+                    <h2><Icon name="adjust" size={17} />{words.filters}</h2>
+                    <button type="button" onClick={onReset}>{words.clear}</button>
+                </div>
+                <FilterFields {...{ filters, results, insurers, browseMode, onChange, words, arabic }} />
+                <PageSizeField value={perPage} onChange={onPageSizeChange} label={words.perPage} />
+            </div>
+            <CustomerSearchAddress searchPin={searchPin} onPinChange={onPinChange} />
+            {canSaveAddress && <CustomerSearchAddress onSaved={onSaved} />}
+            {insurersError && <Notice error>{arabic ? 'تعذّر تحميل شركات التأمين.' : 'Could not load insurers.'}</Notice>}
+        </div>
+    </aside>;
+}

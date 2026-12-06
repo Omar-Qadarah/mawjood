@@ -1,4 +1,4 @@
-import { lazy, Suspense, useId, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { Field, Icon, Notice } from '../admin/ui';
 import { request } from '../services/laravel';
 import { getCustomerAddress, removeCustomerAddress, saveCustomerAddress } from '../services/customerAddress';
@@ -22,24 +22,33 @@ const copy = arabic ? {
 };
 
 const placesCopy = arabic ? {
-    title: 'اختر موقعًا', search: 'ابحث عن مدينة أو مكان', find: 'ابحث عن مكان',
+    title: 'اختر موقعًا', search: 'ابحث عن مدينة أو مكان', matches: 'الأماكن المطابقة',
     use: 'استخدم هذا الموقع', clear: 'إزالة دبوس البحث',
-    empty: 'لا توجد نتائج في دليل موجود. يمكنك وضع دبوس على الخريطة.',
+    empty: 'لا توجد أماكن مطابقة. جرّب اسمًا آخر أو ضع دبوسًا على الخريطة.',
+    unavailable: 'البحث في الخريطة غير متاح مؤقتًا. يمكنك وضع دبوس يدويًا.',
+    source: 'يُرسل نص البحث أثناء الكتابة إلى Photon للبحث في OpenStreetMap.',
 } : {
-    title: 'Choose a location', search: 'Search for a city or place', find: 'Find a place',
+    title: 'Choose a location', search: 'Search for a city or place', matches: 'Matching places',
     use: 'Use this location', clear: 'Clear search pin',
-    empty: 'No places matched in the Mawjood directory. You can drop a pin on the map.',
+    empty: 'No matching places. Try a different name or drop a pin on the map.',
+    unavailable: 'Map search is temporarily unavailable. You can still drop a pin.',
+    source: 'Photon searches OpenStreetMap as you type.',
 };
 
 export default function CustomerSearchAddress({ onSaved, manage = false, searchPin, onPinChange }) {
     const dialog = useRef(null);
     const titleId = useId();
+    const resultsId = useId();
     const trigger = useRef(null);
     const locationRequest = useRef(0);
-    const placeRequest = useRef(null);
     const temporary = Boolean(onPinChange);
+    const [placeText, setPlaceText] = useState('');
+    const [placeQuery, setPlaceQuery] = useState('');
     const [places, setPlaces] = useState(null);
     const [searching, setSearching] = useState(false);
+    const [searchError, setSearchError] = useState('');
+    const [showSuggestions, setShowSuggestions] = useState(false);
+    const [highlighted, setHighlighted] = useState(-1);
     const [center, setCenter] = useState(null);
     const [address, setAddress] = useState(null);
     const [coordinates, setCoordinates] = useState(null);
@@ -48,10 +57,41 @@ export default function CustomerSearchAddress({ onSaved, manage = false, searchP
     const [locating, setLocating] = useState(false);
     const [error, setError] = useState('');
     const [removing, setRemoving] = useState(false);
+    const suggestionsOpen = showSuggestions && Boolean(places?.length);
+    const searchMessage = searching ? copy.loading : searchError || (places?.length === 0 ? placesCopy.empty : '');
+
+    useEffect(() => {
+        if (!active || placeQuery.length < 2) return;
+
+        const pending = new AbortController();
+        const timer = window.setTimeout(async () => {
+            try {
+                const { data, map_available } = await request('/places/search', {
+                    query: { q: placeQuery, lang: arabic ? 'ar' : 'en' }, signal: pending.signal,
+                });
+                if (pending.signal.aborted) return;
+                setPlaces(data);
+                if (!map_available) setSearchError(placesCopy.unavailable);
+            } catch {
+                if (!pending.signal.aborted) setSearchError(placesCopy.unavailable);
+            } finally {
+                if (!pending.signal.aborted) setSearching(false);
+            }
+        }, 450);
+
+        return () => {
+            window.clearTimeout(timer);
+            pending.abort();
+        };
+    }, [active, placeQuery]);
+
+    useEffect(() => {
+        if (!suggestionsOpen || highlighted < 0) return;
+        document.getElementById(resultsId + '-' + highlighted)?.scrollIntoView({ block: 'nearest' });
+    }, [suggestionsOpen, highlighted, resultsId]);
 
     async function open() {
         setError('');
-        setPlaces(null);
         setCenter(null);
         dialog.current.showModal();
         if (temporary) {
@@ -122,23 +162,49 @@ export default function CustomerSearchAddress({ onSaved, manage = false, searchP
         setCoordinates(position);
     }
 
-    async function findPlaces(event) {
-        event.preventDefault();
-        const q = new FormData(event.currentTarget).get('place').trim();
-        if (q.length < 2) return;
-        placeRequest.current?.abort();
-        const pending = new AbortController();
-        placeRequest.current = pending;
-        setSearching(true);
+    function queuePlaceSearch(value) {
+        const q = value.trim();
+        setShowSuggestions(true);
+        if (q === placeQuery) return;
+        setPlaceQuery(q);
+        setSearching(q.length >= 2);
         setPlaces(null);
-        setError('');
-        try {
-            const { data } = await request('/places/search', { query: { q }, signal: pending.signal });
-            if (!pending.signal.aborted) setPlaces(data);
-        } catch (exception) {
-            if (!pending.signal.aborted) setError(exception.message);
-        } finally {
-            if (!pending.signal.aborted) setSearching(false);
+        setSearchError('');
+        setHighlighted(-1);
+    }
+
+    function resetPlaceSearch() {
+        setPlaceQuery('');
+        setPlaces(null);
+        setSearching(false);
+        setSearchError('');
+        setHighlighted(-1);
+        setShowSuggestions(false);
+    }
+
+    function selectPlace(place) {
+        placePin({ latitude: place.latitude, longitude: place.longitude });
+        setCenter([place.latitude, place.longitude]);
+        setPlaceText(place.label);
+        resetPlaceSearch();
+    }
+
+    function handlePlaceKeys(event) {
+        if (event.nativeEvent.isComposing) return;
+        if (event.key === 'Escape' && showSuggestions && (suggestionsOpen || searchMessage)) {
+            event.preventDefault();
+            event.stopPropagation();
+            setShowSuggestions(false);
+            setHighlighted(-1);
+        } else if (places?.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+            event.preventDefault();
+            setShowSuggestions(true);
+            setHighlighted(index => event.key === 'ArrowDown'
+                ? (index + 1) % places.length
+                : (index <= 0 ? places.length - 1 : index - 1));
+        } else if (event.key === 'Enter' && suggestionsOpen) {
+            event.preventDefault();
+            selectPlace(places[Math.max(0, highlighted)]);
         }
     }
 
@@ -170,8 +236,8 @@ export default function CustomerSearchAddress({ onSaved, manage = false, searchP
         <dialog ref={dialog} className="medicine-address-dialog" aria-labelledby={titleId}
             onClose={() => {
                 locationRequest.current++;
-                placeRequest.current?.abort();
-                setSearching(false);
+                resetPlaceSearch();
+                setPlaceText('');
                 setLocating(false);
                 setActive(false);
                 setRemoving(false);
@@ -185,18 +251,42 @@ export default function CustomerSearchAddress({ onSaved, manage = false, searchP
             <Notice error>{error}</Notice>
             {busy && !active && <p role="status">{copy.loading}</p>}
             {active && <>
-                <form className="medicine-place-search" onSubmit={findPlaces}>
-                    <Field label={placesCopy.search}><input name="place" type="search" required minLength={2} maxLength={100} /></Field>
-                    <button className="button secondary" disabled={searching}>{searching ? copy.loading : placesCopy.find}</button>
-                </form>
-                {places?.length === 0 && <p role="status">{placesCopy.empty}</p>}
-                {places?.length > 0 && <ul className="medicine-place-results">{places.map(place => <li key={place.label}>
-                    <button type="button" className="text-button" onClick={() => {
-                        placePin({ latitude: place.latitude, longitude: place.longitude });
-                        setCenter([place.latitude, place.longitude]);
-                        setPlaces(null);
-                    }}>{place.label}</button>
-                </li>)}</ul>}
+                <div className="medicine-place-search">
+                    <Field label={placesCopy.search}>
+                        <input name="place" type="search" role="combobox" aria-autocomplete="list"
+                            aria-expanded={suggestionsOpen} aria-controls={suggestionsOpen ? resultsId : undefined}
+                            aria-activedescendant={suggestionsOpen && highlighted >= 0 ? resultsId + '-' + highlighted : undefined}
+                            autoComplete="off" maxLength={100} value={placeText}
+                            onFocus={() => setShowSuggestions(true)}
+                            onBlur={() => { setShowSuggestions(false); setHighlighted(-1); }}
+                            onChange={event => {
+                                const value = event.target.value;
+                                setPlaceText(value);
+                                if (!event.nativeEvent.isComposing) queuePlaceSearch(value);
+                            }}
+                            onCompositionStart={resetPlaceSearch}
+                            onCompositionEnd={event => queuePlaceSearch(event.currentTarget.value)}
+                            onKeyDown={handlePlaceKeys} />
+                    </Field>
+                    {suggestionsOpen && <ul id={resultsId} className="medicine-place-results"
+                        aria-label={placesCopy.matches} role="listbox">
+                        {places.map((place, index) => {
+                            const [name, ...area] = place.label.split(', ');
+                            return <li key={place.label} id={resultsId + '-' + index} role="option"
+                                aria-selected={highlighted === index} onMouseDown={event => event.preventDefault()}
+                                onClick={() => selectPlace(place)}>
+                                <span className="medicine-place-result-pin"><Icon name="location" /></span>
+                                <span className="medicine-place-result-label">
+                                    <strong dir="auto">{name}</strong>
+                                    {area.length > 0 && <small dir="auto">{area.join(arabic ? '، ' : ', ')}</small>}
+                                </span>
+                            </li>;
+                        })}
+                    </ul>}
+                </div>
+                {showSuggestions && searchMessage && <p className="medicine-place-status" role="status">{searchMessage}</p>}
+                <p className="medicine-place-source"><a href="https://www.openstreetmap.org/copyright" target="_blank"
+                    rel="noopener noreferrer">{placesCopy.source}</a></p>
             </>}
             {active && <form onSubmit={save}>
                 {!temporary && ['city', 'street', 'building'].map(field => <Field key={field} label={copy[field]}>

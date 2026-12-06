@@ -1,15 +1,15 @@
 <?php
 
+use App\Support\CheckedTable;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('inventory_movements', function (Blueprint $table): void {
+        CheckedTable::create('inventory_movements', function (Blueprint $table): void {
             $table->engine('InnoDB');
             $table->id();
             $table->foreignId('batch_id')->constrained('inventory_batches')->restrictOnDelete();
@@ -20,13 +20,9 @@ return new class extends Migration
             $table->foreignId('reservation_id')->nullable()->constrained()->restrictOnDelete();
             $table->foreignId('created_by')->constrained('users')->restrictOnDelete();
             $table->timestamp('created_at')->useCurrent();
-        });
-
-        DB::statement(<<<'SQL'
-            ALTER TABLE inventory_movements
-                ADD CONSTRAINT inventory_movements_type_check
-                    CHECK (CAST(type AS BINARY) IN ('receipt', 'adjustment', 'dispense', 'write_off'))
-            SQL);
+        }, [
+            'inventory_movements_type_check' => "CAST(type AS BINARY) IN ('receipt', 'adjustment', 'dispense', 'write_off')",
+        ]);
     }
 
     public function down(): void

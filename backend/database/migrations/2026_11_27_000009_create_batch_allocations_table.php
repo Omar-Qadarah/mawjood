@@ -1,15 +1,15 @@
 <?php
 
+use App\Support\CheckedTable;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('batch_allocations', function (Blueprint $table): void {
+        CheckedTable::create('batch_allocations', function (Blueprint $table): void {
             $table->engine('InnoDB');
             $table->id();
             $table->unsignedBigInteger('reservation_item_id');
@@ -25,15 +25,10 @@ return new class extends Migration
                 ->references(['id', 'inventory_item_id'])->on('reservation_items')->restrictOnDelete();
             $table->foreign(['inventory_item_id', 'batch_id'], 'batch_allocations_inventory_batch_fk')
                 ->references(['inventory_item_id', 'id'])->on('inventory_batches')->restrictOnDelete();
-        });
-
-        DB::statement(<<<'SQL'
-            ALTER TABLE batch_allocations
-                ADD CONSTRAINT batch_allocations_quantity_check
-                    CHECK (quantity > 0),
-                ADD CONSTRAINT batch_allocations_status_check
-                    CHECK (CAST(status AS BINARY) IN ('held', 'fulfilled', 'released'))
-            SQL);
+        }, [
+            'batch_allocations_quantity_check' => 'quantity > 0',
+            'batch_allocations_status_check' => "CAST(status AS BINARY) IN ('held', 'fulfilled', 'released')",
+        ]);
     }
 
     public function down(): void

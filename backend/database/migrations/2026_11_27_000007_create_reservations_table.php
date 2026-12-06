@@ -1,5 +1,6 @@
 <?php
 
+use App\Support\CheckedTable;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -9,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('reservations', function (Blueprint $table): void {
+        CheckedTable::create('reservations', function (Blueprint $table): void {
             $table->engine('InnoDB');
             $table->id();
             $table->char('code', 10)->unique();
@@ -19,7 +20,9 @@ return new class extends Migration
             $table->string('status', 20);
             $table->timestamp('status_changed_at')->useCurrent();
             $table->string('idempotency_key', 64);
-            $table->timestamp('response_deadline')->default(DB::raw('(CURRENT_TIMESTAMP + INTERVAL 30 MINUTE)'));
+            $table->timestamp('response_deadline')->default(DB::raw(DB::getDriverName() === 'sqlite'
+                ? "(datetime('now', '+30 minutes'))"
+                : '(CURRENT_TIMESTAMP + INTERVAL 30 MINUTE)'));
             $table->timestamp('pickup_deadline')->nullable();
             $table->char('pickup_code_hash', 64)->nullable();
             $table->unsignedTinyInteger('pickup_attempts')->default(0);
@@ -33,13 +36,9 @@ return new class extends Migration
             $table->unique(['id', 'pharmacy_id']);
             $table->foreign(['user_id', 'prescription_id'], 'reservations_prescription_owner_fk')
                 ->references(['user_id', 'id'])->on('prescriptions')->restrictOnDelete();
-        });
-
-        DB::statement(<<<'SQL'
-            ALTER TABLE reservations
-                ADD CONSTRAINT reservations_status_check
-                    CHECK (CAST(status AS BINARY) IN ('pending', 'confirmed', 'rejected', 'cancelled', 'completed', 'expired'))
-            SQL);
+        }, [
+            'reservations_status_check' => "CAST(status AS BINARY) IN ('pending', 'confirmed', 'rejected', 'cancelled', 'completed', 'expired')",
+        ]);
     }
 
     public function down(): void

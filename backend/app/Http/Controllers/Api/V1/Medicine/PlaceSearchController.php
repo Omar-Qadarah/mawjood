@@ -3,14 +3,17 @@
 namespace App\Http\Controllers\Api\V1\Medicine;
 
 use App\Models\Pharmacy;
+use App\Support\MapPlaceSearch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class PlaceSearchController
 {
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(Request $request, MapPlaceSearch $map): JsonResponse
     {
-        $query = $request->validate(['q' => 'required|string|min:2|max:100'])['q'];
+        $filters = $request->validate(['q' => 'required|string|min:2|max:100', 'lang' => 'sometimes|in:ar,en']);
+        $query = $filters['q'];
+        $mapPlaces = $map->search($query, $filters['lang'] ?? 'en');
         $pattern = '%'.strtr($query, ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
 
         $regions = collect(config('jordan'))->filter(fn ($region, $name) => mb_stripos($name, $query) !== false)
@@ -32,7 +35,9 @@ class PlaceSearchController
                 'longitude' => (float) $pharmacy->longitude,
             ]);
 
-        return response()->json(['data' => $regions->concat($pharmacies)->unique('label')->take(8)->values()],
-            headers: ['Cache-Control' => 'no-store']);
+        return response()->json([
+            'data' => collect($mapPlaces)->concat($regions)->concat($pharmacies)->unique('label')->take(8)->values(),
+            'map_available' => $mapPlaces !== null,
+        ], headers: ['Cache-Control' => 'no-store']);
     }
 }

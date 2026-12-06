@@ -1,15 +1,15 @@
 <?php
 
+use App\Support\CheckedTable;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('inventory_batches', function (Blueprint $table): void {
+        CheckedTable::create('inventory_batches', function (Blueprint $table): void {
             $table->engine('InnoDB');
             $table->id();
             $table->foreignId('inventory_item_id')->constrained()->restrictOnDelete();
@@ -21,15 +21,10 @@ return new class extends Migration
             $table->timestamps();
 
             $table->unique(['inventory_item_id', 'id']);
-        });
-
-        DB::statement(<<<'SQL'
-            ALTER TABLE inventory_batches
-                ADD CONSTRAINT inventory_batches_held_quantity_check
-                    CHECK (quantity_held <= quantity_on_hand),
-                ADD CONSTRAINT inventory_batches_status_check
-                    CHECK (CAST(status AS BINARY) IN ('active', 'quarantined', 'damaged', 'recalled', 'inactive'))
-            SQL);
+        }, [
+            'inventory_batches_held_quantity_check' => 'quantity_held <= quantity_on_hand',
+            'inventory_batches_status_check' => "CAST(status AS BINARY) IN ('active', 'quarantined', 'damaged', 'recalled', 'inactive')",
+        ]);
     }
 
     public function down(): void

@@ -16,7 +16,7 @@
       data-handoff-art="{{ asset('images/customer/handoff.png') }}"
       data-route-art="{{ asset('images/customer/route.png') }}"
       data-empty-door-art="{{ asset('images/customer/empty-door.png') }}">
-@include('customer.site-header')
+<x-customer.site-header />
 <main>
     <section class="hero" aria-labelledby="title">
         <div class="wrap copy">
@@ -75,6 +75,6 @@
         </div>
     </section>
 </main>
-@include('customer.site-footer')
+<x-customer.site-footer :language="$language" />
 </body>
 </html>

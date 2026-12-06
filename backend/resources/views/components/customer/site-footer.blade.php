@@ -1,3 +1,5 @@
+@props(['language'])
+
 @php
     $arabic = $language === 'ar';
     $locale = ['lang' => $language];
