@@ -10,31 +10,15 @@ if (smartSearch) {
 
 function initializeLanding() {
     const art = document.body.dataset;
-    const tip = document.getElementById('prescription-tip');
-    let tipTimer;
-    function closeTip() {
-        clearTimeout(tipTimer);
-        tip.hidden = true;
-    }
-    function showTip() {
-        clearTimeout(tipTimer);
-        tip.hidden = false;
-        tipTimer = setTimeout(closeTip, 4000);
-    }
-    document.querySelector('[data-dismiss-tip]').onclick = closeTip;
-    showTip();
-
     const frames = document.querySelector('.art canvas');
     const paint = frames.getContext('2d');
     const overlay = document.createElement('canvas');
     overlay.width = frames.width;
     overlay.height = frames.height;
     const layer = overlay.getContext('2d');
-    const replay = document.getElementById('replay');
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     const mobileViewport = matchMedia('(max-width: 650px)');
     const motionStatus = document.querySelector('.motion-status');
-    const reducedMotionMessage = motionStatus.textContent;
     const route = new Path2D('M 881 540 C 909 548 959 567 945 606 C 932 631 907 642 947 661 C 986 679 1051 687 1101 717 C 1180 760 1249 770 1314 746 C 1351 733 1389 712 1434 696 C 1473 683 1474 667 1473 631');
     let scheduled;
     function loadImage(src) {
@@ -125,10 +109,7 @@ function initializeLanding() {
         const isMobile = mobileViewport.matches;
         cancelAnimationFrame(scheduled);
         cancelAnimationFrame(mobileFrame);
-        replay.disabled = true;
-        replay.hidden = preference.matches;
-        motionStatus.hidden = !preference.matches;
-        motionStatus.textContent = reducedMotionMessage;
+        motionStatus.hidden = true;
 
         try {
             if (isMobile) {
@@ -146,7 +127,6 @@ function initializeLanding() {
                 if (request !== artworkRequest) return;
                 playDesktopRoute();
             }
-            replay.disabled = false;
         } catch {
             if (request !== artworkRequest) return;
             motionStatus.hidden = false;
@@ -157,6 +137,5 @@ function initializeLanding() {
 
     mobileViewport.addEventListener('change', playArtwork);
     preference.addEventListener('change', playArtwork);
-    replay.addEventListener('click', playArtwork);
     playArtwork();
 }

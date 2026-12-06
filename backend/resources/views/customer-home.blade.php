@@ -26,15 +26,14 @@
             <div class="actions">
                 <form id="landing-medicine-search" action="{{ route('customer.reserve') }}" method="get" role="search">
                     <input type="hidden" name="lang" value="{{ $language }}">
-                    <input name="search" type="search" dir="auto" aria-label="{{ $arabic ? 'اسم الدواء' : 'Medicine name' }}"
-                        placeholder="{{ $arabic ? 'أدخل اسم الدواء' : 'Enter a medicine name' }}" maxlength="150" required>
-                    <button class="icon primary" type="submit" aria-label="{{ $arabic ? 'ابحث عن دواء' : 'Find medicine' }}"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4.5 4.5"/></svg></button>
-                    <a class="icon" href="{{ route('customer.prescription', $locale) }}" aria-label="{{ $arabic ? 'اقرأ وصفة طبية' : 'Read Prescription' }}" aria-describedby="prescription-tip"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5m4-6h8m-8 3h8m-8 3h5"/></svg></a>
-                    <div class="tip" id="prescription-tip" hidden>
-                        <strong>{{ $arabic ? 'اقرأ وصفة طبية' : 'Read Prescription' }}</strong>
-                        {{ $arabic ? 'اقرأ أسماء الأدوية وتركيزاتها من صورة الوصفة.' : 'Read medicine names and strengths from a photo.' }}
-                        <button type="button" data-dismiss-tip aria-label="{{ $arabic ? 'إغلاق التنبيه' : 'Dismiss prescription tip' }}">×</button>
+                    <div class="landing-search-field">
+                        <input name="search" type="search" dir="auto" aria-label="{{ $arabic ? 'اسم الدواء' : 'Medicine name' }}"
+                            placeholder="{{ $arabic ? 'أدخل اسم الدواء' : 'Enter a medicine name' }}" maxlength="150" required>
+                        <a class="icon landing-prescription-link" href="{{ route('customer.prescription', $locale) }}"
+                            aria-label="{{ $arabic ? 'اقرأ وصفة طبية' : 'Read Prescription' }}"
+                            title="{{ $arabic ? 'اقرأ وصفة طبية' : 'Read Prescription' }}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5m4-6h8m-8 3h8m-8 3h5"/></svg></a>
                     </div>
+                    <button class="icon primary" type="submit" aria-label="{{ $arabic ? 'ابحث عن دواء' : 'Find medicine' }}"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 4.5 4.5"/></svg></button>
                 </form>
                 <div id="mawjood-home-smart-search" data-api-base="{{ url('/api/v1') }}"
                     data-csrf-url="{{ url('/sanctum/csrf-cookie') }}"></div>
@@ -43,10 +42,7 @@
         <div class="mobile-art" aria-hidden="true"><canvas width="1672" height="941"></canvas></div>
         <div class="art"><canvas width="1672" height="941" role="img" aria-label="{{ $arabic ? 'مسار من خريطة الهاتف إلى باب صيدلية في عمّان' : 'A route from a phone map to a pharmacy in Amman.' }}"></canvas></div>
     </section>
-    <div class="wrap artwork-controls">
-        <p class="motion-status" hidden>{{ $arabic ? 'يتم عرض صورة ثابتة بدل الحركة.' : 'Reduced motion is enabled. Showing the still artwork.' }}</p>
-        <button id="replay" class="replay" type="button" disabled>{{ $arabic ? 'إعادة تشغيل الحركة' : 'Replay route' }}</button>
-    </div>
+    <p class="wrap motion-status" role="status" hidden></p>
     <section class="wrap landing-how" aria-labelledby="how-title">
         <h2 id="how-title">{{ $arabic ? 'كيف يعمل موجود؟' : 'How Mawjood works' }}</h2>
         <ol>
