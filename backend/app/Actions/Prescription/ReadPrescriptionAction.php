@@ -52,6 +52,7 @@ class ReadPrescriptionAction
 
         $medicines = $validation->validated()['medicines'];
         foreach ($medicines as &$medicine) {
+            $medicine['name'] = preg_replace('/^(?:tablets?|tabs?|capsules?|caps?)\.?\s+(?=\S)/iu', '', trim($medicine['name']));
             $strength = $medicine['strength'] ?? '';
             if (! preg_match('/\p{N}/u', $strength) || ! preg_match('/[\p{L}%٪]/u', $strength)) {
                 $medicine['strength'] = null;
