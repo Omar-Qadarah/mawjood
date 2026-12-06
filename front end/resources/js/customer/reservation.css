@@ -185,6 +185,8 @@
     font-size: .875rem;
 }
 
+.pickup-checkout { display: grid; justify-items: start; gap: .4rem; margin-top: .4rem; }
+.pickup-checkout p { margin: 0; }
 .pickup-payment strong { color: var(--accent); }
 .linked-prescription-pharmacy .pickup-payment { margin: 0; }
 

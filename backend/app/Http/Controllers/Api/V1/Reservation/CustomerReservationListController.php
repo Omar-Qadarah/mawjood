@@ -7,7 +7,9 @@ use App\Enums\PlatformRole;
 use App\Enums\ReservationStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Reservation;
+use App\Models\User;
 use App\Support\CustomerCancellation;
+use App\Support\StripeReservationSandbox;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,7 +26,7 @@ class CustomerReservationListController extends Controller
         $groups = [];
         $rootById = [];
         $rows = Reservation::query()->where('user_id', $user->id)
-            ->orderBy('id')->get(['id', 'continued_from_reservation_id', 'status', 'pharmacy_id',
+            ->orderBy('id')->get(['id', 'user_id', 'continued_from_reservation_id', 'status', 'pharmacy_id',
                 'code', 'created_at', 'prescription_remainder', 'response_deadline', 'pickup_deadline', 'decline_reason_code',
                 'subtotal', 'service_fee', 'pricing_currency']);
 
@@ -44,25 +46,25 @@ class CustomerReservationListController extends Controller
         $pageGroups = $matches->forPage($page, $perPage)->values();
         $pageReservations = new EloquentCollection($pageGroups->collapse()->all());
         $pageReservations->load([
-            'pharmacy:id,name_en,status,phone',
+            'pharmacy:id,name_en,status,phone,license_no',
             'items:id,reservation_id,medicine_name_snapshot,quantity',
-            'sandboxPayment:id,reservation_id,expires_at,paid_at,usd_cents',
+            'sandboxPayment:id,reservation_id,expires_at,paid_at,usd_cents,stripe_session_id',
         ]);
         $pageReservations->where('status', ReservationStatus::Cancelled)
             ->load('cancellationAudit:id,subject_id,new_values');
 
-        $data = $pageGroups->map(function ($chain) use ($history): array {
+        $data = $pageGroups->map(function ($chain) use ($history, $user): array {
             $first = $chain->first();
             $latest = $chain->last();
             $remaining = $history->remaining($chain)['items'] ?? [];
-            $data = $this->summary($first) + [
+            $data = $this->summary($first, $user) + [
                 'can_resume_prescription' => $remaining !== [],
                 'standalone_retry' => $chain->count() === 1 && $first->status->isUnfulfilled(),
             ];
 
             if ($chain->count() > 1) {
                 $data += [
-                    'linked_reservations' => $chain->map(fn (Reservation $reservation) => $this->summary($reservation) + [
+                    'linked_reservations' => $chain->map(fn (Reservation $reservation) => $this->summary($reservation, $user) + [
                         'items' => $reservation->items->map->only(['medicine_name_snapshot', 'quantity']),
                     ])->all(),
                     'remaining_items' => $remaining,
@@ -79,7 +81,7 @@ class CustomerReservationListController extends Controller
             headers: ['Cache-Control' => 'private, no-store']);
     }
 
-    private function summary(Reservation $reservation): array
+    private function summary(Reservation $reservation, User $user): array
     {
         $cancellation = $reservation->customerCancellationWindowOpen()
             ? ($reservation->sandboxPayment?->blocksCancellationLocally() ? 'contact_pharmacy' : 'available')
@@ -95,6 +97,9 @@ class CustomerReservationListController extends Controller
                 : null,
             'created_at' => $reservation->created_at,
             'payment' => $this->paymentSummary($reservation),
+            'stripe_sandbox' => $reservation->status === ReservationStatus::Confirmed
+                ? StripeReservationSandbox::summary($reservation, $user)
+                : null,
             'customer_cancellation' => $cancellation,
             'customer_cancellation_reason' => $reservation->relationLoaded('cancellationAudit')
                 ? ($reservation->cancellationAudit?->new_values['customer_cancellation_reason'] ?? null)

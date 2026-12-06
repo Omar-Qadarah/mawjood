@@ -28,7 +28,7 @@ final class StripeReservationSandbox
             && $user->is_active && $user->platform_role === PlatformRole::Customer
             && (int) $reservation->user_id === (int) $user->id
             && str_ends_with(strtolower((string) $user->email), '.test')
-            && $reservation->pharmacy->license_no === self::DEMO_PHARMACY;
+            && $reservation->pharmacy?->license_no === self::DEMO_PHARMACY;
     }
 
     public static function canStart(Reservation $reservation): bool
@@ -56,7 +56,9 @@ final class StripeReservationSandbox
             return null;
         }
 
-        $payment = ReservationSandboxPayment::where('reservation_id', $reservation->id)->first();
+        $payment = $reservation->relationLoaded('sandboxPayment')
+            ? $reservation->sandboxPayment
+            : ReservationSandboxPayment::where('reservation_id', $reservation->id)->first();
         $cents = $payment?->usd_cents ?? $cents;
 
         return [

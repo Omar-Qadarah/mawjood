@@ -5,6 +5,7 @@ import CancelPickup from './CancelPickup';
 import ContactPharmacyLink from './ContactPharmacyLink';
 import ReceiptLinks from './ReceiptLinks';
 import PickupPayment from './PickupPayment';
+import PickupCheckout from './PickupCheckout';
 
 function PharmacyPickupCode({ reservation }) {
     const [code, setCode] = useState(null);
@@ -39,16 +40,17 @@ function PharmacyPickupCode({ reservation }) {
     </div>;
 }
 
-export default function LinkedPrescriptionReservations({ reservations, remaining, reasons, onCancelled }) {
+export default function LinkedPrescriptionReservations({ reservations, remaining, reasons, onCancelled, checkoutProps }) {
     return <article className="linked-prescription">
         <h2>Linked reservations</h2>
         <div className="linked-prescription-pharmacies">
-            {reservations.map(reservation => <section className="linked-prescription-pharmacy" key={reservation.id}>
+            {reservations.map(reservation => <section className="linked-prescription-pharmacy" key={reservation.id} id={'pickup-' + reservation.id}>
                 <header>
                     <h3>{reservation.pharmacy}</h3>
                     {reservation.status === 'pending' ? <span>Awaiting confirmation</span> : <Status status={reservation.status} />}
                 </header>
                 <PickupPayment payment={reservation.payment} />
+                <PickupCheckout reservation={reservation} {...checkoutProps} />
                 {reservation.decline_message && <small className="table-secondary">{reservation.decline_message}</small>}
                 <ul className="reservation-lines">
                     {reservation.items.map((item, index) => <li key={index}>

@@ -5,11 +5,23 @@ import CancelPickup from './CancelPickup';
 import ContactPharmacyLink from './ContactPharmacyLink';
 import ReceiptLinks from './ReceiptLinks';
 import PickupPayment from './PickupPayment';
+import PickupCheckout, { clearHistoryCheckout } from './PickupCheckout';
+import { refreshCheckout } from '../services/checkout';
 import LinkedPrescriptionReservations from './LinkedPrescriptionReservations';
 
 export default function MyReservations() {
     const [status, setStatus] = useState('active');
-    const [page, setPage] = useState(1);
+    const [checkoutReturn] = useState(() => {
+        const query = new URLSearchParams(window.location.search);
+        const id = query.get('reservation');
+        const outcome = query.get('checkout');
+        if (!/^\d+$/.test(id ?? '') || !['returned', 'cancelled'].includes(outcome)) return null;
+
+        return { id, outcome, page: Math.max(1, Number(query.get('page')) || 1) };
+    });
+    const [page, setPage] = useState(checkoutReturn?.page ?? 1);
+    const [checkingPayment, setCheckingPayment] = useState(checkoutReturn?.outcome === 'returned');
+    const [checkoutError, setCheckoutError] = useState('');
     const [result, setResult] = useState(null);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(true);
@@ -17,6 +29,27 @@ export default function MyReservations() {
     const [confirmation, setConfirmation] = useState('');
 
     useEffect(() => {
+        if (!checkoutReturn) return;
+
+        const request = new AbortController();
+        clearHistoryCheckout(checkoutReturn.id);
+        if (checkoutReturn.outcome === 'returned') {
+            refreshCheckout(checkoutReturn.id, request.signal)
+                .then(({ data }) => {
+                    if (!data?.paid) setCheckoutError('Stripe has not confirmed the test payment yet.');
+                })
+                .catch(() => {
+                    if (!request.signal.aborted) setCheckoutError('Could not check the Stripe test payment. Reload to try again.');
+                })
+                .finally(() => {
+                    if (!request.signal.aborted) setCheckingPayment(false);
+                });
+        }
+        return () => request.abort();
+    }, [checkoutReturn]);
+
+    useEffect(() => {
+        if (checkingPayment) return;
         const request = new AbortController();
         setBusy(true);
         setError('');
@@ -36,7 +69,19 @@ export default function MyReservations() {
             })
             .finally(() => { if (!request.signal.aborted) setBusy(false); });
         return () => request.abort();
-    }, [status, page, revision]);
+    }, [status, page, revision, checkingPayment]);
+
+    useEffect(() => {
+        if (result && checkoutReturn) {
+            document.getElementById('pickup-' + checkoutReturn.id)?.scrollIntoView({ block: 'nearest' });
+        }
+    }, [result, checkoutReturn]);
+
+    const checkoutProps = {
+        page,
+        onUpdated: () => setRevision(current => current + 1),
+        checkoutReturn: checkoutReturn && { ...checkoutReturn, error: checkoutError },
+    };
 
     function handleCancelled(reservation) {
         setResult(null);
@@ -57,12 +102,13 @@ export default function MyReservations() {
         {!busy && result?.data.length === 0 && <p>You have no {status} reservations.</p>}
         <ul className="reservation-lines">{result?.data.map(reservation => reservation.linked_reservations ? <li key={reservation.id}>
             <LinkedPrescriptionReservations reservations={reservation.linked_reservations} reasons={result.cancellation_reasons} onCancelled={handleCancelled}
-                remaining={{ items: reservation.remaining_items, resumeFromId: reservation.resume_from_id }} />
-        </li> : <li key={reservation.id}>
+                checkoutProps={checkoutProps} remaining={{ items: reservation.remaining_items, resumeFromId: reservation.resume_from_id }} />
+        </li> : <li key={reservation.id} id={'pickup-' + reservation.id}>
             <div><strong>{reservation.pharmacy}</strong>
                 <small className="table-secondary">{reservation.code} · {new Date(reservation.created_at).toLocaleDateString()}</small>
                 {reservation.decline_message && <small className="table-secondary">{reservation.decline_message}</small>}
                 <PickupPayment payment={reservation.payment} />
+                <PickupCheckout reservation={reservation} {...checkoutProps} />
             </div>
             <Status status={reservation.status} />
             <div className="customer-reservation-links">

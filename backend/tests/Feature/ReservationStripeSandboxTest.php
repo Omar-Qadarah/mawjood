@@ -232,6 +232,49 @@ class ReservationStripeSandboxTest extends TestCase
             ->getJson('/api/v1/reservations?status=past')->assertOk()->assertJsonCount(0, 'data');
     }
 
+    public function test_history_only_offers_checkout_on_eligible_confirmed_pickups(): void
+    {
+        [$customer, $reservation] = $this->fixture();
+        $history = '/api/v1/reservations';
+        $http = $this->createMock(ClientInterface::class);
+        $http->expects($this->never())->method('request');
+        ApiRequestor::setHttpClient($http);
+
+        $this->actingAs($customer)->getJson($history)->assertOk()
+            ->assertJsonPath('data.0.stripe_sandbox.can_start', true)
+            ->assertJsonPath('data.0.stripe_sandbox.amount_usd', '5.92')
+            ->assertJsonPath('data.0.payment.method', 'pay_at_pickup')
+            ->assertJsonMissingPath('data.0.stripe_sandbox.stripe_session_id');
+
+        $reservation->forceFill(['pickup_deadline' => now()->addMinutes(31)])->save();
+        $this->getJson($history)->assertOk()->assertJsonPath('data.0.stripe_sandbox.can_start', false);
+        $reservation->forceFill(['pickup_deadline' => now()->addHours(2)])->save();
+
+        $firstPickup = $reservation->replicate()->forceFill([
+            'code' => 'SANDTEST03', 'idempotency_key' => 'sandbox-first',
+            'status' => ReservationStatus::Completed,
+        ]);
+        $firstPickup->save();
+        $linkedPickup = $reservation->replicate()->forceFill([
+            'code' => 'SANDTEST04', 'idempotency_key' => 'sandbox-linked',
+            'continued_from_reservation_id' => $firstPickup->id,
+        ]);
+        $linkedPickup->save();
+        $this->getJson($history)->assertOk()
+            ->assertJsonPath('data.0.linked_reservations.0.stripe_sandbox', null)
+            ->assertJsonPath('data.0.linked_reservations.1.stripe_sandbox.can_start', true)
+            ->assertJsonPath('data.0.linked_reservations.1.payment.method', 'pay_at_pickup');
+
+        $this->pendingPayment($linkedPickup)->update(['paid_at' => now()]);
+        $this->getJson($history)->assertOk()
+            ->assertJsonPath('data.0.linked_reservations.1.stripe_sandbox.can_start', false)
+            ->assertJsonPath('data.0.linked_reservations.1.payment.stripe_amount_usd', '5.92');
+
+        $customer->update(['email' => 'customer@example.com']);
+        $this->actingAs($customer->fresh())->getJson($history)->assertOk()
+            ->assertJsonPath('data.1.stripe_sandbox', null);
+    }
+
     public function test_open_or_paid_stripe_checkout_blocks_customer_cancellation(): void
     {
         [$customer, $reservation] = $this->fixture();

@@ -8,6 +8,7 @@ import '../admin/admin.css';
 import './reservation.css';
 import { searchPrescriptionPharmacies, uploadPickupDocuments } from '../services/prescriptions';
 import MyReservations from './MyReservations';
+import { clearHistoryCheckout, historyCheckoutReturn } from './PickupCheckout';
 import PickupDocumentFields from './PickupDocumentFields';
 import { readReservationSelection, reservationSelectionUrl } from './reservationSelection';
 import CustomerProfile from './CustomerProfile';
@@ -62,7 +63,7 @@ function ReservationPage() {
     const [key, setKey] = useState(() => crypto.randomUUID());
 
     useEffect(() => {
-        if (user?.platform_role !== 'customer' || !/^\d+$/.test(startingReservation ?? '')) return;
+        if (historyPage || user?.platform_role !== 'customer' || !/^\d+$/.test(startingReservation ?? '')) return;
         let current = true;
         getCustomerReservation(startingReservation).then(async ({ data }) => {
             if (!current) return;
@@ -249,6 +250,7 @@ function ReservationPage() {
                 {reservation.stripe_sandbox?.can_start && <div className="reservation-sandbox">
                     <p>Pay at pickup or try Stripe with test card details. Sandbox charges are simulated in USD.</p>
                     <button className="button secondary" disabled={busy} onClick={() => run(async () => {
+                        clearHistoryCheckout(reservation.id);
                         const { data } = await startCheckout(reservation.id);
                         if (data.url) window.location.assign(data.url);
                         else showReservation((await getCustomerReservation(reservation.id)).data);
@@ -409,5 +411,7 @@ function ReservationApp() {
     return <ReservationPage key={user?.id ?? 'guest'} />;
 }
 
-createRoot(root).render(<AuthProvider><ReservationApp /></AuthProvider>);
+const historyReturn = !historyPage && historyCheckoutReturn(startingQuery);
+if (historyReturn) window.location.replace(historyReturn);
+else createRoot(root).render(<AuthProvider><ReservationApp /></AuthProvider>);
 
