@@ -4,9 +4,9 @@
     width:min(100%, 92rem);
     margin-inline:auto;
     padding:clamp(1rem, 2.5vw, 2.25rem);
-    grid-template-columns:minmax(12rem, 15rem) minmax(0, 1fr);
-    grid-template-areas:"sidebar intro" "sidebar information" "sidebar catalog";
-    gap:1rem clamp(1rem, 2vw, 1.75rem);
+    grid-template-columns:minmax(0, 1fr);
+    grid-template-areas:"intro" "information" "catalog";
+    gap:1rem;
     align-items:start;
 }
 
@@ -96,53 +96,24 @@
 .pharmacy-profile-contact dt { font-weight:650; }
 .pharmacy-profile-contact dd { margin:0; color:var(--search-muted); }
 
-.medicine-filter-sidebar.pharmacy-profile-sidebar {
-    align-self:start;
-    position:sticky;
-    inset-block-start:1rem;
-    overflow:hidden;
-    border:1px solid var(--search-line);
-    border-radius:13px;
-    background:#fff;
-}
-
-.pharmacy-profile-sidebar .medicine-filters { display:block; }
-.pharmacy-profile-sidebar input {
-    width:100%;
-    min-width:0;
-    min-height:42px;
-    padding:.4rem .65rem;
-    border:1px solid var(--search-line);
-    border-radius:8px;
-    background:#fff;
-    color:inherit;
-    font:inherit;
-}
-
-.pharmacy-profile-sidebar .button { width:100%; margin-block-start:.25rem; }
 .pharmacy-profile-catalog { grid-area:catalog; }
-#pharmacy-medicines { scroll-margin-block-start:1rem; }
-.pharmacy-medicine-cards {
+.pharmacy-catalog-search { margin-block-end:1rem; }
+.pharmacy-catalog-input { display:flex; position:relative; flex:1; min-width:0; }
+.pharmacy-catalog-input input { width:100%; min-height:44px; padding-inline-end:3.25rem; }
+.pharmacy-prescription-link {
+    position:absolute;
+    inset-block:1px;
+    inset-inline-end:1px;
     display:grid;
-    grid-template-columns:repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-    gap:.75rem;
-    padding:0;
-    list-style:none;
+    place-items:center;
+    width:44px;
+    border-radius:7px;
+    color:#654193;
 }
-
-.pharmacy-medicine-cards li {
-    display:grid;
-    grid-template-rows:auto auto auto 1fr auto auto;
-    gap:.35rem;
-    padding:.85rem;
-    border:1px solid var(--search-line);
-    border-radius:12px;
-    background:#f7faf9;
-}
-
-.pharmacy-medicine-cards h3, .pharmacy-medicine-cards p { margin:0; overflow-wrap:anywhere; }
-.pharmacy-medicine-cards strong { grid-row:5; color:#06564f; }
-.pharmacy-medicine-cards .button { grid-row:6; justify-self:start; }
+.pharmacy-prescription-link:hover { background:#edf7f3; }
+.pharmacy-catalog-feedback { display:flex; align-items:center; flex-wrap:wrap; column-gap:.7rem; margin-block-end:.75rem; }
+.pharmacy-profile-catalog a.medicine-catalog-find { display:grid; place-items:center; text-decoration:none; text-align:center; }
+.pharmacy-profile-catalog .customer-list-pagination { justify-content:center; margin-block-start:1rem; }
 .pharmacy-profile-credit { width:min(calc(100% - 2rem), 87rem); margin:.7rem auto 1rem; color:#435e71; }
 
 @media (max-width:62rem) {
@@ -154,11 +125,5 @@
 }
 
 @media (max-width:44rem) {
-    .medicine-results.pharmacy-profile {
-        grid-template-columns:minmax(0, 1fr);
-        grid-template-areas:"intro" "information" "sidebar" "catalog";
-    }
-    .medicine-filter-sidebar.pharmacy-profile-sidebar { position:static; }
-    .pharmacy-profile-sidebar .medicine-sidebar-controls { max-height:none; }
     .pharmacy-profile-location .medicine-map { min-height:18rem; }
 }

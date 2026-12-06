@@ -1,10 +1,12 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { CopyableValue, Icon, Notice } from '../admin/ui';
 import { formatWeeklyHours } from '../pharmacyHours';
 import { listPharmacyMedicines } from '../services/pharmacyDirectory';
 import { hasMapCoordinates, pharmacyDirectionsUrl } from './medicine-map-location';
 import { reservationSelectionUrl } from './reservationSelection';
+import CatalogCard from './CatalogCard';
+import SmartMedicineSearch from './SmartMedicineSearch';
 import '../admin/admin.css';
 import './reservation.css';
 import './site.css';
@@ -22,11 +24,13 @@ const words = arabic ? {
     mapLabel: 'خريطة موقع الصيدلية', mapLoading: 'جارٍ تحميل الخريطة…', mapUnavailable: 'الخريطة غير متاحة حاليًا.',
     closeDetails: 'إغلاق تفاصيل الصيدلية', contact: 'معلومات الصيدلية', copyPhone: 'نسخ رقم الهاتف',
     call: 'اتصل بالصيدلية', noPhone: 'رقم الهاتف غير متوفر.', jfda: 'رقم الصيدلية لدى الغذاء والدواء',
-    insurers: 'التأمين المقبول', none: 'غير مدرج', filters: 'فلاتر الأدوية', clear: 'مسح الكل',
-    search: 'ابحث باسم الدواء', dispensing: 'الوصفة الطبية', all: 'جميع الأدوية', prescription: 'يتطلب وصفة طبية',
-    other: 'أدوية أخرى', apply: 'تطبيق الفلاتر', stock: 'الأدوية المتوفرة', loading: 'جارٍ تحميل الأدوية…',
-    empty: 'لا توجد أدوية متوفرة مطابقة.', error: 'تعذّر تحميل الأدوية. يرجى المحاولة مرة أخرى.',
-    pack: 'لكل عبوة', reserve: 'احجز للاستلام', pages: 'صفحات أدوية الصيدلية', previous: 'السابق',
+    insurers: 'التأمين المقبول', none: 'غير مدرج', clear: 'مسح البحث', search: 'ابحث باسم الدواء',
+    find: 'بحث', scan: 'اقرأ وصفة طبية', catalog: 'أدوية الصيدلية', loading: 'جارٍ تحميل الأدوية…',
+    empty: 'لم تُدرج هذه الصيدلية أي أدوية.', noMatches: 'لا توجد أدوية مطابقة في هذه الصيدلية.',
+    error: 'تعذّر تحميل الأدوية. يرجى المحاولة مرة أخرى.',
+    reserve: 'احجز للاستلام', findPharmacies: 'اعثر على الصيدليات', price: 'السعر في هذه الصيدلية',
+    details: 'تفاصيل الدواء', showPhoto: 'عرض صورة الدواء', form: 'الشكل الدوائي', strength: 'التركيز', package: 'حجم العبوة',
+    correction: 'نعرض نتائج البحث عن', pages: 'صفحات الأدوية', previous: 'السابق',
     next: 'التالي', page: (number, total) => `صفحة ${number} من ${total}`,
 } : {
     back: 'Browse pharmacies', hours: 'Weekly opening hours', noHours: 'Hours are unavailable.',
@@ -34,12 +38,14 @@ const words = arabic ? {
     mapLabel: 'Pharmacy location map', mapLoading: 'Loading map…', mapUnavailable: 'The map is currently unavailable.',
     closeDetails: 'Close pharmacy details', contact: 'Pharmacy details', copyPhone: 'Copy phone number',
     call: 'Call pharmacy', noPhone: 'Phone contact is unavailable.', jfda: 'JFDA pharmacy number',
-    insurers: 'Accepted insurers', none: 'None listed', filters: 'Medicine filters', clear: 'Clear all',
-    search: 'Search by medicine name', dispensing: 'Prescription status', all: 'All medicines',
-    prescription: 'Prescription required', other: 'Other medicines', apply: 'Apply filters', stock: 'Medicines in stock',
-    loading: 'Loading medicines…', empty: 'No matching medicines in stock.',
-    error: 'Could not load medicines. Please try again.', pack: 'per package', reserve: 'Reserve for pickup',
-    pages: 'Pharmacy medicine pages', previous: 'Previous', next: 'Next', page: (number, total) => `Page ${number} of ${total}`,
+    insurers: 'Accepted insurers', none: 'None listed', clear: 'Clear search', search: 'Search by medicine name',
+    find: 'Search', scan: 'Read prescription', catalog: 'Medicines at this pharmacy', loading: 'Loading medicines…',
+    empty: 'This pharmacy has no medicines listed.', noMatches: 'No matching medicines at this pharmacy.',
+    error: 'Could not load medicines. Please try again.',
+    reserve: 'Reserve for pickup', findPharmacies: 'Find pharmacies', price: 'Price at this pharmacy',
+    details: 'Medicine details', showPhoto: 'Show medicine photo', form: 'Dosage form', strength: 'Strength', package: 'Pack size',
+    correction: 'Showing results for', pages: 'Medicine pages', previous: 'Previous', next: 'Next',
+    page: (number, total) => `Page ${number} of ${total}`,
 };
 
 const hours = formatWeeklyHours(profile.openingHours, arabic ? {
@@ -53,7 +59,6 @@ const mapLocation = [{
 }].filter(hasMapCoordinates);
 const directions = pharmacyDirectionsUrl(mapLocation[0] ?? { name_en: profile.name, address: profile.address, city: profile.city });
 const mapName = pharmacy => pharmacy.name_en;
-const defaultFilters = { search: '', dispensing: '', page: 1 };
 
 function ProfileHero() {
     const [avatar, setAvatar] = useState(profile.photoUrl);
@@ -121,40 +126,11 @@ function PharmacyInformation() {
     </div>;
 }
 
-function MedicineFilters({ onApply }) {
-    const [search, setSearch] = useState('');
-    const [dispensing, setDispensing] = useState('');
-
-    return <aside className="medicine-filter-sidebar pharmacy-profile-sidebar" aria-label={words.filters}>
-        <form className="medicine-sidebar-controls medicine-filters" onSubmit={event => {
-            event.preventDefault();
-            onApply({ search: search.trim(), dispensing, page: 1 });
-            document.getElementById('pharmacy-medicines').focus();
-        }}>
-            <div className="medicine-filter-heading">
-                <h2>{words.filters}</h2>
-                <button type="button" className="text-button" onClick={() => {
-                    setSearch('');
-                    setDispensing('');
-                    onApply(defaultFilters);
-                }}>{words.clear}</button>
-            </div>
-            <div className="medicine-filter-fields">
-                <label><span>{words.search}</span>
-                    <input value={search} onChange={event => setSearch(event.target.value)} dir="auto" type="search" maxLength={100} />
-                </label>
-                <label><span>{words.dispensing}</span><select value={dispensing} onChange={event => setDispensing(event.target.value)}>
-                    <option value="">{words.all}</option>
-                    <option value="prescription">{words.prescription}</option>
-                    <option value="other">{words.other}</option>
-                </select></label>
-            </div>
-            <button className="button primary" type="submit">{words.apply}</button>
-        </form>
-    </aside>;
-}
-
-function MedicineCatalog({ filters, setFilters }) {
+function MedicineCatalog() {
+    const searchInput = useRef(null);
+    const [input, setInput] = useState('');
+    const [filters, setFilters] = useState({ search: '', page: 1 });
+    const [corrected, setCorrected] = useState(false);
     const [result, setResult] = useState(null);
     const [busy, setBusy] = useState(true);
     const [error, setError] = useState(false);
@@ -163,31 +139,58 @@ function MedicineCatalog({ filters, setFilters }) {
         const request = new AbortController();
         setBusy(true);
         setError(false);
-        listPharmacyMedicines(root.dataset.medicineUrl, filters, request.signal)
+        listPharmacyMedicines(root.dataset.medicineUrl, { ...filters, catalog: 1 }, request.signal)
             .then(data => { if (!request.signal.aborted) setResult(data); })
             .catch(() => { if (!request.signal.aborted) { setResult(null); setError(true); } })
             .finally(() => { if (!request.signal.aborted) setBusy(false); });
         return () => request.abort();
     }, [filters]);
 
-    return <section className="pharmacy-profile-panel pharmacy-profile-catalog" aria-labelledby="pharmacy-medicines" aria-busy={busy}>
-        <h2 id="pharmacy-medicines" tabIndex={-1}>{words.stock}</h2>
-        <Notice error>{error && words.error}</Notice>
-        {busy ? <p role="status">{words.loading}</p> : result?.data.length === 0 ? <p role="status">{words.empty}</p>
-            : result && <ul className="pharmacy-medicine-cards">
-                {result.data.map(({ id, medicine, selling_price, currency }) => {
-                    const name = arabic ? medicine.name_ar || medicine.name_en : medicine.name_en;
-                    return <li key={id}>
-                        <h3><bdi>{name}</bdi></h3>
-                        <p><bdi>{[medicine.strength_text, medicine.dosage_form].filter(Boolean).join(' · ')}</bdi></p>
-                        <p><bdi>{Number(medicine.pack_size)} {medicine.pack_unit}</bdi> {words.pack}</p>
-                        {medicine.dispensing_class === 'prescription' && <small>{words.prescription}</small>}
-                        <strong><bdi>{selling_price} {currency}</bdi></strong>
-                        <a className="button primary" href={reservationSelectionUrl({ pharmacy: profile.id, listing: id, lang: language })}
-                            aria-label={words.reserve + ' · ' + name}>{words.reserve}</a>
-                    </li>;
-                })}
-            </ul>}
+    function search(term, changed = false) {
+        setInput(term);
+        setCorrected(changed);
+        setFilters({ search: term, page: 1 });
+    }
+
+    return <section className="pharmacy-profile-panel pharmacy-profile-catalog" aria-labelledby="pharmacy-medicines">
+        <h2 id="pharmacy-medicines">{words.catalog}</h2>
+        <div className="medicine-search-controls pharmacy-catalog-search">
+            <form className="medicine-search-field" role="search" onSubmit={event => {
+                event.preventDefault();
+                search(input.trim());
+            }}>
+                <div className="pharmacy-catalog-input">
+                    <input ref={searchInput} type="search" value={input} dir="auto" maxLength={150}
+                        onChange={event => setInput(event.target.value)} aria-label={words.search} placeholder={words.search} />
+                    <a className="pharmacy-prescription-link" href={root.dataset.prescriptionUrl} aria-label={words.scan} title={words.scan}>
+                        <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.7">
+                            <path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5m4-6h8m-8 3h8m-8 3h5" />
+                        </svg>
+                    </a>
+                </div>
+                <button type="submit" className="button primary medicine-search-submit" aria-label={words.find}><Icon name="search" /></button>
+            </form>
+            <SmartMedicineSearch getInput={() => searchInput.current} onSearch={search} />
+        </div>
+        {filters.search && <div className="pharmacy-catalog-feedback">
+            {corrected && <p role="status">{words.correction} <bdi>{filters.search}</bdi></p>}
+            <button type="button" className="text-button" onClick={() => search('')}>{words.clear}</button>
+        </div>}
+        <div aria-busy={busy}>
+            <Notice error>{error && words.error}</Notice>
+            {busy ? <p role="status">{words.loading}</p> : result?.data.length === 0 ? <p role="status">{filters.search ? words.noMatches : words.empty}</p>
+                : result && <div className="medicine-catalog-grid">
+                    {result.data.map(medicine => {
+                        const available = medicine.listing_id !== null;
+                        const href = available
+                            ? reservationSelectionUrl({ pharmacy: profile.id, listing: medicine.listing_id, lang: language })
+                            : root.dataset.searchUrl + '?' + new URLSearchParams({ medicine_id: medicine.id, lang: language, radius: 'all', in_stock: '1' });
+                        return <CatalogCard key={medicine.id} medicine={medicine} words={words} href={href}
+                            actionLabel={available ? words.reserve : words.findPharmacies}
+                            extraDetails={available ? [[words.price, `${medicine.selling_price} ${medicine.currency}`]] : []} />;
+                    })}
+                </div>}
+        </div>
         {!busy && result?.meta.last_page > 1 && <nav className="customer-list-pagination" aria-label={words.pages}>
             <button className="button secondary" type="button" disabled={filters.page === 1}
                 onClick={() => setFilters(current => ({ ...current, page: current.page - 1 }))}>{words.previous}</button>
@@ -199,12 +202,10 @@ function MedicineCatalog({ filters, setFilters }) {
 }
 
 function PharmacyProfile() {
-    const [filters, setFilters] = useState(defaultFilters);
     return <main className="medicine-results pharmacy-profile">
         <ProfileHero />
         <PharmacyInformation />
-        <MedicineFilters onApply={setFilters} />
-        <MedicineCatalog filters={filters} setFilters={setFilters} />
+        <MedicineCatalog />
     </main>;
 }
 

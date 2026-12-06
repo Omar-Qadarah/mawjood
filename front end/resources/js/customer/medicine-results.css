@@ -27,7 +27,7 @@
     align-self:stretch; min-width:0;
     border:1px solid var(--search-line); border-radius:13px; background:#fff;
 }
-.medicine-sidebar-controls { position:sticky; inset-block-start:1rem; max-height:calc(100dvh - 2rem); overflow:auto; border-radius:inherit; }
+.medicine-sidebar-controls { border-radius:inherit; }
 .medicine-filters, .medicine-filter-sheet, .medicine-pharmacy {
     border:1px solid var(--search-line); border-radius:13px; background:#fff;
 }

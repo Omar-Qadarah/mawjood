@@ -89,6 +89,9 @@ class PublicPharmacyProfileTest extends TestCase
                 'batch_no' => 'OTHER', 'expiry_date' => today('Asia/Amman')->addMonth(),
                 'quantity_on_hand' => 2, 'status' => InventoryBatchStatus::Active,
             ]);
+        $otherMedicine = Medicine::where('name_en', 'Demo Ibuprofen Tablets')->sole();
+        $site->inventoryItems()->create(['medicine_id' => $otherMedicine->id, 'selling_price' => '2.000', 'is_listed' => false]);
+        $other->inventoryItems()->create(['medicine_id' => $otherMedicine->id, 'selling_price' => '2.000', 'is_listed' => true]);
 
         $url = '/api/v1/pharmacies/'.$site->id.'/medicines';
         $this->getJson($url)->assertOk()->assertJsonCount(12, 'data')
@@ -101,8 +104,26 @@ class PublicPharmacyProfileTest extends TestCase
         $this->getJson($url.'?dispensing=other&search=Fixture+Medicine+13')->assertOk()->assertJsonCount(0, 'data');
         $this->getJson($url.'?dispensing=invalid')->assertUnprocessable()->assertJsonValidationErrors('dispensing');
 
+        $this->getJson($url.'?catalog=1')->assertOk()->assertJsonCount(12, 'data')
+            ->assertJsonPath('meta.total', 14)
+            ->assertJsonMissingPath('data.0.pharmacy');
+        $this->getJson($url.'?catalog=1&page=2')->assertOk()->assertJsonCount(2, 'data');
+        $this->getJson($url.'?catalog=1&search=Demo+Ibuprofen+Tablets')->assertOk()
+            ->assertJsonCount(0, 'data')->assertJsonPath('meta.total', 0);
+        $this->getJson('/api/v1/pharmacies/'.$other->id.'/medicines?catalog=1&search=Demo+Ibuprofen+Tablets')->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $otherMedicine->id);
+        $unavailable = $this->getJson($url.'?catalog=1&search=Demo+Paracetamol+Tablets')->assertOk()->json('data');
+        $package = collect($unavailable)->firstWhere('id', $template->id);
+        $this->assertNotNull($package);
+        $this->assertNull($package['listing_id']);
+        $this->getJson($url.'?catalog=1&search=Fixture+Medicine+13')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.listing_id', $site->inventoryItems()->whereHas('medicine',
+                fn ($query) => $query->where('name_en', 'Fixture Medicine 13'))->sole()->id)
+            ->assertJsonPath('data.0.selling_price', '2.000');
+
         $site->forceFill(['status' => PharmacyStatus::Suspended])->save();
         $this->getJson($url)->assertNotFound();
+        $this->getJson($url.'?catalog=1')->assertNotFound();
     }
 
     public function test_public_catalog_can_resolve_one_current_listing_without_crossing_pharmacies(): void

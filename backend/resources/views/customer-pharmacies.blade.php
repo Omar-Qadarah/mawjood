@@ -15,6 +15,7 @@
 <body>
     <x-customer.site-header />
     <div id="mawjood-directory" data-search-url="{{ route('customer.pharmacies.search', ['lang' => $language], absolute: false) }}"
+        data-api-base="{{ url('/api/v1') }}"
         data-places="{{ json_encode(array_keys(config('jordan')), JSON_THROW_ON_ERROR) }}"></div>
     <x-customer.site-footer :language="$language" />
 </body>

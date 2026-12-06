@@ -12,6 +12,11 @@
     <x-customer.site-header />
     <div id="mawjood-pharmacy-profile" data-profile="{{ json_encode($profile, JSON_THROW_ON_ERROR) }}"
         data-medicine-url="{{ $medicineUrl }}"
+        data-api-base="{{ url('/api/v1') }}"
+        data-csrf-url="{{ url('/sanctum/csrf-cookie') }}"
+        data-package-image="{{ asset('images/customer/medicine-package.svg') }}"
+        data-prescription-url="{{ route('customer.prescription', ['lang' => $language], absolute: false) }}"
+        data-search-url="{{ route('customer.reserve', absolute: false) }}"
         data-directory-url="{{ route('customer.pharmacies', ['lang' => $language], absolute: false) }}"></div>
     @if ($photoCredit['generated'] ?? false)
         <p class="pharmacy-profile-credit">

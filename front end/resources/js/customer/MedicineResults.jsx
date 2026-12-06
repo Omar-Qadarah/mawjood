@@ -1,7 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon, Notice } from '../admin/ui';
 import { places } from '../places';
 import SmartMedicineSearch from './SmartMedicineSearch';
+import CatalogCard, { MedicinePackageImage } from './CatalogCard';
 import { request } from '../services/laravel';
 import MedicineSearchSidebar, { distances, FilterFields, matchingGovernorates, PageSizeField, pageSizes } from './MedicineSearchSidebar';
 import { listPublicInsurers } from '../services/insurance';
@@ -90,7 +91,7 @@ const initialFilters = {
     open: params.get('open_now') === '1',
 };
 if (initialFilters.governorate || initialFilters.city || params.get('radius') === 'all') initialFilters.radius = 'all';
-const packageImage = document.getElementById('mawjood-reserve')?.dataset.packageImage;
+
 const localizedName = item => (arabic ? item.name_ar || item.name_en : item.name_en || item.name_ar) ?? '';
 
 function MapLoadFailure({ onUnavailable }) {
@@ -132,59 +133,6 @@ function ResultsPagination({ current, last, loading, onPage }) {
             onClick={() => onPage(current + 1)}>{words.next}</button>
         {error && <p id="medicine-page-error" className="medicine-page-error" role="alert">{words.pageRange(last)}</p>}
     </nav>;
-}
-
-function MedicinePackageImage({ photo, ...attributes }) {
-    function usePlaceholder(event) {
-        const image = event.currentTarget;
-        if (image.getAttribute('src') !== packageImage) image.src = packageImage;
-    }
-
-    return <img src={photo || packageImage} onError={usePlaceholder} loading="lazy" alt="" {...attributes} />;
-}
-
-function CatalogCard({ medicine, onSelect, listView }) {
-    const [flipped, setFlipped] = useState(false);
-    const detailsId = useId();
-    const name = arabic ? medicine.name_ar || medicine.name_en : medicine.name_en || medicine.name_ar;
-    const packSize = medicine.pack_size ? Number(medicine.pack_size) + ' ' + (medicine.pack_unit ?? '') : '';
-    const photo = <div className="medicine-catalog-picture"><MedicinePackageImage photo={medicine.photo_url} width="144" height="100" /></div>;
-    const findPharmacies = <button type="button" className="medicine-catalog-find" aria-label={words.findPharmacies + ' · ' + name}
-        onClick={() => onSelect(medicine.id, name)}>{words.findPharmacies}</button>;
-
-    if (listView) return <article className="medicine-catalog-card">
-        {photo}
-        <div className="medicine-catalog-copy">
-            <h3><bdi>{name}</bdi></h3>
-            <p className="medicine-meta">
-                <bdi>{medicine.strength_text}</bdi>
-                {medicine.strength_text && packSize && ' · '}
-                {packSize && <bdi>{packSize}</bdi>}
-            </p>
-            {findPharmacies}
-        </div>
-    </article>;
-
-    return <article className="medicine-catalog-card medicine-catalog-flip" data-flipped={flipped}>
-        <div className="medicine-catalog-faces">
-            {photo}
-            <div id={detailsId} className="medicine-catalog-back" aria-hidden={!flipped}>
-                {photo}
-                <h3><bdi>{name}</bdi></h3>
-                <dl>
-                    {[[words.strength, medicine.strength_text], [words.form, medicine.dosage_form], [words.package, packSize]]
-                        .filter(([, value]) => value).map(([label, value]) => <div key={label}>
-                            <dt>{label}</dt><dd><bdi>{value}</bdi></dd>
-                        </div>)}
-                </dl>
-            </div>
-        </div>
-        <button type="button" className="medicine-catalog-toggle" aria-label={(flipped ? words.showPhoto : words.details) + ' · ' + name}
-            aria-expanded={flipped} aria-controls={detailsId} onClick={() => setFlipped(current => !current)}>
-            <span><Icon name={flipped ? 'viewOff' : 'view'} /></span>
-        </button>
-        {!flipped && findPharmacies}
-    </article>;
 }
 
 function PharmacyCard({ pharmacy, busy, cart, onAdd, compact, mapFallback = false }) {
@@ -268,7 +216,7 @@ function PharmacyCard({ pharmacy, busy, cart, onAdd, compact, mapFallback = fals
     </article>;
 }
 
-export default function MedicineResults({ startingSearch, busy, cart, onAdd, canSaveAddress = true }) {
+export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
     const [input, setInput] = useState(startingSearch);
     const [search, setSearch] = useState(startingSearch);
     const [corrected, setCorrected] = useState(() => Boolean(startingSearch) && params.get('smart_correction') === '1');
@@ -443,8 +391,8 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
                 {!mapOpen && <Notice error>{error}</Notice>}
             </div>
             <MedicineSearchSidebar {...{ words, arabic, filters, results, insurers, browseMode, perPage,
-                searchPin, canSaveAddress, insurersError }}
-                onChange={updateFilters} onPageSizeChange={changePageSize} onSaved={() => updateFilters({})}
+                searchPin, insurersError }}
+                onChange={updateFilters} onPageSizeChange={changePageSize}
                 onReset={() => { updateFilters(defaultFilters); changePageSize(defaultPageSizes[view]); }}
                 onPinChange={pin => { setPage(1); setSearchPin(pin); }} />
             <div className="medicine-result-list" aria-busy={loading}>
@@ -495,7 +443,7 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
                     {browsing && showPharmacyList ? <section aria-labelledby="medicine-catalog-title">
                         <p className="medicine-meta">{words.catalogCount(results.meta.total)}</p>
                         <div className={'medicine-catalog-grid' + (view === 'list' ? ' medicine-catalog-list' : '')}>
-                            {results.data.map(medicine => <CatalogCard key={medicine.id} medicine={medicine} listView={view === 'list'}
+                            {results.data.map(medicine => <CatalogCard key={medicine.id} medicine={medicine} words={words} listView={view === 'list'}
                                 onSelect={(id, name) => showSearch(name, String(id))} />)}
                         </div>
                     </section> : showPharmacyList ? <>

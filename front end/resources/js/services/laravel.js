@@ -1,6 +1,6 @@
 import client from './api';
 
-export const laravelSettings = document.querySelector('#mawjood-admin, #mawjood-owner, #mawjood-signup, #mawjood-admin-recovery, #mawjood-reserve, #mawjood-home-smart-search').dataset;
+export const laravelSettings = document.querySelector('#mawjood-admin, #mawjood-owner, #mawjood-signup, #mawjood-admin-recovery, #mawjood-reserve, #mawjood-home-smart-search, #mawjood-directory, #mawjood-pharmacy-profile').dataset;
 
 export async function request(path, { method = 'GET', body, signal, query } = {}) {
     try {
