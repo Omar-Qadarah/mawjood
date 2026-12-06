@@ -45,11 +45,11 @@ function Login() {
     }
 
     return <AuthLayout title="Welcome to Mawjood." subtitle="Sign in to find medicine, manage your pharmacy, or administer the network." brandSubtitle={null}>
+        <SignupSwitch />
         <div className="login-heading">
             <h2>Sign in</h2>
             <AuthHomeLink />
         </div>
-        <SignupSwitch />
         <Notice error>{error}</Notice>
         <form onSubmit={submit}>
             <Field label="Email"><input type="email" name="email" autoComplete="username" required /></Field>
