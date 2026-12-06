@@ -1,111 +1,197 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import PharmacyMap from './PharmacyMap';
-import { Field, Notice } from '../admin/ui';
+import { Icon, Notice } from '../admin/ui';
 import { searchPharmacies } from '../services/pharmacyDirectory';
+import { hasMapCoordinates } from './medicine-map-location';
 import '../admin/admin.css';
 import './reservation.css';
+import './site.css';
+import './medicine-results.css';
+import './pharmacy-directory.css';
 
-const root = document.querySelector('#mawjood-directory');
+const PharmacyMap = lazy(() => import('./MedicineSearchMap'));
+const root = document.getElementById('mawjood-directory');
+const governorates = JSON.parse(root.dataset.places);
+const arabic = document.documentElement.lang === 'ar';
+const words = arabic ? {
+    title: 'تصفّح الصيدليات', filters: 'الفلاتر', clear: 'مسح الكل', search: 'ابحث باسم الصيدلية أو المدينة',
+    find: 'بحث', governorate: 'المحافظة', city: 'المدينة', allGovernorates: 'جميع المحافظات', allCities: 'جميع المدن',
+    pageSize: 'عدد العناصر في الصفحة', location: 'استخدم موقعي', locating: 'جارٍ تحديد موقعك…',
+    nearest: 'الصيدليات الأقرب أولاً', unavailableLocation: 'تعذّر تحديد موقعك. يمكنك البحث حسب المدينة.',
+    profile: 'عرض الصيدلية', count: n => `عدد الصيدليات: ${n}`, insurers: 'التأمين المقبول',
+    loading: 'جارٍ تحميل الصيدليات…', error: 'تعذّر تحميل الصيدليات. يرجى المحاولة مرة أخرى.',
+    empty: 'لا توجد صيدليات مطابقة.', cards: 'البطاقات', map: 'الخريطة', pages: 'صفحات الصيدليات',
+    next: 'التالي', previous: 'السابق', page: (n, total) => `صفحة ${n} من ${total}`,
+    mapLabel: 'خريطة الصيدليات المطابقة', mapLoading: 'جارٍ تحميل الخريطة…',
+    mapUnavailable: 'الخريطة غير متاحة حاليًا.', noPins: 'لا توجد مواقع لعرضها على الخريطة.',
+    cluster: n => `${n} صيدليات`, choosePharmacy: 'اختر صيدلية', closeDetails: 'إغلاق التفاصيل',
+    directions: 'الاتجاهات', km: 'كم',
+} : {
+    title: 'Browse pharmacies', filters: 'Filters', clear: 'Clear all', search: 'Search by pharmacy name or city',
+    find: 'Search', governorate: 'Governorate', city: 'City', allGovernorates: 'All governorates', allCities: 'All cities',
+    pageSize: 'Items per page', location: 'Use my location', locating: 'Finding your location…',
+    nearest: 'Closest pharmacies first', unavailableLocation: 'Location is unavailable. You can still search by city.',
+    profile: 'View pharmacy', count: n => `${n} ${n === 1 ? 'pharmacy' : 'pharmacies'}`, insurers: 'Accepted insurers',
+    loading: 'Loading pharmacies…', error: 'Could not load pharmacies. Please try again.',
+    empty: 'No pharmacies match these filters.', cards: 'Cards', map: 'Map', pages: 'Pharmacy pages',
+    next: 'Next', previous: 'Previous', page: (n, total) => `Page ${n} of ${total}`,
+    mapLabel: 'Map of matching pharmacies', mapLoading: 'Loading map…',
+    mapUnavailable: 'The map is currently unavailable.', noPins: 'No pharmacy locations to show on the map.',
+    cluster: n => `${n} pharmacies`, choosePharmacy: 'Choose a pharmacy', closeDetails: 'Close pharmacy details',
+    directions: 'Directions', km: 'km',
+};
+const nameOf = pharmacy => arabic ? pharmacy.name_ar || pharmacy.name_en : pharmacy.name_en;
+const blankFilters = { city: '', governorate: '', search: '', per_page: 12 };
 
-const empty = [];
+function PharmacyCard({ pharmacy, loading }) {
+    const [cover, setCover] = useState(pharmacy.cover_url || pharmacy.photo_url);
+    const [photo, setPhoto] = useState(pharmacy.photo_url || pharmacy.cover_url);
+    const name = nameOf(pharmacy);
+    const initials = name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase();
+    return <article className="directory-card">
+        <div className="directory-cover">{cover && <img src={cover} alt="" loading={loading} onError={() => setCover(null)} />}</div>
+        <div className="directory-card-body">
+            <div className="directory-avatar" aria-hidden="true">
+                {initials}
+                {photo && <img src={photo} alt="" loading={loading} onError={() => setPhoto(null)} />}
+            </div>
+            <h2><a href={pharmacy.profile_url}><bdi>{name}</bdi></a></h2>
+            <p className="directory-city"><Icon name="location" size={16} /><bdi>{pharmacy.city}</bdi>
+                {pharmacy.distance_km != null && <span>· {pharmacy.distance_km} {words.km}</span>}
+            </p>
+            <p><bdi>{pharmacy.address}</bdi></p>
+            {pharmacy.accepted_insurers.length > 0 && <p>{words.insurers} · {pharmacy.accepted_insurers.join(', ')}</p>}
+            <a className="button secondary directory-profile-link" href={pharmacy.profile_url} aria-label={words.profile + ' · ' + name}>
+                {words.profile}
+            </a>
+        </div>
+    </article>;
+}
+
+function DirectoryFilters({ filters, cities, update, reset, locate, locating, location, locationError }) {
+    return <aside className="directory-sidebar" aria-label={words.filters}>
+        <div className="medicine-filter-heading">
+            <h2>{words.filters}</h2><button type="button" className="text-button" onClick={reset}>{words.clear}</button>
+        </div>
+        <div className="medicine-filter-fields">
+            <label><span>{words.governorate}</span><select value={filters.governorate} onChange={event => update({ governorate: event.target.value, city: '' })}>
+                <option value="">{words.allGovernorates}</option>
+                {governorates.map(name => <option key={name}>{name}</option>)}
+            </select></label>
+            <label><span>{words.city}</span><select value={filters.city} onChange={event => update({ city: event.target.value })}>
+                <option value="">{words.allCities}</option>
+                {cities.map(name => <option key={name}>{name}</option>)}
+            </select></label>
+            <label><span>{words.pageSize}</span><select value={filters.per_page} onChange={event => update({ per_page: Number(event.target.value) })}>
+                {[6, 12, 24].map(size => <option key={size}>{size}</option>)}
+            </select></label>
+        </div>
+        <button type="button" className="button secondary directory-locate" disabled={locating} onClick={locate}>
+            <Icon name="location" size={18} />{locating ? words.locating : words.location}
+        </button>
+        {(location || locationError) && <p role="status">{locationError ? words.unavailableLocation : words.nearest}</p>}
+    </aside>;
+}
+
 function Directory() {
-    const [city, setCity] = useState('');
+    const [filters, setFilters] = useState(blankFilters);
+    const [input, setInput] = useState('');
     const [location, setLocation] = useState(null);
-    const [locating, setLocating] = useState(true);
-    const [locationNotice, setLocationNotice] = useState('');
+    const [locating, setLocating] = useState(false);
+    const [locationError, setLocationError] = useState(false);
     const [page, setPage] = useState(1);
     const [result, setResult] = useState(null);
-    const [selected, setSelected] = useState(null);
-    const [error, setError] = useState('');
+    const [view, setView] = useState('cards');
+    const [mapError, setMapError] = useState(false);
+    const [error, setError] = useState(false);
     const [busy, setBusy] = useState(true);
     const locationRequest = useRef(0);
-
-    function locate() {
-        const request = ++locationRequest.current;
-        setLocating(true);
-        setLocationNotice('');
-        function unavailable() {
-            if (request !== locationRequest.current) return;
-            setLocating(false);
-            setLocationNotice('Choose a city to browse pharmacies without sharing your location.');
-        }
-        if (!navigator.geolocation) return unavailable();
-        navigator.geolocation.getCurrentPosition(({ coords }) => {
-            if (request !== locationRequest.current) return;
-            setCity('');
-            setSelected(null);
-            setPage(1);
-            setLocation({ latitude: coords.latitude, longitude: coords.longitude });
-            setLocating(false);
-        }, unavailable, { timeout: 8000 });
-    }
-
-    useEffect(() => {
-        locate();
-        return () => { locationRequest.current++; };
-    }, []);
+    const markMapUnavailable = useCallback(() => setMapError(true), []);
 
     useEffect(() => {
         const request = new AbortController();
+        const includeMap = view === 'map';
         setBusy(true);
-        setError('');
-        searchPharmacies(root.dataset.searchUrl, { city: city || undefined, ...location, page }, request.signal)
-            .then(setResult)
-            .catch(exception => {
-                if (!request.signal.aborted) {
-                    setResult(null);
-                    setError(exception.response?.data?.message || 'Could not load pharmacies. Try reloading the page.');
-                }
-            })
+        setError(false);
+        setMapError(false);
+        searchPharmacies(root.dataset.searchUrl, { ...filters, ...location, page, include_map: includeMap }, request.signal)
+            .then(data => { if (!request.signal.aborted) setResult(data); })
+            .catch(() => { if (!request.signal.aborted) { setResult(null); setError(true); } })
             .finally(() => { if (!request.signal.aborted) setBusy(false); });
         return () => request.abort();
-    }, [city, location, page]);
+    }, [filters, location, page, view]);
 
-    const pharmacies = result?.pharmacies?.data ?? empty;
-    return <main className="reservation-page customer-directory">
-        <header><a href="/" className="reservation-brand">Mawjood</a><h1>Browse pharmacies</h1></header>
-        <section className="panel reservation-panel">
-            <div className="customer-directory-controls">
-                <Field label="City"><select value={city} onChange={event => {
-                    locationRequest.current++;
-                    setLocating(false);
-                    setLocationNotice('');
-                    setCity(event.target.value);
-                    setLocation(null);
-                    setSelected(null);
-                    setPage(1);
-                }}>
-                    <option value="">All cities</option>
-                    {result?.cities?.map(name => <option key={name}>{name}</option>)}
-                </select></Field>
-                <button type="button" className="button secondary" disabled={locating} onClick={locate}>
-                    {locating ? 'Waiting for location…' : 'Use my location'}
-                </button>
-            </div>
-            <p role="status">{locationNotice || (location ? 'Closest pharmacies first by straight-line distance.' : '')}</p>
-            <Notice error>{error}</Notice>
-            <div className="customer-directory-results" aria-busy={busy}>
-                <div>
-                    <h2>{result ? result.pharmacies.total + ' pharmacies' : 'Pharmacies'}</h2>
-                    {busy && <p role="status">Loading pharmacies…</p>}
-                    {!busy && result && !pharmacies.length && <p>No pharmacies found in this city.</p>}
-                    <ul className="reservation-lines">{pharmacies.map(pharmacy => <li key={pharmacy.id}>
-                        <button type="button" className="button secondary" aria-pressed={selected === pharmacy.id}
-                            onClick={() => setSelected(pharmacy.id)}>{pharmacy.name_en}</button>
-                        <span className="table-secondary">{[pharmacy.city, pharmacy.address].filter(Boolean).join(' · ')}
-                            {pharmacy.distance_km != null && ' · ' + Number(pharmacy.distance_km).toFixed(1) + ' km'}</span>
-                        {pharmacy.accepted_insurers.length > 0 && <span className="table-secondary">
-                            Accepted insurers · {pharmacy.accepted_insurers.join(', ')}
-                        </span>}
-                    </li>)}</ul>
-                    {result?.pharmacies.last_page > 1 && <nav className="customer-list-pagination" aria-label="Pharmacy pages">
-                        <button className="button secondary" disabled={busy || page === 1} onClick={() => { setSelected(null); setPage(page - 1); }}>Previous</button>
-                        <span>Page {page} of {result.pharmacies.last_page}</span>
-                        <button className="button secondary" disabled={busy || page >= result.pharmacies.last_page} onClick={() => { setSelected(null); setPage(page + 1); }}>Next</button>
-                    </nav>}
+    function update(change) {
+        setPage(1);
+        setFilters(current => ({ ...current, ...change }));
+    }
+
+    function reset() {
+        locationRequest.current++;
+        setLocating(false);
+        setPage(1);
+        setInput('');
+        setFilters(blankFilters);
+        setLocation(null);
+        setLocationError(false);
+    }
+
+    function locate() {
+        if (!navigator.geolocation) return setLocationError(true);
+        const attempt = ++locationRequest.current;
+        setLocating(true);
+        setLocationError(false);
+        navigator.geolocation.getCurrentPosition(({ coords }) => {
+            if (attempt !== locationRequest.current) return;
+            setPage(1);
+            setLocation({ latitude: coords.latitude, longitude: coords.longitude });
+            setLocating(false);
+        }, () => {
+            if (attempt !== locationRequest.current) return;
+            setLocationError(true);
+            setLocating(false);
+        }, { timeout: 8000 });
+    }
+
+    const pharmacies = result?.pharmacies;
+    const pins = useMemo(() => result?.map_points?.filter(hasMapCoordinates), [result]);
+    const cities = result?.cities ?? [];
+    return <main className="medicine-results directory-layout">
+        <div className="directory-intro">
+            <h1 id="directory-title">{words.title}</h1>
+            <form className="medicine-search-field directory-search" role="search" onSubmit={event => {
+                event.preventDefault();
+                update({ search: input.trim() });
+            }}>
+                <input type="search" value={input} onChange={event => setInput(event.target.value)} maxLength={100}
+                    dir="auto" aria-label={words.search} placeholder={words.search} />
+                <button type="submit" className="button primary medicine-search-submit" aria-label={words.find}><Icon name="search" /></button>
+            </form>
+        </div>
+        <DirectoryFilters {...{ filters, cities, update, reset, locate, locating, location, locationError }} />
+        <section className="directory-content" aria-labelledby="directory-title">
+            <div className="directory-toolbar">
+                <p role="status">{busy ? words.loading : pharmacies && words.count(pharmacies.total)}</p>
+                <div className="directory-view-switch">
+                    <button className="button secondary" type="button" aria-pressed={view === 'cards'} onClick={() => setView('cards')}>{words.cards}</button>
+                    <button className="button secondary" type="button" aria-pressed={view === 'map'} onClick={() => setView('map')}>{words.map}</button>
                 </div>
-                <PharmacyMap pharmacies={pharmacies} selected={selected} onSelect={setSelected} />
+            </div>
+            <Notice error>{error && words.error}</Notice>
+            <div aria-busy={busy}>
+                {!busy && pharmacies && (pharmacies.total === 0 ? <p>{words.empty}</p> : view === 'cards' ? <>
+                    <div className="directory-card-grid">{pharmacies.data.map((pharmacy, index) => (
+                        <PharmacyCard key={pharmacy.id} pharmacy={pharmacy} loading={index < 3 ? 'eager' : 'lazy'} />
+                    ))}</div>
+                    {pharmacies.last_page > 1 && <nav className="customer-list-pagination directory-pagination" aria-label={words.pages}>
+                        <button type="button" className="button secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>{words.previous}</button>
+                        <span>{words.page(page, pharmacies.last_page)}</span>
+                        <button type="button" className="button secondary" disabled={page >= pharmacies.last_page} onClick={() => setPage(page + 1)}>{words.next}</button>
+                    </nav>}
+                </> : mapError ? <Notice>{words.mapUnavailable}</Notice> : !pins?.length ? <p>{words.noPins}</p> :
+                    <Suspense fallback={<p role="status">{words.mapLoading}</p>}>
+                        <PharmacyMap pharmacies={pins} words={words} localizedName={nameOf} onUnavailable={markMapUnavailable} fitAll />
+                    </Suspense>)}
             </div>
         </section>
     </main>;

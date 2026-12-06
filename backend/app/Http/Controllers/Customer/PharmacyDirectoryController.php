@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Pharmacy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class PharmacyDirectoryController extends Controller
 {
@@ -13,12 +14,18 @@ class PharmacyDirectoryController extends Controller
     {
         $filters = $request->validate([
             'city' => ['nullable', 'string', 'max:100'],
+            'governorate' => ['nullable', 'string', Rule::in(array_keys(config('jordan')))],
+            'search' => ['nullable', 'string', 'max:100'],
+            'include_map' => ['sometimes', 'boolean'],
+            'per_page' => ['sometimes', 'integer', Rule::in([6, 12, 24])],
             'latitude' => ['required_with:longitude', 'nullable', 'numeric', 'between:-90,90'],
             'longitude' => ['required_with:latitude', 'nullable', 'numeric', 'between:-180,180'],
         ]);
         $query = Pharmacy::query()->searchable()
-            ->select(['id', 'name_en', 'city', 'address', 'latitude', 'longitude'])
+            ->select(['id', 'name_ar', 'name_en', 'city', 'address', 'latitude', 'longitude', 'cover_photo_path', 'profile_photo_path'])
             ->with('acceptedInsurers')
+            ->searchDirectory($filters['search'] ?? null)
+            ->when($filters['governorate'] ?? null, fn ($query, $governorate) => $query->where('governorate', $governorate))
             ->when($filters['city'] ?? null, fn ($query, $city) => $query->where('city', $city));
 
         if (isset($filters['latitude'], $filters['longitude'])) {
@@ -28,13 +35,29 @@ class PharmacyDirectoryController extends Controller
                 ->orderBy('distance_km');
         }
 
+        $query->orderBy('name_en')->orderBy('id');
+        $present = fn (Pharmacy $pharmacy) => [
+            ...$pharmacy->attributesToArray(),
+            'distance_km' => $pharmacy->distance_km === null ? null : round((float) $pharmacy->distance_km, 1),
+            'coordinates' => $pharmacy->latitude !== null && $pharmacy->longitude !== null
+                ? [(float) $pharmacy->latitude, (float) $pharmacy->longitude] : null,
+            'open_now' => null,
+            'accepted_insurers' => $pharmacy->acceptedInsurers->pluck('name'),
+            'insurance_companies' => $pharmacy->acceptedInsurers->map->only(['id', 'name']),
+            'cover_url' => $pharmacy->photoUrl('cover'),
+            'photo_url' => $pharmacy->photoUrl('profile'),
+            'profile_url' => route('customer.pharmacies.profile', [
+                'pharmacy' => $pharmacy, 'lang' => $request->query('lang') === 'en' ? 'en' : 'ar',
+            ], absolute: false),
+        ];
+        $cities = Pharmacy::query()->searchable()->whereNotNull('city')
+            ->when($filters['governorate'] ?? null, fn ($query, $governorate) => $query->where('governorate', $governorate))
+            ->distinct()->orderBy('city')->pluck('city');
+
         return response()->json([
-            'cities' => Pharmacy::query()->searchable()->whereNotNull('city')->distinct()->orderBy('city')->pluck('city'),
-            'pharmacies' => $query->orderBy('name_en')->orderBy('id')->paginate(12)
-                ->through(fn (Pharmacy $pharmacy) => [
-                    ...$pharmacy->attributesToArray(),
-                    'accepted_insurers' => $pharmacy->acceptedInsurers->pluck('name'),
-                ]),
-        ], headers: ['Cache-Control' => 'private, no-store']);
+            'cities' => $cities,
+            'pharmacies' => (clone $query)->paginate($filters['per_page'] ?? 12)->through($present),
+        ] + ($request->boolean('include_map') ? ['map_points' => $query->get()->map($present)] : []),
+            headers: ['Cache-Control' => 'private, no-store']);
     }
 }
