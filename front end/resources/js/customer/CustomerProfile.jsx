@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Details, Icon, Modal, Notice } from '../admin/ui';
+import { Icon, Modal, Notice, TablePopover } from '../admin/ui';
 import { ProfilePhotoCrop } from '../admin/ProfilePhotoCrop';
 import CustomerAccountSettings from './CustomerAccountSettings';
 import { useAuth } from '../context/AuthContext';
@@ -15,28 +15,22 @@ const copy = arabic ? {
     settings: 'الإعدادات', menu: 'قائمة الحساب', crop: 'قص الصورة', remove: 'إزالة الصورة',
     confirm: 'إزالة صورة الملف الشخصي؟', removeHelp: 'ستظهر الأحرف الأولى من اسمك في قائمة الحساب.', removed: 'تمت إزالة الصورة.',
     title: 'ملفي الشخصي', details: 'بيانات الحساب', photo: 'صورة الملف الشخصي',
-    choose: 'اختر صورة', change: 'تغيير الصورة', save: 'حفظ الصورة', cancel: 'إلغاء',
-    formats: 'JPG أو PNG أو WebP، بحجم لا يتجاوز 2 ميغابايت.',
+    choose: 'اختر صورة', change: 'تغيير الصورة', photoOptions: 'خيارات الصورة', save: 'حفظ الصورة', cancel: 'إلغاء',
     invalid: 'اختر صورة JPG أو PNG أو WebP لا تتجاوز 2 ميغابايت.',
     saving: 'جارٍ حفظ الصورة…', saved: 'تم تحديث صورة الملف الشخصي.',
     saveError: 'تعذّر حفظ الصورة. جرّب صورة أخرى أو أعد المحاولة.',
-    name: 'الاسم', email: 'البريد الإلكتروني', address: 'العنوان المحفوظ',
-    addressHelp: 'يُستخدم هذا العنوان للعثور على الصيدليات القريبة عند البحث.',
-    loading: 'جارٍ تحميل العنوان…', empty: 'لم تحفظ عنوانًا بعد. يمكنك البحث حسب المدينة.',
-    addressError: 'تعذّر تحميل العنوان المحفوظ.', reservations: 'حجوزاتي', search: 'البحث عن الأدوية',
+    address: 'العنوان المحفوظ', loading: 'جارٍ تحميل العنوان…', empty: 'لم تحفظ عنوانًا بعد.',
+    addressError: 'تعذّر تحميل العنوان المحفوظ.',
 } : {
     settings: 'Settings', menu: 'Account menu', crop: 'Crop photo', remove: 'Remove photo',
     confirm: 'Remove profile picture?', removeHelp: 'Your initials will appear in the account menu.', removed: 'Profile picture removed.',
     title: 'My profile', details: 'Account details', photo: 'Profile picture',
-    choose: 'Choose photo', change: 'Change photo', save: 'Save photo', cancel: 'Cancel',
-    formats: 'JPG, PNG or WebP, up to 2 MB.',
+    choose: 'Choose photo', change: 'Change photo', photoOptions: 'Photo options', save: 'Save photo', cancel: 'Cancel',
     invalid: 'Choose a JPG, PNG or WebP image up to 2 MB.',
     saving: 'Saving photo…', saved: 'Profile picture updated.',
     saveError: 'Could not save the photo. Try another image or try again.',
-    name: 'Name', email: 'Email', address: 'Saved address',
-    addressHelp: 'Medicine Search uses this address to find nearby pharmacies.',
-    loading: 'Loading address…', empty: 'No address saved. You can still search by city.',
-    addressError: 'Could not load the saved address.', reservations: 'My reservations', search: 'Search medicines',
+    address: 'Saved address', loading: 'Loading address…', empty: 'No address saved.',
+    addressError: 'Could not load the saved address.',
 };
 
 export default function CustomerProfile({ user }) {
@@ -156,64 +150,63 @@ export default function CustomerProfile({ user }) {
     return <>
         <div className="customer-profile-heading">
             <h1>{settings ? copy.settings : copy.title}</h1>
-            <div className="customer-profile-actions">
-                <button type="button" className="button secondary customer-account-mobile-toggle" aria-haspopup="dialog"
-                    onClick={() => setDialog('menu')}><Icon name="menu" />{copy.menu}</button>
-                <a className="button secondary" href={'/my-reservations?lang=' + language}><Icon name="reservations" />{copy.reservations}</a>
-            </div>
+            <button type="button" className="button secondary customer-account-mobile-toggle" aria-haspopup="dialog"
+                onClick={() => setDialog('menu')}><Icon name="menu" />{copy.menu}</button>
         </div>
         <div className="customer-account-layout">
             <aside>{accountNav}</aside>
             {settings ? <CustomerAccountSettings arabic={arabic} /> : <div className="customer-profile-grid">
-            <section className="customer-profile-card" aria-labelledby="customer-profile-details">
-                <h2 id="customer-profile-details"><Icon name="customers" />{copy.details}</h2>
-                <form className="customer-profile-photo" onSubmit={savePhoto}>
-                    <div className="customer-profile-avatar">
-                        {image && image !== failedImage
-                            ? <img src={image} alt={copy.photo} onError={() => setFailedImage(image)} />
-                            : <span aria-hidden="true">{initials}</span>}
-                    </div>
-                    <div className="customer-profile-photo-controls">
-                        <h3>{copy.photo}</h3>
-                        <p>{copy.formats}</p>
-                        <input ref={input} type="file" accept={imageTypes.join(',')} onChange={selectPhoto} hidden />
-                        <div className="customer-profile-actions">
-                            <button type="button" className="button secondary" disabled={saving}
-                                onClick={() => input.current.click()}><Icon name="edit" />{image ? copy.change : copy.choose}</button>
-                            {original && <button type="button" className="button secondary" disabled={saving} aria-haspopup="dialog"
-                                onClick={() => setDialog('crop')}><Icon name="crop" />{copy.crop}</button>}
-                            {(selectedPhoto || crop) && <>
-                                <button type="submit" className="button primary" disabled={saving}>
-                                    <Icon name="check" />{saving ? copy.saving : copy.save}
-                                </button>
-                                <button type="button" className="button secondary" disabled={saving}
-                                    onClick={() => { setSelectedPhoto(null); setCrop(null); setPhotoError(''); }}><Icon name="close" />{copy.cancel}</button>
-                            </>}
+                <section className="customer-profile-card" aria-labelledby="customer-profile-details">
+                    <h2 id="customer-profile-details"><Icon name="customers" />{copy.details}</h2>
+                    <form className="customer-profile-photo" onSubmit={savePhoto}>
+                        <div className="customer-profile-identity">
+                            <div className="customer-profile-avatar">
+                                {image && image !== failedImage
+                                    ? <img src={image} alt={copy.photo} onError={() => setFailedImage(image)} />
+                                    : <span aria-hidden="true">{initials}</span>}
+                            </div>
+                            <div className="customer-profile-identity-text">
+                                <strong><bdi>{user.name}</bdi></strong>
+                                <p><bdi>{user.email}</bdi></p>
+                            </div>
+                            <input ref={input} type="file" accept={imageTypes.join(',')} onChange={selectPhoto} hidden />
+                            {original ? <TablePopover icon="more" label={copy.photoOptions} variant="customer-profile-options">
+                                {close => <>
+                                    <button type="button" disabled={saving} onClick={() => { close(); input.current.click(); }}>
+                                        <Icon name="edit" />{copy.change}
+                                    </button>
+                                    <button type="button" disabled={saving} aria-haspopup="dialog" onClick={() => { close(); setDialog('crop'); }}>
+                                        <Icon name="crop" />{copy.crop}
+                                    </button>
+                                    {user.avatar_url && !selectedPhoto && !crop && <button type="button" className="customer-profile-danger"
+                                        disabled={saving} aria-haspopup="dialog" onClick={() => { close(); setPhotoError(''); setDialog('remove'); }}>
+                                        <Icon name="delete" />{copy.remove}
+                                    </button>}
+                                </>}
+                            </TablePopover> : <button type="button" className="button secondary" disabled={saving}
+                                onClick={() => input.current.click()}><Icon name="edit" />{copy.choose}</button>}
                         </div>
-                        {user.avatar_url && !selectedPhoto && !crop && <button type="button" className="button secondary customer-profile-danger"
-                            disabled={saving} aria-haspopup="dialog" onClick={() => { setPhotoError(''); setDialog('remove'); }}>
-                            <Icon name="delete" />{copy.remove}
-                        </button>}
+                        {(selectedPhoto || crop) && <div className="customer-profile-actions customer-profile-photo-draft">
+                            <button type="submit" className="button primary" disabled={saving}>
+                                <Icon name="check" />{saving ? copy.saving : copy.save}
+                            </button>
+                            <button type="button" className="button secondary" disabled={saving}
+                                onClick={() => { setSelectedPhoto(null); setCrop(null); setPhotoError(''); }}><Icon name="close" />{copy.cancel}</button>
+                        </div>}
+                    </form>
+                    <Notice error>{photoError}</Notice>
+                    <Notice>{photoStatus}</Notice>
+                </section>
+                <section className="customer-profile-card customer-profile-address" aria-labelledby="customer-profile-address">
+                    <div>
+                        <h2 id="customer-profile-address"><Icon name="location" />{copy.address}</h2>
+                        <Notice error>{addressError && copy.addressError}</Notice>
+                        {address === undefined && !addressError && <p role="status">{copy.loading}</p>}
+                        {address === null && <p>{copy.empty}</p>}
+                        {address && <address><bdi>{[address.city, address.street, address.building].filter(Boolean).join(arabic ? '، ' : ', ')}</bdi></address>}
                     </div>
-                </form>
-                <Notice error>{photoError}</Notice>
-                <Notice>{photoStatus}</Notice>
-                <Details values={{ [copy.name]: <bdi>{user.name}</bdi>, [copy.email]: <bdi>{user.email}</bdi> }} />
-            </section>
-            <section className="customer-profile-card" aria-labelledby="customer-profile-address">
-                <div>
-                    <h2 id="customer-profile-address"><Icon name="location" />{copy.address}</h2>
-                    <p>{copy.addressHelp}</p>
-                </div>
-                <Notice error>{addressError && copy.addressError}</Notice>
-                {address === undefined && !addressError && <p role="status">{copy.loading}</p>}
-                {address === null && <p className="customer-profile-address-empty">{copy.empty}</p>}
-                {address && <address dir="auto">{[address.city, address.street, address.building].filter(Boolean).join(arabic ? '، ' : ', ')}</address>}
-                <div className="customer-profile-actions">
                     <CustomerSearchAddress manage savedAddress={address} onSaved={data => { setAddress(data); setAddressError(false); }} />
-                    <a className="button secondary" href={'/reserve?lang=' + language}><Icon name="search" />{copy.search}</a>
-                </div>
-            </section>
+                </section>
             </div>}
         </div>
         {dialog === 'menu' && <Modal title={copy.menu} onClose={() => setDialog(null)}>
@@ -231,7 +224,7 @@ export default function CustomerProfile({ user }) {
             <Notice error>{photoError}</Notice>
             <footer className="form-actions">
                 <button type="button" className="button secondary" disabled={saving} onClick={() => setDialog(null)}><Icon name="close" />{copy.cancel}</button>
-                <button type="button" className="button secondary customer-profile-danger" disabled={saving} onClick={removePhoto}><Icon name="delete" />{copy.remove}</button>
+                <button type="button" className="button danger" disabled={saving} onClick={removePhoto}><Icon name="delete" />{copy.remove}</button>
             </footer>
         </Modal>}
     </>;

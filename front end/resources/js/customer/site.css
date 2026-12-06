@@ -1,3 +1,5 @@
+@import '../../css/feedback.css';
+
 .customer-header {
     position: relative;
     z-index: 5;

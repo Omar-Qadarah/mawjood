@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
-import { Field, Icon, Notice } from '../admin/ui';
+import { Field, Icon, Notice, TablePopover } from '../admin/ui';
 import { request } from '../services/laravel';
 import { getCustomerAddress, removeCustomerAddress, saveCustomerAddress } from '../services/customerAddress';
 import { mapFieldUpdates, useMapAddress } from '../hooks/mapAddress';
@@ -13,7 +13,7 @@ const copy = arabic ? {
     save: 'حفظ العنوان', close: 'إغلاق', loading: 'جارٍ التحميل…', missing: 'حدّد موقعك على الخريطة.',
     legend: 'الموقع على الخريطة', map: 'حدّد موقع عنوانك على الخريطة',
     center: 'استخدم مركز الخريطة', placed: 'تم تحديد الموقع.', empty: 'اضغط على الخريطة أو استخدم مركزها لتحديد الموقع.',
-    addSaved: 'إضافة موقع', editSaved: 'تغيير الموقع', removeSaved: 'إزالة الموقع',
+    addSaved: 'إضافة موقع', editSaved: 'تغيير الموقع', removeSaved: 'إزالة الموقع', locationOptions: 'خيارات الموقع',
     removeTitle: 'إزالة الموقع المحفوظ؟', removeHelp: 'يمكنك اختيار موقع لبحث معيّن.',
     manage: 'إدارة العنوان', keep: 'الاحتفاظ بالعنوان', confirmRemoval: 'تأكيد الإزالة', remove: 'إزالة العنوان',
     device: 'استخدم موقع الجهاز', locating: 'جارٍ تحديد الموقع…',
@@ -27,7 +27,7 @@ const copy = arabic ? {
     save: 'Save address', close: 'Close', loading: 'Loading…', missing: 'Select your location on the map.',
     legend: 'Map location', map: 'Select your address on the map',
     center: 'Use map center', placed: 'Location pinned.', empty: 'Click the map or use its center to place a pin.',
-    addSaved: 'Add location', editSaved: 'Change location', removeSaved: 'Remove location',
+    addSaved: 'Add location', editSaved: 'Change location', removeSaved: 'Remove location', locationOptions: 'Location options',
     removeTitle: 'Remove saved location?', removeHelp: 'You can still use a location for an individual search.',
     manage: 'Manage address', keep: 'Keep address', confirmRemoval: 'Confirm removal', remove: 'Remove address',
     device: 'Use device location', locating: 'Finding your location…',
@@ -262,18 +262,24 @@ export default function CustomerSearchAddress({ onSaved, manage = false, searchP
     const canRestore = location?.saved_city && !usingSaved;
 
     return <div className={'medicine-address' + (searchLocation ? ' medicine-search-location' : '')}>
-        <button ref={trigger} type="button" className="button secondary" disabled={busy} aria-haspopup="dialog"
+        {manage && savedAddress ? <TablePopover icon="more" label={copy.locationOptions} variant="customer-profile-options">
+            {close => <>
+                <button type="button" disabled={busy} aria-haspopup="dialog" onClick={() => { close(); open(); }}>
+                    <Icon name="location" />{copy.editSaved}
+                </button>
+                <button type="button" className="customer-profile-danger" disabled={busy} aria-haspopup="dialog"
+                    onClick={() => { close(); open(true); }}><Icon name="delete" />{copy.removeSaved}</button>
+            </>}
+        </TablePopover> : <button ref={trigger} type="button" className="button secondary" disabled={busy} aria-haspopup="dialog"
             onClick={() => open()}><Icon name="location" />{searchLocation ? copy.searchLocation : temporary ? placesCopy.title
-                : manage ? (savedAddress ? copy.editSaved : copy.addSaved) : copy.trigger}</button>
-        {manage && savedAddress && <button type="button" className="button secondary customer-profile-danger" disabled={busy}
-            onClick={() => open(true)}><Icon name="delete" />{copy.removeSaved}</button>}
+                : manage ? copy.addSaved : copy.trigger}</button>}
         {searchLocation && <span className="medicine-location-status" role="status" dir="auto">
             {searchPin ? copy.temporaryLocation : usingSaved ? location.saved_city : copy.nationwide}
         </span>}
         {searchLocation && canRestore && <button type="button" className="button secondary" onClick={onUseSaved}>
             <Icon name="location" />{copy.useSaved}
         </button>}
-        {temporary && canClear && <button type="button" className="button secondary" onClick={() => onPinChange(null)}>
+        {temporary && canClear && <button type="button" className="button secondary destructive-action" onClick={() => onPinChange(null)}>
             <Icon name="close" />{searchLocation ? copy.clearLocation : placesCopy.clear}
         </button>}
         <dialog ref={dialog} className="medicine-address-dialog" aria-labelledby={titleId}
@@ -332,7 +338,9 @@ export default function CustomerSearchAddress({ onSaved, manage = false, searchP
                         })}
                     </ul>}
                 </div>
-                {showSuggestions && searchMessage && <p className="medicine-place-status" role="status">{searchMessage}</p>}
+                {showSuggestions && searchMessage && (searchError && !searching
+                    ? <Notice error>{searchMessage}</Notice>
+                    : <p className="medicine-place-status" role="status">{searchMessage}</p>)}
                 <p className="medicine-place-source"><a href="https://www.openstreetmap.org/copyright" target="_blank"
                     rel="noopener noreferrer">{placesCopy.source}</a></p>
             </>}
@@ -349,14 +357,14 @@ export default function CustomerSearchAddress({ onSaved, manage = false, searchP
                 {pinAddress && <p role="status" dir="auto">{pinAddress}</p>}
                 {mapAddress.status === 'loading' && <p role="status">{copy.addressLoading}</p>}
                 {mapAddress.status === 'missing' && <p role="status">{copy.addressMissing}</p>}
-                {mapAddress.status === 'unavailable' && <p role="status">{copy.addressUnavailable}</p>}
+                {mapAddress.status === 'unavailable' && <Notice error>{copy.addressUnavailable}</Notice>}
                 <button className="button primary" disabled={busy || (temporary ? !coordinates : mapAddress.status === 'loading')}>{temporary ? placesCopy.use : copy.save}</button>
             </form>}
             {manage && active && removing && <>
                 <p>{copy.removeHelp}</p>
                 <div className="customer-reservation-links">
                     <button className="button secondary" type="button" disabled={busy} onClick={() => dialog.current.close()}><Icon name="close" />{copy.keep}</button>
-                    <button className="button secondary customer-profile-danger" type="button" disabled={busy} onClick={remove}><Icon name="delete" />{copy.confirmRemoval}</button>
+                    <button className="button danger" type="button" disabled={busy} onClick={remove}><Icon name="delete" />{copy.confirmRemoval}</button>
                 </div>
             </>}
         </dialog>

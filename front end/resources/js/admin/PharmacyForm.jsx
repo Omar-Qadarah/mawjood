@@ -49,7 +49,7 @@ function WeeklyHours({ schedule, onChange, hasLegacy }) {
                                     entryIndex === index ? { ...entry, [field]: scheduleValue(field, event.target.value) } : entry))} />
                         </Field>;
                     })}
-                    {indices.length > 1 && <button type="button" className="icon-button" aria-label={'Remove ' + label + ' slot ' + (position + 1)}
+                    {indices.length > 1 && <button type="button" className="icon-button destructive-action" aria-label={'Remove ' + label + ' slot ' + (position + 1)}
                         onClick={() => onChange(schedule.filter((_, entryIndex) => entryIndex !== index))}><Icon name="close" size={15} /></button>}
                 </div>)}
                 <button type="button" className="text-button" onClick={() => onChange([...schedule, { day, opens_at: '', closes_at: '' }])}>Add time slot</button>
@@ -67,7 +67,7 @@ function DatedHours({ schedule, onChange }) {
                     value={timeInputValue(field, slot[field])} onChange={(event) => onChange(schedule.map((entry, position) => position === index
                         ? { ...entry, [field]: scheduleValue(field, event.target.value) } : entry))} />
             </Field>)}
-            <button type="button" className="icon-button" aria-label={'Remove date slot ' + (index + 1)}
+            <button type="button" className="icon-button destructive-action" aria-label={'Remove date slot ' + (index + 1)}
                 onClick={() => onChange(schedule.filter((_, position) => position !== index))}><Icon name="close" size={15} /></button>
         </div>)}
         <button type="button" className="button secondary" onClick={() => onChange([...schedule, { date: '', opens_at: '09:00', closes_at: '17:00' }])}>Add date slot</button>

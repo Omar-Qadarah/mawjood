@@ -79,7 +79,7 @@ export function ReservationDetails({ reservation, ownerView, onClose, onUpdated 
     const canReview = Boolean(onUpdated && data?.status === 'pending');
     const canComplete = Boolean(onUpdated && data?.status === 'confirmed' && data.pickup_deadline);
     const canCancel = Boolean(onUpdated && ['pending', 'confirmed'].includes(data?.status));
-    const cancelButton = canCancel && <button className="button secondary" type="button" disabled={saving}
+    const cancelButton = canCancel && <button className="button secondary destructive-action" type="button" disabled={saving}
         onClick={() => setDecision('cancel')}>Cancel reservation</button>;
 
     return <Modal title={'Reservation ' + reservation.code} onClose={() => { if (!saving) onClose(); }} wide>
@@ -189,7 +189,7 @@ export function ReservationDetails({ reservation, ownerView, onClose, onUpdated 
             <button type="button" className="button secondary" onClick={onClose} disabled={saving}>Done</button>
             {cancelButton}
             {canReview && <>
-                <button type="button" className="button secondary" disabled={saving} onClick={() => setDecision('reject')}>Reject</button>
+                <button type="button" className="button secondary destructive-action" disabled={saving} onClick={() => setDecision('reject')}>Reject</button>
                 <button type="button" className="button primary" disabled={saving} onClick={() => review('confirmed')}>
                     {saving ? 'Confirming…' : 'Confirm reservation'}
                 </button>

@@ -69,7 +69,7 @@ function ComponentEditor({ component, index, change, remove, removable }) {
                     onChange={(event) => change({ [key]: event.target.value })} />
             </Field>)}
         </div>
-        <button className="button secondary small" type="button" disabled={!removable} onClick={remove}>Remove ingredient</button>
+        <button className="button secondary small destructive-action" type="button" disabled={!removable} onClick={remove}>Remove ingredient</button>
     </fieldset>;
 }
 

@@ -49,6 +49,6 @@ export default function CancelPickup({ reservation, reasons, onCancelled }) {
             </button>
         </div>
         <Notice error>{error}</Notice>
-    </form> : <button className="button secondary" type="button"
+    </form> : <button className="button secondary destructive-action" type="button"
         aria-label={'Cancel reservation ' + reservation.code} onClick={() => setConfirming(true)}>Cancel reservation</button>;
 }

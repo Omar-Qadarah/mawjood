@@ -68,7 +68,7 @@ export function PharmacyReviewSummary({ application, onApproved, children }) {
             <Notice error>{error}</Notice>
             {!summary && !error && <p role="status">Checking the directory…</p>}
             {summary && <p aria-live="polite">{summary.summary}</p>}
-            {unavailable && <Notice>AI summary is unavailable. The directory check is shown.</Notice>}
+            {unavailable && <Notice error>AI summary is unavailable. The directory check is shown.</Notice>}
         </div>
         {!!summary?.matches.length && <div className="review-matches" hidden={Boolean(comparison)}>
             <h3>Directory matches</h3>

@@ -75,7 +75,7 @@ textarea { resize: vertical; }
 .login-form .button { grid-column: 1 / -1; }
 
 .notice { margin: 0 0 18px; border-radius: 10px; background: #e8f4f1; color: #1b655d; padding: 12px 14px; }
-.notice-error { background: #fff0ee; color: #9d4034; }
+.notice-error { background: #fff0f1; color: #a3212c; }
 
 .toolbar { justify-content: flex-start; margin-bottom: 16px; }
 .toolbar label { min-width: 180px; }

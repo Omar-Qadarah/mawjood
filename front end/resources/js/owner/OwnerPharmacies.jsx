@@ -101,7 +101,7 @@ export function OwnerPharmacies({ pharmacies, selectedPharmacy, applying, onAppl
                             <TableAction icon="view" label={'View ' + site.name_en} onClick={() => setRecord({ id: site.id, editing: false })} />
                             <TableAction icon="edit" label={'Edit ' + site.name_en} onClick={() => { setNotice(''); setRecord({ id: site.id, editing: true }); }} />
                         </RowActions></td>
-                    </tr>) : <tr><td className="empty" colSpan={columns.length}>
+                    </tr>) : <tr><td className={tableError ? 'empty error-text' : 'empty'} colSpan={columns.length}>
                         {tableError ? 'Pharmacies are unavailable.' : result ? 'No matching pharmacies.' : 'Loading pharmacies…'}
                     </td></tr>}</tbody>
                 </table></div>

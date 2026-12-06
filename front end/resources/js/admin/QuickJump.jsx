@@ -181,7 +181,7 @@ export function QuickJump({ sections, onOpenRecord, onOpenFromTrigger, searchRec
                     })}
                 </ul>
                 {loadingRecords && <p className="empty" role="status">Searching records…</p>}
-                {currentSearch?.incomplete && <p className="empty" role="status">Some records could not be searched.</p>}
+                {currentSearch?.incomplete && <p className="empty error-text" role="alert">Some records could not be searched.</p>}
                 {!matches.length && !loadingRecords && !currentSearch?.incomplete && <p className="empty" role="status">
                     {term.length < 2 ? 'Type at least two characters to search records.' : sections ? 'No matching pages or records.' : 'No matching records.'}
                 </p>}

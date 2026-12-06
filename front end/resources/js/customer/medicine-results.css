@@ -183,9 +183,9 @@
     box-sizing:border-box; width:3.25rem; min-height:44px; text-align:center;
     border:1px solid var(--search-line); border-radius:8px; background:#fff; color:inherit; font:inherit;
 }
-.medicine-page-jump input[aria-invalid="true"] { border-color:#a62f36; }
+.medicine-page-jump input[aria-invalid="true"] { border-color:var(--danger-border); }
 .medicine-pagination .button { min-height:44px; }
-.medicine-page-error { flex-basis:100%; margin:0; text-align:center; color:#a62f36; font-size:.875rem; }
+.medicine-page-error { flex-basis:100%; margin:0; text-align:center; color:var(--danger-text); font-size:.875rem; }
 .medicine-pharmacy { --pharmacy-inset:1rem; position:relative; overflow:hidden; }
 .medicine-pharmacy:focus-within { outline:2px solid var(--search-action); outline-offset:2px; }
 .medicine-pharmacy-header { display:flex; flex-wrap:wrap; gap:.5rem 1rem; align-items:center; justify-content:space-between; padding:.85rem var(--pharmacy-inset); }

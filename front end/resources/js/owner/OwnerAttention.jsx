@@ -53,7 +53,7 @@ export function OwnerAttention({ onOpen, revision }) {
 
     return <section className="panel attention-panel" aria-labelledby="owner-attention-heading">
         <header className="panel-header"><div><h2 id="owner-attention-heading">Needs attention</h2><p>All your pharmacies</p></div></header>
-        {groups?.length > 0 && result.error && <p className="owner-attention-state" role="status">
+        {groups?.length > 0 && result.error && <p className="owner-attention-state error-text" role="alert">
             Alerts could not refresh. Showing the last available counts.
         </p>}
         {groups?.length ? <div className="owner-attention-groups" aria-live="polite">
@@ -72,7 +72,7 @@ export function OwnerAttention({ onOpen, revision }) {
                     </a>)}
                 </div>
             </section>)}
-        </div> : <div className="owner-attention-state" role="status">
+        </div> : <div className={'owner-attention-state' + (result?.error ? ' error-text' : '')} role={result?.error ? 'alert' : 'status'}>
             {result?.error ? 'Alerts are unavailable.' : !groups ? 'Loading alerts…'
                 : <><span className="stat-icon"><Icon name="check" /></span><div><strong>All clear</strong><p>Nothing needs action at any of your pharmacies.</p></div></>}
         </div>}

@@ -163,7 +163,7 @@ function Directory() {
                         <span>{words.page(page, pharmacies.last_page)}</span>
                         <button type="button" className="button secondary" disabled={page >= pharmacies.last_page} onClick={() => setPage(page + 1)}>{words.next}</button>
                     </nav>}
-                </> : mapError ? <Notice>{words.mapUnavailable}</Notice> : !pins?.length ? <p>{words.noPins}</p> :
+                </> : mapError ? <Notice error>{words.mapUnavailable}</Notice> : !pins?.length ? <p>{words.noPins}</p> :
                     <Suspense fallback={<p role="status">{words.mapLoading}</p>}>
                         <PharmacyMap pharmacies={pins} words={words} localizedName={nameOf} onUnavailable={markMapUnavailable} fitAll />
                     </Suspense>)}

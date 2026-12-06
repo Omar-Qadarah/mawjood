@@ -1,0 +1,57 @@
+:root {
+    --danger-text: #a3212c;
+    --danger-border: #c52a36;
+    --danger-surface: #fff0f1;
+    --danger-hover: #ffe0e3;
+    --danger-fill: #b42332;
+    --danger-fill-hover: #941b29;
+}
+
+.error-text,
+.empty.error-text,
+[role="alert"] {
+    color: var(--danger-text);
+}
+
+.notice:is(.error, .notice-error) {
+    color: var(--danger-text);
+    background: var(--danger-surface);
+}
+
+:is(input, select, textarea)[aria-invalid="true"] {
+    border-color: var(--danger-border);
+}
+
+:is(input, select, textarea):user-invalid {
+    border-color: var(--danger-border);
+}
+
+.button.danger {
+    color: #fff;
+    background: var(--danger-fill);
+    border-color: var(--danger-fill);
+}
+
+.button.danger:hover:enabled {
+    background: var(--danger-fill-hover);
+    border-color: var(--danger-fill-hover);
+}
+
+:is(button, a):is(.destructive-action, .table-action-danger, .customer-profile-danger) {
+    color: var(--danger-text);
+}
+
+.button:is(.destructive-action, .customer-profile-danger):not(.danger) {
+    color: var(--danger-text);
+    border-color: var(--danger-border);
+}
+
+:is(button, a):is(.destructive-action, .table-action-danger, .customer-profile-danger):hover:not(:disabled) {
+    color: var(--danger-text);
+    background: var(--danger-hover);
+}
+
+:is(.button.danger, .destructive-action, .table-action-danger, .customer-profile-danger):focus-visible {
+    outline: 2px solid var(--danger-border);
+    outline-offset: 2px;
+}

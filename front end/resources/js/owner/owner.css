@@ -229,6 +229,8 @@
     background: var(--accent-soft);
 }
 
+.owner-attention-state.error-text { color: var(--danger-text); }
+
 .owner-attention-state .stat-icon {
     position: static;
     flex: none;

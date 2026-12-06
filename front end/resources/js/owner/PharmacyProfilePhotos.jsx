@@ -39,7 +39,7 @@ export function PharmacyProfilePhotos({ pharmacy, onSaved }) {
                     <input name="image" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} required />
                 </Field>
                 <div className="form-actions">
-                    {url && <button className="button secondary" type="button" disabled={busy}
+                    {url && <button className="button secondary destructive-action" type="button" disabled={busy}
                         onClick={() => save(kind, label)}>Remove {label.toLowerCase()}</button>}
                     <button className="button secondary" type="submit" disabled={busy}>Upload {label.toLowerCase()}</button>
                 </div>

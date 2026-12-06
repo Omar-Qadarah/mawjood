@@ -1,3 +1,5 @@
+@import '../../css/feedback.css';
+
 :root {
     color-scheme: light;
     font-family: Inter, ui-sans-serif, system-ui, sans-serif;
@@ -661,12 +663,11 @@ td .row-actions {
     background: #e5f4ee;
     color: #135e51;
 }
-.icon-button.table-action-danger {
-    color: #9c4348;
+.icon-button.table-action.table-action-danger {
+    color: var(--danger-text);
 }
-.icon-button.table-action-danger:hover {
-    background: #fbeded;
-    color: #8b3035;
+.icon-button.table-action.table-action-danger:hover:enabled {
+    background: var(--danger-hover);
 }
 .icon-button.row-action-trigger {
     display: none;
@@ -775,8 +776,8 @@ td .row-actions {
 }
 .status-suspended,
 .status-rejected {
-    background: #f9e5e5;
-    color: #8b4145;
+    background: var(--danger-surface);
+    color: var(--danger-text);
 }
 .button {
     display: inline-flex;
@@ -806,10 +807,6 @@ td .row-actions {
 }
 .button.secondary:hover {
     background: #eef6f2;
-}
-.button.danger {
-    background: #ffedeb;
-    color: #9e383c;
 }
 .button.small {
     min-height: 28px;
@@ -848,10 +845,6 @@ td .row-actions {
     color: #155d4f;
     background: #e1f1eb;
     white-space: pre-line;
-}
-.notice.error {
-    color: #8d343b;
-    background: #fdebec;
 }
 .modal {
     border: 0;
@@ -1237,7 +1230,7 @@ td .row-actions {
     color: var(--green);
 }
 .password-match[data-mismatch="true"] {
-    color: #9c4348;
+    color: var(--danger-text);
 }
 .loading {
     padding: 40px;

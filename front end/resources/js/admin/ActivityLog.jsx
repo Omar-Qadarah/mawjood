@@ -79,7 +79,7 @@ export function ActivityLog() {
                     <td>{event.subject_name}</td>
                     <td className="table-cell-centered">{event.status ? <Status status={event.status} /> : <span aria-label="No status">—</span>}</td>
                     <td>{event.actor}</td>
-                </tr>) : <tr><td className="empty" colSpan="5">{emptyMessage}</td></tr>}</tbody>
+                </tr>) : <tr><td className={response?.error ? 'empty error-text' : 'empty'} colSpan="5">{emptyMessage}</td></tr>}</tbody>
             </table></div>
             {meta && <TablePagination meta={meta} pageSize={size} onPageChange={(page) => changeFilters({ page })}
                 onPageSizeChange={(value) => { setSize(value); changeFilters({}); }} item="event" items="events" />}

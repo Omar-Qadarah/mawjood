@@ -4,7 +4,7 @@
 }
 .medicine-smart-trigger:disabled { opacity:.65; cursor:default; }
 .medicine-smart-feedback { grid-column:1 / -1; margin:0; color:#435e71; font-size:.875rem; }
-.medicine-smart-error { color:#9d2833; }
+.medicine-smart-error { color:var(--danger-text); }
 .medicine-smart-correction {
     padding:.6rem .8rem; border-radius:8px; background:#e8f5f2; color:#174b48;
 }

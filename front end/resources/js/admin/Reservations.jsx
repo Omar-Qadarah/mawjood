@@ -126,7 +126,7 @@ export function Reservations({ initialStatus = '', initialGovernorate = '', init
                                 onClick={() => setSelectedReservation(reservation)} />
                         </td>
                     </tr>;
-                }) : <tr><td className="empty" colSpan="5">{emptyText}</td></tr>}</tbody>
+                }) : <tr><td className={error && !loading ? 'empty error-text' : 'empty'} colSpan="5">{emptyText}</td></tr>}</tbody>
             </table></div>
             {!loading && !error && result?.meta && <TablePagination meta={result.meta} pageSize={pageSize}
                 onPageChange={(page) => changeFilter({ page })}

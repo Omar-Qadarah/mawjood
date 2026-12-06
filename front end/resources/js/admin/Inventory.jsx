@@ -214,7 +214,7 @@ function InventoryTable({ table, initialStock, expiring, lowStock, onClearRoute,
                     <option value="low">Low stock</option>
                 </select></Field>}
             </TableFilters>
-            {expiring ? <ExpiringBatchesTable batches={loading || error ? [] : rows} emptyText={emptyText} onDetails={setSelected} sort={sort} onSort={() => changeFilter({})} />
+            {expiring ? <ExpiringBatchesTable batches={loading || error ? [] : rows} emptyText={emptyText} emptyError={Boolean(error && !loading)} onDetails={setSelected} sort={sort} onSort={() => changeFilter({})} />
                 : <div className="table-scroll"><table>
                 <TableHead columns={[["Pharmacy","pharmacy"],["Medicine","medicine"],["Selling price","price"],["Listing","listing","table-cell-centered"],["Available","available"],["Batches","batches"],["Details",null,"table-action-column"]]} sort={sort} onSort={() => changeFilter({})} />
                 <tbody>{!loading && !error && rows.length ? rows.map((item) => <tr key={item.id}>
@@ -229,7 +229,7 @@ function InventoryTable({ table, initialStock, expiring, lowStock, onClearRoute,
                         <TableAction icon="edit" onClick={() => setListingForm({ item })}
                             label={'Edit listing for ' + item.medicine.name_en + ' at ' + item.pharmacy.name_en} />
                     </RowActions></td>
-                </tr>) : <tr><td className="empty" colSpan="7">{emptyText}</td></tr>}</tbody>
+                </tr>) : <tr><td className={error && !loading ? 'empty error-text' : 'empty'} colSpan="7">{emptyText}</td></tr>}</tbody>
             </table></div>}
             {!loading && !error && result?.meta && <TablePagination meta={result.meta} pageSize={pageSize}
                 onPageChange={(page) => changeFilter({ page })}

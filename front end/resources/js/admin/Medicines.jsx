@@ -203,7 +203,7 @@ export function Medicines() {
                             <TableAction icon="edit" onClick={() => setEditor(medicine)} label={'Edit ' + medicine.name_en} />
                             <TableAction icon="delete" onClick={() => { setDeleteError(''); setDeleting(medicine); }} label={'Delete ' + medicine.name_en} />
                         </RowActions></td>
-                    </tr>) : <tr><td className="empty" colSpan="7">{loading ? 'Loading medicines…'
+                    </tr>) : <tr><td className={error && !loading ? 'empty error-text' : 'empty'} colSpan="7">{loading ? 'Loading medicines…'
                         : error ? 'Medicine results are unavailable.' : 'No medicines found.'}</td></tr>}</tbody>
                 </table>
             </div>

@@ -108,7 +108,7 @@ function PharmacyInformation() {
                     <Icon name="location" size={16} />{words.directions}
                 </a>
             </div>
-            {mapUnavailable || !mapLocation.length ? <p role="status">{words.mapUnavailable}</p> :
+            {mapUnavailable || !mapLocation.length ? <Notice error>{words.mapUnavailable}</Notice> :
                 <Suspense fallback={<p role="status">{words.mapLoading}</p>}>
                     <PharmacyMap pharmacies={mapLocation} words={words} localizedName={mapName} onUnavailable={markMapUnavailable} fitAll />
                 </Suspense>}

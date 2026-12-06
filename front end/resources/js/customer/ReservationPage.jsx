@@ -384,7 +384,7 @@ function ReservationPage() {
                                         <Field label={'Quantity for ' + listing.medicine.name_en}><input type="number" min="1" max={listing.available_quantity}
                                             required value={quantity} disabled={busy} onChange={(event) => updateCart(cart.map((line, i) => i === index
                                                 ? { ...line, quantity: event.target.value } : line))} /></Field>
-                                        <button className="button secondary" type="button" disabled={busy}
+                                        <button className="button secondary destructive-action" type="button" disabled={busy}
                                             onClick={() => updateCart(cart.filter((_, i) => i !== index))}>Remove</button>
                                     </>}
                                 </li>)}</ul>

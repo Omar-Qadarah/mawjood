@@ -457,7 +457,7 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
                             {browsePharmacies ? words.noPharmacies : browsing ? words.catalogEmpty : words.empty}
                         </span>}
                     </p>
-                    {mapOpen && mapFailed && <p role="status" className="medicine-map-notice">{words.mapUnavailable}</p>}
+                    {mapOpen && mapFailed && <Notice error>{words.mapUnavailable}</Notice>}
                     {browsing && showPharmacyList ? <section aria-labelledby="medicine-catalog-title">
                         <p className="medicine-meta">{words.catalogCount(results.meta.total)}</p>
                         <div className={'medicine-catalog-grid' + (view === 'list' ? ' medicine-catalog-list' : '')}>
