@@ -22,14 +22,22 @@ class PublicPharmacyProfileController extends Controller
             ? Storage::disk('local')->json($photoPath.'.json')
             : null;
 
+        $openingHours = $pharmacy->opening_hours;
+        $sampleOpeningHours = $openingHours && app()->environment('local')
+            && Storage::disk('local')->exists(
+                'demo-pharmacy-hours/'.$pharmacy->id.'/'.hash('sha256', json_encode($openingHours, JSON_THROW_ON_ERROR))
+            );
+
         return response()->view('customer-pharmacy-profile', [
+            'sampleOpeningHours' => $sampleOpeningHours,
             'photoCredit' => $photoCredit,
             'profile' => [
                 'id' => $pharmacy->id,
                 'name' => $pharmacy->name_en,
                 'address' => $pharmacy->address,
                 'city' => $pharmacy->city,
-                'openingHours' => $pharmacy->opening_hours,
+                'jfdaNumber' => ctype_digit($pharmacy->license_no ?? '') ? $pharmacy->license_no : null,
+                'openingHours' => $openingHours,
                 'coordinates' => [(float) $pharmacy->latitude, (float) $pharmacy->longitude],
                 'phone' => $pharmacy->contactPhone(),
                 'insurers' => $pharmacy->acceptedInsurers()->pluck('name'),

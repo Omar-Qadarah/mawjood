@@ -21,14 +21,7 @@ class JordanDirectorySeeder extends Seeder
         );
 
         DB::transaction(function () use ($directory): void {
-            foreach ($directory['pharmacies'] as $entry) {
-                $record = $entry['record'];
-
-                Pharmacy::updateOrCreate(
-                    Arr::only($record, ['license_no']),
-                    $record,
-                );
-            }
+            $this->seedPharmacies($directory['pharmacies']);
 
             foreach ($directory['medicines'] as $entry) {
                 $record = $entry['record'];
@@ -55,5 +48,46 @@ class JordanDirectorySeeder extends Seeder
                 }
             }
         });
+    }
+
+    public function refreshVerifiedPharmacies(): void
+    {
+        $directory = json_decode(file_get_contents(__DIR__.'/data/jordan_directory.json'), true, flags: JSON_THROW_ON_ERROR);
+
+        DB::transaction(fn () => $this->seedPharmacies($directory['pharmacies'], existingOnly: true), attempts: 3);
+    }
+
+    private function seedPharmacies(array $pharmacies, bool $existingOnly = false): void
+    {
+        $evidence = json_decode(file_get_contents(__DIR__.'/data/jordan_pharmacy_verification.json'), true, flags: JSON_THROW_ON_ERROR);
+        foreach ($pharmacies as $entry) {
+            $record = $entry['record'];
+            $legacyNumber = $record['license_no'];
+            $details = $evidence['pharmacies'][$legacyNumber] ?? [];
+            $updates = $details['update'] ?? [];
+            if ($existingOnly && $updates === [] && ! isset($details['photo'])) {
+                continue;
+            }
+
+            $number = $updates['license_no'] ?? $legacyNumber;
+            $matches = Pharmacy::whereIn('license_no', [$legacyNumber, $number])->lockForUpdate()->get();
+            $pharmacy = $matches->first();
+            if ($matches->count() > 1 || ($pharmacy && $pharmacy->license_no === $number && $number !== $legacyNumber
+                && $pharmacy->name_en !== $record['name_en'])) {
+                throw new \RuntimeException('Conflicting pharmacy records for JFDA number '.$number);
+            }
+            if ($existingOnly && $pharmacy === null) {
+                continue;
+            }
+
+            $pharmacy ??= new Pharmacy();
+            $pharmacy->fill($existingOnly ? $updates : array_replace($record, $updates));
+            if (isset($details['photo'])) {
+                DirectoryStorefrontPhoto::attach($pharmacy, $details['photo']);
+            }
+            if ($pharmacy->isDirty()) {
+                $pharmacy->save();
+            }
+        }
     }
 }

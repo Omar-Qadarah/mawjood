@@ -6,7 +6,6 @@ use App\Enums\PharmacyStatus;
 use App\Models\Pharmacy;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 class MawjoodVerifiedPharmacySeeder extends Seeder
@@ -48,7 +47,7 @@ class MawjoodVerifiedPharmacySeeder extends Seeder
                 ]);
 
                 if (isset($record['photo'])) {
-                    $this->addPhoto($pharmacy, $record['photo']);
+                    DirectoryStorefrontPhoto::attach($pharmacy, $record['photo']);
                 }
 
                 if ($pharmacy->isDirty()) {
@@ -73,29 +72,5 @@ class MawjoodVerifiedPharmacySeeder extends Seeder
         }
 
         return $slots;
-    }
-
-    private function addPhoto(Pharmacy $pharmacy, array $photo): void
-    {
-        $source = __DIR__.'/data/verified-pharmacy-photos/'.$photo['file'];
-        $bytes = file_get_contents($source);
-        if ($bytes === false || (getimagesizefromstring($bytes)['mime'] ?? null) !== 'image/jpeg') {
-            throw new RuntimeException('The storefront photo is missing or invalid: '.$source);
-        }
-
-        $directory = 'directory-pharmacy-photos/';
-        $path = $directory.hash('sha256', $bytes).'.jpg';
-        $disk = Storage::disk('local');
-        $credit = json_encode(['source' => $photo['source'], 'focus' => $photo['focus']], JSON_THROW_ON_ERROR);
-        if ((! $disk->exists($path) && ! $disk->put($path, $bytes))
-            || (! $disk->exists($path.'.json') && ! $disk->put($path.'.json', $credit))) {
-            throw new RuntimeException('Could not store the pharmacy storefront photo and credit.');
-        }
-
-        foreach (['cover_photo_path', 'profile_photo_path'] as $field) {
-            if ($pharmacy->{$field} === null || str_starts_with($pharmacy->{$field}, $directory)) {
-                $pharmacy->{$field} = $path;
-            }
-        }
     }
 }

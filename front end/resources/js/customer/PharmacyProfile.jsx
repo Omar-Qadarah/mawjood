@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { CopyableValue, Details, Field, Notice } from '../admin/ui';
-import { formatHours } from '../pharmacyHours';
+import { formatWeeklyHours } from '../pharmacyHours';
 import { reservationSelectionUrl } from './reservationSelection';
 import { listPharmacyMedicines } from '../services/pharmacyDirectory';
 import '../admin/admin.css';
@@ -100,7 +100,8 @@ function PharmacyProfile() {
                     <CopyableValue value={profile.phone} copyLabel="Copy phone number" />
                     <a className="button primary" href={'tel:' + profile.phone}>Call pharmacy</a>
                 </div> : <p>Phone contact is unavailable.</p>}
-                <Details values={{ 'Opening hours': formatHours(profile.openingHours) || 'Hours not available' }} />
+                {profile.jfdaNumber && <Details values={{ 'JFDA pharmacy number': profile.jfdaNumber }} />}
+                <Details values={{ 'Weekly hours': formatWeeklyHours(profile.openingHours) || 'Hours not available' }} />
                 <Details values={{ 'Accepted insurers': profile.insurers.join(' · ') || 'None listed' }} />
             </section>
             <section className="panel reservation-panel pharmacy-profile-location">

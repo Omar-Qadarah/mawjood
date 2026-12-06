@@ -1,0 +1,2117 @@
+{
+    "verified_on": "2026-12-06",
+    "registry_workbook": "https://www.jfda.jo/ebv4.0/root_storage/ar/eb_list_page/الصيدليات_المرخصة.xlsx",
+    "photos": "Only storefronts confirmed in reusable imagery are included.",
+    "pharmacies": {
+        "UNVERIFIED-MAP-AMMAN-5": {
+            "name_en": "Al Narjes Pharmacy",
+            "registry": {
+                "number": "951",
+                "registered_name": "النرجس",
+                "registered_address": "مقابل محطة العساف - شارع وصي التل",
+                "workbook_row": "850"
+            },
+            "update": {
+                "license_no": "951",
+                "address": "Kareem Al Qasem Al Assaf Complex, Wasfi Al-Tal Street, Khalda, Amman",
+                "latitude": 31.993736,
+                "longitude": 35.860849,
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    }
+                ]
+            },
+            "location": "https://jo.near-place.com/sydlyt-alnrjs-asharat-albshyty",
+            "hours": "https://www.findhealthclinics.org/JO/Amman/112533917050009/صيدلية-النرجس----Al-Narjis-Pharmacy",
+            "photo": {
+                "file": "1-1679840633.jpg",
+                "source": "https://kartaview.org/details/6592857/625",
+                "focus": "right center",
+                "credit": "© Grab and KartaView Contributors",
+                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+                "captured_on": "2023-01-12"
+            }
+        },
+        "UNVERIFIED-MAP-AMMAN-8": {
+            "name_en": "Drug Center Downtown Pharmacy",
+            "location": "https://planjordan.com/en/p/o5424e001-fb27/",
+            "note": "The source combines a broad central-Amman pin with the alternate name Alaa Al-Khatib Pharmacy. Google Maps places the same exact phone at Pharmacy care on Al-Shaheed Street, building 122, the address the chain gives for Arjan. The Downtown storefront, weekly hours and JFDA number remain unverified.",
+            "investigation": {
+                "verified_on": "2026-12-06",
+                "map_record": "https://planjordan.com/en/p/o5424e001-fb27/",
+                "map_cross_check": "https://www.google.com/maps/search/?api=1&query=Drug+Center+Pharmacy+Downtown+Amman+Jordan&hl=en",
+                "chain_branches": "https://drugcenterjo.net/our-branches/",
+                "registry_comparisons": [
+                    {
+                        "number": "2474",
+                        "workbook_row": "1964",
+                        "branch": "Drug Center Arjan, 122 Al-Shaheed Street"
+                    },
+                    {
+                        "number": "3505",
+                        "workbook_row": "2758",
+                        "branch": "Alaa Al-Khatib Pharmacy, western Al-Dhira near Al-Hayat Hospital"
+                    }
+                ],
+                "association_listing": "https://www.jpa.org.jo/medical-networks?page=283",
+                "phone_cross_check": {
+                    "number": "+96262222088",
+                    "listed_name": "Pharmacy care",
+                    "listed_address": "Ali Al Hussaini Commercial Complex, Al Shaheed Street, Prince Zeid Bin Shaker Intersection Sq 122, Amman",
+                    "map": "https://www.google.com/maps/place/Pharmacy+care/data=!4m7!3m6!1s0x151ca019bd168157:0xc44704f0ca6c004!8m2!3d31.9849849!4d35.8975324!16s%2Fg%2F11fmyq0l43",
+                    "directory": "https://sulsaly.com/phone-guide/jordan/pharmacies",
+                    "comparison": "The chain publishes the same building and street for its Arjan branch, with a different current phone. This supports an Arjan connection for the listed phone, without establishing a separate Downtown storefront or license."
+                },
+                "additional_location_sources": {
+                    "insurer_arjan_listing": "https://nathealth.net/en/Details?BRN_ID=135&HCP_ID=135009051&PARENT_HCP_ID=9051&city=Amman",
+                    "insurer_arjan_main_branch_listing": "https://trusttpa.com/medical-network/",
+                    "note": "The insurer listings independently identify Drug Center Pharmacy in Arjan on Al-Shaheed Street. Neither associates the chain with the Downtown listing."
+                }
+            }
+        },
+        "UNVERIFIED-REGISTRY-1167": {
+            "name_en": "Salma Al Qosous Pharmacy",
+            "registry": {
+                "number": "1167",
+                "registered_name": "سلمى القسوس /396/عمان",
+                "registered_address": "عمان - الدوار الثالث - مقابل عمارة التأمين الاردنية",
+                "workbook_row": "1009"
+            },
+            "update": {
+                "license_no": "1167",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    }
+                ]
+            },
+            "photo": {
+                "file": "3-1682852841.jpg",
+                "source": "https://kartaview.org/details/6637705/4606",
+                "focus": "right center",
+                "credit": "© Grab and KartaView Contributors",
+                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+                "captured_on": "2023-01-12"
+            },
+            "hours": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%B3%D9%84%D9%85%D9%89%20%D8%A7%D9%84%D9%82%D8%B3%D9%88%D8%B3%20%D8%B9%D9%85%D8%A7%D9%86%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
+            "hours_verified_on": "2026-12-06"
+        },
+        "UNVERIFIED-MAP-IRBID-5": {
+            "name_en": "Theeb Pharmacy",
+            "registry": {
+                "number": "4134",
+                "registered_name": "صيدلية ذيب",
+                "registered_address": "محافظة اربد/لواء الرمثا/مقابل اسواق البيك / شارع حي الزهور",
+                "workbook_row": "3342"
+            },
+            "update": {
+                "license_no": "4134",
+                "address": "Al-Zohour neighborhood, opposite Abnaa Al-Baik Markets, Ramtha",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "00:00",
+                        "closes_at": "01:00"
+                    },
+                    {
+                        "day": "sunday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "00:00",
+                        "closes_at": "01:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "00:00",
+                        "closes_at": "01:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "00:00",
+                        "closes_at": "01:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "00:00",
+                        "closes_at": "01:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "00:00",
+                        "closes_at": "01:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "00:00",
+                        "closes_at": "01:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    }
+                ]
+            },
+            "location": "https://planjordan.com/p/o1d39e822-a1b8/",
+            "hours": "https://www.findglocal.com/JO/Ramtha/111094648011088/Theeb-Pharmacy---صيدليات-ذيب"
+        },
+        "UNVERIFIED-MAP-IRBID-6": {
+            "name_en": "Tulip Pharmacy",
+            "registry": {
+                "number": "2141",
+                "registered_name": "توليب",
+                "registered_address": "محلافظة اربد/الرمثا/شارع الملك عبداللة",
+                "workbook_row": "1690"
+            },
+            "update": {
+                "license_no": "2141",
+                "address": "Al-Israa Street near King Abdullah Street, Ramtha",
+                "latitude": 32.560695,
+                "longitude": 36.00229,
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    }
+                ]
+            },
+            "location": "https://jo.near-place.com/pharmacy-nearby-tulip-pharmacy-sydlyt-twlyb-al-israa-street-ramtha",
+            "hours": "https://www.bizmideast.com/JO/tulip-pharmacy-02-738-1001",
+            "hours_corroboration": "https://yellowpages-ar.cybo.com/JO-biz/tulip-pharmacy"
+        },
+        "UNVERIFIED-REGISTRY-2853": {
+            "name_en": "Palladium Pharmacy",
+            "registry": {
+                "number": "2853",
+                "registered_name": "بلاديوم",
+                "registered_address": "محافظة اربد/الرمثا//مثلث المدينة الصناعية",
+                "workbook_row": "2272"
+            },
+            "update": {
+                "license_no": "2853",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    }
+                ]
+            },
+            "location": "https://planjordan.com/en/p/od6389b7b-a672/",
+            "hours": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%A8%D9%84%D8%A7%D8%AF%D9%8A%D9%88%D9%85%20%D8%A7%D9%84%D8%B1%D9%85%D8%AB%D8%A7%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
+            "hours_verified_on": "2026-12-06"
+        },
+        "UNVERIFIED-REGISTRY-1349": {
+            "name_en": "Al Qarawi Pharmacy",
+            "registry": {
+                "number": "1349",
+                "registered_name": "القرعاوي",
+                "registered_address": "الزرقاء - الزرقاء الجديدة - شارع 36 مكة",
+                "workbook_row": "1133"
+            },
+            "update": {
+                "license_no": "1349",
+                "address": "Mecca Street 36, next to Bank of Jordan and opposite Abu Jamal Exchange, New Zarqa",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "00:00",
+                        "closes_at": "02:00"
+                    },
+                    {
+                        "day": "sunday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "00:00",
+                        "closes_at": "02:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "00:00",
+                        "closes_at": "02:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "00:00",
+                        "closes_at": "02:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "00:00",
+                        "closes_at": "02:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "00:00",
+                        "closes_at": "02:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "10:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "00:00",
+                        "closes_at": "02:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    }
+                ],
+                "latitude": 32.086076,
+                "longitude": 36.089066
+            },
+            "location": "https://www.google.com/maps/place/Alqaraawi+Pharmacy/data=!4m5!3m4!1s0x151b655580eb80f1:0x8187132dca4bfd6e!8m2!3d32.0860755!4d36.089066",
+            "hours": "https://www.google.com/maps/place/Alqaraawi+Pharmacy/data=!4m5!3m4!1s0x151b655580eb80f1:0x8187132dca4bfd6e!8m2!3d32.0860755!4d36.089066",
+            "hours_verified_on": "2026-12-06",
+            "note": "The Google Maps place pin agrees with the Mecca Street branch and corrects the former coordinates.",
+            "photo": {
+                "file": "7-1685221289.jpg",
+                "source": "https://kartaview.org/details/6642793/9094",
+                "focus": "right center",
+                "credit": "© Grab and KartaView Contributors",
+                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+                "captured_on": "2023-01-18",
+                "verified_on": "2026-12-06",
+                "visual_reference": "https://www.google.com/maps/place/Alqaraawi+Pharmacy/data=!4m5!3m4!1s0x151b655580eb80f1:0x8187132dca4bfd6e!8m2!3d32.0860755!4d36.089066",
+                "verification_note": "The green arch, number 140, storefront sign and Bank of Jordan match the Google Maps reference."
+            }
+        },
+        "UNVERIFIED-REGISTRY-2518": {
+            "name_en": "Tareq Abu Fares Pharmacy",
+            "registry": {
+                "number": "2518",
+                "registered_name": "طارق جميل ابو فارس / الزرقاء",
+                "registered_address": "انتقلت من الزرقاء/الزرقاء الجديدة/شارع الكرامة الى البتراوي الجنوبي بجانب مدرسة مؤته",
+                "workbook_row": "1999"
+            },
+            "update": {
+                "license_no": "2518",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "00:00",
+                        "closes_at": "00:59"
+                    },
+                    {
+                        "day": "sunday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "00:00",
+                        "closes_at": "00:59"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "00:00",
+                        "closes_at": "00:59"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "00:00",
+                        "closes_at": "00:59"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "00:00",
+                        "closes_at": "00:59"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    }
+                ]
+            },
+            "hours": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%B7%D8%A7%D8%B1%D9%82%20%D8%A3%D8%A8%D9%88%20%D9%81%D8%A7%D8%B1%D8%B3%20%D8%A7%D9%84%D8%B2%D8%B1%D9%82%D8%A7%D8%A1%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
+            "hours_verified_on": "2026-12-06"
+        },
+        "UNVERIFIED-REGISTRY-3431": {
+            "name_en": "Family Al Iskan Pharmacy",
+            "registry": {
+                "number": "3431",
+                "registered_name": "شركة رمزي الخريشة (صيدلية الاسرة ) الزرقاء/حي الاسكان الفرع6",
+                "registered_address": "مدينة الزرقاء /حي الاسكان",
+                "workbook_row": "2693"
+            },
+            "update": {
+                "license_no": "3431",
+                "address": "Prince Hamzah Street, Housing District, Zarqa",
+                "phone": "+962775080027",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "00:00",
+                        "closes_at": "01:00"
+                    },
+                    {
+                        "day": "sunday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "00:00",
+                        "closes_at": "01:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "00:00",
+                        "closes_at": "01:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "00:00",
+                        "closes_at": "01:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "00:00",
+                        "closes_at": "01:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "00:00",
+                        "closes_at": "01:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "00:00",
+                        "closes_at": "01:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    }
+                ]
+            },
+            "location": "https://www.waze.com/ar/live-map/directions/jo/mhafzh-alzrqaa/alzrqaa/sydlyh-alasrh-fra-hy-aliskan?to=place.ChIJCVYOE5NxGxURP8S5ATTGK1w",
+            "hours": "https://alosrapharmacy.com/en/alosra-pharmacies-al-iskan-branch/",
+            "owner_photo_candidate": {
+                "checked_on": "2026-12-06",
+                "source": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%A7%D9%84%D8%A3%D8%B3%D8%B1%D8%A9%20%D9%81%D8%B1%D8%B9%20%D8%A7%D9%84%D8%A5%D8%B3%D9%83%D8%A7%D9%86%20%D8%A7%D9%84%D8%B2%D8%B1%D9%82%D8%A7%D8%A1%2005%20365%200547&hl=en",
+                "gallery": "By owner",
+                "storefront": "The owner gallery shows the red Family Pharmacy corner frontage on Prince Hamzah Street.",
+                "reuse_permission": "Unconfirmed",
+                "official_branch_page": "https://alosrapharmacy.com/en/alosra-pharmacies-al-iskan-branch/"
+            }
+        },
+        "UNVERIFIED-REGISTRY-3356": {
+            "name_en": "Alaa Al Hasban Pharmacy",
+            "registry": {
+                "number": "3356",
+                "registered_name": "الاء  الحسبان",
+                "registered_address": "محافظة المفرق /الهاشمية /شارع ايدون",
+                "workbook_row": "2626"
+            },
+            "update": {
+                "license_no": "3356",
+                "address": "Idoun Street, Al-Hashimi neighborhood, Mafraq",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    }
+                ]
+            },
+            "location": "https://www.bizmideast.com/JO/صيدلية-الاء-الحسبان-حي-الهاشمي-07-8680-0685",
+            "hours": "https://www.bizmideast.com/JO/صيدلية-الاء-الحسبان-حي-الهاشمي-07-8680-0685"
+        },
+        "UNVERIFIED-REGISTRY-2343": {
+            "name_en": "Al Aaj Pharmacy",
+            "registry": {
+                "number": "2343",
+                "registered_name": "العاج",
+                "registered_address": "المفرق/شارع الجيش",
+                "workbook_row": "1856"
+            },
+            "update": {
+                "license_no": "2343",
+                "latitude": 32.340002,
+                "longitude": 36.211241,
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "08:00",
+                        "closes_at": "22:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "08:00",
+                        "closes_at": "22:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "08:00",
+                        "closes_at": "22:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "08:00",
+                        "closes_at": "22:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "08:00",
+                        "closes_at": "22:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "08:00",
+                        "closes_at": "22:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "08:00",
+                        "closes_at": "22:00"
+                    }
+                ]
+            },
+            "location": "https://jo.near-place.com/sydlyt-alaj-shar-aljysh-1-7-almfrq",
+            "hours": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%A7%D9%84%D8%B9%D8%A7%D8%AC%20%D8%B4%D8%A7%D8%B1%D8%B9%20%D8%A7%D9%84%D8%AC%D9%8A%D8%B4%20%D8%A7%D9%84%D9%85%D9%81%D8%B1%D9%82%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
+            "hours_verified_on": "2026-12-06",
+            "photo": {
+                "file": "11-1690435289.jpg",
+                "source": "https://kartaview.org/details/6704297/4424",
+                "focus": "right center",
+                "credit": "© Grab and KartaView Contributors",
+                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+                "captured_on": "2023-01-30",
+                "verified_on": "2026-12-06",
+                "visual_reference": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%A7%D9%84%D8%B9%D8%A7%D8%AC%20%D8%B4%D8%A7%D8%B1%D8%B9%20%D8%A7%D9%84%D8%AC%D9%8A%D8%B4%20%D8%A7%D9%84%D9%85%D9%81%D8%B1%D9%82%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
+                "verification_note": "The red Arabic Al Aaj sign and angled glass frontage match the Army Street corner shown on Google Maps."
+            }
+        },
+        "UNVERIFIED-REGISTRY-683": {
+            "name_en": "Al Yamani Pharmacy",
+            "registry": {
+                "number": "683",
+                "registered_name": "اليماني",
+                "registered_address": "المفرق - شارع الملك فيصل",
+                "workbook_row": "651"
+            },
+            "update": {
+                "license_no": "683",
+                "latitude": 32.343074,
+                "longitude": 36.207215,
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "08:00",
+                        "closes_at": "21:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "08:00",
+                        "closes_at": "21:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "08:00",
+                        "closes_at": "21:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "08:00",
+                        "closes_at": "21:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "08:00",
+                        "closes_at": "21:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "08:00",
+                        "closes_at": "21:00"
+                    }
+                ]
+            },
+            "location": "https://jo.near-place.com/sydlyt-alymany-al-mafraq/es",
+            "hours": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%A7%D9%84%D9%8A%D9%85%D8%A7%D9%86%D9%8A%20%D8%A7%D9%84%D9%85%D9%81%D8%B1%D9%82%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
+            "hours_verified_on": "2026-12-06"
+        },
+        "UNVERIFIED-REGISTRY-4476": {
+            "name_en": "Al Junaid Pharmacy",
+            "registry": {
+                "number": "4476",
+                "registered_name": "الجنيد",
+                "registered_address": "عجلون /صخره/قرب القضاء/الشارع الرئيسي",
+                "workbook_row": "3653"
+            },
+            "update": {
+                "license_no": "4476",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "00:00",
+                        "closes_at": "01:00"
+                    },
+                    {
+                        "day": "sunday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    }
+                ]
+            },
+            "hours": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%A7%D9%84%D8%AC%D9%86%D9%8A%D8%AF%20%D8%B5%D8%AE%D8%B1%D8%A9%20%D8%B9%D8%AC%D9%84%D9%88%D9%86%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
+            "hours_verified_on": "2026-12-06"
+        },
+        "UNVERIFIED-REGISTRY-4239": {
+            "name_en": "Dalil Al Shifa Pharmacy",
+            "registry": {
+                "number": "4239",
+                "registered_name": "دليل الشفاء",
+                "registered_address": "عجلون/كفرنجة/قرب التنمية الاجتماعية",
+                "workbook_row": "3438"
+            },
+            "update": {
+                "license_no": "4239"
+            },
+            "schedule_evidence": {
+                "checked_on": "2026-12-06",
+                "location_cross_check": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%AF%D9%84%D9%8A%D9%84%20%D8%A7%D9%84%D8%B4%D9%81%D8%A7%D8%A1%20%D9%83%D9%81%D8%B1%D9%86%D8%AC%D8%A9&hl=en",
+                "source": "https://www.findhealthclinics.org/JO/Unknown/100671352580814/صيدلية-دليل-الشفاء",
+                "note": "Google Maps confirms 7MXX+2Q4 and displays Add hours. The pharmacy’s public profile confirms its phone and location without a weekly schedule."
+            }
+        },
+        "UNVERIFIED-REGISTRY-3879": {
+            "name_en": "Qalb Ajloun Pharmacy",
+            "registry": {
+                "number": "3879",
+                "registered_name": "صيدلية قلب عجلون",
+                "registered_address": "محافظة عجلون/الشارع الرئيسي /بالقرب من الاتصالات",
+                "workbook_row": "3103"
+            },
+            "update": {
+                "license_no": "3879",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    }
+                ]
+            },
+            "hours": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D9%82%D9%84%D8%A8%20%D8%B9%D8%AC%D9%84%D9%88%D9%86%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
+            "hours_verified_on": "2026-12-06",
+            "owner_photo_candidate": {
+                "checked_on": "2026-12-06",
+                "source": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D9%82%D9%84%D8%A8%20%D8%B9%D8%AC%D9%84%D9%88%D9%86%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
+                "gallery": "By owner",
+                "storefront": "The owner gallery includes the exterior with the blue Arabic Qalb Ajloun sign above the entrance.",
+                "reuse_permission": "Unconfirmed"
+            }
+        },
+        "UNVERIFIED-REGISTRY-504": {
+            "name_en": "Al Forqan Pharmacy",
+            "registry": {
+                "number": "504",
+                "registered_name": "الفرقان 6/جرش",
+                "registered_address": "جرش - شارع غرناطة",
+                "workbook_row": "513"
+            },
+            "update": {
+                "license_no": "504",
+                "address": "Gharnatah Street, Jerash",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    }
+                ]
+            },
+            "location": "https://www.accessiblejordan.com/ar/places/view?slug=al-furqan-pharmacy",
+            "hours": "https://www.bizmideast.com/JO/صيدلية-الفرقان-07-9294-5525"
+        },
+        "UNVERIFIED-REGISTRY-5077": {
+            "name_en": "Al Jabal Al Aswad Pharmacy",
+            "registry": {
+                "number": "5077",
+                "registered_name": "الجبل الأسود",
+                "registered_address": "جرش/منطقة جرش/قرب محطة محروقات الكنجي/شارع المفرق",
+                "workbook_row": "3899"
+            },
+            "update": {
+                "license_no": "5077",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "09:00",
+                        "closes_at": "23:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "09:00",
+                        "closes_at": "23:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "09:00",
+                        "closes_at": "23:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "09:00",
+                        "closes_at": "23:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "09:00",
+                        "closes_at": "23:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "09:00",
+                        "closes_at": "23:00"
+                    }
+                ]
+            },
+            "hours": "https://www.findglocal.com/JO/Jerash/106927635694837/صيدلية-الجبل-الأسود",
+            "hours_verified_on": "2026-12-06",
+            "hours_corroboration": "https://moh.gov.jo/ar/jerashhd/InfoPageDaynamic/72/278",
+            "location_cross_check": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%A7%D9%84%D8%AC%D8%A8%D9%84%20%D8%A7%D9%84%D8%A3%D8%B3%D9%88%D8%AF%20%D8%B4%D8%A7%D8%B1%D8%B9%20%D8%A7%D9%84%D9%85%D9%81%D8%B1%D9%82%20%D8%AC%D8%B1%D8%B4%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
+            "note": "The Mafraq Street pharmacy profile publishes 09:00–23:00 Saturday–Thursday. The Jerash Health Directorate confirms Mafraq Street and Friday as the weekly day off."
+        },
+        "UNVERIFIED-REGISTRY-4038": {
+            "name_en": "Modern Sakib Pharmacy",
+            "registry": {
+                "number": "4038",
+                "registered_name": "صيدلية ساكب الحديثة",
+                "registered_address": "انتقلت من محافظة جرش/منطقة ساكب/قرب البلدية الى مبنى مجاور على الشارع الرئيسي قرب البلدية",
+                "workbook_row": "3253"
+            },
+            "update": {
+                "license_no": "4038"
+            },
+            "photo": {
+                "file": "18-1682093497.jpg",
+                "source": "https://kartaview.org/details/6617785/8436",
+                "focus": "left center",
+                "credit": "© Grab and KartaView Contributors",
+                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+                "captured_on": "2023-01-16"
+            },
+            "schedule_evidence": {
+                "checked_on": "2026-12-06",
+                "source": "https://moh.gov.jo/ar/jerashhd/InfoPageDaynamic/72/278",
+                "note": "The Jerash Health Directorate lists Friday as the weekly day off. Opening and closing times for the rest of the week remain unverified.",
+                "directory": "https://paijes.com/jerash/pharmacies/sydlya-sakb-alhdytha",
+                "location_cross_check": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%B3%D8%A7%D9%83%D8%A8%20%D8%A7%D9%84%D8%AD%D8%AF%D9%8A%D8%AB%D8%A9%20%D9%82%D8%B1%D8%A8%20%D8%A7%D9%84%D8%A8%D9%84%D8%AF%D9%8A%D8%A9%20%D8%B3%D8%A7%D9%83%D8%A8%20%D8%AC%D8%B1%D8%B4",
+                "map_result": "The exact name and coordinate query returned Muntaha Bardawil Pharmacy. Its published phone and the Jerash Health Directorate roster distinguish it from Modern Sakib, so its hours cannot be applied to JFDA 4038."
+            }
+        },
+        "UNVERIFIED-REGISTRY-3502": {
+            "name_en": "Sabeel Al Rashad Pharmacy",
+            "registry": {
+                "number": "3502",
+                "registered_name": "صيدلية سبيل الرشاد",
+                "registered_address": "مادبا -حنينا الغربي-قرب مصنع الكولا",
+                "workbook_row": "2755"
+            },
+            "update": {
+                "license_no": "3502",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "00:00",
+                        "closes_at": "00:30"
+                    },
+                    {
+                        "day": "sunday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "00:00",
+                        "closes_at": "00:30"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "00:00",
+                        "closes_at": "00:30"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "00:00",
+                        "closes_at": "00:30"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "00:00",
+                        "closes_at": "00:30"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "00:00",
+                        "closes_at": "00:30"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "16:00",
+                        "closes_at": "23:30"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    }
+                ]
+            },
+            "location": "https://jomaps.com/qasabat-madaba/pharmacy/sydlya-sbyl-rshad",
+            "hours": "https://jomaps.com/qasabat-madaba/pharmacy/sydlya-sbyl-rshad",
+            "owner_photo_candidate": {
+                "checked_on": "2026-12-06",
+                "source": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%B3%D8%A8%D9%8A%D9%84%20%D8%A7%D9%84%D8%B1%D8%B4%D8%A7%D8%AF%20%D9%85%D8%A7%D8%AF%D8%A8%D8%A7%200798365757&hl=en",
+                "gallery": "By owner",
+                "storefront": "The owner gallery includes several exterior views with the Sabeel Al Rashad sign and hexagon logo.",
+                "reuse_permission": "Unconfirmed"
+            }
+        },
+        "UNVERIFIED-REGISTRY-2305": {
+            "name_en": "Al Bahja Pharmacy",
+            "registry": {
+                "number": "2305",
+                "registered_name": "البهجه",
+                "registered_address": "مادبا/حي بيت المقدس/شارع عمر بن الخطاب",
+                "workbook_row": "1821"
+            },
+            "update": {
+                "license_no": "2305",
+                "latitude": 31.722861,
+                "longitude": 35.804986,
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    }
+                ]
+            },
+            "location": "https://jo.near-place.com/sydlyt-albhjt-alpahja-pharmacy-omar-ben-al-khattab-street-madaba",
+            "hours": "https://www.gleauty.com/JO/Madaba/916128685081164/صيدلية-البهجة",
+            "note": "The business profile advertises 24-hour service and confirms the main branch's existing telephone number. Older directory hours differ."
+        },
+        "UNVERIFIED-REGISTRY-4158": {
+            "name_en": "Shams Al Afia Pharmacy",
+            "registry": {
+                "number": "4158",
+                "registered_name": "صيدلية شمس العافية",
+                "registered_address": "محافظة مأدبا/المأمونية الوسطى/الشارع الرئيسي",
+                "workbook_row": "3366"
+            },
+            "update": {
+                "license_no": "4158",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "12:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "12:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "12:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "12:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "12:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "12:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "12:00",
+                        "closes_at": "24:00"
+                    }
+                ]
+            },
+            "hours": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%B4%D9%85%D8%B3%20%D8%A7%D9%84%D8%B9%D8%A7%D9%81%D9%8A%D8%A9%20%D8%A7%D9%84%D9%85%D8%A3%D9%85%D9%88%D9%86%D9%8A%D8%A9%20%D9%85%D8%A7%D8%AF%D8%A8%D8%A7%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
+            "hours_verified_on": "2026-12-06",
+            "note": "Google Maps identifies the pharmacy by the same published phone. The locality wording differs from the registry; the stored address and coordinates were retained.",
+            "owner_photo_candidate": {
+                "checked_on": "2026-12-06",
+                "source": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%B4%D9%85%D8%B3%20%D8%A7%D9%84%D8%B9%D8%A7%D9%81%D9%8A%D8%A9%20%D8%A7%D9%84%D9%85%D8%A3%D9%85%D9%88%D9%86%D9%8A%D8%A9%20%D9%85%D8%A7%D8%AF%D8%A8%D8%A7%200777702622&hl=en",
+                "gallery": "By owner",
+                "storefront": "The owner gallery includes the blue Shams Al Afia sign and glass storefront.",
+                "reuse_permission": "Unconfirmed"
+            }
+        },
+        "UNVERIFIED-MAP-BALQA-5": {
+            "name_en": "Al Istishari Roum Pharmacy",
+            "registry": {
+                "number": "2184",
+                "registered_name": "صيدلية رؤوم الحاج محمود (شركة  الخماسية -الاستشاري-سابقا)",
+                "registered_address": "السلط/وادي الحجر تم النقل في نفس الموقع المخزن المجاور"
+            },
+            "update": {
+                "license_no": "2184",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    }
+                ]
+            },
+            "location": "https://planjordan.com/p/o4dc33a75-17cf/",
+            "note": "Google Maps confirms the Salt Ring Road location at 3P3V+4CM, the phone, and 24-hour operation.",
+            "hours": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%B4%D8%A7%D8%B1%D9%8A%20%D8%B1%D8%A4%D9%88%D9%85%20%D8%A7%D9%84%D8%B3%D9%84%D8%B7%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
+            "hours_verified_on": "2026-12-06",
+            "photo": {
+                "file": "22-1687343769.jpg",
+                "source": "https://kartaview.org/details/6663465/1678",
+                "focus": "right center",
+                "credit": "© Grab and KartaView Contributors",
+                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+                "captured_on": "2023-01-23",
+                "verified_on": "2026-12-06",
+                "visual_reference": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%B4%D8%A7%D8%B1%D9%8A%20%D8%B1%D8%A4%D9%88%D9%85%20%D8%A7%D9%84%D8%B3%D9%84%D8%B7%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
+                "verification_note": "The pharmacy is beside the emergency entrance and MedLabs, under the matching blue-windowed facade. Its green pharmacy sign and ground-floor entrance are visible."
+            }
+        },
+        "UNVERIFIED-MAP-BALQA-10": {
+            "name_en": "Samawi Pharmacy",
+            "registry": {
+                "number": "488",
+                "registered_name": "اسامة سماوي (غدير طويرش سابقا)/شركة الصيدلية الاولى /الفحيص",
+                "registered_address": "الفحيص/انتقلت من جبل الجوفة"
+            },
+            "update": {
+                "license_no": "488",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    }
+                ]
+            },
+            "location": "https://ordonna.com/elistings/samawi-pharmacy-صيدلية-سماوي/",
+            "photo": {
+                "file": "23-1688748425.jpg",
+                "source": "https://kartaview.org/details/6684793/8679",
+                "focus": "right center",
+                "credit": "© Grab and KartaView Contributors",
+                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+                "captured_on": "2023-01-24"
+            },
+            "hours": "https://www.google.com/maps/search/?api=1&query=Samawi%20Pharmacy%20Fuheis%20Jordan&hl=en",
+            "hours_verified_on": "2026-12-06"
+        },
+        "UNVERIFIED-REGISTRY-1481": {
+            "name_en": "Al Bayt Al Saeed Pharmacy",
+            "registry": {
+                "number": "1481",
+                "registered_name": "البيت السعيد",
+                "registered_address": "الفحيص - دوار شاكر - بجانب المركز الطبي الجراحي",
+                "workbook_row": "1221"
+            },
+            "update": {
+                "license_no": "1481",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "08:00",
+                        "closes_at": "23:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "08:00",
+                        "closes_at": "23:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "08:00",
+                        "closes_at": "23:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "08:00",
+                        "closes_at": "23:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "08:00",
+                        "closes_at": "23:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "08:00",
+                        "closes_at": "23:00"
+                    }
+                ]
+            },
+            "location": "https://www.accessiblejordan.com/ar/places/view?slug=happy-home-pharmacy",
+            "note": "Google Maps matches the branch phone and location. Older directory schedules differ.",
+            "hours": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%A7%D9%84%D8%A8%D9%8A%D8%AA%20%D8%A7%D9%84%D8%B3%D8%B9%D9%8A%D8%AF%20%D8%A7%D9%84%D9%81%D8%AD%D9%8A%D8%B5%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
+            "hours_verified_on": "2026-12-06",
+            "photo": {
+                "file": "24-1688745049.jpg",
+                "source": "https://kartaview.org/details/6684793/8468",
+                "focus": "right center",
+                "credit": "© Grab and KartaView Contributors",
+                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+                "captured_on": "2023-01-24",
+                "verified_on": "2026-12-06",
+                "visual_reference": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%A7%D9%84%D8%A8%D9%8A%D8%AA%20%D8%A7%D9%84%D8%B3%D8%B9%D9%8A%D8%AF%20%D8%A7%D9%84%D9%81%D8%AD%D9%8A%D8%B5%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
+                "verification_note": "The pharmacy sign and glass entrance match Google Street View between the surgical medical centre and the salon at Al-Qaris Complex."
+            }
+        },
+        "UNVERIFIED-REGISTRY-163": {
+            "name_en": "Hayat Al Karak Pharmacy",
+            "registry": {
+                "number": "163",
+                "registered_name": "الحياة  ( الكرك )",
+                "registered_address": "الشارع الايطالي - الكرك",
+                "workbook_row": "240"
+            },
+            "update": {
+                "license_no": "163",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "08:00",
+                        "closes_at": "21:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "08:00",
+                        "closes_at": "21:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "08:00",
+                        "closes_at": "21:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "08:00",
+                        "closes_at": "21:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "08:00",
+                        "closes_at": "21:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "08:00",
+                        "closes_at": "21:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "08:00",
+                        "closes_at": "21:00"
+                    }
+                ]
+            },
+            "hours": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%A7%D9%84%D8%AD%D9%8A%D8%A7%D8%A9%20%D8%A7%D9%84%D8%B4%D8%A7%D8%B1%D8%B9%20%D8%A7%D9%84%D8%A5%D9%8A%D8%B7%D8%A7%D9%84%D9%8A%20%D8%A7%D9%84%D9%83%D8%B1%D9%83%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
+            "hours_verified_on": "2026-12-06"
+        },
+        "UNVERIFIED-REGISTRY-3419": {
+            "name_en": "Mazar Gate Pharmacy",
+            "registry": {
+                "number": "3419",
+                "registered_name": "بوابة المزار",
+                "registered_address": "محافظة الكرك / منطقة المزار الجنوبي /الشارع الرئيسي",
+                "workbook_row": "2682"
+            },
+            "update": {
+                "license_no": "3419",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "04:00",
+                        "closes_at": "12:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    }
+                ]
+            },
+            "hours": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%A8%D9%88%D8%A7%D8%A8%D8%A9%20%D8%A7%D9%84%D9%85%D8%B2%D8%A7%D8%B1%20%D8%A7%D9%84%D9%85%D8%B2%D8%A7%D8%B1%20%D8%A7%D9%84%D8%AC%D9%86%D9%88%D8%A8%D9%8A%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
+            "hours_verified_on": "2026-12-06",
+            "note": "Tuesday 04:00–12:00 is the distinct interval published on Google Maps."
+        },
+        "UNVERIFIED-REGISTRY-4059": {
+            "name_en": "Shams Al Qasr Pharmacy",
+            "registry": {
+                "number": "4059",
+                "registered_name": "صيدلية شمس القصر",
+                "registered_address": "محافظة الكرك/القصر/الشارع الرئيسي",
+                "workbook_row": "3271"
+            },
+            "update": {
+                "license_no": "4059",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    }
+                ]
+            },
+            "photo": {
+                "file": "27-1683188921.jpg",
+                "source": "https://kartaview.org/details/6637785/8241",
+                "focus": "right center",
+                "credit": "© Grab and KartaView Contributors",
+                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+                "captured_on": "2023-01-18"
+            },
+            "hours": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%B4%D9%85%D8%B3%20%D8%A7%D9%84%D9%82%D8%B5%D8%B1%20%D8%A7%D9%84%D9%82%D8%B5%D8%B1%20%D8%A7%D9%84%D9%83%D8%B1%D9%83%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
+            "hours_verified_on": "2026-12-06"
+        },
+        "UNVERIFIED-REGISTRY-4354": {
+            "name_en": "Rawabi Tafila Pharmacy",
+            "registry": {
+                "number": "4354",
+                "registered_name": "روابي الطفيله",
+                "registered_address": "الطفيله",
+                "workbook_row": "3540"
+            },
+            "update": {
+                "license_no": "4354",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "08:30",
+                        "closes_at": "23:15"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "08:30",
+                        "closes_at": "23:15"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "08:30",
+                        "closes_at": "23:15"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "08:30",
+                        "closes_at": "23:15"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "08:30",
+                        "closes_at": "23:15"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "13:00",
+                        "closes_at": "23:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "08:30",
+                        "closes_at": "23:15"
+                    }
+                ]
+            },
+            "location": "https://planjordan.com/en/p/od77b52a2-99cb/",
+            "hours": "https://www.findglocal.com/JO/At-Tafilah/104069942421834/صيدلية-روابي-الطفيلة---Pharmacy-Rawabi-Tafila"
+        },
+        "UNVERIFIED-REGISTRY-3674": {
+            "name_en": "Noor Al Iman Pharmacy",
+            "registry": {
+                "number": "3674",
+                "registered_name": "صيدلية نور الايمان",
+                "registered_address": "الطفيلة - بصيرا - مقابل المدرسة الثانوية للبنات الى مثلث ريعا-قرب المؤسسة الاستهلاكية العسكرية",
+                "workbook_row": "2914"
+            },
+            "update": {
+                "license_no": "3674",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "08:00",
+                        "closes_at": "23:30"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "08:00",
+                        "closes_at": "23:30"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "08:00",
+                        "closes_at": "23:30"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "08:00",
+                        "closes_at": "23:30"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "08:00",
+                        "closes_at": "23:30"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "08:00",
+                        "closes_at": "23:30"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "08:00",
+                        "closes_at": "23:30"
+                    }
+                ]
+            },
+            "hours": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D9%86%D9%88%D8%B1%20%D8%A7%D9%84%D8%A5%D9%8A%D9%85%D8%A7%D9%86%20%D8%A8%D8%B5%D9%8A%D8%B1%D8%A7%20%D8%A7%D9%84%D8%B7%D9%81%D9%8A%D9%84%D8%A9%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
+            "hours_verified_on": "2026-12-06",
+            "note": "Google Maps lists the same public phone as the existing branch. Coordinates were retained.",
+            "owner_photo_candidate": {
+                "checked_on": "2026-12-06",
+                "source": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D9%86%D9%88%D8%B1%20%D8%A7%D9%84%D8%A7%D9%8A%D9%85%D8%A7%D9%86%20%D8%A8%D8%B5%D9%8A%D8%B1%D8%A7%200775996185&hl=en",
+                "gallery": "By owner",
+                "storefront": "The October 2019 owner image shows the pharmacy name and an older phone on the sign. Confirm that it depicts the present entrance before use.",
+                "reuse_permission": "Unconfirmed"
+            }
+        },
+        "UNVERIFIED-REGISTRY-612": {
+            "name_en": "Umm Al Qura Pharmacy",
+            "registry": {
+                "number": "612",
+                "registered_name": "ام القرى ( الطفيلة ) 3",
+                "registered_address": "الطفيلة - سوق البلدية الجديد - الشارع الرئيسي",
+                "workbook_row": "592"
+            },
+            "update": {
+                "license_no": "612",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "00:00",
+                        "closes_at": "24:00"
+                    }
+                ]
+            },
+            "hours": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%A3%D9%85%20%D8%A7%D9%84%D9%82%D8%B1%D9%89%20%D8%A7%D9%84%D8%B7%D9%81%D9%8A%D9%84%D8%A9%20%D9%85%D8%AC%D9%85%D8%B9%20%D8%A7%D9%84%D8%A8%D9%84%D8%AF%D9%8A%D8%A9%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
+            "hours_verified_on": "2026-12-06",
+            "note": "Google Maps explicitly lists Friday as closed. An older directory advertises 24-hour service without a weekly breakdown."
+        },
+        "UNVERIFIED-REGISTRY-2066": {
+            "name_en": "H Two O Pharmacy",
+            "registry": {
+                "number": "2066",
+                "registered_name": "الماء",
+                "registered_address": "وادي موسى/الشارع الرئيسي/مقابل بنك الاسكان",
+                "workbook_row": "1633"
+            },
+            "update": {
+                "license_no": "2066",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    }
+                ]
+            },
+            "hours": "https://jordan.worldplaces.me/review/151266622-h2o-pharmacy.html",
+            "hours_corroboration": "https://nathealth.net/en/Details?BRN_ID=0&HCP_ID=7822&PARENT_HCP_ID=7822&city=Maan",
+            "note": "The business listing's name, landline and street agree with JFDA. Its displayed map pin disagrees, so the existing Wadi Musa coordinates were kept.",
+            "photo": {
+                "file": "31-299632141645547.jpg",
+                "source": "https://www.mapillary.com/app/?pKey=299632141645547",
+                "focus": "right center",
+                "credit": "kaartcam for Kaart",
+                "author_url": "https://www.mapillary.com/app/user/kaartcam",
+                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+                "captured_on": "2019-03-08",
+                "verified_on": "2026-12-06",
+                "visual_reference": "https://www.google.com/maps/search/?api=1&query=Pharmacy+H2O+Wadi+Musa+Jordan&hl=en",
+                "verification_note": "The pharmacy logo and Arabic and English pharmacy signs are visible on the storefront northeast of Al Wadi Restaurant, beside the stairway shown in Google Street View."
+            }
+        },
+        "UNVERIFIED-REGISTRY-1704": {
+            "name_en": "Qamar Al Wadi Pharmacy",
+            "registry": {
+                "number": "1704",
+                "registered_name": "قمر الوادي",
+                "registered_address": "معان - وادي موسى",
+                "workbook_row": "1379"
+            },
+            "update": {
+                "license_no": "1704",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "09:00",
+                        "closes_at": "23:30"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "09:00",
+                        "closes_at": "23:30"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "09:00",
+                        "closes_at": "23:30"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "09:00",
+                        "closes_at": "23:30"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "09:00",
+                        "closes_at": "23:30"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "09:00",
+                        "closes_at": "23:30"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "09:00",
+                        "closes_at": "12:00"
+                    }
+                ]
+            },
+            "hours": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D9%82%D9%85%D8%B1%20%D8%A7%D9%84%D9%88%D8%A7%D8%AF%D9%8A%20%D9%88%D8%A7%D8%AF%D9%8A%20%D9%85%D9%88%D8%B3%D9%89%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
+            "hours_verified_on": "2026-12-06",
+            "note": "Google Maps presents this branch as Moon Valley Pharmacy with the same landline. Saturday closes at noon as listed.",
+            "photo": {
+                "file": "32-255406402938550.jpg",
+                "source": "https://www.mapillary.com/app/?pKey=255406402938550",
+                "focus": "right center",
+                "credit": "kaartcam for Kaart",
+                "author_url": "https://www.mapillary.com/app/user/kaartcam",
+                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+                "captured_on": "2019-03-08",
+                "verified_on": "2026-12-06",
+                "visual_reference": "https://www.google.com/maps/place/moon+valley+pharmacy/data=!4m7!3m6!1s0x15016927c7c0aaff:0x1ad5fa1a149defa4!8m2!3d30.3199512!4d35.4813563!16s%2Fg%2F11nz3kz9gs",
+                "verification_note": "The blue bilingual Qamar Al Wadi sign, entrance, adjoining blue shutters and the stone retaining wall match the Google Maps storefront reference."
+            }
+        },
+        "UNVERIFIED-REGISTRY-210": {
+            "name_en": "Abu Tawileh Pharmacy",
+            "registry": {
+                "number": "210",
+                "registered_name": "ابو طويلة",
+                "registered_address": "معان - شارع الملك حسين",
+                "workbook_row": "278"
+            },
+            "update": {
+                "license_no": "210",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "08:00",
+                        "closes_at": "23:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "08:00",
+                        "closes_at": "23:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "08:00",
+                        "closes_at": "23:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "08:00",
+                        "closes_at": "23:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "08:00",
+                        "closes_at": "23:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "08:00",
+                        "closes_at": "23:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "08:00",
+                        "closes_at": "23:00"
+                    }
+                ]
+            },
+            "schedule_evidence": {
+                "checked_on": "2026-12-06",
+                "identity_source": "https://www.jpa.org.jo/medical-networks?page=238",
+                "note": "The exact Google Maps listing matches 03 213 2301, Ma’an plus code 5PWP+V3Q, and the existing coordinates within approximately one metre. Both listings show 08:00–23:00 on all seven days."
+            },
+            "hours": "https://www.google.com/maps/?cid=15405811029910136094&hl=en",
+            "location": "https://www.google.com/maps/?cid=15405811029910136094&hl=en",
+            "hours_verified_on": "2026-12-06",
+            "hours_corroboration": "https://www.bizmideast.com/JO/%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9-%D8%A7%D8%A8%D9%88-%D8%B7%D9%88%D9%8A%D9%84%D8%A9_1L-03-213-2301"
+        },
+        "UNVERIFIED-REGISTRY-253": {
+            "name_en": "Haya Pharmacy",
+            "registry": {
+                "number": "253",
+                "registered_name": "هيا /4/العقبة",
+                "registered_address": "العقبة - مقابل مستشفى الاميرة هيا",
+                "workbook_row": "309"
+            },
+            "update": {
+                "license_no": "253",
+                "address": "Prince Mohammed Street, Al-Baraka Complex, opposite Princess Haya Hospital, Aqaba",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "00:00",
+                        "closes_at": "01:00"
+                    },
+                    {
+                        "day": "sunday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "00:00",
+                        "closes_at": "01:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "00:00",
+                        "closes_at": "01:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "00:00",
+                        "closes_at": "01:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "00:00",
+                        "closes_at": "01:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "00:00",
+                        "closes_at": "01:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "08:00",
+                        "closes_at": "15:30"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "16:30",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "00:00",
+                        "closes_at": "01:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    }
+                ]
+            },
+            "location": "https://www.waze.com/ar/live-map/directions/jo/mhafzh-alaqbh/alaqbh/sydlyh-hya?to=place.ChIJ_6VU7TlwABURV01n-g-xVFQ",
+            "hours": "https://www.waze.com/ar/live-map/directions/jo/mhafzh-alaqbh/alaqbh/sydlyh-hya?to=place.ChIJ_6VU7TlwABURV01n-g-xVFQ",
+            "photo": {
+                "file": "34-1690312665.jpg",
+                "source": "https://kartaview.org/details/6701865/4926",
+                "focus": "right center",
+                "credit": "© Grab and KartaView Contributors",
+                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
+                "captured_on": "2023-01-25"
+            }
+        },
+        "UNVERIFIED-REGISTRY-261": {
+            "name_en": "Nader Pharmacy",
+            "registry": {
+                "number": "261",
+                "registered_name": "نادر/ 5/العقبة",
+                "registered_address": "العقبة - شارع الجامع الكبير",
+                "workbook_row": "315"
+            },
+            "update": {
+                "license_no": "261",
+                "address": "Humaymah Street, near the Grand Mosque, Aqaba",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "08:30",
+                        "closes_at": "23:45"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "08:30",
+                        "closes_at": "23:45"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "08:30",
+                        "closes_at": "23:45"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "08:30",
+                        "closes_at": "23:45"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "08:30",
+                        "closes_at": "23:45"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "08:30",
+                        "closes_at": "23:45"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "08:30",
+                        "closes_at": "23:45"
+                    }
+                ]
+            },
+            "location": "https://paijes.com/aqaba/pharmacies/nader-pharmacy-aqaba",
+            "hours": "https://wowjordan.com/en/listing/nader-pharmacy/"
+        },
+        "UNVERIFIED-REGISTRY-41": {
+            "name_en": "Aqaba Pharmacy",
+            "registry": {
+                "number": "41",
+                "registered_name": "العقبة",
+                "registered_address": "العقبة - السوق المركزي التجاري -",
+                "workbook_row": "150"
+            },
+            "update": {
+                "license_no": "41",
+                "address": "Al-Razi Street, next to Gulf Exchange, central Aqaba",
+                "opening_hours": [
+                    {
+                        "day": "sunday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "monday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "tuesday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "wednesday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "thursday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "friday",
+                        "opens_at": "09:00",
+                        "closes_at": "24:00"
+                    },
+                    {
+                        "day": "saturday",
+                        "opens_at": "08:00",
+                        "closes_at": "24:00"
+                    }
+                ]
+            },
+            "location": "https://aqabaonline.com/item/صيدلية-العقبة/",
+            "hours": "https://www.findglocal.com/JO/Aqaba/2269879256588619/صيدلية-العقبه---العقبة",
+            "note": "The municipal listing and older government roster say 24 hours. The pharmacy's more recent profile says Saturday–Thursday from 08:00 and Friday from 09:00, closing at midnight."
+        }
+    }
+}

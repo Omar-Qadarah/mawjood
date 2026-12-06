@@ -9,12 +9,30 @@
     @vite('resources/js/customer/PharmacyProfile.jsx')
 </head>
 <body>
+    @if ($sampleOpeningHours ?? false)
+        <p class="reservation-page pharmacy-profile" role="note">Sample opening hours · Demo only</p>
+    @endif
     <div id="mawjood-pharmacy-profile" data-profile="{{ json_encode($profile, JSON_THROW_ON_ERROR) }}"
         data-medicine-url="{{ $medicineUrl }}"></div>
-    @if ($photoCredit)
+    @if ($photoCredit['generated'] ?? false)
         <footer class="reservation-page pharmacy-profile">
-            <small><a href="{{ $photoCredit['source'] }}">Storefront photo © Grab and KartaView Contributors</a>
-                · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></small>
+            <small>AI-generated storefront illustration · Demo only</small>
+        </footer>
+    @elseif ($photoCredit)
+        <footer class="reservation-page pharmacy-profile">
+            <small>
+                <a href="{{ $photoCredit['source'] }}">Storefront photo</a>
+                @if ($photoCredit['author_url'] ?? null)
+                    by <a href="{{ $photoCredit['author_url'] }}">{{ $photoCredit['credit'] }}</a>
+                @else
+                    {{ $photoCredit['credit'] ?? '© Grab and KartaView Contributors' }}
+                @endif
+                @if ($photoCredit['demo_only'] ?? false)
+                    · Demo image
+                @else
+                    · <a href="{{ $photoCredit['license'] ?? 'https://creativecommons.org/licenses/by-sa/4.0/' }}">CC BY-SA 4.0</a>
+                @endif
+            </small>
         </footer>
     @endif
 </body>
