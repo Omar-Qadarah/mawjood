@@ -41,8 +41,9 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
 
     useEffect(() => {
         let map;
+        const canvas = mapHost.current;
         try {
-            map = L.map(mapHost.current, { scrollWheelZoom: false, keyboard: true, zoomAnimation: false });
+            map = L.map(canvas, { scrollWheelZoom: false, touchZoom: true, keyboard: true, zoomAnimation: false });
         } catch {
             onUnavailable();
             return;
@@ -108,6 +109,21 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
         map.on('click', () => closeDetails());
         renderMarkers();
 
+        let pinchDelta = 0;
+        let lastPinchAt = 0;
+        function zoomWithTrackpad(event) {
+            if (!event.ctrlKey || event.deltaY === 0) return;
+            event.preventDefault();
+            const now = performance.now();
+            if (now - lastPinchAt > 160) pinchDelta = 0;
+            lastPinchAt = now;
+            pinchDelta += L.DomEvent.getWheelDelta(event);
+            if (Math.abs(pinchDelta) < 30) return;
+            map.setZoomAround(map.mouseEventToContainerPoint(event), map.getZoom() + Math.sign(pinchDelta));
+            pinchDelta = 0;
+        }
+        canvas.addEventListener('wheel', zoomWithTrackpad, { passive: false });
+
         const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
             maxZoom: 19,
@@ -128,6 +144,7 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
             window.clearTimeout(hoverTimer.current);
             window.clearTimeout(timeout);
             resize.disconnect();
+            canvas.removeEventListener('wheel', zoomWithTrackpad);
             map.stop();
             map.remove();
         };

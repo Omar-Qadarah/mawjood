@@ -95,7 +95,9 @@ class MedicineSearchController extends Controller
             'include_map' => ['sometimes', 'boolean'],
             'latitude' => ['required_with:longitude', 'numeric', 'between:29,33.5'],
             'longitude' => ['required_with:latitude', 'numeric', 'between:34.9,39.4'],
-            'insurer_id' => ['nullable', 'integer', Rule::exists('insurance_companies', 'id')->where('is_active', true)],
+            'no_insurance' => ['sometimes', 'boolean'],
+            'insurer_id' => ['nullable', 'integer', Rule::prohibitedIf($request->boolean('no_insurance')),
+                Rule::exists('insurance_companies', 'id')->where('is_active', true)],
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', Rule::in([6, 9, 12, 24])],
         ]);
@@ -105,6 +107,7 @@ class MedicineSearchController extends Controller
         $medicineId = $filters['medicine_id'] ?? null;
         $browsing = $term === null && $medicineId === null;
         $inStock = $request->boolean('in_stock', true);
+        $noInsurance = $request->boolean('no_insurance');
         $hasStock = fn ($batches) => $batches->eligibleOn($date)->whereColumn('quantity_on_hand', '>', 'quantity_held');
         $matches = fn ($items) => $items->where('is_listed', true)
             ->whereHas('medicine', fn ($medicine) => $medicine->publicCatalog())
@@ -116,7 +119,8 @@ class MedicineSearchController extends Controller
         $base = Pharmacy::query()->searchable()->whereHas('inventoryItems', $catalog)
             ->withExists(['inventoryItems as has_available_medicine' => $available])
             ->when(isset($filters['insurer_id']), fn ($query) => $query
-                ->whereHas('acceptedInsurers', fn ($insurers) => $insurers->whereKey($filters['insurer_id'])));
+                ->whereHas('acceptedInsurers', fn ($insurers) => $insurers->whereKey($filters['insurer_id'])))
+            ->when($noInsurance, fn ($query) => $query->whereDoesntHave('acceptedInsurers'));
 
         if ($request->boolean('open_now')) {
             $openIds = Pharmacy::query()->searchable()->select('id', 'opening_hours')->cursor()
@@ -168,7 +172,7 @@ class MedicineSearchController extends Controller
 
         if ($browsing) {
             $filterByPharmacy = $inStock || $address !== null || ($scope !== 'country_without_city_matches' && ! empty($filters['city']))
-                || isset($filters['insurer_id']) || $request->boolean('open_now');
+                || isset($filters['insurer_id']) || $noInsurance || $request->boolean('open_now');
             $pharmacyIds = (clone $query)->select('pharmacies.id')->reorder();
             $columns = ['id', 'name_en', 'name_ar', 'strength_text', 'dosage_form', 'pack_size', 'pack_unit'];
             if (DemoMedicinePhotos::enabled()) {

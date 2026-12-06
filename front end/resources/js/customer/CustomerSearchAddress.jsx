@@ -22,11 +22,11 @@ const copy = arabic ? {
 };
 
 const placesCopy = arabic ? {
-    title: 'اختر موقع البحث', search: 'ابحث عن مدينة أو مكان', find: 'ابحث عن مكان',
+    title: 'اختر موقعًا', search: 'ابحث عن مدينة أو مكان', find: 'ابحث عن مكان',
     use: 'استخدم هذا الموقع', clear: 'إزالة دبوس البحث',
     empty: 'لا توجد نتائج في دليل موجود. يمكنك وضع دبوس على الخريطة.',
 } : {
-    title: 'Choose a search location', search: 'Search for a city or place', find: 'Find a place',
+    title: 'Choose a location', search: 'Search for a city or place', find: 'Find a place',
     use: 'Use this location', clear: 'Clear search pin',
     empty: 'No places matched in the Mawjood directory. You can drop a pin on the map.',
 };

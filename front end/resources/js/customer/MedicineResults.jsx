@@ -40,7 +40,7 @@ const words = arabic ? {
     expanded: 'لم نجد نتائج ضمن المسافة المختارة. وسّعنا البحث إلى 20 كم.',
     country: 'لم نجد نتائج ضمن 20 كم. وسّعنا البحث ليشمل جميع أنحاء الأردن.',
     countryWithCity: city => `لم نجد نتائج ضمن 20 كم في ${city}. وسّعنا البحث ليشمل جميع مدن الأردن.`,
-    country_without_address: 'يمكنك تصفح الأدوية دون عنوان. حدّد موقعًا لمعرفة المسافة.',
+    country_without_address: 'اختر موقعًا لتطبيق فلتر المسافة.',
     country_without_city_matches: city => `لا توجد نتائج في ${city}. نعرض النتائج في جميع أنحاء الأردن.`,
 } : {
     title: 'Medicine search', name: 'Medicine name', search: 'Search', filters: 'Filters', close: 'Close filters',
@@ -69,14 +69,15 @@ const words = arabic ? {
     expanded: 'No matches within the selected distance. Showing results within 20 km.',
     country: 'No matches within 20 km. Showing results across Jordan.',
     countryWithCity: city => `No matches within 20 km in ${city}. The wider search includes all cities in Jordan.`,
-    country_without_address: 'Browse without an address, or choose a search location to see distances.',
+    country_without_address: 'Choose a location to apply the distance filter.',
     country_without_city_matches: city => `No matches in ${city}. Showing results across Jordan.`,
 };
 
 const defaultFilters = { city: '', insurer: '', radius: 20, inStock: false, open: false };
 const initialFilters = {
     city: (params.get('city') ?? '').slice(0, 100),
-    insurer: /^[1-9]\d{0,18}$/.test(params.get('insurer_id') ?? '') ? params.get('insurer_id') : '',
+    insurer: params.get('no_insurance') === '1' ? 'none'
+        : /^[1-9]\d{0,18}$/.test(params.get('insurer_id') ?? '') ? params.get('insurer_id') : '',
     radius: distances.includes(Number(params.get('radius'))) ? Number(params.get('radius')) : 20,
     inStock: params.get('in_stock') === '1',
     open: params.get('open_now') === '1',
@@ -160,7 +161,7 @@ function CatalogCard({ medicine, onSelect }) {
     </article>;
 }
 
-function FilterFields({ filters, cities, insurers, hasAddress, browseMode, onChange }) {
+function FilterFields({ filters, cities, insurers, browseMode, onChange }) {
     return <div className="medicine-filter-fields">
         <label>{words.city}<select value={filters.city} onChange={event => onChange({ city: event.target.value })}>
             <option value="">{words.cities}</option>
@@ -168,14 +169,19 @@ function FilterFields({ filters, cities, insurers, hasAddress, browseMode, onCha
         </select></label>
         <label>{arabic ? 'شركة التأمين' : 'Insurance company'}<select aria-label={arabic ? 'شركة التأمين' : 'Insurance company'} value={filters.insurer} onChange={event => onChange({ insurer: event.target.value })}>
             <option value="">{arabic ? 'جميع شركات التأمين' : 'All insurers'}</option>
-            {filters.insurer && !insurers.some(insurer => String(insurer.id) === filters.insurer) &&
+            <option value="none">{arabic ? 'بدون تأمين' : 'No insurance'}</option>
+            {filters.insurer && filters.insurer !== 'none' && !insurers.some(insurer => String(insurer.id) === filters.insurer) &&
                 <option value={filters.insurer} disabled>{arabic ? 'شركة تأمين غير متاحة' : 'Unavailable insurer'}</option>}
             {insurers.map(insurer => <option key={insurer.id} value={insurer.id}>{insurer.name}</option>)}
         </select></label>
-        <label>{words.distance}<select value={filters.radius} disabled={!hasAddress}
-            onChange={event => onChange({ radius: Number(event.target.value) })}>
-            {distances.map(distance => <option key={distance} value={distance}>{distance} {words.km}</option>)}
-        </select></label>
+        <label className="medicine-distance">
+            <span>{words.distance}</span>
+            <output>{filters.radius} {words.km}</output>
+            <input type="range" min="0" max={distances.length - 1} step="1" value={distances.indexOf(filters.radius)}
+                aria-label={words.distance} aria-valuetext={filters.radius + ' ' + words.km}
+                style={{ '--distance-progress': 100 * distances.indexOf(filters.radius) / (distances.length - 1) + '%' }}
+                onChange={event => onChange({ radius: distances[Number(event.target.value)] })} />
+        </label>
         <label className="medicine-filter-check"><input type="checkbox" checked={filters.inStock}
             onChange={event => onChange({ inStock: event.target.checked })} />{words.stock}</label>
         <label className="medicine-filter-check"><input type="checkbox" checked={filters.open}
@@ -195,14 +201,14 @@ function PharmacyCard({ pharmacy, busy, cart, onAdd, compact, mapFallback = fals
             {photo ? <img src={photo} alt="" onError={() => setPhoto(null)} /> : initials}
         </span>
         <IdentityTag className="medicine-pharmacy-info">
-            {compact ? <strong className="medicine-pharmacy-name">{name}</strong>
-                : <h2><a className="medicine-profile-link" href={pharmacy.profile_url}>{name}</a></h2>}
-            <span className="medicine-meta">{pharmacy.city}{pharmacy.distance_km !== null && <> · {pharmacy.distance_km} {words.km}</>}</span>
+            {compact ? <strong className="medicine-pharmacy-name"><bdi>{name}</bdi></strong>
+                : <h2><a className="medicine-profile-link" href={pharmacy.profile_url}><bdi>{name}</bdi></a></h2>}
+            <span className="medicine-meta"><bdi>{pharmacy.city}</bdi>{pharmacy.distance_km !== null && <> · {pharmacy.distance_km} {words.km}</>}</span>
+            {pharmacy.insurance_companies?.length > 0 && <span className="medicine-meta medicine-insurers">
+                {arabic ? 'التأمين المقبول' : 'Accepted insurers'} · <bdi>{pharmacy.insurance_companies.map(insurer => insurer.name).join(' · ')}</bdi>
+            </span>}
         </IdentityTag>
     </IdentityTag>;
-    const insurance = pharmacy.insurance_companies?.length > 0 && <p className="medicine-meta">
-        {arabic ? 'التأمين المقبول' : 'Accepted insurers'} · {pharmacy.insurance_companies.map(insurer => insurer.name).join(' · ')}
-    </p>;
     const actions = <div className="medicine-actions">
         {compact && <a className="medicine-icon" href={pharmacy.profile_url} title={words.pharmacyProfile}
             aria-label={words.pharmacyProfile + ' · ' + name}><Icon name="pharmacies" /></a>}
@@ -255,12 +261,12 @@ function PharmacyCard({ pharmacy, busy, cart, onAdd, compact, mapFallback = fals
         </ul>;
     if (compact) return <details className="medicine-pharmacy medicine-pharmacy-list-row">
         <summary className="medicine-pharmacy-header">{identity}<Icon name="chevron" /></summary>
-        <div className="medicine-pharmacy-list-actions">{actions}</div>{insurance}
+        <div className="medicine-pharmacy-list-actions">{actions}</div>
         {packages}
     </details>;
 
     return <article className="medicine-pharmacy">
-        <header className="medicine-pharmacy-header">{identity}{actions}</header>{insurance}
+        <header className="medicine-pharmacy-header">{identity}{actions}</header>
         {packages}
     </article>;
 }
@@ -287,7 +293,6 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
     const [cities, setCities] = useState([]);
     const [insurers, setInsurers] = useState([]);
     const [insurersError, setInsurersError] = useState(false);
-    const [hasAddress, setHasAddress] = useState(false);
     const [searchPin, setSearchPin] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -322,14 +327,15 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
         if (search) query.set('search', search);
         if (medicineId) query.set('medicine_id', medicineId);
         if (filters.city) query.set('city', filters.city);
-        if (filters.insurer) query.set('insurer_id', filters.insurer);
+        if (filters.insurer === 'none') query.set('no_insurance', '1');
+        else if (filters.insurer) query.set('insurer_id', filters.insurer);
         if (mapOpen) query.set('include_map', '1');
         if (searchPin) {
             query.set('latitude', searchPin.latitude);
             query.set('longitude', searchPin.longitude);
         }
         const url = new URL(window.location.href);
-        for (const name of ['search', 'medicine_id', 'radius', 'city', 'insurer_id', 'in_stock', 'open_now']) {
+        for (const name of ['search', 'medicine_id', 'radius', 'city', 'insurer_id', 'no_insurance', 'in_stock', 'open_now']) {
             const value = query.get(name);
             if (value === null) url.searchParams.delete(name);
             else url.searchParams.set(name, value);
@@ -360,7 +366,6 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
             }
             setResults(response);
             setCities(response.cities);
-            setHasAddress(response.meta.has_address);
         }).catch(exception => {
             if (controller.signal.aborted) return;
             setResults(null);
@@ -416,15 +421,14 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
         onKeyDown={event => { if (mapOpen && event.key === 'Escape' && !dialog.current?.open) closeMap(); }}>
         <div className="medicine-search-layout">
             <div className="medicine-search-intro">
-                <div className="medicine-search-heading">
+                <h1 className="sr-only" id="medicine-results-title">{words.title}</h1>
+                <form className="medicine-search-field" role="search" onSubmit={submitSearch}>
                     <button type="button" className="medicine-filter-trigger" ref={sheetTrigger} aria-haspopup="dialog"
                         title={words.filters} aria-label={words.filters} onClick={openFilters}><Icon name="adjust" /></button>
-                    <h1 id="medicine-results-title">{words.title}</h1>
-                </div>
-                <form className="medicine-search-field" role="search" onSubmit={submitSearch}>
-                    <label><span>{words.name}</span><input type="search" dir="auto" maxLength={150} value={input}
-                        onChange={event => setInput(event.target.value)} /></label>
-                    <button className="button primary" type="submit">{words.search}</button>
+                    <input type="search" aria-label={words.name} placeholder={words.name} dir="auto" maxLength={150} value={input}
+                        onChange={event => setInput(event.target.value)} />
+                    <button className="button primary medicine-search-submit" type="submit" aria-label={words.search}
+                        title={words.search}><Icon name="search" /></button>
                 </form>
                 {!mapOpen && <Notice error>{error}</Notice>}
             </div>
@@ -436,14 +440,14 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
                                 updateFilters(defaultFilters);
                                 changePageSize(defaultPageSizes[view]);
                             }}>{words.clear}</button></div>
-                        <FilterFields filters={filters} cities={cities} insurers={insurers} hasAddress={hasAddress} browseMode={browseMode} onChange={updateFilters} />
+                        <FilterFields filters={filters} cities={cities} insurers={insurers} browseMode={browseMode} onChange={updateFilters} />
                         <PageSizeField value={perPage} onChange={changePageSize} />
                     </div>
                     <CustomerSearchAddress searchPin={searchPin} onPinChange={pin => {
                         setPage(1);
                         setSearchPin(pin);
                     }} />
-                    {canSaveAddress && <CustomerSearchAddress onSaved={() => { setHasAddress(true); updateFilters({}); }} />}
+                    {canSaveAddress && <CustomerSearchAddress onSaved={() => updateFilters({})} />}
                     {insurersError && <Notice error>{arabic ? 'تعذّر تحميل شركات التأمين.' : 'Could not load insurers.'}</Notice>}
                 </div>
             </aside>
@@ -457,11 +461,10 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
                 </div>}
                 <div className="medicine-catalog-toolbar">
                     <h2 className="medicine-catalog-title" id="medicine-catalog-title">{browseMode ? words.catalog : words.pharmacyResults}</h2>
-                </div>
-                <div className="medicine-results-controls">
-                    {!browseMode && !mapOpen && <button type="button" className="medicine-back-catalog"
-                        onClick={() => showSearch('')}>{words.backToCatalog}</button>}
                     <div className="medicine-result-actions">
+                        {!browseMode && !mapOpen && <button type="button" className="medicine-icon"
+                            aria-label={words.backToCatalog} title={words.backToCatalog}
+                            onClick={() => showSearch('')}><Icon name="medicines" /></button>}
                         <button type="button" className={'medicine-icon' + (mapOpen ? ' medicine-map-back' : '')}
                             ref={mapTrigger} aria-label={mapOpen ? words.backToResults : words.showMap}
                             title={mapOpen ? words.backToResults : words.showMap} onClick={mapOpen ? closeMap : () => setMapOpen(true)}>
@@ -511,7 +514,7 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
             <div className="medicine-filter-heading"><h2 id="medicine-mobile-filters">{words.filters}</h2>
                 <button type="button" onClick={() => { setDraft(defaultFilters); setDraftSize(defaultPageSizes[view]); }}>{words.clear}</button>
                 <button type="button" className="medicine-icon" aria-label={words.close} onClick={() => dialog.current.close()}><Icon name="close" /></button></div>
-            <FilterFields filters={draft} cities={cities} insurers={insurers} hasAddress={hasAddress} browseMode={browseMode}
+            <FilterFields filters={draft} cities={cities} insurers={insurers} browseMode={browseMode}
                 onChange={change => setDraft(current => ({ ...current, ...change }))} />
             <PageSizeField value={draftSize ?? perPage} onChange={setDraftSize} />
             <button type="button" className="button primary" onClick={() => {
