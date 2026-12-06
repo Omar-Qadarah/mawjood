@@ -9,6 +9,7 @@ use App\Models\Reservation;
 use App\Models\ReservationSandboxPayment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\View;
 use Stripe\ApiRequestor;
 use Stripe\HttpClient\ClientInterface;
 use Tests\TestCase;
@@ -155,6 +156,37 @@ class ReservationStripeSandboxTest extends TestCase
             ->assertOk()->assertJsonPath('data.stripe_sandbox.paid', false);
         $this->postJson($this->path($reservation).'/status', ['paid' => true])->assertOk()->assertJsonPath('data.paid', true);
         $this->assertNotNull($payment->fresh()->paid_at);
+    }
+
+    public function test_pickup_pdf_uses_only_a_saved_verified_test_payment(): void
+    {
+        [$customer, $reservation] = $this->fixture();
+        $url = '/api/v1/reservations/'.$reservation->id.'/receipt';
+
+        $this->actingAs($customer)->get($url)->assertNotFound();
+        $reservation->update(['status' => ReservationStatus::Completed]);
+
+        config(['services.stripe_reservations.enabled' => false]);
+        $http = $this->createMock(ClientInterface::class);
+        $http->expects($this->never())->method('request');
+        ApiRequestor::setHttpClient($http);
+
+        $amounts = [];
+        View::composer('customer-pickup-receipt', function ($view) use (&$amounts): void {
+            $this->assertSame('4.200', $view->getData()['pricing']['total']);
+            $amounts[] = $view->getData()['stripeTestAmountUsd'];
+        });
+
+        $this->get($url)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $payment = $this->pendingPayment($reservation);
+        $this->get($url)->assertOk();
+        $payment->update(['paid_at' => now()]);
+        $this->get($url.'?download=1')->assertOk()
+            ->assertHeader('Content-Disposition', 'attachment; filename=Mawjood-receipt-SANDTEST01.pdf');
+
+        $this->assertSame([null, null, '5.92'], $amounts);
+        $this->actingAs(User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]))
+            ->get($url)->assertNotFound();
     }
 
     public function test_open_or_paid_stripe_checkout_blocks_customer_cancellation(): void

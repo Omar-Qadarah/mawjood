@@ -20,12 +20,14 @@ class PickupReceiptController extends Controller
         abort_unless((int) $reservation->user_id === (int) $user->id && $reservation->status === ReservationStatus::Completed, 404);
 
         $reservation->load(['pharmacy:id,name_en', 'items' => fn ($items) => $items->orderBy('id')]);
+        $stripeTestAmountCents = $reservation->sandboxPayment()->whereNotNull('paid_at')->value('usd_cents');
         $pdf = new Dompdf(['defaultFont' => 'DejaVu Sans', 'isRemoteEnabled' => false]);
         $pdf->setPaper('A4');
         $pdf->loadHtml(view('customer-pickup-receipt', [
             'reservation' => $reservation,
             'pickedUpAt' => $reservation->status_changed_at?->timezone('Asia/Amman')->format('d M Y, H:i T'),
             'pricing' => $reservation->pickupReceipt(),
+            'stripeTestAmountUsd' => $stripeTestAmountCents === null ? null : number_format($stripeTestAmountCents / 100, 2, '.', ''),
         ])->render(), 'UTF-8');
         $pdf->render();
 

@@ -16,6 +16,7 @@
         .medicine { overflow-wrap: break-word; }
         .totals { width: 52%; margin-left: 48%; margin-top: 14pt; page-break-inside: avoid; }
         .total td { font-weight: bold; }
+        .payment { margin-top: 14pt; page-break-inside: avoid; }
     </style>
 </head>
 <body>
@@ -58,5 +59,12 @@
     @else
         <p>Pricing unavailable.</p>
     @endif
+    <p class="payment"><strong>Payment</strong>
+        @if ($stripeTestAmountUsd !== null)
+            Paid in Stripe test mode · USD {{ $stripeTestAmountUsd }}
+        @else
+            Pay at pickup
+        @endif
+    </p>
 </body>
 </html>
