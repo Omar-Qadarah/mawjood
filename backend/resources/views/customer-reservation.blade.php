@@ -1,7 +1,8 @@
 @php
     $searchPage = request()->routeIs('customer.reserve') && !request()->filled('reservation')
         && !(request()->filled('pharmacy') && request()->filled('listing'));
-    $language = $searchPage && request()->query('lang') !== 'en' ? 'ar' : 'en';
+    $prescriptionPage = request()->routeIs('customer.prescription');
+    $language = ($searchPage || $prescriptionPage) && request()->query('lang') !== 'en' ? 'ar' : 'en';
 @endphp
 <!doctype html>
 <html lang="{{ $language }}" dir="{{ $language === 'ar' ? 'rtl' : 'ltr' }}">
@@ -13,7 +14,7 @@
     @viteReactRefresh
     @vite('resources/js/customer/ReservationPage.jsx')
 </head>
-<body @class(['customer-search-shell' => $searchPage])>
+<body @class(['customer-search-shell' => $searchPage, 'customer-prescription-page' => $prescriptionPage])>
     @if ($searchPage)
         <x-customer.site-header />
     @endif

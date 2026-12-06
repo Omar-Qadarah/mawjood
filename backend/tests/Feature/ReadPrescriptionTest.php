@@ -44,7 +44,10 @@ class ReadPrescriptionTest extends TestCase
         Http::fake([self::PROVIDER => Http::response([
             'done' => true,
             'done_reason' => 'stop',
-            'message' => ['content' => '{"medicines":[{"name":"Paracetamol","strength":"500 mg"},{"name":"Cetirizine","strength":"1.0"}]}'],
+            'message' => ['content' => json_encode(['medicines' => [
+                ['name' => 'Tab. Paracetamol', 'strength' => '500 mg', 'name_box' => [165, 120, 440, 178], 'strength_box' => [450, 122, 520, 179]],
+                ['name' => 'Cetirizine', 'strength' => '1.0', 'name_box' => [300, 215, 400, 192], 'strength_box' => [450, 190, 510, 239]],
+            ]], JSON_THROW_ON_ERROR)],
         ])]);
 
         $user = $this->customer();
@@ -54,7 +57,10 @@ class ReadPrescriptionTest extends TestCase
         ], ['Accept' => 'application/json'])->assertOk()
             ->assertJsonPath('data.0.name', 'Paracetamol')
             ->assertJsonPath('data.0.strength', '500 mg')
-            ->assertJsonPath('data.1.strength', null);
+            ->assertJsonPath('data.0.regions.0', ['text' => 'Tab. Paracetamol', 'box' => [120, 165, 178, 440]])
+            ->assertJsonPath('data.0.regions.1', ['text' => '500 mg', 'box' => [122, 450, 179, 520]])
+            ->assertJsonPath('data.1.strength', null)
+            ->assertJsonMissingPath('data.1.regions');
 
         Http::assertSentCount(1);
         Http::assertSent(fn (Request $request) => $request->url() === self::PROVIDER
@@ -65,6 +71,56 @@ class ReadPrescriptionTest extends TestCase
             'user_id' => $user->id, 'feature' => 'prescription_read', 'status' => 'ok', 'prescription_id' => null,
         ]);
         $this->assertDatabaseEmpty('prescriptions');
+    }
+
+    public function test_prescription_reader_keeps_readable_rows_when_other_ocr_fields_are_invalid(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([self::PROVIDER => Http::response([
+            'done' => true,
+            'done_reason' => 'stop',
+            'message' => ['content' => json_encode(['medicines' => [
+                ['name' => '???', 'strength' => '10 mg'],
+                ['name' => 'Demo A', 'name_box' => 'unclear', 'extra' => 'ignored'],
+                ['name' => 'Demo B', 'strength' => ['10 mg']],
+                ['name' => 'Demo C', 'strength' => '20 mg', 'strength_box' => [10, 20, 30, 40]],
+            ]], JSON_THROW_ON_ERROR)],
+        ])]);
+
+        $this->actingAs($this->customer(), 'web')->post(self::READ, [
+            'image' => $this->photo(), 'consent' => '1', 'provider' => 'ollama',
+        ], ['Accept' => 'application/json'])->assertOk()->assertExactJson(['data' => [
+            ['name' => 'Demo A', 'strength' => null],
+            ['name' => 'Demo B', 'strength' => null],
+            ['name' => 'Demo C', 'strength' => '20 mg', 'regions' => [['text' => '20 mg', 'box' => [20, 10, 40, 30]]]],
+        ]]);
+    }
+
+    public function test_prescription_reader_does_not_display_treatment_duration_as_strength(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([self::PROVIDER => Http::response([
+            'done' => true,
+            'done_reason' => 'stop',
+            'message' => ['content' => json_encode(['medicines' => [
+                ['name' => 'Demo A', 'strength' => '30 days'],
+                ['name' => 'Demo B', 'strength' => '٣٠ يومًا'],
+                ['name' => 'Demo C', 'strength' => '75 mcg'],
+                ['name' => 'Demo D', 'strength' => '250 mg/5 mL'],
+                ['name' => 'Demo E', 'strength' => '10 mg - 30 days'],
+                ['name' => 'Demo F', 'strength' => 'Fever since 3 days'],
+                ['name' => 'Demo G', 'strength' => 'Demo G 5mg'],
+                ['name' => 'Demo H', 'strength' => '400 mg/5 mL, 57 mg/5 mL'],
+            ]], JSON_THROW_ON_ERROR)],
+        ])]);
+
+        $this->actingAs($this->customer(), 'web')->post(self::READ, [
+            'image' => $this->photo(), 'consent' => '1', 'provider' => 'ollama',
+        ], ['Accept' => 'application/json'])->assertOk()
+            ->assertJsonPath('data.0.strength', null)->assertJsonPath('data.1.strength', null)
+            ->assertJsonPath('data.2.strength', '75 mcg')->assertJsonPath('data.3.strength', '250 mg/5 mL')
+            ->assertJsonPath('data.4.strength', '10 mg')->assertJsonPath('data.5.strength', null)
+            ->assertJsonPath('data.6.strength', null)->assertJsonPath('data.7.strength', '400 mg/5 mL, 57 mg/5 mL');
     }
 
     public function test_missing_local_model_returns_a_fallback_message(): void
@@ -124,7 +180,7 @@ class ReadPrescriptionTest extends TestCase
         Http::fake([self::GEMINI => Http::response([
             'candidates' => [[
                 'finishReason' => 'STOP',
-                'content' => ['parts' => [['text' => '{"medicines":[{"name":"باراسيتامول","strength":"٥٠٠ ملغ"}]}']]],
+                'content' => ['parts' => [['text' => '{"medicines":[{"name":"باراسيتامول","strength":"٥٠٠ ملغ","name_box":[120,180,165,410],"strength_box":null}]}']]],
             ]],
             'usageMetadata' => ['promptTokenCount' => 42, 'candidatesTokenCount' => 12],
         ])]);
@@ -132,7 +188,8 @@ class ReadPrescriptionTest extends TestCase
         $this->actingAs($this->customer(), 'web')->post(self::READ, [
             'image' => $this->photo(), 'provider' => 'gemini', 'consent' => '1', 'gemini_consent' => '1',
         ], ['Accept' => 'application/json'])->assertOk()
-            ->assertJsonPath('data.0.name', 'باراسيتامول')->assertJsonPath('data.0.strength', '٥٠٠ ملغ');
+            ->assertJsonPath('data.0.name', 'باراسيتامول')->assertJsonPath('data.0.strength', '٥٠٠ ملغ')
+            ->assertJsonPath('data.0.regions.0', ['text' => 'باراسيتامول', 'box' => [120, 180, 165, 410]]);
 
         Http::assertSentCount(1);
         Http::assertSent(fn (Request $request) => $request->url() === self::GEMINI

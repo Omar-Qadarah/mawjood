@@ -6,6 +6,7 @@ import { attachPickupDocuments, createReservation, getCustomerReservation, getPh
 import { Field, Notice, Status } from '../admin/ui';
 import '../admin/admin.css';
 import './reservation.css';
+import './prescription-scan.css';
 import { searchPrescriptionPharmacies, uploadPickupDocuments } from '../services/prescriptions';
 import MyReservations from './MyReservations';
 import { clearHistoryCheckout, historyCheckoutReturn } from './PickupCheckout';
@@ -210,7 +211,7 @@ function ReservationPage() {
         window.history.replaceState(null, '', url);
     }
 
-    return <main className={'reservation-page' + (medicineSearchPage ? ' medicine-search-page' : '')}>
+    return <main className={'reservation-page' + (medicineSearchPage ? ' medicine-search-page' : '') + (prescriptionPage ? ' prescription-page' : '')}>
         {(!medicineSearchPage || reservation) && <header><a href="/" className="reservation-brand">Mawjood</a><h1>{profilePage ? 'My profile' : historyPage ? 'My reservations' : prescriptionPage && !reservation ? (loadingResume || continuedFromId ? 'Search pharmacies' : 'Read Prescription') : 'Reserve medicine'}</h1></header>}
         <Notice error>{error}</Notice>
         {user === undefined ? <p role="status">Loading…</p>
