@@ -230,8 +230,11 @@ article.medicine-pharmacy .medicine-pharmacy-header { background:#f5fafa; }
 }
 .medicine-map-canvas { position:absolute; inset:0; z-index:0; }
 .medicine-map-canvas .medicine-map-pin { display:grid; place-items:center; }
-.medicine-map-pin img {
-    display:block; width:100%; height:100%;
+.medicine-map-canvas .medicine-map-pin:not(.medicine-map-cluster) {
+    display:flex; justify-content:center; align-items:flex-end;
+}
+.medicine-map-canvas .medicine-map-pin > img {
+    display:block; flex:none; width:24px; height:33px;
     clip-path:polygon(50% 0,66% 2%,80% 9%,91% 21%,98% 33%,98% 45%,93% 56%,84% 68%,
         71% 80%,50% 99%,32% 81%,19% 68%,9% 55%,3% 43%,2% 31%,8% 19%,19% 9%,33% 2%);
 }

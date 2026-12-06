@@ -19,6 +19,8 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
     const hoverTimer = useRef(null);
     const pinned = useRef(false);
     const activeMarker = useRef(null);
+    const activeCoordinates = useRef(null);
+    const focusPharmacy = useRef(null);
     const [anchor, setAnchor] = useState(null);
     const [selection, setSelection] = useState(null);
     const [selectedId, setSelectedId] = useState(null);
@@ -31,6 +33,7 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
         setSelection(null);
         if (restoreFocus) activeMarker.current?.getElement()?.focus({ preventScroll: true });
         activeMarker.current = null;
+        activeCoordinates.current = null;
     }
 
     function delayClose() {
@@ -50,14 +53,54 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
         }
         const layers = L.layerGroup().addTo(map);
         const canHover = window.matchMedia('(hover: hover)').matches;
+        const markers = new Map();
 
         function locate(coordinates) {
             const { x, y } = map.latLngToContainerPoint(coordinates);
             setAnchor({ x, y, below: y < map.getSize().y / 2 });
         }
 
+        function openDetails(items, selected, marker, clicked) {
+            window.clearTimeout(hoverTimer.current);
+            pinned.current = clicked;
+            activeMarker.current = marker;
+            activeCoordinates.current = selected.coordinates;
+            setSelection({ pharmacies: items });
+            setSelectedId(selected.id);
+            locate(selected.coordinates);
+        }
+
+        function zoomToPharmacy(item, items = [item]) {
+            const focused = document.activeElement === markers.get(item.id)?.getElement();
+            map.setView(item.coordinates, Math.max(map.getZoom(), 17), { animate: false });
+            const marker = markers.get(item.id);
+            openDetails(items, item, marker, true);
+            if (focused) marker?.getElement()?.focus({ preventScroll: true });
+        }
+        focusPharmacy.current = zoomToPharmacy;
+
+        function zoomToCluster(items, marker) {
+            const focused = document.activeElement === marker.getElement();
+            const bounds = L.latLngBounds(items.map(item => item.coordinates));
+            const padding = L.point(44, 44);
+            const zoom = Math.min(map.getMaxZoom(), map.getBoundsZoom(bounds, false, padding.multiplyBy(2)));
+            closeDetails();
+            if (zoom > map.getZoom()) {
+                map.fitBounds(bounds, { padding, animate: false });
+            } else {
+                map.panTo(bounds.getCenter(), { animate: false });
+            }
+            const first = items[0];
+            const expandedMarker = markers.get(first.id);
+            if (items.every(item => markers.get(item.id) === expandedMarker)) {
+                openDetails(items, first, expandedMarker, true);
+            }
+            if (focused) expandedMarker?.getElement()?.focus({ preventScroll: true });
+        }
+
         function renderMarkers() {
             layers.clearLayers();
+            markers.clear();
             const groups = [];
             for (const item of pharmacies) {
                 const point = map.project(item.coordinates);
@@ -74,21 +117,24 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
                 else { art.src = heroPin; art.alt = ''; }
                 const marker = L.marker(coordinates, {
                     icon: L.divIcon({ html: art, className: 'medicine-map-pin' + (multi ? ' medicine-map-cluster' : ''),
-                        iconSize: multi ? [34, 34] : [24, 33], iconAnchor: multi ? [17, 17] : [12, 33] }),
+                        iconSize: multi ? [34, 34] : [36, 36], iconAnchor: multi ? [17, 17] : [18, 36] }),
                     alt: name, title: name, autoPanOnFocus: false,
                 }).addTo(layers);
                 marker.getElement()?.setAttribute('aria-label', name);
-                const show = clicked => {
-                    window.clearTimeout(hoverTimer.current);
-                    pinned.current = clicked;
-                    activeMarker.current = marker;
-                    setSelection({ coordinates, pharmacies: items });
-                    setSelectedId(items[0].id);
-                    locate(coordinates);
-                };
-                marker.on('click', () => show(true));
-                if (canHover) {
-                    marker.on('mouseover', () => { if (!pinned.current) show(false); });
+                for (const item of items) markers.set(item.id, marker);
+                function activate() {
+                    if (multi) zoomToCluster(items, marker);
+                    else zoomToPharmacy(items[0]);
+                }
+                marker.on('click', activate);
+                marker.on('keydown', ({ originalEvent }) => {
+                    if (!['Enter', ' '].includes(originalEvent.key) || originalEvent.repeat) return;
+                    originalEvent.preventDefault();
+                    originalEvent.stopPropagation();
+                    activate();
+                });
+                if (canHover && !multi) {
+                    marker.on('mouseover', () => { if (!pinned.current) openDetails(items, items[0], marker, false); });
                     marker.on('mouseout', delayClose);
                 }
             }
@@ -103,7 +149,7 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
         map.zoomControl.setPosition(document.documentElement.dir === 'rtl' ? 'topright' : 'topleft');
         map.on('zoomend', () => { closeDetails(); renderMarkers(); });
         map.on('move', () => {
-            if (activeMarker.current) locate(activeMarker.current.getLatLng());
+            if (activeCoordinates.current) locate(activeCoordinates.current);
         });
         map.on('click', () => closeDetails());
         renderMarkers();
@@ -140,6 +186,7 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
         const resize = new ResizeObserver(() => map.invalidateSize({ pan: false }));
         resize.observe(host.current);
         return () => {
+            focusPharmacy.current = null;
             window.clearTimeout(hoverTimer.current);
             window.clearTimeout(timeout);
             resize.disconnect();
@@ -160,7 +207,10 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
             <button type="button" className="medicine-icon medicine-map-close" aria-label={words.closeDetails}
                 onClick={() => closeDetails(true)}><Icon name="close" size={16} /></button>
             {selection.pharmacies.length > 1 && <label className="medicine-map-pharmacy-select">{words.choosePharmacy}
-                <select value={pharmacy.id} onChange={event => setSelectedId(Number(event.target.value))}>
+                <select value={pharmacy.id} onChange={event => {
+                    const item = selection.pharmacies.find(entry => entry.id === Number(event.target.value));
+                    if (item) focusPharmacy.current?.(item, selection.pharmacies);
+                }}>
                     {selection.pharmacies.map(item => <option key={item.id} value={item.id}>{localizedName(item)}</option>)}
                 </select>
             </label>}
