@@ -9,21 +9,6 @@ if (smartSearch) {
     import('./LandingSmartSearch').then(({ default: mount }) => mount(smartSearch));
 }
 
-const enquiry = document.querySelector('[data-pharmacy-enquiry]');
-if (enquiry) {
-    enquiry.addEventListener('submit', event => {
-        event.preventDefault();
-        const fields = Array.from(enquiry.querySelectorAll('input'));
-        const draft = fields.filter(field => field.value.trim())
-            .map(field => `${field.labels[0].textContent.trim()}: ${field.value.trim()}`).join('\r\n');
-        const result = enquiry.querySelector('[data-enquiry-draft]');
-        result.querySelector('textarea').value = draft;
-        result.querySelector('a').href = 'mailto:?subject=' + encodeURIComponent(enquiry.dataset.subject) + '&body=' + encodeURIComponent(draft);
-        result.hidden = false;
-        result.querySelector('textarea').focus();
-    });
-}
-
 function initializeLanding() {
     const art = document.body.dataset;
     const frames = document.querySelector('.art canvas');

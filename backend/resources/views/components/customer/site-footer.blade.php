@@ -8,7 +8,7 @@
     <div class="customer-footer-inner">
         <div class="customer-footer-grid">
             <div class="customer-footer-brand">
-                <a class="customer-brand" href="{{ route('customer.home', $locale) }}"><img src="{{ asset('mawjood-tab.png') }}" width="40" height="40" alt="">{{ $arabic ? 'موجود' : 'Mawjood' }}</a>
+                <a class="customer-brand" href="{{ route('customer.home', $locale) }}"><img src="{{ Vite::asset('resources/js/admin/mawjood-logo.png') }}" width="40" height="40" alt="">{{ $arabic ? 'موجود' : 'Mawjood' }}</a>
                 <p>{{ $arabic ? 'اعرف الصيدلية التي يتوفر لديها دواؤك قبل أن تذهب.' : 'Find the pharmacy that has your medicine, before you go.' }}</p>
             </div>
             <nav aria-labelledby="footer-product">

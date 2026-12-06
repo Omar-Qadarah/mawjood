@@ -1,4 +1,4 @@
-@props(['language', 'title', 'section'])
+@props(['language', 'title', 'section' => null])
 @php
     $arabic = $language === 'ar';
 @endphp
@@ -14,10 +14,12 @@
 <body class="customer-information">
     <x-customer.site-header />
     <main class="information-wrap">
-        <nav class="information-crumb" aria-label="{{ $arabic ? 'مسار الصفحة' : 'Breadcrumb' }}">
-            <a href="{{ route('customer.home', ['lang' => $language]) }}">{{ $arabic ? 'الرئيسية' : 'Home' }}</a>
-            <span aria-hidden="true">›</span><span aria-current="page">{{ $section }}</span>
-        </nav>
+        @if ($section)
+            <nav class="information-crumb" aria-label="{{ $arabic ? 'مسار الصفحة' : 'Breadcrumb' }}">
+                <a href="{{ route('customer.home', ['lang' => $language]) }}">{{ $arabic ? 'الرئيسية' : 'Home' }}</a>
+                <span aria-hidden="true">›</span><span aria-current="page">{{ $section }}</span>
+            </nav>
+        @endif
         {{ $slot }}
     </main>
     <x-customer.site-footer :language="$language" />

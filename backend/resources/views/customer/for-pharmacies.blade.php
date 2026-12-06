@@ -23,13 +23,13 @@
         ['Manage pickup requests', 'Review reservations and keep hours and availability current.'],
     ];
 @endphp
-<x-customer.information-layout :language="$language" :title="$title" :section="$title">
-    <section class="information-hero">
+<x-customer.information-layout :language="$language" :title="$title">
+    <section class="information-hero information-pharmacy-hero">
         <div>
             <h1>{{ $arabic ? 'ساعد مرضاك في العثور على أدويتهم' : 'Help your patients find the medicine they need' }}</h1>
             <p>{{ $arabic ? 'اعرض الأدوية المتوفرة وساعات العمل، واستقبل طلبات الحجز للاستلام عبر موجود.' : 'Share your pharmacy’s medicine availability and opening hours, and manage pickup requests through Mawjood.' }}</p>
             <div class="information-actions">
-                <a class="information-button" href="#enquiry">{{ $arabic ? 'انضم إلى موجود' : 'Join Mawjood' }}</a>
+                <a class="information-button" href="{{ route('customer.signup', ['from' => 'owner', 'lang' => $language]) }}">{{ $arabic ? 'انضم إلى موجود' : 'Join Mawjood' }}</a>
                 <a class="information-button secondary" href="#how-it-works">{{ $arabic ? 'كيف يعمل؟' : 'See how it works' }}</a>
             </div>
         </div>
@@ -71,25 +71,5 @@
             <p>{{ $arabic ? 'يمكن للمرضى الاطلاع على العنوان وساعات العمل والأدوية المدرجة.' : 'Patients can see your address, opening hours, and listed medicines.' }}</p>
             <a class="information-link" href="{{ route('customer.pharmacies', ['lang' => $language]) }}">{{ $arabic ? 'تصفّح دليل الصيدليات' : 'Browse the pharmacy directory' }}</a>
         </article>
-    </section>
-    <section class="information-panel information-split information-enquiry" id="enquiry" aria-labelledby="enquiry-heading">
-        <div>
-            <h2 id="enquiry-heading">{{ $arabic ? 'هل ترغب في الانضمام إلى موجود؟' : 'Interested in joining Mawjood?' }}</h2>
-            <p>{{ $arabic ? 'جهّز تفاصيل صيدليتك في مسودة يمكنك مراجعتها ومشاركتها.' : 'Prepare your pharmacy details in an email draft you can review and share.' }}</p>
-        </div>
-        <form data-pharmacy-enquiry data-subject="{{ $arabic ? 'استفسار عن تسجيل صيدلية في موجود' : 'Mawjood pharmacy enquiry' }}">
-            <label>{{ $arabic ? 'اسم مسؤول التواصل' : 'Contact person' }}<input required maxlength="100" autocomplete="name"></label>
-            <label>{{ $arabic ? 'اسم الصيدلية' : 'Pharmacy name' }}<input required maxlength="100" autocomplete="organization"></label>
-            <div class="information-form-row">
-                <label>{{ $arabic ? 'رقم الهاتف' : 'Phone number' }}<input type="tel" required maxlength="24" autocomplete="tel" dir="ltr"></label>
-                <label>{{ $arabic ? 'المدينة' : 'City' }}<input required maxlength="100" autocomplete="address-level2"></label>
-            </div>
-            <label>{{ $arabic ? 'البريد الإلكتروني للعمل (اختياري)' : 'Work email (optional)' }}<input type="email" maxlength="190" autocomplete="email" dir="ltr"></label>
-            <button class="information-button" type="submit">{{ $arabic ? 'جهّز المسودة' : 'Prepare enquiry' }}</button>
-            <div data-enquiry-draft hidden>
-                <label>{{ $arabic ? 'مسودة الاستفسار' : 'Enquiry draft' }}<textarea readonly rows="6"></textarea></label>
-                <a class="information-link" href="mailto:">{{ $arabic ? 'افتح في تطبيق البريد' : 'Open in your email app' }}</a>
-            </div>
-        </form>
     </section>
 </x-customer.information-layout>
