@@ -229,16 +229,26 @@ article.medicine-pharmacy .medicine-pharmacy-header { background:#f5fafa; }
     border:1px solid var(--search-line); border-radius:12px; background:#e6f0ea;
 }
 .medicine-map-canvas { position:absolute; inset:0; z-index:0; }
-.medicine-map-pin { display:grid; place-items:center; }
+.medicine-map-canvas .medicine-map-pin { display:grid; place-items:center; }
 .medicine-map-pin img {
     display:block; width:100%; height:100%;
     clip-path:polygon(50% 0,66% 2%,80% 9%,91% 21%,98% 33%,98% 45%,93% 56%,84% 68%,
         71% 80%,50% 99%,32% 81%,19% 68%,9% 55%,3% 43%,2% 31%,8% 19%,19% 9%,33% 2%);
 }
-.medicine-map-cluster {
-    box-sizing:border-box; border:2px solid #fff; border-radius:50%; background:#086b61; color:#fff; font-weight:750;
-    box-shadow:0 1px 6px #193f4d66;
+.medicine-map-canvas .medicine-map-cluster {
+    box-sizing:border-box; border:2px solid #fff; border-radius:50%;
+    background:#0c6c62; color:#fff; font:700 .83rem/1 system-ui, sans-serif;
+    font-variant-numeric:tabular-nums;
+    box-shadow:0 0 0 1px #0c6c6240, 0 2px 5px #14385a40;
 }
+.medicine-map-canvas .medicine-map-cluster:hover,
+.medicine-map-canvas .medicine-map-cluster:focus-visible { background:#084e48; }
+.medicine-map-canvas .leaflet-bar {
+    overflow:hidden; border:1px solid #cadbd8; border-radius:.65rem;
+    box-shadow:0 2px 8px #14385a26;
+}
+.medicine-map-canvas .leaflet-bar a { width:2.25rem; height:2.25rem; line-height:2.25rem; color:#173d42; }
+.medicine-map-canvas .leaflet-bar a:hover { background:#edf7f6; }
 .medicine-map-pin:focus-visible { outline:2px solid #123b65; outline-offset:2px; }
 .medicine-map-loading, .medicine-map-notice {
     padding:.5rem .7rem; border:1px solid var(--search-line); border-radius:8px; color:var(--search-ink); background:#edf7f6;
@@ -248,12 +258,12 @@ article.medicine-pharmacy .medicine-pharmacy-header { background:#f5fafa; }
     --popup-width:min(18rem, calc(100% - 1rem));
     box-sizing:border-box; position:absolute; z-index:2;
     left:clamp(.5rem, calc(var(--anchor-x) - var(--popup-width) / 2), calc(100% - var(--popup-width) - .5rem));
-    top:calc(var(--anchor-y) - 51px); transform:translateY(-100%);
-    width:var(--popup-width); max-height:min(12rem, 45%); overflow:auto;
+    top:calc(var(--anchor-y) - 34px); transform:translateY(-100%);
+    width:var(--popup-width); max-height:min(12rem, 40%); overflow:auto;
     padding:.7rem; border:1px solid var(--search-line); border-radius:10px;
     background:#fff; box-shadow:0 3px 15px #193f4d33;
 }
-.medicine-map-popup.popup-below { top:calc(var(--anchor-y) + 5px); transform:none; }
+.medicine-map-popup.popup-below { top:calc(var(--anchor-y) + 19px); transform:none; }
 .medicine-map-popup .medicine-map-close { position:absolute; inset-block-start:5px; inset-inline-end:5px; min-width:33px; min-height:33px; }
 .medicine-map-pharmacy { display:flex; align-items:center; gap:.55rem; padding-inline-end:32px; overflow-wrap:anywhere; }
 .medicine-map-pharmacy :is(a,p) { margin:0; color:inherit; }

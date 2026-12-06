@@ -13,7 +13,7 @@ function PharmacyPhoto({ pharmacy, name }) {
     </span>;
 }
 
-export default function MedicineSearchMap({ pharmacies, words, localizedName, onUnavailable }) {
+export default function MedicineSearchMap({ pharmacies, words, localizedName, onUnavailable, fitAll }) {
     const host = useRef(null);
     const mapHost = useRef(null);
     const hoverTimer = useRef(null);
@@ -43,7 +43,7 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
         let map;
         const canvas = mapHost.current;
         try {
-            map = L.map(canvas, { scrollWheelZoom: false, touchZoom: true, keyboard: true, zoomAnimation: false });
+            map = L.map(canvas, { scrollWheelZoom: false, touchZoom: true, keyboard: true, zoomAnimation: false, zoomSnap: 0.25 });
         } catch {
             onUnavailable();
             return;
@@ -53,20 +53,19 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
 
         function locate(coordinates) {
             const { x, y } = map.latLngToContainerPoint(coordinates);
-            setAnchor({ x, y, below: y < Math.min(map.getSize().y / 2, 200) });
+            setAnchor({ x, y, below: y < map.getSize().y / 2 });
         }
 
         function renderMarkers() {
             layers.clearLayers();
-            const groups = new Map();
+            const groups = [];
             for (const item of pharmacies) {
                 const point = map.project(item.coordinates);
-                const key = Math.round(point.x / 48) + ':' + Math.round(point.y / 48);
-                const group = groups.get(key) ?? [];
-                group.push(item);
-                groups.set(key, group);
+                const group = groups.find(candidate => candidate.point.distanceTo(point) < 50);
+                if (group) group.items.push(item);
+                else groups.push({ point, items: [item] });
             }
-            for (const items of groups.values()) {
+            for (const { items } of groups) {
                 const multi = items.length > 1;
                 const coordinates = items[0].coordinates;
                 const name = multi ? words.cluster(items.length) : localizedName(items[0]);
@@ -75,7 +74,7 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
                 else { art.src = heroPin; art.alt = ''; }
                 const marker = L.marker(coordinates, {
                     icon: L.divIcon({ html: art, className: 'medicine-map-pin' + (multi ? ' medicine-map-cluster' : ''),
-                        iconSize: multi ? [42, 42] : [34, 46], iconAnchor: multi ? [21, 21] : [17, 46] }),
+                        iconSize: multi ? [34, 34] : [24, 33], iconAnchor: multi ? [17, 17] : [12, 33] }),
                     alt: name, title: name, autoPanOnFocus: false,
                 }).addTo(layers);
                 marker.getElement()?.setAttribute('aria-label', name);
@@ -98,7 +97,7 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
         const ranked = pharmacies.filter(item => Number.isFinite(item.distance_km))
             .sort((first, second) => first.distance_km - second.distance_km);
         const nearest = ranked.slice(0, 3).filter(item => map.distance(item.coordinates, ranked[0].coordinates) <= 20000);
-        const initial = nearest.length ? nearest : pharmacies;
+        const initial = fitAll || !nearest.length ? pharmacies : nearest;
         const bounds = L.latLngBounds(initial.map(item => item.coordinates));
         map.fitBounds(bounds, { padding: [30, 42], maxZoom: 15, animate: false });
         map.zoomControl.setPosition(document.documentElement.dir === 'rtl' ? 'topright' : 'topleft');
@@ -148,7 +147,7 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
             map.stop();
             map.remove();
         };
-    }, [pharmacies, words, localizedName, onUnavailable]);
+    }, [pharmacies, words, localizedName, onUnavailable, fitAll]);
 
     return <section className="medicine-map" ref={host} aria-label={words.mapLabel} aria-busy={!ready}>
         <div className="medicine-map-canvas" ref={mapHost} dir="ltr" />

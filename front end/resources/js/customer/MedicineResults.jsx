@@ -74,15 +74,14 @@ const words = arabic ? {
     country_without_address: 'Choose a location to apply the distance filter.',
 };
 
-const defaultFilters = { governorate: '', city: '', insurer: 'none', radius: 20, inStock: false, open: false };
+const defaultFilters = { governorate: '', city: '', insurer: '', radius: 20, inStock: false, open: false };
 const initialInsurerId = params.get('insurer_id');
 const initialGovernorate = params.get('governorate');
 const initialFilters = {
     governorate: Object.hasOwn(places, initialGovernorate) ? initialGovernorate : '',
     city: (params.get('city') ?? '').slice(0, 100),
     insurer: params.get('no_insurance') === '1' ? 'none'
-        : /^[1-9]\d{0,18}$/.test(initialInsurerId ?? '') ? initialInsurerId
-        : params.get('no_insurance') === '0' ? '' : defaultFilters.insurer,
+        : /^[1-9]\d{0,18}$/.test(initialInsurerId ?? '') ? initialInsurerId : defaultFilters.insurer,
     radius: distances.includes(Number(params.get('radius'))) ? Number(params.get('radius')) : defaultFilters.radius,
     inStock: params.get('in_stock') === '1',
     open: params.get('open_now') === '1',
@@ -444,9 +443,13 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
                 <div className="medicine-catalog-toolbar">
                     <h2 className="medicine-catalog-title" id="medicine-catalog-title">{browseMode && !browsePharmacies ? words.catalog : words.pharmacyResults}</h2>
                     <div className="medicine-result-actions">
-                        {!browseMode && !mapOpen && <button type="button" className="medicine-icon"
+                        {(!browseMode || browsePharmacies) && !mapOpen && <button type="button" className="medicine-icon"
                             aria-label={words.backToCatalog} title={words.backToCatalog}
-                            onClick={() => showSearch('')}><Icon name="medicines" /></button>}
+                            onClick={() => {
+                                setSearchPin(null);
+                                updateFilters(defaultFilters);
+                                showSearch('');
+                            }}><Icon name="medicines" /></button>}
                         <button type="button" className={'medicine-icon' + (mapOpen ? ' medicine-map-back' : '')}
                             ref={mapTrigger} aria-label={mapOpen ? words.backToResults : words.showMap}
                             title={mapOpen ? words.backToResults : words.showMap} onClick={mapOpen ? closeMap : () => setMapOpen(true)}>
@@ -484,7 +487,8 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd, can
                         {missingPins > 0 && <p role="status" className="medicine-map-notice">{words.unmapped(missingPins)}</p>}
                         {!pins.length ? <p role="status" className="medicine-map-notice">{words.noMapPoints}</p>
                             : <Suspense fallback={<p role="status">{words.mapLoading}</p>}>
-                                <MedicineSearchMap pharmacies={pins} words={words} localizedName={localizedName} onUnavailable={mapUnavailable} />
+                                <MedicineSearchMap pharmacies={pins} words={words} localizedName={localizedName}
+                                    onUnavailable={mapUnavailable} fitAll={scope !== 'local' && scope !== 'expanded'} />
                             </Suspense>}
                     </>}
                 </>}
