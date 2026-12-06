@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ $language }}" dir="{{ $language === 'ar' ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,17 +9,16 @@
     @vite('resources/js/customer/PharmacyProfile.jsx')
 </head>
 <body>
-    @if ($sampleOpeningHours ?? false)
-        <p class="reservation-page pharmacy-profile" role="note">Sample opening hours · Demo only</p>
-    @endif
+    <x-customer.site-header />
     <div id="mawjood-pharmacy-profile" data-profile="{{ json_encode($profile, JSON_THROW_ON_ERROR) }}"
-        data-medicine-url="{{ $medicineUrl }}"></div>
+        data-medicine-url="{{ $medicineUrl }}"
+        data-directory-url="{{ route('customer.pharmacies', ['lang' => $language], absolute: false) }}"></div>
     @if ($photoCredit['generated'] ?? false)
-        <footer class="reservation-page pharmacy-profile">
-            <small>AI-generated storefront illustration · Demo only</small>
-        </footer>
+        <p class="pharmacy-profile-credit">
+            <small>{{ $language === 'ar' ? 'صورة توضيحية للواجهة مولّدة بالذكاء الاصطناعي · للعرض التجريبي فقط' : 'AI-generated storefront illustration · Demo only' }}</small>
+        </p>
     @elseif ($photoCredit)
-        <footer class="reservation-page pharmacy-profile">
+        <p class="pharmacy-profile-credit">
             <small>
                 <a href="{{ $photoCredit['source'] }}">Storefront photo</a>
                 @if ($photoCredit['author_url'] ?? null)
@@ -33,7 +32,8 @@
                     · <a href="{{ $photoCredit['license'] ?? 'https://creativecommons.org/licenses/by-sa/4.0/' }}">CC BY-SA 4.0</a>
                 @endif
             </small>
-        </footer>
+        </p>
     @endif
+    <x-customer.site-footer :language="$language" />
 </body>
 </html>
