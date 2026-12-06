@@ -98,19 +98,6 @@
 
 .pharmacy-profile-catalog { grid-area:catalog; }
 .pharmacy-catalog-search { margin-block-end:1rem; }
-.pharmacy-catalog-input { display:flex; position:relative; flex:1; min-width:0; }
-.pharmacy-catalog-input input { width:100%; min-height:44px; padding-inline-end:3.25rem; }
-.pharmacy-prescription-link {
-    position:absolute;
-    inset-block:1px;
-    inset-inline-end:1px;
-    display:grid;
-    place-items:center;
-    width:44px;
-    border-radius:7px;
-    color:#654193;
-}
-.pharmacy-prescription-link:hover { background:#edf7f3; }
 .pharmacy-catalog-feedback { display:flex; align-items:center; flex-wrap:wrap; column-gap:.7rem; margin-block-end:.75rem; }
 .pharmacy-profile-catalog a.medicine-catalog-find { display:grid; place-items:center; text-decoration:none; text-align:center; }
 .pharmacy-profile-catalog .customer-list-pagination { justify-content:center; margin-block-start:1rem; }

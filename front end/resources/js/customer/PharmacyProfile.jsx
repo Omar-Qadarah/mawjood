@@ -7,6 +7,7 @@ import { hasMapCoordinates, pharmacyDirectionsUrl } from './medicine-map-locatio
 import { reservationSelectionUrl } from './reservationSelection';
 import CatalogCard from './CatalogCard';
 import SmartMedicineSearch from './SmartMedicineSearch';
+import PrescriptionSearchField from './PrescriptionSearchField';
 import '../admin/admin.css';
 import './reservation.css';
 import './site.css';
@@ -25,7 +26,7 @@ const words = arabic ? {
     closeDetails: 'إغلاق تفاصيل الصيدلية', contact: 'معلومات الصيدلية', copyPhone: 'نسخ رقم الهاتف',
     call: 'اتصل بالصيدلية', noPhone: 'رقم الهاتف غير متوفر.', jfda: 'رقم الصيدلية لدى الغذاء والدواء',
     insurers: 'التأمين المقبول', none: 'غير مدرج', clear: 'مسح البحث', search: 'ابحث باسم الدواء',
-    find: 'بحث', scan: 'اقرأ وصفة طبية', catalog: 'أدوية الصيدلية', loading: 'جارٍ تحميل الأدوية…',
+    find: 'بحث', catalog: 'أدوية الصيدلية', loading: 'جارٍ تحميل الأدوية…',
     empty: 'لم تُدرج هذه الصيدلية أي أدوية.', noMatches: 'لا توجد أدوية مطابقة في هذه الصيدلية.',
     error: 'تعذّر تحميل الأدوية. يرجى المحاولة مرة أخرى.',
     reserve: 'احجز للاستلام', findPharmacies: 'اعثر على الصيدليات', price: 'السعر في هذه الصيدلية',
@@ -39,7 +40,7 @@ const words = arabic ? {
     closeDetails: 'Close pharmacy details', contact: 'Pharmacy details', copyPhone: 'Copy phone number',
     call: 'Call pharmacy', noPhone: 'Phone contact is unavailable.', jfda: 'JFDA pharmacy number',
     insurers: 'Accepted insurers', none: 'None listed', clear: 'Clear search', search: 'Search by medicine name',
-    find: 'Search', scan: 'Read prescription', catalog: 'Medicines at this pharmacy', loading: 'Loading medicines…',
+    find: 'Search', catalog: 'Medicines at this pharmacy', loading: 'Loading medicines…',
     empty: 'This pharmacy has no medicines listed.', noMatches: 'No matching medicines at this pharmacy.',
     error: 'Could not load medicines. Please try again.',
     reserve: 'Reserve for pickup', findPharmacies: 'Find pharmacies', price: 'Price at this pharmacy',
@@ -159,15 +160,10 @@ function MedicineCatalog() {
                 event.preventDefault();
                 search(input.trim());
             }}>
-                <div className="pharmacy-catalog-input">
+                <PrescriptionSearchField href={root.dataset.prescriptionUrl}>
                     <input ref={searchInput} type="search" value={input} dir="auto" maxLength={150}
                         onChange={event => setInput(event.target.value)} aria-label={words.search} placeholder={words.search} />
-                    <a className="pharmacy-prescription-link" href={root.dataset.prescriptionUrl} aria-label={words.scan} title={words.scan}>
-                        <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.7">
-                            <path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5m4-6h8m-8 3h8m-8 3h5" />
-                        </svg>
-                    </a>
-                </div>
+                </PrescriptionSearchField>
                 <button type="submit" className="button primary medicine-search-submit" aria-label={words.find}><Icon name="search" /></button>
             </form>
             <SmartMedicineSearch getInput={() => searchInput.current} onSearch={search} />

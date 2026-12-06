@@ -24,7 +24,10 @@
     @endif
     <div id="mawjood-reserve" data-api-base="{{ url('/api/v1') }}"
         data-csrf-url="{{ url('/sanctum/csrf-cookie') }}"
-        @if ($searchPage) data-places="{{ json_encode(config('jordan'), JSON_THROW_ON_ERROR) }}" @endif
+        @if ($searchPage)
+            data-places="{{ json_encode(config('jordan'), JSON_THROW_ON_ERROR) }}"
+            data-prescription-url="{{ route('customer.prescription', ['lang' => $language], absolute: false) }}"
+        @endif
         data-package-image="{{ asset('images/customer/medicine-package.svg') }}"></div>
     @if ($showNavigation)
         <x-customer.site-footer :language="$language" />

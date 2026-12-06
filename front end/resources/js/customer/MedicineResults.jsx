@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { Icon, Notice } from '../admin/ui';
 import { places } from '../places';
 import SmartMedicineSearch from './SmartMedicineSearch';
+import PrescriptionSearchField from './PrescriptionSearchField';
 import CatalogCard, { MedicinePackageImage } from './CatalogCard';
 import { request } from '../services/laravel';
 import MedicineSearchSidebar, { distances, FilterFields, matchingGovernorates, PageSizeField, pageSizes } from './MedicineSearchSidebar';
@@ -15,6 +16,7 @@ const defaultPageSizes = { cards: mobileLayout.matches ? 6 : 9, list: 6 };
 const params = new URLSearchParams(window.location.search);
 const initialView = params.get('catalog_view') === 'list' ? 'list' : 'cards';
 const arabic = document.documentElement.lang === 'ar';
+const prescriptionUrl = document.getElementById('mawjood-reserve')?.dataset.prescriptionUrl;
 const words = arabic ? {
     didYouMean: 'هل تقصد', questionMark: '؟',
     title: 'البحث عن الأدوية', name: 'اسم الدواء', search: 'بحث', filters: 'الفلاتر', close: 'إغلاق الفلاتر',
@@ -381,8 +383,10 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
                     <form className="medicine-search-field" role="search" onSubmit={submitSearch}>
                         <button type="button" className="medicine-filter-trigger" ref={sheetTrigger} aria-haspopup="dialog"
                             title={words.filters} aria-label={words.filters} onClick={openFilters}><Icon name="adjust" /></button>
-                        <input ref={searchInput} type="search" aria-label={words.name} placeholder={words.name} dir="auto" maxLength={150} value={input}
-                            onChange={event => setInput(event.target.value)} />
+                        <PrescriptionSearchField href={prescriptionUrl}>
+                            <input ref={searchInput} type="search" aria-label={words.name} placeholder={words.name} dir="auto" maxLength={150}
+                                value={input} onChange={event => setInput(event.target.value)} />
+                        </PrescriptionSearchField>
                         <button className="button primary medicine-search-submit" type="submit" aria-label={words.search}
                             title={words.search}><Icon name="search" /></button>
                     </form>
