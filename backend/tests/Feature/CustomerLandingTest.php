@@ -16,6 +16,12 @@ class CustomerLandingTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_demo_medicine_gallery_and_photos_are_unavailable_outside_local_environment(): void
+    {
+        $this->get('/demo/medicines')->assertNotFound();
+        $this->get('/demo/medicines/1/photos/package')->assertNotFound();
+    }
+
     public function test_directory_returns_active_pharmacies_by_distance_or_selected_city(): void
     {
         $near = $this->pharmacy('Near', 'Amman', 31.95, PharmacyStatus::Active);

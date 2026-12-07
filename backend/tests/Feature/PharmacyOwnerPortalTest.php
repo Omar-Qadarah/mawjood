@@ -9,6 +9,7 @@ use App\Models\Reservation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -71,16 +72,24 @@ class PharmacyOwnerPortalTest extends TestCase
             'phone' => '079 123 4567', 'latitude' => 31.95, 'longitude' => 35.91,
             'opening_hours' => [['day' => 'monday', 'opens_at' => '09:00', 'closes_at' => '17:00']],
         ];
+        $this->withoutVite();
         $this->postJson($registration, $payload)->assertUnauthorized();
         $this->actingAs($owner, 'web')->postJson($registration, $payload + ['status' => 'active'])
             ->assertUnprocessable()->assertJsonValidationErrors('status');
         $this->postJson($registration, array_replace($payload, ['city' => 'Irbid']))
             ->assertUnprocessable()->assertJsonValidationErrors('city');
+        $this->postJson($registration, Arr::except($payload, ['latitude']))
+            ->assertUnprocessable()->assertJsonValidationErrors('latitude');
+        $this->assertDatabaseMissing('pharmacies', ['license_no' => $payload['license_no']]);
+
+        // The validation requests share the pharmacy registration rate limit.
+        $this->travel(61)->seconds();
         $this->postJson($registration, $payload)
             ->assertCreated()->assertJsonPath('data.status', 'pending')
             ->assertJsonPath('data.governorate', 'Amman')->assertJsonPath('data.phone', '+962791234567');
 
         $pharmacy = Pharmacy::where('license_no', 'OWNER-APPLICATION')->sole();
+        $profile = '/pharmacies/'.$pharmacy->id;
         $this->getJson(self::API.'/pharmacies')->assertOk()
             ->assertJsonPath('data.0.id', $pharmacy->id)->assertJsonPath('data.0.status', 'pending');
         $this->assertDatabaseHas('memberships', ['pharmacy_id' => $pharmacy->id, 'user_id' => $owner->id, 'role' => 'owner']);
@@ -89,11 +98,13 @@ class PharmacyOwnerPortalTest extends TestCase
         $admin = User::factory()->create(['is_active' => true, 'platform_role' => PlatformRole::Admin]);
 
         $this->app['auth']->forgetGuards();
+        $this->get($profile)->assertNotFound();
         $this->actingAs($admin, 'web')->withServerVariables(['REMOTE_ADDR' => '192.0.2.10'])
             ->postJson($registration, $payload)->assertForbidden();
         $this->postJson('/api/v1/admin/pharmacies/'.$pharmacy->id.'/approve')->assertNoContent();
-
         $this->app['auth']->forgetGuards();
+        $this->get($profile)->assertOk();
+
         $this->actingAs($owner, 'web')->getJson(self::API.'/pharmacies')
             ->assertOk()->assertJsonPath('data.0.status', 'active');
     }

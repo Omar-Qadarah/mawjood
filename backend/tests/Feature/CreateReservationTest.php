@@ -77,6 +77,17 @@ class CreateReservationTest extends TestCase
             ->assertJsonPath('data.0.available_quantity', 38);
     }
 
+    public function test_zero_quantity_does_not_create_a_reservation_or_hold_stock(): void
+    {
+        [$customer, $tablets] = $this->stock();
+        $this->actingAs($customer, 'web')->postJson(self::ENDPOINT, $this->payload($tablets, 0))
+            ->assertUnprocessable()->assertJsonValidationErrors('items.0.quantity');
+
+        $this->assertDatabaseEmpty('reservations');
+        $this->assertDatabaseEmpty('batch_allocations');
+        $this->assertSame(0, (int) $tablets->batches()->sum('quantity_held'));
+    }
+
     public function test_insufficient_stock_on_any_line_leaves_all_stock_and_records_unchanged(): void
     {
         [$customer, $tablets, $liquid] = $this->stock();

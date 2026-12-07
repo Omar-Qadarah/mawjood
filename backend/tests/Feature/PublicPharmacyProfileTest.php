@@ -45,6 +45,7 @@ class PublicPharmacyProfileTest extends TestCase
             ->assertDontSee('private-pharmacy@example.test');
         $this->get('/pharmacies/'.$second->id)->assertOk()->assertViewHas('profile.phone', '+96265551234');
         $this->get('/pharmacies/'.$suspended->id)->assertNotFound();
+        $this->get('/pharmacies/'.($suspended->id + 1))->assertNotFound();
         $this->assertNull($this->get('/pharmacies/'.$invalid->id)->assertOk()->viewData('profile')['phone']);
         $this->assertNull($this->get('/pharmacies/'.$missing->id)->assertOk()->viewData('profile')['phone']);
 

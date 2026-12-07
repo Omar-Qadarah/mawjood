@@ -30,7 +30,9 @@ class ReadPrescriptionTest extends TestCase
         Http::fake();
 
         $this->postJson(self::READ)->assertUnauthorized();
-        $this->actingAs($this->customer(), 'web')->post(self::READ, [
+        $this->actingAs($this->customer(), 'web')->postJson(self::READ)
+            ->assertUnprocessable()->assertJsonValidationErrors(['image', 'consent']);
+        $this->post(self::READ, [
             'image' => $this->photo(),
             'consent' => '0',
         ], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('consent');

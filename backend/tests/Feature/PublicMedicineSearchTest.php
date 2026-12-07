@@ -103,6 +103,9 @@ class PublicMedicineSearchTest extends TestCase
         $this->getJson($addressUrl)->assertOk()->assertJsonPath('data', null);
         $this->getJson($url.'&radius=2')->assertUnprocessable()->assertJsonValidationErrors('address');
         $fields = ['city' => 'Amman', 'street' => 'Demo Street', 'building' => '15', 'latitude' => 31.95, 'longitude' => 35.91];
+        $this->patchJson($addressUrl, array_replace($fields, ['latitude' => 91]))
+            ->assertUnprocessable()->assertJsonValidationErrors('latitude');
+        $this->assertDatabaseMissing('customer_addresses', ['user_id' => $customer->id]);
         $this->patchJson($addressUrl, $fields)->assertOk()->assertJsonPath('data.building', '15')->assertJsonMissingPath('data.user_id');
         $this->getJson($addressUrl)->assertOk()->assertJsonPath('data.street', 'Demo Street');
         $this->getJson($url.'&radius=2')->assertOk()->assertJsonCount(1, 'data')
