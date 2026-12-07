@@ -63,9 +63,9 @@ After installing Composer and frontend dependencies and running `npx playwright 
 php backend/tests/run-all.php
 ```
 
-The command verifies the test database, runs PHPUnit, builds the frontend, and runs Playwright. It stops on the first failure. All three test commands share a database lock. If a run already holds it, the next command exits before touching the schema. Playwright starts its own Laravel server on port 8892. To use an installed Chrome browser, set `MAWJOOD_E2E_BROWSER_CHANNEL=chrome` before running the command.
+The command verifies the test database, builds the frontend, and runs PHPUnit and Playwright. It builds first because some PHPUnit tests render pages that need the Vite manifest. It stops on the first failure. All three test commands share a database lock. If a run already holds it, the next command exits before touching the schema. Playwright starts its own Laravel server on port 8892. To use an installed Chrome browser, set `MAWJOOD_E2E_BROWSER_CHANNEL=chrome` before running the command.
 
-To run a single suite, use `php artisan test` from `backend/` or `npm --prefix "front end" run test:e2e` from the project root after building the frontend.
+After building the frontend, run a single suite with `php artisan test` from `backend/` or `npm --prefix "front end" run test:e2e` from the project root.
 
 Run the lock interruption regression on its own with `php backend/tests/test-lock-interruption.php`. It uses advisory locks on the test schema and runs without migrations or fixtures.
 
