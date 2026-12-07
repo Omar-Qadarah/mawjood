@@ -36,7 +36,7 @@ class SmartMedicineSearchController extends Controller
                 abort(502, 'Smart search is unavailable. Use the standard medicine search.');
             }
 
-            $term = $match['term'] === null ? null : $resolve->execute($match['term'], $data['search']);
+            $term = $resolve->execute($match['term'], $data['search']);
             $metadata = [
                 'status' => $term !== null ? 'ok' : 'rejected',
                 'error_code' => $term !== null ? null : 'no_medicine_named',

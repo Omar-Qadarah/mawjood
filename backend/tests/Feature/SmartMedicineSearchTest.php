@@ -71,8 +71,82 @@ class SmartMedicineSearchTest extends TestCase
 
         $this->postJson(self::URL, ['search' => 'Demovix'])->assertUnprocessable()
             ->assertJsonPath('code', 'no_medicine_named');
+        $this->postJson(self::URL, ['search' => 'dmvx'])->assertUnprocessable()
+            ->assertJsonPath('code', 'no_medicine_named');
         $this->postJson(self::URL, ['search' => 'Demovex'])->assertOk()
             ->assertJsonPath('suggested_term', 'Demovex');
+    }
+
+    public function test_smart_search_resolves_missing_vowels_and_swapped_letters_against_the_catalog(): void
+    {
+        $this->seed(DemoMedicineSeeder::class);
+        $original = Medicine::where('name_en', 'Demo Paracetamol Tablets')->sole();
+        foreach (['Panadol', 'Selvox'] as $brand) {
+            $original->replicate(['barcode', 'jfda_registration_no'])
+                ->fill(['name_en' => $brand.' Tablet', 'brand_name' => $brand])->save();
+        }
+
+        Http::preventStrayRequests();
+        Http::fake(['http://127.0.0.1:11434/api/chat' => Http::sequence()
+            ->push($this->modelReply(null))
+            ->push($this->modelReply('prctaml'))
+            ->push($this->modelReply('Paracetamol'))
+            ->push($this->modelReply('Slevox'))
+            ->push($this->modelReply('Panadol'))]);
+
+        $this->postJson(self::URL, ['search' => 'pndl'])->assertOk()
+            ->assertJsonPath('suggested_term', 'Panadol');
+        $this->postJson(self::URL, ['search' => 'prctaml'])->assertOk()
+            ->assertJsonPath('suggested_term', 'Paracetamol');
+        $this->postJson(self::URL, ['search' => 'Do you stock prctml tablets?'])->assertOk()
+            ->assertJsonPath('suggested_term', 'Paracetamol');
+        $this->postJson(self::URL, ['search' => 'Slevox'])->assertOk()
+            ->assertJsonPath('suggested_term', 'Selvox');
+        $this->postJson(self::URL, ['search' => 'pnd'])->assertUnprocessable()
+            ->assertJsonPath('code', 'no_medicine_named');
+    }
+
+    public function test_smart_search_resolves_spacing_and_repeated_letters_without_guessing(): void
+    {
+        $this->seed(DemoMedicineSeeder::class);
+        $original = Medicine::where('name_en', 'Demo Paracetamol Tablets')->sole();
+        foreach (['Panadol', 'Panadol Extra', 'Demovax', 'Demo Vax', 'Novera 50'] as $brand) {
+            $original->replicate(['barcode', 'jfda_registration_no'])
+                ->fill(['name_en' => $brand.' Tablet', 'brand_name' => $brand])->save();
+        }
+
+        Http::preventStrayRequests();
+        Http::fake(['http://127.0.0.1:11434/api/chat' => Http::sequence()
+            ->push($this->modelReply(null))
+            ->push($this->modelReply('Panadol'))
+            ->push($this->modelReply(null))
+            ->push($this->modelReply(null))
+            ->push($this->modelReply('Panadol Extra'))
+            ->push($this->modelReply('Demo Vax'))
+            ->push($this->modelReply('Demovax'))
+            ->push($this->modelReply('Novera 50'))
+            ->push($this->modelReply('Panadol'))
+            ->push($this->modelReply('Paracetamol'))]);
+
+        foreach ([
+            'panadolextra' => 'Panadol Extra',
+            'Panad ol' => 'Panadol',
+            'panaaadoool' => 'Panadol',
+            'باراااسييتامول' => 'باراسيتامول',
+            'Do you have panadolextra?' => 'Panadol Extra',
+        ] as $query => $term) {
+            $this->postJson(self::URL, ['search' => $query])->assertOk()->assertJsonPath('suggested_term', $term);
+        }
+        $this->postJson(self::URL, ['search' => 'de movax'])->assertUnprocessable()
+            ->assertJsonPath('code', 'no_medicine_named');
+        $this->postJson(self::URL, ['search' => 'Demo Vax'])->assertOk()
+            ->assertJsonPath('suggested_term', 'Demo Vax');
+        $this->postJson(self::URL, ['search' => 'Novera 500'])->assertUnprocessable()
+            ->assertJsonPath('code', 'no_medicine_named');
+        $this->postJson(self::URL, ['search' => 'Do you have Panadol and Demovax?'])->assertUnprocessable()
+            ->assertJsonPath('code', 'no_medicine_named');
+        $this->postJson(self::URL, ['search' => 'Paracetamol, please'])->assertOk()
+            ->assertJsonPath('suggested_term', 'Paracetamol');
     }
 
     public function test_rejections_and_provider_failures_are_logged_without_provider_messages(): void
