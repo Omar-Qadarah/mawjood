@@ -11,6 +11,8 @@ use App\Models\User;
 use Database\Seeders\DemoInventorySeeder;
 use Database\Seeders\DemoMedicineSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class CompletePrescriptionStockTest extends TestCase
@@ -100,6 +102,45 @@ class CompletePrescriptionStockTest extends TestCase
             ->assertJsonCount(1, 'data.0.items')->assertJsonPath('data.0.items.0.quantity', 2)
             ->assertJsonPath('data.0.items.0.selected_listing_id', null)
             ->assertJsonCount(2, 'data.0.items.0.packages');
+    }
+
+    public function test_wrong_strength_returns_other_packages_with_no_default_selection(): void
+    {
+        Http::preventStrayRequests();
+        User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);
+        $this->seed([DemoMedicineSeeder::class, DemoInventorySeeder::class]);
+        $this->actingAs(User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]), 'web');
+
+        $this->postJson(self::ENDPOINT, ['items' => [
+            ['name' => 'Paracetamol', 'strength' => '999 mg', 'quantity' => 1],
+        ]])->assertOk()->assertJsonPath('data.0.items.0.strength_mismatch', true)
+            ->assertJsonPath('data.0.items.0.selected_listing_id', null)
+            ->assertJsonCount(2, 'data.0.items.0.packages');
+
+        Http::assertNothingSent();
+    }
+
+    public function test_misspelled_name_uses_local_smart_search_and_requires_a_package_choice(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake(['http://127.0.0.1:11434/api/chat' => Http::response([
+            'done' => true, 'done_reason' => 'stop',
+            'message' => ['content' => '{"term":"Paracetamol"}'],
+        ])]);
+        User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);
+        $this->seed([DemoMedicineSeeder::class, DemoInventorySeeder::class]);
+        $this->actingAs(User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]), 'web');
+
+        $this->postJson(self::ENDPOINT, ['items' => [
+            ['name' => 'Paracetmol', 'strength' => '500 mg', 'quantity' => 1],
+        ]])->assertOk()->assertJsonPath('data.0.items.0.name', 'Paracetmol')
+            ->assertJsonPath('data.0.items.0.suggested_name', 'Paracetamol')
+            ->assertJsonPath('data.0.items.0.strength_mismatch', false)
+            ->assertJsonPath('data.0.items.0.selected_listing_id', null)
+            ->assertJsonCount(1, 'data.0.items.0.packages');
+
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request) => $request['messages'][1]['content'] === 'Paracetmol');
     }
 
     public function test_search_does_not_count_the_same_listing_for_multiple_confirmed_lines(): void

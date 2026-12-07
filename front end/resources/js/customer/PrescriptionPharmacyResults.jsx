@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Field } from '../admin/ui';
 
+const arabic = document.documentElement.lang === 'ar';
+
 function PharmacyMatch({ match, partial, busy, onChoose }) {
     const [selectedIds, setSelectedIds] = useState(() => match.items.map(item => item.selected_listing_id));
     const { pharmacy, items } = match;
@@ -29,12 +31,16 @@ function PharmacyMatch({ match, partial, busy, onChoose }) {
                 }
 
                 return <div className="prescription-stock-option" key={index}>
+                    {item.suggested_name && <p role="status">{arabic ? 'هل تقصد' : 'Did you mean'} <bdi>{item.suggested_name}</bdi>?</p>}
+                    {item.strength_mismatch && <p role="status">{arabic
+                        ? 'لا يوجد تطابق مع التركيز المدخل. تحقّق من الوصفة قبل اختيار عبوة بتركيز مختلف.'
+                        : 'No package matches the entered strength. Check the prescription before choosing a different strength.'}</p>}
                     <Field label={medicine + ' · ' + item.quantity + ' requested'}>
                         <select value={selectedIds[index] ?? ''} disabled={busy} onChange={event => {
                             const selected = event.target.value ? Number(event.target.value) : null;
                             setSelectedIds(current => current.map((id, line) => line === index ? selected : id));
                         }}>
-                            {(partial || !item.strength) && <option value="">{partial ? 'Skip this medicine' : 'Choose a package'}</option>}
+                            {(partial || !item.strength || item.strength_mismatch || item.suggested_name) && <option value="">{partial ? 'Skip this medicine' : 'Choose a package'}</option>}
                             {item.packages.map(option => <option key={option.id} value={option.id}>
                                 {[option.medicine.name_en, option.medicine.strength_text, `${option.medicine.pack_size} ${option.medicine.pack_unit}`, `${option.selling_price} ${option.currency}`].filter(Boolean).join(' · ')}
                                 {partial && ' · ' + Math.min(item.quantity, option.available_quantity) + ' available for this order'}
