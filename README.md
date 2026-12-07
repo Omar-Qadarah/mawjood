@@ -53,15 +53,20 @@ Open [the owner portal](http://127.0.0.1:8000/owner) and sign in with a customer
 - **Edit pharmacy** updates the selected pharmacy’s contact details, map location and opening hours.
 - **Profile settings** in the account menu lets owners update their account name, profile photo and password.
 
-## Test on MySQL
+## Tests
 
-From `backend/`, create a dedicated empty test database first. Laravel tests refresh the schema, so use a database reserved for tests.
+Create a dedicated MySQL or MariaDB schema named **mawjood_phpunit_test** before running the suites. PHPUnit refreshes this schema. Playwright applies pending migrations and seeds test accounts and stock.
 
-```powershell
-$env:DB_CONNECTION = 'mysql'
-$env:DB_DATABASE = 'mawjood_test'
-php artisan test
-Remove-Item Env:DB_CONNECTION, Env:DB_DATABASE
+After installing Composer and frontend dependencies and running `npx playwright install chromium` from `front end/`, run both suites from the project root:
+
+```sh
+php backend/tests/run-all.php
 ```
+
+The command verifies the test database, runs PHPUnit, builds the frontend, and runs Playwright. It stops on the first failure. All three test commands share a database lock. If a run already holds it, the next command exits before touching the schema. Playwright starts its own Laravel server on port 8892. To use an installed Chrome browser, set `MAWJOOD_E2E_BROWSER_CHANNEL=chrome` before running the command.
+
+To run a single suite, use `php artisan test` from `backend/` or `npm --prefix "front end" run test:e2e` from the project root after building the frontend.
+
+Run the lock interruption regression on its own with `php backend/tests/test-lock-interruption.php`. It uses advisory locks on the test schema and runs without migrations or fixtures.
 
 For a short demo, sign in, show the overview, approve a pending pharmacy, search the medicine catalog, and open a pharmacy’s inventory batches. Sign out from the sidebar.

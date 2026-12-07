@@ -13,6 +13,7 @@
 /.zed
 /backend/auth.json
 /front end/node_modules
+/front end/test-results/
 /backend/public/build
 /backend/public/hot
 /backend/public/storage

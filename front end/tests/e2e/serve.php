@@ -1,0 +1,77 @@
+<?php
+
+use App\Enums\PlatformRole;
+use App\Models\Pharmacy;
+use App\Models\User;
+use Database\Seeders\DemoInventorySeeder;
+use Database\Seeders\DemoMedicineSeeder;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\Console\Output\ConsoleOutput;
+use Tests\TestDatabaseLock;
+
+chdir(__DIR__.'/../../../backend');
+require 'vendor/autoload.php';
+
+$database = TestDatabaseLock::DATABASE;
+$environment = [
+    'APP_ENV' => 'testing',
+    'APP_URL' => 'http://127.0.0.1:8892',
+    'APP_CONFIG_CACHE' => 'bootstrap/cache/config.playwright.php',
+    'DB_CONNECTION' => 'mysql',
+    'DB_DATABASE' => $database,
+    'DB_URL' => '',
+    'BCRYPT_ROUNDS' => '4',
+    'SANCTUM_STATEFUL_DOMAINS' => '127.0.0.1:8892',
+    'SESSION_DRIVER' => 'file',
+    'SESSION_COOKIE' => 'mawjood_playwright_session',
+    'SESSION_DOMAIN' => '(null)',
+    'SESSION_SECURE_COOKIE' => 'false',
+    'CACHE_STORE' => 'array',
+    'MAIL_MAILER' => 'array',
+    'QUEUE_CONNECTION' => 'sync',
+    'STRIPE_RESERVATION_SANDBOX' => 'false',
+    'GEMINI_API_KEY' => '(null)',
+    'OPENAI_API_KEY' => '(null)',
+    'PHOTON_SEARCH_URL' => 'http://127.0.0.1:1/api/',
+];
+
+foreach ($environment as $key => $value) {
+    putenv("$key=$value");
+    $_ENV[$key] = $_SERVER[$key] = $value;
+}
+
+TestDatabaseLock::acquireSuite();
+
+$app = require 'bootstrap/app.php';
+$app->make(Kernel::class)->bootstrap();
+
+$output = new ConsoleOutput();
+$output->writeln('Playwright database: '.$database);
+
+if (Artisan::call('migrate', ['--force' => true], $output) !== 0) {
+    exit(1);
+}
+
+DB::transaction(function (): void {
+    foreach (['admin', 'owner', 'customer'] as $role) {
+        $user = User::firstOrNew(['email' => "playwright-$role@example.test"]);
+        $user->forceFill([
+            'name' => 'Playwright '.ucfirst($role),
+            'password' => 'Playwright-test1!',
+            'locale' => 'en',
+            'platform_role' => $role === 'admin' ? PlatformRole::Admin : PlatformRole::Customer,
+            'is_active' => true,
+        ])->save();
+    }
+
+    app(DemoMedicineSeeder::class)->run();
+    app(DemoInventorySeeder::class)->run();
+
+    $owner = User::where('email', 'playwright-owner@example.test')->sole();
+    $pharmacy = Pharmacy::where('license_no', 'MAWJOOD-DEMO-STOCK')->sole();
+    $owner->pharmacies()->syncWithoutDetaching([$pharmacy->id => ['role' => 'owner', 'is_active' => true]]);
+});
+
+exit(Artisan::call('serve', ['--host' => '127.0.0.1', '--port' => 8892, '--tries' => 1, '--no-reload' => true], $output));
