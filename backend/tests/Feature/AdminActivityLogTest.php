@@ -32,7 +32,8 @@ class AdminActivityLogTest extends TestCase
             'longitude' => 35.91,
             'status' => 'pending',
         ];
-        $id = $this->postJson(self::PHARMACIES, $details)->assertCreated()->json('data.id');
+        $owner = User::factory()->create();
+        $id = $this->postJson(self::PHARMACIES, $details + ['owner_email' => $owner->email])->assertCreated()->json('data.id');
         $path = self::PHARMACIES.'/'.$id;
         $this->postJson($path.'/approve')->assertNoContent();
         $this->postJson($path.'/approve')->assertConflict();
@@ -40,7 +41,9 @@ class AdminActivityLogTest extends TestCase
         $details['name_en'] = 'Renamed Pharmacy';
         $this->putJson($path, $details)->assertOk();
         $this->putJson($path, $details)->assertOk();
-        $this->deleteJson($path)->assertOk();
+        $this->deleteJson($path)->assertConflict();
+        $legacy = Pharmacy::create(array_replace($details, ['name_en' => 'Legacy Pharmacy', 'license_no' => 'AUDIT-LEGACY']));
+        $this->deleteJson(self::PHARMACIES.'/'.$legacy->id)->assertOk();
 
         AuditLog::forceCreate([
             'action' => 'reservation.expired', 'subject_type' => Reservation::class,
@@ -55,7 +58,7 @@ class AdminActivityLogTest extends TestCase
             ->assertJsonPath('meta.total', 6)
             ->assertJsonPath('data.0.actor', 'System')
             ->assertJsonPath('data.1.action', 'pharmacy.deleted')
-            ->assertJsonPath('data.1.subject_name', 'Renamed Pharmacy')
+            ->assertJsonPath('data.1.subject_name', 'Legacy Pharmacy')
             ->assertJsonPath('data.1.actor', 'Dashboard Admin')
             ->assertJsonPath('data.2.action', 'pharmacy.updated')
             ->assertJsonPath('data.3.action', 'pharmacy.approved')
@@ -68,7 +71,7 @@ class AdminActivityLogTest extends TestCase
         $this->getJson(self::LOG.'?action=pharmacy.updated&actor=named&search=Dashboard%20Admin')->assertOk()
             ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.subject_name', 'Renamed Pharmacy');
         $this->getJson(self::LOG.'?search=Renamed%20Pharmacy')->assertOk()
-            ->assertJsonPath('meta.total', 2);
+            ->assertJsonPath('meta.total', 1);
         $this->getJson(self::LOG.'?search=Reservation%20%2319&actor=system')->assertOk()
             ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.action', 'reservation.expired');
         $this->getJson(self::LOG.'?actor=unrecorded&sort=when&direction=asc')->assertOk()

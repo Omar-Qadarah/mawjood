@@ -23,6 +23,14 @@ class PharmacyApprovalTest extends TestCase
 
         $this->actingAs($admin, 'web')
             ->patchJson("/api/v1/admin/pharmacies/{$pharmacy->id}", ['status' => 'active'])
+            ->assertConflict();
+        $this->assertSame(PharmacyStatus::Pending, $pharmacy->fresh()->status);
+
+        $owner = User::factory()->create();
+        $this->patchJson("/api/v1/admin/pharmacies/{$pharmacy->id}", ['owner_email' => $owner->email])
+            ->assertOk();
+        $this
+            ->patchJson("/api/v1/admin/pharmacies/{$pharmacy->id}", ['status' => 'active'])
             ->assertOk()
             ->assertJsonPath('data.status', 'active');
 

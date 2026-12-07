@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Actions\Pharmacy\RequirePharmacyOwner;
 use App\Enums\PlatformRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\SaveCustomerRequest;
@@ -72,13 +73,16 @@ class CustomerController extends Controller
             abort_if($customer->anonymized_at !== null, 409, 'An anonymized account cannot be edited.');
 
             if ($request->has('is_active')) {
+                if (! $request->boolean('is_active')) {
+                    RequirePharmacyOwner::beforeDeactivating($customer);
+                }
                 $customer->is_active = $request->boolean('is_active');
             }
 
             $customer->fill($request->safe()->except('is_active'))->save();
 
             return $customer;
-        });
+        }, attempts: 3);
 
         return CustomerResource::make($customer->refresh()->loadCount('memberships'));
     }

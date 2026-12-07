@@ -17,6 +17,7 @@ class PharmacyApprovalController extends Controller
         DB::transaction(function () use ($request, $pharmacy, $activity): void {
             $pharmacy = Pharmacy::query()->lockForUpdate()->findOrFail($pharmacy->id);
             abort_unless($pharmacy->status === PharmacyStatus::Pending, 409, 'This pharmacy is no longer pending. Reopen its details to see its current status.');
+            abort_unless($pharmacy->memberships()->activeOwners()->exists(), 409, 'Assign an active owner to this pharmacy before approving it.');
 
             $pharmacy->status = PharmacyStatus::Active;
             $pharmacy->save();

@@ -53,6 +53,7 @@ class MawjoodVerifiedPharmacySeeder extends Seeder
                 if ($pharmacy->isDirty()) {
                     $pharmacy->save();
                 }
+                DemoPharmacyOwner::ensure($pharmacy);
             }
         }, attempts: 3);
     }

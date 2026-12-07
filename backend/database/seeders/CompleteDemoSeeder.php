@@ -111,7 +111,7 @@ class CompleteDemoSeeder extends Seeder
                 foreach ([[$owner, MembershipRole::Owner], [$staff, MembershipRole::Staff]] as [$user, $role]) {
                     Membership::forceCreate([
                         'user_id' => $user->id, 'pharmacy_id' => $pharmacy->id, 'role' => $role,
-                        'is_active' => $status !== PharmacyStatus::Suspended,
+                        'is_active' => $role === MembershipRole::Owner || $status !== PharmacyStatus::Suspended,
                     ]);
                 }
                 DB::table('audit_logs')->insert([

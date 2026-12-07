@@ -2,6 +2,7 @@
 namespace App\Actions\Pharmacy;
 
 use App\Enums\MembershipRole;
+use App\Enums\PlatformRole;
 use App\Models\Membership;
 use App\Models\Pharmacy;
 use App\Models\User;
@@ -14,7 +15,8 @@ class RegisterPharmacyAction
     public function execute(User $user, array $data): Pharmacy
     {
         return DB::transaction(function () use ($user, $data) {
-
+            $user = User::query()->lockForUpdate()->findOrFail($user->id);
+            abort_unless($user->is_active && $user->anonymized_at === null && $user->platform_role === PlatformRole::Customer, 403);
             $pharmacy = Pharmacy::create($data);
 
             $membership = new Membership();

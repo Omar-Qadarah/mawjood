@@ -101,6 +101,7 @@ class JordanDirectorySeeder extends Seeder
             if ($pharmacy->isDirty()) {
                 $pharmacy->save();
             }
+            DemoPharmacyOwner::ensure($pharmacy);
         }
     }
 }

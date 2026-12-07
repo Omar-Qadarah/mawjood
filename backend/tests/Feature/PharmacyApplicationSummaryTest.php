@@ -95,6 +95,10 @@ class PharmacyApplicationSummaryTest extends TestCase
 
         $this->app['auth']->forgetGuards();
         $this->actingAs(User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]), 'web');
+        $this->postJson($path)->assertConflict();
+        $this->assertSame(PharmacyStatus::Pending, $pending->fresh()->status);
+        $owner = User::factory()->create();
+        $owner->pharmacies()->attach($pending->id, ['role' => 'owner', 'is_active' => true]);
         $this->postJson($path)->assertNoContent();
         $this->assertSame(PharmacyStatus::Active, $pending->fresh()->status);
         $this->postJson($path)->assertConflict();

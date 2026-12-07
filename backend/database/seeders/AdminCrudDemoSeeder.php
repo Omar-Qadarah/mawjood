@@ -72,6 +72,7 @@ class AdminCrudDemoSeeder extends Seeder
     {
         $pharmacy = Pharmacy::firstOrNew(['license_no' => 'MAWJOOD-DEMO-'.$suffix]);
         if ($pharmacy->exists) {
+            DemoPharmacyOwner::ensure($pharmacy);
             return;
         }
 
@@ -90,6 +91,7 @@ class AdminCrudDemoSeeder extends Seeder
             $pharmacy->forceFill(['created_at' => $registeredAt, 'updated_at' => $registeredAt]);
         }
         $pharmacy->save();
+        DemoPharmacyOwner::ensure($pharmacy);
     }
 
     private function weeklyPharmacies(): void

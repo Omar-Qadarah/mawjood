@@ -179,6 +179,9 @@ export function PharmacyForm({ pharmacy, initialFields, registration = false, ow
                     defaultValue={pharmacy?.[key] ?? initialFields?.[key] ?? ''} maxLength={key === 'address' ? 255 : key === 'license_no' ? 100 : key === 'phone' ? 30 : key === 'email' ? 190 : 150}
                     required={!['phone', 'email'].includes(key)} placeholder={key === 'phone' ? '079 123 4567' : undefined} />
             </Field>)}
+            {!registration && !ownerEditing && <Field label={pharmacy ? 'Add owner by email (optional)' : 'Owner’s account email'}>
+                <input name="owner_email" type="email" maxLength={190} required={!pharmacy} />
+            </Field>}
             <Field label="Governorate"><select name="governorate" value={governorate} required={!pharmacy || Boolean(pharmacy.governorate)}
                 onChange={(event) => {
                     areaRevision.current++;

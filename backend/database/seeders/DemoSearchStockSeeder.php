@@ -61,6 +61,7 @@ class DemoSearchStockSeeder extends Seeder
                     $pharmacy->status = PharmacyStatus::Active;
                     $pharmacy->save();
                 }
+                DemoPharmacyOwner::ensure($pharmacy);
 
                 if ($insurer) {
                     $company = InsuranceCompany::firstOrCreate(['name' => $insurer], ['is_active' => true]);

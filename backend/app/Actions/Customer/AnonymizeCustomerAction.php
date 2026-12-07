@@ -2,6 +2,7 @@
 
 namespace App\Actions\Customer;
 
+use App\Actions\Pharmacy\RequirePharmacyOwner;
 use App\Enums\PlatformRole;
 use App\Enums\ReservationStatus;
 use App\Models\AuditLog;
@@ -34,6 +35,7 @@ class AnonymizeCustomerAction
                     409, 'Finish or cancel your active reservations before deleting your account.');
             }
 
+            RequirePharmacyOwner::beforeDeactivating($customer);
             $email = $customer->email;
             $photos = array_values(array_unique(array_filter([$customer->avatar_path, $customer->avatar_original_path])));
             $customer->forceFill([
@@ -81,6 +83,6 @@ class AnonymizeCustomerAction
             }
 
             return $customer;
-        });
+        }, attempts: 3);
     }
 }

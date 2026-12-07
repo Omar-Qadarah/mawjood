@@ -22,7 +22,7 @@ class AdminManagementTest extends TestCase
     public function test_weekly_hours_and_language_rules(): void
     {
         $this->actingAs($this->admin(), 'web');
-        $payload = $this->pharmacyData();
+        $payload = $this->pharmacyData() + ['owner_email' => User::factory()->create()->email];
         $slot = ['day' => 'sunday', 'opens_at' => '09:00', 'closes_at' => '17:00'];
 
         $id = $this->postJson('/api/v1/admin/pharmacies', $payload + ['opening_hours' => [$slot]])
@@ -52,8 +52,10 @@ class AdminManagementTest extends TestCase
     public function test_admin_can_create_an_active_pharmacy_with_jordanian_details(): void
     {
         $slot = ['date' => '2026-12-01', 'opens_at' => '09:00', 'closes_at' => '13:00'];
+        $owner = User::factory()->create();
         $id = $this->actingAs($this->admin(), 'web')
             ->postJson('/api/v1/admin/pharmacies', $this->pharmacyData() + [
+                'owner_email' => $owner->email,
                 'status' => 'active',
                 'phone' => '079 123 4567',
                 'opening_hours' => [$slot],
@@ -69,12 +71,50 @@ class AdminManagementTest extends TestCase
             ->assertJsonPath('data.0.id', $id);
         $this->getJson('/api/v1/admin/pharmacies/'.$id)
             ->assertJsonPath('data.governorate', 'Amman');
+        $this->assertDatabaseHas('memberships', [
+            'pharmacy_id' => $id, 'user_id' => $owner->id, 'role' => 'owner', 'is_active' => true,
+        ]);
+    }
+
+    public function test_admin_cannot_create_a_pharmacy_without_an_eligible_owner(): void
+    {
+        $admin = $this->admin();
+        $this->actingAs($admin, 'web');
+        $path = '/api/v1/admin/pharmacies';
+        $payload = $this->pharmacyData();
+        $this->postJson($path, $payload)->assertUnprocessable()->assertJsonValidationErrors('owner_email');
+
+        $inactive = User::factory()->create(['is_active' => false]);
+        foreach ([$admin->email, $inactive->email, 'missing@example.test'] as $email) {
+            $this->postJson($path, $payload + ['owner_email' => $email])
+                ->assertUnprocessable()->assertJsonValidationErrors('owner_email');
+        }
+        $this->assertDatabaseMissing('pharmacies', ['license_no' => $payload['license_no']]);
+    }
+
+    public function test_admin_can_deactivate_an_owner_only_after_assigning_another_owner(): void
+    {
+        $this->actingAs($this->admin(), 'web');
+        $owner = User::factory()->create();
+        $replacement = User::factory()->create();
+        $pharmacy = Pharmacy::create($this->pharmacyData());
+        $owner->pharmacies()->attach($pharmacy->id, ['role' => 'owner', 'is_active' => true]);
+        $replacement->pharmacies()->attach($pharmacy->id, ['role' => 'staff', 'is_active' => true]);
+        $customer = '/api/v1/admin/customers/'.$owner->id;
+        $this->patchJson($customer, ['is_active' => false])->assertConflict();
+        $this->assertTrue($owner->fresh()->is_active);
+
+        $this->patchJson('/api/v1/admin/pharmacies/'.$pharmacy->id, ['owner_email' => $replacement->email])->assertOk();
+        $this->patchJson($customer, ['is_active' => false])->assertOk()->assertJsonPath('data.is_active', false);
+        $this->assertDatabaseHas('memberships', [
+            'pharmacy_id' => $pharmacy->id, 'user_id' => $replacement->id, 'role' => 'owner', 'is_active' => true,
+        ]);
     }
 
     public function test_pharmacy_validation_rejects_bad_phone_city_and_hours(): void
     {
         $this->actingAs($this->admin(), 'web');
-        $payload = $this->pharmacyData();
+        $payload = $this->pharmacyData() + ['owner_email' => User::factory()->create()->email];
         $this->postJson('/api/v1/admin/pharmacies', array_replace($payload, [
             'city' => 'Irbid',
             'phone' => '123',

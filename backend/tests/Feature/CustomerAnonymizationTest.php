@@ -57,6 +57,9 @@ class CustomerAnonymizationTest extends TestCase
         $this->actingAs($customer, 'web')->postJson($path.'/anonymize')->assertForbidden();
         $this->app['auth']->forgetGuards();
         $this->actingAs($admin, 'web')->postJson('/api/v1/admin/customers/'.$admin->id.'/anonymize')->assertNotFound();
+        $this->postJson($path.'/anonymize')->assertConflict();
+        $this->assertNull($customer->fresh()->anonymized_at);
+        User::factory()->create()->pharmacies()->attach($pharmacy->id, ['role' => 'owner', 'is_active' => true]);
         $result = $this->postJson($path.'/anonymize')->assertOk()
             ->assertJsonPath('data.id', $customer->id)->assertJsonPath('data.name', 'Anonymized customer')
             ->assertJsonPath('data.email', null)->assertJsonPath('data.is_active', false)->assertJsonPath('data.memberships_count', 1);

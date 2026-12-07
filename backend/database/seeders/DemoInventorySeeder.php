@@ -70,6 +70,7 @@ class DemoInventorySeeder extends Seeder
                 $pharmacy->status = PharmacyStatus::Active;
                 $pharmacy->save();
             }
+            DemoPharmacyOwner::ensure($pharmacy);
 
             $receivedAt = now();
             foreach ($stock as $name => $listing) {
