@@ -74,7 +74,7 @@ function Page({ Screen }) {
     }, [data, portal]);
 
     const key = portal ? location.pathname : location.pathname + location.search;
-    return <Screen key={data.mode === 'reset' ? location.key : key} {...data} />;
+    return <Screen key={data.mode === 'reset' ? location.key + location.hash : key} {...data} />;
 }
 
 function Navigation() {

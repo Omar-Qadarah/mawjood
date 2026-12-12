@@ -28,3 +28,25 @@ test('customer links retain the document, history, language and focus anchors', 
     expect(documents).toHaveLength(1);
     expect(errors).toEqual([]);
 });
+
+test('reset links update when only the fragment changes', async ({ page }) => {
+    const url = '/reset-password?lang=en';
+    await page.goto(url);
+    const invalid = page.getByText('The reset link is invalid or expired.');
+    await expect(invalid).toBeVisible();
+
+    await page.goto(url + '#email=customer%40example.test&token=fictional');
+    await expect(page.locator('#account-password')).toBeVisible();
+    await page.goBack();
+    await expect(invalid).toBeVisible();
+});
+
+test('search draws the bundled map when external tiles are unavailable', async ({ page, baseURL }) => {
+    await page.route(/^https?:\/\//, route => new URL(route.request().url()).origin === new URL(baseURL).origin
+        ? route.continue() : route.abort());
+    await page.goto('/search?lang=en&search=Demo%20Paracetamol%20Tablets');
+    const map = page.locator('.medicine-map');
+    await expect(map).toHaveAttribute('aria-busy', 'false', { timeout: 15000 });
+    await map.getByLabel('Zoom out').click();
+    await map.getByLabel('Zoom in').click();
+});

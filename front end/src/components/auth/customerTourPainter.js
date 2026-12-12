@@ -49,7 +49,7 @@ export function loadTourGeometry() {
 
 function loadDistrict(city) {
   if (districtPromises.has(city)) return districtPromises.get(city);
-  const promise = districtImports['./tour-geography' + city + '.json']().then(async district => {
+  const promise = districtImports['./tour-geography/' + city + '.json']().then(async district => {
     const blob = new Blob([Uint8Array.from(atob(district.geometry), value => value.charCodeAt(0))]);
     const bytes = new Uint8Array(await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
     let index = 0, x = 0, y = 0;
