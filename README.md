@@ -1,72 +1,76 @@
-# Mawjood Admin Dashboard
+# Mawjood | موجود
 
-Mawjood connects customers with pharmacies that have medicine in stock. This Laravel 12 and React dashboard is the administrative part of the Orange Coding Academy Masterpiece project.
+Mawjood helps people in Jordan find a medicine before making a trip to the pharmacy. Customers can compare prices and availability, reserve several medicines at one pharmacy, and get a pickup code once the pharmacy confirms the order. For card payments, the code appears after payment succeeds.
 
-## Project layout
+Mawjood is an Orange Coding Academy Masterpiece project. The site supports Arabic and English, with light and dark themes.
 
-- `backend/` contains Laravel, API routes, database migrations, Blade templates, and tests.
-- `front end/` contains React and Vite. Vite builds into `backend/public/build`, so the pages and API share a single origin for session authentication.
+## How it works
+
+- **Customers** can search by medicine or active ingredient, use Smart Search for misspellings, and find nearby pharmacies on the map. They can also upload a prescription, track a reservation, and review the pharmacy after pickup.
+- **Pharmacy owners** manage stock, batches, and expiry dates. They review reservations, verify pickup codes, and track sales and gross profit.
+- **Admins** review pharmacy applications and changes, manage the medicine catalog and insurance companies, and monitor reservations and service fees.
 
 ## Run locally
 
-1. From the project root, run `npm --prefix "front end" ci` and `npm --prefix "front end" run build`. Then enter `backend/` and run `composer install`. Run the remaining PHP commands from `backend/`.
-2. Copy `.env.example` to `.env` and run `php artisan key:generate`.
-3. Create a MySQL or MariaDB database. Set `DB_CONNECTION=mysql` and the database name, host, port, and credentials in `.env`.
-4. Run `php artisan migrate`.
-5. Set `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` in your local `.env`. Then run these seeders in order.
+The Laravel 12 API lives in `backend/`. The React 19 app lives in `front end/`. Vite builds the frontend into `backend/public/build`, so both run on the same URL.
 
-   ```sh
-   php artisan db:seed --class=AdminUserSeeder
-   php artisan db:seed --class=DemoMedicineSeeder
-   php artisan db:seed --class=DemoInventorySeeder
-   ```
+You'll need PHP 8.2 or later, Composer, Node.js 22.12 or later, npm, and MySQL or MariaDB.
 
-6. Run `php artisan serve --host=127.0.0.1 --port=8000`. Open [the admin sign-in](http://127.0.0.1:8000/login) and use the admin credentials you set above.
+### 1. Install dependencies
 
-For React hot reload, run `npm --prefix "front end" run dev` from the project root in a separate terminal and keep browsing the Laravel URL. For Apache, use `backend/public` as the document root.
+From the project root, run these commands in PowerShell.
 
-Customer signup is available at `/signup`. API clients calling `POST /api/v1/auth/register` must send `password_confirmation` matching `password`.
+```powershell
+npm --prefix "front end" ci
+npm run build
+cd backend
+composer install
+```
 
-Admin password reset links expire after 10 minutes. Set `APP_URL` to your browser-facing Mawjood URL. Configure a mail transport to deliver reset links to an inbox. With the local `MAIL_MAILER=log` setting, use Laravel's log to find the test email.
+### 2. Set up the database
 
-On XAMPP, use `C:\xampp\php\php.exe` in place of `php` if PHP is missing from your PATH.
+Create an empty database. On a fresh install, copy `.env.example` to `.env` and generate the application key.
 
-## Dashboard modules
+```powershell
+Copy-Item .env.example .env
+php artisan key:generate
+```
 
-| Section | Admin actions |
-| --- | --- |
-| Overview | See pharmacy status, customer and owner counts, recent pharmacy changes, and sites on the Jordan map. |
-| Pharmacies | Search and filter, create, view, edit, approve, and delete eligible records. |
-| Customers | Search, filter, create, view, edit, and delete eligible customer records. |
-| Medicines | Search and manage medicine packages, active ingredients, and strengths. |
-| Reservations | Filter by status and review reservation details. |
+In `backend/.env`, set `APP_URL=http://127.0.0.1:8000` and `DB_CONNECTION=mysql`. Fill in the database host, port, name, username, and password. Add `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` for the first admin account. Keep this file private.
 
-The React dashboard uses the session-authenticated Laravel APIs in `backend/routes/api.php`. Inventory listings with batch or reservation history can be unlisted. Their relationships preserve the historical records.
+### 3. Start the app
 
-## Pharmacy owner portal
+Run the following from `backend/`. The last two seeders add sample medicines and pharmacy stock.
 
-Open [the owner portal](http://127.0.0.1:8000/owner) and sign in with a customer account. Register a pharmacy if the account has no owner membership yet. Submitted pharmacies start as pending and require admin approval before they appear in public search.
+```powershell
+php artisan migrate
+php artisan db:seed --class=AdminUserSeeder
+php artisan db:seed --class=DemoMedicineSeeder
+php artisan db:seed --class=DemoInventorySeeder
+php artisan serve --host=127.0.0.1 --port=8000
+```
 
-- **Overview** links to pending reservations, low-stock listings, and batches expiring within 30 days for the selected pharmacy.
-- **Reservations** lets owners inspect allocations, view attached prescriptions, confirm or reject pending requests, cancel reservations, and complete pickup with the customer's code.
-- **Inventory** lets owners manage package listings, record batch receipts, count corrections and write-offs, and check low stock and expiry. Listings with stock or reservation history can be unlisted.
-- **Edit pharmacy** updates the selected pharmacy’s contact details, map location and opening hours.
-- **Profile settings** in the account menu lets owners update their account name, profile photo and password.
+Open [Mawjood](http://127.0.0.1:8000) and search for `Demo Paracetamol Tablets`. You can [create a customer account](http://127.0.0.1:8000/signup), [register a pharmacy](http://127.0.0.1:8000/for-pharmacies), or [sign in as an admin](http://127.0.0.1:8000/admin).
+
+For reservation expiry, pickup reminders, and automatic refunds, run `php artisan schedule:work` in a second terminal from `backend/`. For frontend development, run `npm run dev` from the project root and keep using the Laravel URL.
+
+## Optional integrations
+
+- **Stripe** runs in test mode. Set `STRIPE_RESERVATION_SANDBOX=true`, `STRIPE_RESERVATION_TEST_SECRET`, and `STRIPE_RESERVATION_TEST_WEBHOOK_SECRET` in `backend/.env`. Forward test events to `/api/v1/stripe/reservation-webhook`.
+- **Prescription scanning** works with Gemini or a local Ollama model. Set `GEMINI_API_KEY` for Gemini or `OLLAMA_PRESCRIPTION_MODEL` for Ollama. Customers can review and correct the results before searching.
 
 ## Tests
 
-Create a dedicated MySQL or MariaDB schema named **mawjood_phpunit_test** before running the suites. PHPUnit refreshes this schema. Playwright applies pending migrations and seeds test accounts and stock.
+Create a separate database named `mawjood_phpunit_test`. **The tests reset this database**, so keep it separate from your application data.
 
-After installing Composer and frontend dependencies and running `npx playwright install chromium` from `front end/`, run both suites from the project root:
+From the project root, run the following commands. Install Chromium once per Playwright version.
 
-```sh
+```powershell
+cd "front end"
+npx playwright install chromium
+node --test tests/dashboard-layout.test.mjs tests/owner-filters.test.mjs
+cd ..
 php backend/tests/run-all.php
 ```
 
-The command verifies the test database, builds the frontend, and runs PHPUnit and Playwright. It builds first because some PHPUnit tests render pages that need the Vite manifest. It stops on the first failure. All three test commands share a database lock. If a run already holds it, the next command exits before touching the schema. Playwright starts its own Laravel server on port 8892. To use an installed Chrome browser, set `MAWJOOD_E2E_BROWSER_CHANNEL=chrome` before running the command.
-
-After building the frontend, run a single suite with `php artisan test` from `backend/` or `npm --prefix "front end" run test:e2e` from the project root.
-
-Run the lock interruption regression on its own with `php backend/tests/test-lock-interruption.php`. It uses advisory locks on the test schema and runs without migrations or fixtures.
-
-For a short demo, sign in, show the overview, approve a pending pharmacy, search the medicine catalog, and open a pharmacy’s inventory batches. Sign out from the sidebar.
+The PHP runner builds the frontend, runs PHPUnit, and starts a temporary server on port 8892 for Playwright. To use an installed Chrome browser instead of Chromium, set `$env:MAWJOOD_E2E_BROWSER_CHANNEL = "chrome"` before running it.
