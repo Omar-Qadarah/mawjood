@@ -146,7 +146,10 @@ class PublicMedicineSearchTest extends TestCase
         $this->getJson($directory.'?search=Demo')->assertOk()->assertJsonPath('data.0.id', $insurer);
 
         $this->actingAs($customer, 'sanctum')->patchJson($other, ['insurer_ids' => [$insurer]])->assertForbidden();
-        $this->patchJson($pharmacy, ['insurer_ids' => [$insurer]])->assertOk()->assertJsonPath('data.0', $insurer);
+        $review = $this->patchJson($pharmacy, ['insurer_ids' => [$insurer]])->assertCreated()->json('data.id');
+        $this->getJson($pharmacy)->assertExactJson(['data' => []]);
+        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/review-requests/'.$review.'/approve')->assertOk();
+        $this->actingAs($customer, 'sanctum');
         $this->getJson($pharmacy)->assertOk()->assertJsonPath('data.0', $insurer);
 
         $search = self::ENDPOINT.'?search=Paracetamol&insurer_id='.$insurer;
@@ -229,6 +232,12 @@ class PublicMedicineSearchTest extends TestCase
         $this->getJson($url.'&city=Sahab&search=Paracetamol&latitude=29.53&longitude=35.01&radius=2')
             ->assertOk()->assertJsonPath('meta.scope', 'area')->assertJsonCount(1, 'data')->assertJsonCount(1, 'map_points')
             ->assertJsonPath('data.0.id', $sahab->pharmacy_id)->assertJsonPath('map_points.0.id', $sahab->pharmacy_id);
+        $separateUrl = self::ENDPOINT.'?group_by=pharmacy&governorate=Amman&city=Sahab&search=Paracetamol&latitude=29.53&longitude=35.01&radius=2';
+        $this->getJson($separateUrl)->assertOk()->assertJsonPath('data.0.id', $sahab->pharmacy_id)
+            ->assertJsonMissingPath('map_points');
+        $this->getJson($separateUrl.'&map_only=1')->assertOk()->assertJsonCount(1, 'map_points')
+            ->assertJsonPath('map_points.0.id', $sahab->pharmacy_id)->assertJsonMissingPath('data')
+            ->assertJsonMissingPath('cities')->assertJsonMissingPath('meta');
         $this->getJson($url.'&city=Sahab&in_stock=0')->assertOk()
             ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $medicine->id)
             ->assertJsonCount(1, 'map_points')->assertJsonPath('map_points.0.id', $sahab->pharmacy_id);
@@ -249,6 +258,46 @@ class PublicMedicineSearchTest extends TestCase
             ->assertJsonPath('data.0.listings', []);
         $this->getJson(self::ENDPOINT.'?group_by=pharmacy&governorate=Unknown')
             ->assertUnprocessable()->assertJsonValidationErrors('governorate');
+    }
+
+    public function test_matching_packs_are_distinct_scoped_and_independent_of_the_pharmacy_page(): void
+    {
+        $this->seed(DemoMedicineSeeder::class);
+        $first = Medicine::where('name_en', 'Demo Paracetamol Tablets')->sole();
+        $expiry = today('Asia/Amman')->addDay()->toDateString();
+        for ($i = 1; $i <= 6; $i++) {
+            $this->batch($this->listing($first, "A$i", PharmacyStatus::Active), InventoryBatchStatus::Active, $expiry, 3);
+        }
+        foreach (range(1, 5) as $i) {
+            $pack = $first->replicate();
+            $pack->name_en = "Paracetamol pack $i";
+            $pack->save();
+            $item = $this->listing($pack, "Z$i", PharmacyStatus::Active);
+            $item->pharmacy->update(['city' => 'Sahab']);
+            $this->batch($item, InventoryBatchStatus::Active, $expiry, 2);
+        }
+        $excluded = Medicine::where('name_en', 'Mawjood Demo Package')->sole();
+        $this->batch($this->listing($excluded, 'Pending', PharmacyStatus::Pending), InventoryBatchStatus::Active, $expiry, 3);
+        $this->batch($this->listing($excluded, 'Held', PharmacyStatus::Active), InventoryBatchStatus::Active, $expiry, 3, 3);
+
+        $base = self::ENDPOINT.'?group_by=pharmacy&search=Paracetamol&per_page=6';
+        $this->getJson($base)->assertOk()->assertJsonMissingPath('matches');
+        $page = $this->getJson($base.'&matches=include&include_map=1')->assertOk()
+            ->assertJsonPath('meta.total', 11)->assertJsonCount(11, 'map_points')
+            ->assertJsonPath('matches.total', 6)->assertJsonCount(4, 'matches.data')
+            ->assertJsonPath('matches.last_page', 2)->assertJsonMissingPath('matches.data.0.package_photo_path');
+        $this->assertSame([$first->id], collect($page->json('data'))->pluck('listings.0.medicine.id')->unique()->all());
+        $this->getJson($base.'&matches=include&page=2')->assertOk()->assertJsonPath('matches', $page->json('matches'));
+        $more = $this->getJson($base.'&matches=only&matches_page=2')->assertOk()
+            ->assertJsonMissingPath('data')->assertJsonMissingPath('map_points')->assertJsonCount(2, 'matches.data');
+        $ids = collect($page->json('matches.data'))->concat($more->json('matches.data'))->pluck('id');
+        $this->assertCount(6, $ids->unique());
+        $this->assertFalse($ids->contains($excluded->id));
+        $this->getJson($base.'&matches=include&city=Amman')->assertOk()
+            ->assertJsonPath('matches.total', 1)->assertJsonPath('matches.data.0.id', $first->id);
+        $this->getJson($base.'&matches=include&in_stock=0')->assertOk()->assertJsonPath('matches.total', 7);
+        $this->getJson($base.'&matches=only&matches_page=0')->assertUnprocessable();
+        $this->getJson($base.'&matches=unknown')->assertUnprocessable();
     }
 
     private function listing(Medicine $medicine, string $name, PharmacyStatus $status, bool $listed = true): InventoryItem

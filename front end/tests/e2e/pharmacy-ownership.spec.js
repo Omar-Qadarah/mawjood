@@ -10,7 +10,7 @@ async function useLocalServer(context, baseURL) {
 }
 
 async function signIn(page, email) {
-    await page.getByLabel('Email', { exact: true }).fill(email);
+    await page.getByLabel('Email address', { exact: true }).fill(email);
     await page.getByLabel('Password', { exact: true }).fill(password);
     await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 }
@@ -21,11 +21,11 @@ function responseFor(page, path, method) {
 }
 
 async function addCustomer(page, name, email) {
-    await page.getByRole('button', { name: 'Add customer', exact: true }).click();
+    await page.getByRole('main').getByRole('button', { name: 'Add customer', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Add customer' });
-    await dialog.getByLabel('Name', { exact: true }).fill(name);
+    await dialog.getByLabel('Full name', { exact: true }).fill(name);
     await dialog.getByLabel('Email', { exact: true }).fill(email);
-    await dialog.getByLabel('Password', { exact: true }).fill(password);
+    await dialog.getByLabel('Initial password').fill(password);
 
     const result = responseFor(page, '/api/v1/admin/customers', 'POST');
     await dialog.getByRole('button', { name: 'Save customer' }).click();
@@ -35,10 +35,14 @@ async function addCustomer(page, name, email) {
     return (await response.json()).data.id;
 }
 
-async function editRecord(page, name, title) {
-    const row = page.getByRole('row').filter({ hasText: name });
-    await row.getByRole('button', { name: 'Edit ' + name, exact: true }).click();
-    return page.getByRole('dialog', { name: title, exact: true });
+async function prepareDeactivation(page, name) {
+    await page.goto('/admin?section=customers&lang=en');
+    const row = page.locator('.admin-customer-row').filter({ hasText: name });
+    await row.click();
+    await page.getByRole('button', { name: 'Edit customer details' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Edit customer details' });
+    await dialog.locator('[name="is_active"]').selectOption('0');
+    return { dialog, row };
 }
 
 test('a pharmacy keeps an active owner when an owner account is deactivated', async ({ page, context, browser, baseURL }) => {
@@ -51,16 +55,15 @@ test('a pharmacy keeps an active owner when an owner account is deactivated', as
     const secondEmail = 'ownership-second-' + suffix.toLowerCase() + '@example.test';
     const pharmacyName = 'Browser Ownership Pharmacy ' + suffix;
 
-    await page.goto('/admin#customers');
+    await page.goto('/admin?section=customers&lang=en');
     await signIn(page, 'playwright-admin@example.test');
-    await expect(page).toHaveURL(/\/admin(?:#.*)?$/);
-    await page.goto('/admin#customers');
+    await expect(page).toHaveURL(/\/admin\?lang=en&section=customers$/);
     const firstOwnerId = await addCustomer(page, firstOwner, firstEmail);
     await addCustomer(page, 'Browser Second Owner ' + suffix, secondEmail);
 
     const pharmacyId = await test.step('Create a pharmacy with one owner', async () => {
-        await page.goto('/admin#pharmacies');
-        await page.getByRole('button', { name: 'Add pharmacy', exact: true }).click();
+        await page.goto('/admin?section=pharmacies&lang=en');
+        await page.getByRole('main').getByRole('button', { name: 'Add pharmacy', exact: true }).click();
         const dialog = page.getByRole('dialog', { name: 'Add pharmacy', exact: true });
         await dialog.locator('[name="name_ar"]').fill('صيدلية اختبار المالك');
         await dialog.locator('[name="name_en"]').fill(pharmacyName);
@@ -68,11 +71,11 @@ test('a pharmacy keeps an active owner when an owner account is deactivated', as
         await dialog.locator('[name="address"]').fill('Browser test street, Amman');
         await dialog.locator('[name="governorate"]').selectOption('Amman');
         await dialog.locator('[name="city"]').selectOption('Amman');
-        await dialog.locator('[name="status"]').selectOption('active');
-        await dialog.getByRole('button', { name: 'Use map center', exact: true }).click();
-        await expect(dialog.getByText('Pharmacy pin placed.')).toBeVisible();
+        await dialog.locator('[name="latitude"]').fill('31.9539');
+        await dialog.locator('[name="longitude"]').fill('35.9106');
 
-        const create = dialog.getByRole('button', { name: 'Create pharmacy' });
+        await expect(dialog.locator('.leaflet-marker-icon')).toBeVisible();
+        const create = dialog.getByRole('button', { name: 'Save', exact: true });
         const owner = dialog.locator('[name="owner_email"]');
         await create.click();
         await expect(owner).toBeFocused();
@@ -90,39 +93,32 @@ test('a pharmacy keeps an active owner when an owner account is deactivated', as
 
     const customerPath = '/api/v1/admin/customers/' + firstOwnerId;
     await test.step('Block deactivation of the sole owner', async () => {
-        await page.goto('/admin#customers');
-        const dialog = await editRecord(page, firstOwner, 'Edit customer');
-        await dialog.getByRole('checkbox', { name: 'Active account' }).uncheck();
+        const { dialog, row } = await prepareDeactivation(page, firstOwner);
         const result = responseFor(page, customerPath, 'PATCH');
         await dialog.getByRole('button', { name: 'Save customer' }).click();
         expect((await result).status()).toBe(409);
         await expect(dialog.getByRole('alert')).toContainText('Assign another active owner');
         await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
-        await expect(page.getByRole('row').filter({ hasText: firstOwner })
-            .getByRole('cell', { name: 'active', exact: true })).toBeVisible();
+        await expect(row.getByText('Active', { exact: true })).toBeVisible();
     });
 
     await test.step('Assign a second owner and deactivate the first owner', async () => {
-        await page.goto('/admin#pharmacies');
-        const pharmacy = await editRecord(page, pharmacyName, 'Edit pharmacy');
-        await pharmacy.locator('[name="owner_email"]').fill(secondEmail);
-        const assigned = responseFor(page, '/api/v1/admin/pharmacies/' + pharmacyId, 'PATCH');
-        await pharmacy.getByRole('button', { name: 'Save changes' }).click();
-        const assignment = await assigned;
+        // Additional owners can only be linked through the admin API.
+        const csrf = (await context.cookies()).find(cookie => cookie.name === 'XSRF-TOKEN');
+        const assignment = await page.request.patch('/api/v1/admin/pharmacies/' + pharmacyId, {
+            headers: { Accept: 'application/json', Referer: page.url(), 'X-XSRF-TOKEN': decodeURIComponent(csrf.value) },
+            data: { owner_email: secondEmail, status: 'active' },
+        });
         expect(assignment.status()).toBe(200);
         expect((await assignment.json()).data.memberships_count).toBe(2);
-        await expect(pharmacy).toBeHidden();
 
-        await page.goto('/admin#customers');
-        const customer = await editRecord(page, firstOwner, 'Edit customer');
-        await customer.getByRole('checkbox', { name: 'Active account' }).uncheck();
+        const { dialog: customer, row } = await prepareDeactivation(page, firstOwner);
         const result = responseFor(page, customerPath, 'PATCH');
         await customer.getByRole('button', { name: 'Save customer' }).click();
         const deactivated = await result;
         expect(deactivated.status()).toBe(200);
         expect((await deactivated.json()).data.is_active).toBe(false);
-        await expect(page.getByRole('row').filter({ hasText: firstOwner })
-            .getByRole('cell', { name: 'inactive', exact: true })).toBeVisible();
+        await expect(row.getByText('Inactive', { exact: true })).toBeVisible();
     });
 
     await test.step('Verify the second owner can access the pharmacy', async () => {
@@ -132,9 +128,9 @@ test('a pharmacy keeps an active owner when an owner account is deactivated', as
             const ownerPage = await ownerContext.newPage();
             await ownerPage.goto('/owner');
             await signIn(ownerPage, secondEmail);
-            await expect(ownerPage).toHaveURL(/\/owner$/);
-            await ownerPage.goto('/owner#pharmacies');
-            await expect(ownerPage.getByRole('row').filter({ hasText: pharmacyName })).toBeVisible();
+            await expect(ownerPage).toHaveURL(/\/owner\?lang=en$/);
+            await ownerPage.goto('/owner?view=my-pharmacies&lang=en');
+            await expect(ownerPage.getByRole('button', { name: pharmacyName })).toBeVisible();
         } finally {
             await ownerContext.close();
         }

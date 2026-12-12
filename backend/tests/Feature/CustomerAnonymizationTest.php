@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Pharmacy;
 use App\Models\Reservation;
 use App\Models\User;
+use App\Support\AuditActivity;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -44,6 +45,12 @@ class CustomerAnonymizationTest extends TestCase
         $previous = AuditLog::forceCreate([
             'actor_id' => $customer->id, 'action' => 'reservation.created', 'subject_type' => Reservation::class,
             'subject_id' => $reservation->id, 'created_at' => now(),
+        ]);
+        $previousCustomerUpdate = AuditLog::forceCreate([
+            'actor_id' => $admin->id, 'action' => 'customer.updated', 'subject_type' => User::class,
+            'subject_id' => $customer->id, 'created_at' => now(),
+            'old_values' => ['name' => 'Previous customer name', 'email' => 'previous@example.test', 'is_active' => false],
+            'new_values' => ['name' => $customer->name, 'email' => $customer->email, 'email_changed' => true, 'is_active' => true],
         ]);
         DB::table('password_reset_tokens')->insert(['email' => $customer->email, 'token' => 'stored-token']);
         DB::table('sessions')->insert(['id' => 'old-customer-session', 'user_id' => $customer->id, 'payload' => '', 'last_activity' => time()]);
@@ -84,9 +91,17 @@ class CustomerAnonymizationTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['id' => $previous->id, 'actor_id' => $customer->id]);
         $this->assertDatabaseHas('audit_logs', [
             'action' => 'customer.anonymized', 'actor_id' => $admin->id, 'subject_id' => $customer->id,
-            'subject_type' => User::class, 'old_values' => null, 'new_values' => null,
+            'subject_type' => User::class,
         ]);
-        $this->assertSame(1, AuditLog::where('action', 'customer.anonymized')->count());
+        $audit = AuditLog::where('action', 'customer.anonymized')->sole();
+        $this->assertSame(['identity_state' => 'identified'], $audit->old_values);
+        $this->assertSame(['identity_state' => 'anonymized'], $audit->new_values);
+        $this->assertSame([
+            ['field' => 'identity_state', 'before' => 'identified', 'after' => 'anonymized'],
+        ], AuditActivity::changes($audit));
+        $previousCustomerUpdate->refresh();
+        $this->assertSame(['is_active' => false], $previousCustomerUpdate->old_values);
+        $this->assertSame(['is_active' => true], $previousCustomerUpdate->new_values);
 
         $this->app['auth']->forgetGuards();
         $this->actingAs($customer, 'web')->getJson('/api/v1/auth/me')->assertUnauthorized();

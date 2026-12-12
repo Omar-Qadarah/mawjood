@@ -6,6 +6,11 @@ use App\Enums\MembershipRole;
 use App\Enums\PlatformRole;
 use App\Models\Membership;
 use App\Models\Pharmacy;
+use App\Models\Reservation;
+use App\Models\InsuranceCompany;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\UploadedFile;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -74,6 +79,138 @@ class AdminManagementTest extends TestCase
         $this->assertDatabaseHas('memberships', [
             'pharmacy_id' => $id, 'user_id' => $owner->id, 'role' => 'owner', 'is_active' => true,
         ]);
+    }
+
+    public function test_admin_insurance_directory_filters_and_shows_associated_pharmacies(): void
+    {
+        $active = InsuranceCompany::create(['name' => 'Alpha Insurance', 'is_active' => true]);
+        $inactive = InsuranceCompany::create(['name' => 'Beta Insurance %', 'is_active' => false]);
+        $pharmacy = Pharmacy::create($this->pharmacyData());
+        $pharmacy->insuranceCompanies()->attach($inactive);
+        $base = '/api/v1/admin/insurance-companies';
+        $this->getJson("$base/$inactive->id")->assertUnauthorized();
+
+        $this->actingAs($this->admin(), 'web');
+        $this->getJson("$base?sort=status&direction=asc&per_page=10")->assertOk()
+            ->assertJsonPath('per_page', 10)->assertJsonPath('data.0.id', $inactive->id)
+            ->assertJsonPath('data.1.id', $active->id);
+        $this->getJson("$base?status=active")->assertOk()->assertJsonPath('per_page', 20)
+            ->assertJsonPath('total', 1)->assertJsonPath('data.0.id', $active->id);
+        $this->getJson("$base?status=inactive&search=%25")->assertOk()
+            ->assertJsonPath('total', 1)->assertJsonPath('data.0.id', $inactive->id);
+        $this->getJson("$base?status=active&search=Beta")->assertOk()->assertJsonPath('total', 0);
+        $this->getJson("$base?status=missing")->assertUnprocessable()->assertJsonValidationErrors('status');
+        $this->getJson("$base/$inactive->id")->assertOk()->assertJsonPath('data.is_active', false)
+            ->assertJsonCount(1, 'data.pharmacies')
+            ->assertJsonPath('data.pharmacies.0', $pharmacy->only(['id', 'name_ar', 'name_en']));
+        $this->getJson("$base/$active->id")->assertOk()->assertJsonPath('data.pharmacies', []);
+        $this->getJson("$base/999999999")->assertNotFound();
+        $this->getJson('/api/v1/insurance-companies')->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $active->id);
+
+        $this->app['auth']->forgetGuards();
+        $customer = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
+        $this->actingAs($customer, 'web')->getJson("$base/$inactive->id")->assertForbidden();
+    }
+
+    public function test_admin_can_save_bilingual_insurance_names_and_status(): void
+    {
+        $this->actingAs($this->admin(), 'web');
+        $base = '/api/v1/admin/insurance-companies';
+        $legacy = $this->postJson($base, ['name' => 'شركة قديمة'])->assertCreated()
+            ->assertJsonPath('data.is_active', true)->json('data.id');
+        $names = ['name_ar' => 'تأمين الأفق', 'name_en' => 'Horizon Insurance'];
+        $created = $this->postJson($base, $names + ['is_active' => false])->assertCreated()
+            ->assertJsonPath('data.name', 'Horizon Insurance')
+            ->assertJsonPath('data.name_ar', $names['name_ar'])
+            ->assertJsonPath('data.name_en', $names['name_en'])
+            ->assertJsonPath('data.is_active', false)->json('data.id');
+
+        foreach ($names as $name) {
+            $this->getJson($base.'?'.http_build_query(['search' => $name, 'status' => 'inactive']))
+                ->assertOk()->assertJsonPath('data.0.id', $created);
+        }
+        $this->getJson("$base?sort=name_en&direction=desc")->assertOk();
+        $this->getJson("$base?sort=name_ar&direction=asc")->assertOk();
+        $this->getJson('/api/v1/insurance-companies')->assertJsonMissing(['id' => $created]);
+        $this->postJson($base, ['name_ar' => 'Horizon', 'name_en' => 'الأفق'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['name_ar', 'name_en']);
+        $this->postJson($base, ['name_en' => 'Partial Insurance'])
+            ->assertUnprocessable()->assertJsonValidationErrors('name_ar');
+        $this->postJson($base, ['name_ar' => $names['name_ar'], 'name_en' => 'Different English Name'])
+            ->assertUnprocessable()->assertJsonValidationErrors('name_ar');
+        $this->patchJson("$base/$created", ['name_ar' => 'تأمين المدى'])
+            ->assertUnprocessable()->assertJsonValidationErrors('name_en');
+        $this->patchJson("$base/$created", $names + ['is_active' => true])->assertOk()->assertJsonPath('data.is_active', true);
+        $this->getJson('/api/v1/insurance-companies')->assertJsonFragment(['id' => $created, 'name' => $names['name_en']]);
+
+        $this->patchJson("$base/$legacy", ['name_ar' => 'تأمين الندى', 'name_en' => 'Dew Insurance', 'is_active' => false])
+            ->assertOk()->assertJsonPath('data.name', 'تأمين الندى')->assertJsonPath('data.name_en', 'Dew Insurance');
+        $this->patchJson("$base/$legacy", ['name' => 'تأمين الندى الجديد'])->assertOk()
+            ->assertJsonPath('data.name_ar', 'تأمين الندى الجديد')->assertJsonPath('data.name_en', 'Dew Insurance')
+            ->assertJsonPath('data.is_active', false);
+        $this->assertDatabaseHas('insurance_companies', [
+            'id' => $legacy, 'name_ar' => 'تأمين الندى الجديد', 'name_en' => 'Dew Insurance', 'is_active' => false,
+        ]);
+
+        $this->app['auth']->forgetGuards();
+        $customer = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
+        $this->actingAs($customer, 'web')->postJson($base, $names)->assertForbidden();
+        $this->patchJson("$base/$created", ['is_active' => false])->assertForbidden();
+    }
+
+    public function test_admin_directory_can_read_approved_photos_and_insurance_details(): void
+    {
+        Storage::fake('local');
+        $owner = User::factory()->create();
+        $admin = $this->admin();
+        $id = $this->actingAs($admin, 'web')->postJson('/api/v1/admin/pharmacies', $this->pharmacyData() + [
+            'owner_email' => $owner->email,
+            'status' => 'pending',
+        ])->assertCreated()->json('data.id');
+
+        $site = Pharmacy::findOrFail($id);
+        $image = file_get_contents(public_path('mawjood-tab.png'));
+        Storage::disk('local')->put('test/pharmacy-profile.png', $image);
+        $site->forceFill(['profile_photo_path' => 'test/pharmacy-profile.png'])->save();
+        $insurer = InsuranceCompany::create(['name' => 'Directory QA Insurer', 'is_active' => true]);
+        $site->insuranceCompanies()->attach($insurer);
+        $url = "/api/v1/admin/pharmacies/$id/photos/profile";
+
+        $this->getJson("/api/v1/admin/pharmacies/$id")->assertOk()
+            ->assertJsonPath('data.profile_photo_url', $url)
+            ->assertJsonPath('data.insurance_companies.0.name', $insurer->name)
+            ->assertJsonMissingPath('data.profile_photo_path');
+        $this->get($url)->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff')->assertStreamedContent($image);
+        $this->getJson("/api/v1/admin/pharmacies/$id/photos/cover")->assertNotFound();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($owner, 'web')->getJson($url)->assertForbidden();
+    }
+
+    public function test_admin_can_save_pharmacy_media_and_insurers_in_the_same_request(): void
+    {
+        Storage::fake('local');
+        $owner = User::factory()->create();
+        $insurer = InsuranceCompany::create(['name' => 'Active insurer', 'is_active' => true]);
+        $inactive = InsuranceCompany::create(['name' => 'Inactive insurer', 'is_active' => false]);
+        $file = UploadedFile::fake()->createWithContent('logo.png', file_get_contents(public_path('mawjood-tab.png')));
+        $base = '/api/v1/admin/pharmacies';
+        $id = $this->actingAs($this->admin(), 'web')->post($base, $this->pharmacyData() + [
+            'owner_email' => $owner->email, 'profile_photo' => $file,
+            'insurer_ids' => [$insurer->id],
+        ], ['Accept' => 'application/json'])->assertCreated()->json('data.id');
+        $site = Pharmacy::findOrFail($id);
+        Storage::disk('local')->assertExists($site->profile_photo_path);
+        $site->insuranceCompanies()->attach($inactive);
+        $this->patchJson("$base/$id", [
+            'address' => 'Updated address', 'remove_profile_photo' => true, 'insurer_ids' => [],
+        ])->assertOk()->assertJsonPath('data.address', 'Updated address');
+        $this->getJson("$base/$id")->assertOk()->assertJsonPath('data.profile_photo_url', null)->assertJsonCount(0, 'data.insurance_companies');
+        $this->assertSame([$inactive->id], $site->insuranceCompanies()->pluck('insurance_companies.id')->all());
+        $cover = UploadedFile::fake()->createWithContent('cover.png', file_get_contents(public_path('mawjood-tab.png')));
+        $this->post("$base/$id", ['_method' => 'PATCH', 'cover_photo' => $cover], ['Accept' => 'application/json'])->assertOk();
+        $this->getJson("$base/$id")->assertOk()->assertJsonPath('data.cover_photo_url', "$base/$id/photos/cover");
+        Storage::disk('local')->assertExists($site->fresh()->cover_photo_path);
     }
 
     public function test_admin_cannot_create_a_pharmacy_without_an_eligible_owner(): void
@@ -153,6 +290,79 @@ class AdminManagementTest extends TestCase
         $membership->delete();
         $this->deleteJson($base.'/'.$id)->assertNoContent();
         $this->assertDatabaseMissing('users', ['id' => $id]);
+    }
+
+    public function test_admin_customer_directory_filters_and_reads_paginated_booking_summaries(): void
+    {
+        $active = User::factory()->create(['name' => 'عميل تجريبي', 'email' => 'directory+client@example.test', 'is_active' => true,
+            'created_at' => '2026-12-08 01:30:00']);
+        $inactive = User::factory()->create(['name' => 'Inactive customer', 'is_active' => false, 'created_at' => '2026-12-07 01:30:00']);
+        $anonymous = User::factory()->create(['name' => 'Anonymized customer', 'email' => null, 'is_active' => false, 'anonymized_at' => now()]);
+        $pharmacy = Pharmacy::create($this->pharmacyData());
+        foreach (range(1, 11) as $index) {
+            Reservation::create([
+                'code' => 'CUST-'.$index, 'user_id' => $active->id, 'pharmacy_id' => $pharmacy->id,
+                'status' => 'confirmed', 'idempotency_key' => 'directory-'.$index,
+                'customer_note' => 'Private detail excluded from directory',
+            ]);
+        }
+        Reservation::create([
+            'code' => 'CUST-OTHER', 'user_id' => $inactive->id, 'pharmacy_id' => $pharmacy->id,
+            'status' => 'completed', 'idempotency_key' => 'directory-other',
+        ]);
+
+        $base = '/api/v1/admin/customers';
+        $this->actingAs($this->admin(), 'web');
+        foreach (['عميل', 'directory+client'] as $search) {
+            $this->getJson($base.'?'.http_build_query(['search' => $search, 'status' => 'active']))
+                ->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $active->id);
+        }
+        $this->getJson("$base?status=inactive")->assertOk()
+            ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $inactive->id);
+        $this->getJson("$base?status=anonymized")->assertOk()
+            ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $anonymous->id)->assertJsonPath('data.0.email', null);
+        $this->getJson("$base?sort=joined&direction=asc")->assertOk()->assertJsonPath('data.0.id', $inactive->id);
+        $this->getJson("$base?search=%25")->assertOk()->assertJsonPath('meta.total', 0);
+        $this->getJson("$base/$active->id")->assertOk()->assertJsonPath('reservations.total', 11)
+            ->assertJsonCount(10, 'reservations.data')->assertJsonPath('reservations.data.0.pharmacy.name_ar', $pharmacy->name_ar)
+            ->assertJsonPath('reservations.data.0.status', 'confirmed')
+            ->assertJsonMissingPath('reservations.data.0.customer_note')
+            ->assertJsonMissingPath('reservations.data.0.user_id');
+        $this->getJson("$base/$active->id?reservation_page=2")->assertOk()
+            ->assertJsonPath('reservations.current_page', 2)->assertJsonCount(1, 'reservations.data');
+        $this->getJson("$base/$anonymous->id")->assertOk()->assertJsonPath('reservations.total', 0);
+        $this->getJson("$base/$active->id?reservation_page=0")->assertUnprocessable()->assertJsonValidationErrors('reservation_page');
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($active, 'web')->getJson("$base/$active->id")->assertForbidden();
+    }
+
+    public function test_admin_customer_form_creates_login_credentials_and_keeps_them_on_edit(): void
+    {
+        $this->actingAs($this->admin(), 'web');
+        $base = '/api/v1/admin/customers';
+        $details = ['name' => 'عميل الاختبار', 'email' => 'Create-Client@Example.test', 'is_active' => false];
+        $this->postJson($base, $details)->assertUnprocessable()->assertJsonValidationErrors('password');
+        $password = 'ExamplePass123';
+        $id = $this->postJson($base, $details + ['password' => $password])->assertCreated()
+            ->assertJsonPath('data.email', 'create-client@example.test')
+            ->assertJsonPath('data.is_active', false)
+            ->assertJsonMissingPath('data.password')->json('data.id');
+
+        $hash = User::findOrFail($id)->password;
+        $this->assertTrue(Hash::check($password, $hash));
+        $this->postJson($base, $details + ['password' => $password])->assertUnprocessable()->assertJsonValidationErrors('email');
+        $this->patchJson("$base/$id", ['name' => 'Updated Customer', 'email' => 'Updated-Client@Example.test', 'is_active' => true])
+            ->assertOk()->assertJsonPath('data.name', 'Updated Customer')
+            ->assertJsonPath('data.email', 'updated-client@example.test')->assertJsonPath('data.is_active', true)
+            ->assertJsonMissingPath('data.password');
+        $this->getJson("$base/$id")->assertOk()->assertJsonPath('data.email', 'updated-client@example.test');
+        $this->assertSame($hash, User::findOrFail($id)->password);
+        $this->app['auth']->forgetGuards();
+        config(['sanctum.stateful' => ['localhost']]);
+        $this->withHeader('Referer', 'http://localhost/login')
+            ->postJson('/api/v1/auth/login', ['email' => 'updated-client@example.test', 'password' => $password])
+            ->assertOk()->assertJsonPath('data.id', $id);
     }
 
     public function test_customer_cannot_access_the_customer_management_api(): void

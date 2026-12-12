@@ -120,13 +120,29 @@ class CompleteReservationTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->actingAs($this->customer, 'web')->getJson($base)->assertOk()
             ->assertJsonPath('data.pickup_documents_required', true)->assertJsonPath('data.pickup_documents_uploaded', false);
-        $this->postJson($base.'/pickup-documents', $payload)->assertOk()->assertJsonPath('data.pickup_documents_uploaded', true);
+        $this->postJson($base.'/pickup-documents', $payload)->assertOk()
+            ->assertJsonPath('data.pickup_documents_uploaded', true)
+            ->assertJsonPath('data.pickup_document_urls.prescription', $base.'/documents/prescription')
+            ->assertJsonPath('data.pickup_document_urls.identity', $base.'/documents/identity');
         $this->get($base.'/prescription/picker-id')->assertNotFound();
+        $rx = $this->get($base.'/documents/prescription')->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->assertSame('fictional prescription', $rx->streamedContent());
+        $identity = $this->get($base.'/documents/identity')->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->assertSame('fictional ID', $identity->streamedContent());
+        $this->assertStringContainsString('no-store', $identity->headers->get('Cache-Control'));
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs(User::factory()->create(), 'web')->get($base.'/documents/identity')->assertNotFound();
 
         $this->app['auth']->forgetGuards();
         $this->actingAs($this->admin, 'web')->get($base.'/prescription/picker-id')->assertNotFound();
         $this->app['auth']->forgetGuards();
         $this->actingAs($this->owner, 'web')->get($base.'/prescription/picker-id')->assertOk();
+
+        $this->travelTo($this->reservation->pickup_deadline);
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->customer, 'web')->get($base.'/documents/identity')->assertNotFound();
+        $this->getJson($base)->assertOk()->assertJsonPath('data.pickup_document_urls', null);
     }
 
     public function test_owner_profit_uses_the_cost_of_each_fulfilled_batch(): void

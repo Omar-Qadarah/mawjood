@@ -129,6 +129,13 @@ class AdminInventoryTest extends TestCase
         $this->getJson($base.'/inventory-batches/expiring'.$scope)->assertOk()->assertJsonPath('meta.total', $overview['expiring_batches']);
         $this->getJson($base.'/overview?pharmacy_id='.$other->id)->assertForbidden();
         $this->getJson($base.'/overview')->assertForbidden();
+        $this->getJson($base.'/overview'.$scope.'&dashboard=1')->assertOk()
+            ->assertJsonCount(14, 'dashboard.series')
+            ->assertJsonPath('dashboard.counts.pending', 1)
+            ->assertJsonPath('dashboard.counts.bookings', 3)
+            ->assertJsonPath('dashboard.series.13.bookings', 3)
+            ->assertJsonPath('dashboard.queue.0.code', 'PENDING-1');
+        $this->getJson($base.'/overview?pharmacy_id='.$other->id.'&dashboard=1')->assertForbidden();
 
         $this->getJson($base.'/attention?pharmacy_id='.$other->id)->assertOk()
             ->assertJsonCount(1, 'data')

@@ -9,6 +9,8 @@ use App\Models\User;
 use Database\Seeders\DemoInventorySeeder;
 use Database\Seeders\DemoMedicineSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AdminMedicineWriteTest extends TestCase
@@ -126,6 +128,50 @@ class AdminMedicineWriteTest extends TestCase
         $this->actingAs($customer, 'web');
         $this->postJson(self::MEDICINES)->assertForbidden();
         $this->postJson(self::INGREDIENTS)->assertForbidden();
+    }
+
+    public function test_admin_can_upload_replace_and_remove_a_package_photo(): void
+    {
+        Storage::fake('local');
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jD7sAAAAASUVORK5CYII=');
+        $this->actingAs($this->admin(), 'web');
+        $ingredient = ActiveIngredient::create(['name_en' => 'Example ingredient']);
+        $package = $this->package() + ['ingredients' => [$this->ingredientComponent($ingredient->id, '2')]];
+
+        $created = $this->post(self::MEDICINES, $package + ['package_photo' => UploadedFile::fake()->createWithContent('package.png', $png)],
+            ['Accept' => 'application/json'])->assertCreated()->assertJsonMissingPath('data.package_photo_path')->json('data');
+        $url = self::MEDICINES.'/'.$created['id'];
+        $original = Medicine::findOrFail($created['id'])->package_photo_path;
+        Storage::disk('local')->assertExists($original);
+        $this->getJson($url)->assertOk()->assertJsonPath('data.package_photo_url', $created['package_photo_url']);
+        $this->get($created['package_photo_url'])->assertOk()->assertHeader('Content-Type', 'image/png')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+
+        $invalid = ['_method' => 'PATCH', 'name_en' => 'Rejected update', 'package_photo' => UploadedFile::fake()->create('fake.pdf')];
+        $this->post($url, $invalid, ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('package_photo');
+        $this->getJson($url)->assertJsonPath('data.name_en', $package['name_en']);
+        Storage::disk('local')->assertExists($original);
+
+        $replacement = $this->post($url, ['_method' => 'PATCH', 'name_en' => 'Updated package',
+            'ingredients' => [$this->ingredientComponent($ingredient->id, '3.75')],
+            'package_photo' => UploadedFile::fake()->createWithContent('replacement.png', $png),
+        ], ['Accept' => 'application/json'])->assertOk()->assertJsonPath('data.name_en', 'Updated package')
+            ->assertJsonPath('data.ingredients.0.strength_value', '3.7500')->json('data.package_photo_url');
+        $this->assertNotSame($created['package_photo_url'], $replacement);
+        Storage::disk('local')->assertMissing($original);
+        $latest = Medicine::findOrFail($created['id'])->package_photo_path;
+        Storage::disk('local')->assertExists($latest);
+
+        $customer = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($customer, 'web')->getJson($replacement)->assertForbidden();
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->admin(), 'web')->patchJson($url, ['remove_package_photo' => true])->assertOk()
+            ->assertJsonPath('data.package_photo_url', null);
+        $this->getJson($url)->assertJsonPath('data.package_photo_url', null);
+        $this->get($replacement)->assertNotFound();
+        Storage::disk('local')->assertMissing($latest);
     }
 
     private function admin(): User

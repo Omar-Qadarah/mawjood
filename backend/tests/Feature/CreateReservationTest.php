@@ -56,6 +56,7 @@ class CreateReservationTest extends TestCase
         $lines = collect($data['items'])->keyBy('inventory_item_id');
         $this->assertSame('2.250', $lines[$tablets->id]['unit_price']);
         $this->assertStringContainsString('Demo Paracetamol Tablets', $lines[$tablets->id]['medicine_name_snapshot']);
+        $this->assertSame($tablets->medicine->name_ar, $lines[$tablets->id]['medicine_name_ar']);
 
         $payload['items'] = array_reverse($payload['items']);
         $this->postJson(self::ENDPOINT, $payload)->assertOk()->assertJsonPath('data.id', $data['id']);
@@ -75,6 +76,33 @@ class CreateReservationTest extends TestCase
 
         $this->getJson('/api/v1/medicines/search?search=Demo+Paracetamol+Tablets')->assertOk()
             ->assertJsonPath('data.0.available_quantity', 38);
+    }
+
+    public function test_customer_can_quote_and_send_more_than_one_hundred_medicines(): void
+    {
+        [$customer, $tablets] = $this->stock();
+        $payload = $this->payload($tablets, 1);
+        $medicine = $tablets->medicine;
+        $stock = $tablets->pharmacy->inventoryItems();
+        for ($index = 1; $index <= 100; $index++) {
+            $package = $medicine->replicate()->fill(['name_en' => 'Large draft package '.$index]);
+            $package->save();
+            $listing = $stock->create(['medicine_id' => $package->id, 'selling_price' => '2.250', 'is_listed' => true]);
+            $listing->batches()->create([
+                'batch_no' => 'LARGE-DRAFT', 'status' => InventoryBatchStatus::Active,
+                'expiry_date' => today('Asia/Amman')->addMonth()->toDateString(), 'quantity_on_hand' => 2,
+            ]);
+            $payload['items'][] = ['inventory_item_id' => $listing->id, 'quantity' => 1];
+        }
+
+        $this->actingAs($customer, 'web')->postJson(self::ENDPOINT.'/quote', $payload)->assertOk()
+            ->assertJsonPath('data.subtotal', '227.250');
+        $this->assertDatabaseEmpty('reservations');
+        $this->assertDatabaseEmpty('batch_allocations');
+
+        $this->postJson(self::ENDPOINT, $payload)->assertCreated()->assertJsonCount(101, 'data.items');
+        $this->assertDatabaseCount('reservations', 1);
+        $this->assertDatabaseCount('batch_allocations', 101);
     }
 
     public function test_zero_quantity_does_not_create_a_reservation_or_hold_stock(): void
@@ -124,9 +152,12 @@ class CreateReservationTest extends TestCase
 
         $this->postJson(self::ENDPOINT, $payload + ['prescription_id' => $ownPrescription])->assertOk();
         $payload['idempotency_key'] = 'request-four';
-        $this->postJson(self::ENDPOINT, $payload)->assertConflict();
+        $this->postJson(self::ENDPOINT, $payload)->assertConflict()->assertJsonPath('code', 'active_reservation_limit');
         $this->assertDatabaseCount('reservations', 3);
         $this->assertSame(3, (int) $tablets->batches()->sum('quantity_held'));
+
+        $this->travel(31)->minutes();
+        $this->postJson(self::ENDPOINT, $payload)->assertCreated();
     }
 
     public function test_requests_cannot_mix_pharmacies_or_reserve_unlisted_stock(): void

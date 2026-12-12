@@ -20,6 +20,73 @@ class AdminReservationTest extends TestCase
 
     private const ENDPOINT = '/api/v1/admin/reservations';
 
+    public function test_owner_account_lists_are_restricted_to_active_memberships(): void
+    {
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-14 11:00:00', 'Asia/Amman')->utc());
+        $reservation = $this->createReservation();
+        $other = $reservation->pharmacy->replicate();
+        $other->license_no = 'FOREIGN-OWNER-LIST';
+        $other->save();
+        $foreignReservation = $reservation->replicate();
+        $foreignReservation->fill(['pharmacy_id' => $other->id, 'code' => 'FOREIGN1', 'idempotency_key' => 'foreign-owner-list']);
+        $foreignReservation->save();
+        $foreignItem = InventoryItem::where('pharmacy_id', $reservation->pharmacy_id)->firstOrFail()->replicate();
+        $foreignItem->pharmacy_id = $other->id;
+        $foreignItem->save();
+        $owner = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
+        $owner->pharmacies()->attach($reservation->pharmacy_id, ['role' => 'owner', 'is_active' => true]);
+        $owner->pharmacies()->attach($other->id, ['role' => 'owner', 'is_active' => false]);
+        $this->actingAs($owner, 'web');
+
+        $base = '/api/v1/pharmacy-operations/';
+        $this->getJson($base.'reservations')->assertForbidden();
+        $this->getJson($base.'reservations?all_owned=1')->assertOk()
+            ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $reservation->id);
+        $this->getJson($base.'reservations?all_owned=1&today=1')->assertOk()->assertJsonPath('meta.total', 1);
+        $week = $base.'reservations?all_owned=1&view=week';
+        $days = $this->getJson($week)->assertOk()->assertJsonCount(7, 'week.days')
+            ->assertJsonMissingPath('week.alerts')->json('week.days');
+        $this->assertSame(1, array_sum(array_column($days, 'pending')));
+        $this->getJson($week.'&pharmacy_id='.$other->id)->assertForbidden();
+        $this->getJson($base.'reservations?all_owned=1&view=bookers')->assertUnprocessable();
+        $reservation->update(['status' => ReservationStatus::Completed]);
+        $this->getJson($base.'reservations?all_owned=1&today=1')->assertOk()->assertJsonPath('meta.total', 0);
+        $this->getJson($base.'inventory-items?all_owned=1')->assertOk()->assertJsonMissing(['id' => $foreignItem->id]);
+        $this->getJson($base.'stock-movements?all_owned=1&inventory_item_id='.$foreignItem->id)->assertOk()->assertJsonPath('total', 0);
+        $this->getJson($base.'overview?all_owned=1&dashboard=1')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $reservation->pharmacy_id)->assertJsonPath('data.0.dashboard.counts.pickedUp', 1);
+        foreach (['reservations', 'inventory-items', 'stock-movements', 'overview'] as $endpoint) {
+            $this->getJson($base.$endpoint.'?all_owned=1&dashboard=1&pharmacy_id='.$other->id)->assertForbidden();
+        }
+    }
+
+    public function test_week_uses_amman_event_dates_and_scoped_alerts_independent_of_pagination(): void
+    {
+        $this->travelTo(\Carbon\CarbonImmutable::parse('2026-12-14 11:00:00', 'Asia/Amman')->utc());
+        $item = $this->createReservation();
+        $admin = User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);
+        $this->actingAs($admin, 'web');
+        $url = self::ENDPOINT.'?view=week';
+        foreach (['completed', 'expired', 'confirmed'] as $index => $status) {
+            $other = $item->replicate();
+            $other->forceFill(['code' => 'WEEK-'.$index, 'idempotency_key' => 'week-'.$index, 'status' => $status,
+                'status_changed_at' => '2026-12-13 20:59:59', 'pickup_deadline' => '2026-12-13 21:00:00'])->save();
+        }
+
+        $this->getJson($url.'&sort=booked_at&direction=desc')->assertOk()
+            ->assertJsonPath('week.today', '2026-12-14')->assertJsonPath('week.days.0.date', '2026-12-12')
+            ->assertJsonPath('week.days.1.completed', 1)->assertJsonPath('week.days.1.expired', 1)
+            ->assertJsonPath('week.days.2.confirmed', 1)->assertJsonPath('week.days.2.pending', 1)
+            ->assertJsonCount(2, 'week.alerts')->assertJsonPath('meta.total', 2)
+            ->assertJsonPath('data.0.id', $item->id)->assertJsonMissingPath('data.0.customer');
+        $this->getJson($url.'&day=2026-12-13&status=expired')->assertOk()
+            ->assertJsonCount(0, 'week.alerts')->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.status', 'expired');
+        $this->getJson($url.'&page=2&search=WEEK-2')->assertOk()->assertJsonCount(0, 'data')
+            ->assertJsonCount(1, 'week.alerts')->assertJsonPath('week.days.2.pending', 0);
+        $this->getJson($url.'&day=2026-12-19')->assertUnprocessable();
+        $this->getJson($url.'&day=2026-12-11')->assertUnprocessable();
+    }
+
     public function test_admin_can_filter_reservation_status_and_deadlines(): void
     {
         $reservation = $this->createReservation();
@@ -137,6 +204,42 @@ class AdminReservationTest extends TestCase
             ->assertJsonPath('data.1.id', $pending->id);
         $this->getJson(self::ENDPOINT.'?deadline=upcoming&status=pending')->assertOk()
             ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $pending->id);
+    }
+
+    public function test_admin_can_scope_reservations_and_group_bookers_with_the_same_filters(): void
+    {
+        $first = $this->createReservation();
+        $first->pharmacy->update(['governorate' => 'Amman']);
+        $first->forceFill(['created_at' => '2026-09-05 21:30:00'])->save();
+        $site = Pharmacy::create([
+            'name_en' => 'Second Pharmacy', 'name_ar' => 'الصيدلية الثانية', 'license_no' => 'ADM-RES-2',
+            'address' => 'Address', 'city' => 'Amman', 'governorate' => 'Amman', 'latitude' => 31.95, 'longitude' => 35.91,
+        ]);
+        $other = Reservation::create([
+            'code' => 'SECOND', 'user_id' => $first->user_id, 'pharmacy_id' => $site->id,
+            'status' => ReservationStatus::Completed, 'idempotency_key' => 'second',
+        ]);
+        $other->forceFill(['created_at' => '2026-09-05 20:30:00', 'status_changed_at' => '2026-09-05 22:00:00'])->save();
+
+        $this->actingAs(User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]), 'web');
+        $this->getJson(self::ENDPOINT."?pharmacy_id=$site->id&governorate=Amman")->assertOk()->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $other->id)->assertJsonPath('data.0.pharmacy.name_ar', $site->name_ar);
+        $this->getJson(self::ENDPOINT.'?search=%23'.$first->id)->assertOk()->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $first->id);
+        $scope = 'governorate=Amman&from=2026-09-06&to=2026-09-06';
+        $this->getJson(self::ENDPOINT."?$scope")->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $first->id);
+        $this->getJson(self::ENDPOINT."?$scope&date_basis=completed&sort=booked_at")->assertOk()->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $other->id);
+        $this->getJson(self::ENDPOINT."?$scope&view=bookers&sort=count")->assertOk()->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $first->user_id)->assertJsonPath('data.0.reservation_count', 1)
+            ->assertJsonPath('data.0.last_reserved_at', $first->created_at->toISOString());
+        $this->getJson(self::ENDPOINT.'?governorate=Amman&view=bookers&sort=name')->assertOk()
+            ->assertJsonPath('data.0.reservation_count', 2);
+        $this->getJson(self::ENDPOINT."?$scope&customer_id=$first->user_id")->assertOk()->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.id', $first->id);
+        $this->getJson(self::ENDPOINT.'/'.$first->id)->assertOk()->assertJsonPath('data.customer.id', $first->user_id)
+            ->assertJsonPath('data.status_history.0.state', 'pending')->assertJsonPath('data.payment_method', 'pickup')
+            ->assertJsonMissingPath('data.prescription_image_url')->assertJsonMissingPath('data.picker_id_image_url');
     }
 
     public function test_only_active_admins_can_read_reservations(): void

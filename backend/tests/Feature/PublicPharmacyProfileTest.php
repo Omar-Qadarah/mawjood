@@ -127,7 +127,7 @@ class PublicPharmacyProfileTest extends TestCase
         $this->getJson($url.'?catalog=1')->assertNotFound();
     }
 
-    public function test_public_catalog_can_resolve_one_current_listing_without_crossing_pharmacies(): void
+    public function test_public_catalog_resolves_current_draft_listings_without_crossing_pharmacies(): void
     {
         $site = $this->pharmacy('Selection shop', '+962791234567');
         $other = $this->pharmacy('Other selection shop', '+96265551234');
@@ -150,20 +150,39 @@ class PublicPharmacyProfileTest extends TestCase
         $this->getJson($url.'?listing='.$otherItem->id)->assertOk()->assertJsonCount(0, 'data');
         $this->getJson($url.'?listing=invalid')->assertUnprocessable()->assertJsonValidationErrors('listing');
 
+        $another = $site->inventoryItems()->create([
+            ...$price, 'medicine_id' => Medicine::where('name_en', 'Demo Paracetamol Suspension')->sole()->id,
+        ]);
+        $another->batches()->create([
+            'batch_no' => 'DRAFT', 'expiry_date' => today('Asia/Amman')->addMonth(),
+            'quantity_on_hand' => 1, 'status' => InventoryBatchStatus::Active,
+        ]);
+        $draftQuery = '?'.http_build_query(['listing_ids' => [$item->id, $another->id, $otherItem->id]]);
+        $this->getJson($url.$draftQuery)->assertOk()->assertJsonCount(2, 'data')
+            ->assertJsonFragment(['id' => $item->id, 'available_quantity' => 2])
+            ->assertJsonFragment(['id' => $another->id, 'available_quantity' => 1]);
+        $this->getJson($url.$draftQuery.'&listing='.$item->id)->assertUnprocessable()->assertJsonValidationErrors('listing_ids');
+        $this->getJson($url.$draftQuery.'&catalog=1')->assertUnprocessable()->assertJsonValidationErrors('listing_ids');
+
         $item->batches()->update(['quantity_held' => 2]);
         $this->getJson($url.'?listing='.$item->id)->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson($url.$draftQuery)->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $another->id);
         $site->forceFill(['status' => PharmacyStatus::Suspended])->save();
         $this->getJson($url.'?listing='.$item->id)->assertNotFound();
     }
 
-    public function test_owner_can_publish_replace_and_remove_photos_only_for_their_pharmacy(): void
+    public function test_owner_can_request_photo_changes_only_for_their_pharmacy(): void
     {
         $disk = Storage::fake('local');
         $site = $this->pharmacy('Photo shop', '+962791234567');
         $owner = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
         $other = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
         $owner->pharmacies()->attach($site->id, ['role' => 'owner', 'is_active' => true]);
-        $url = '/api/v1/pharmacy-operations/pharmacies/'.$site->id.'/photos/';
+        $admin = User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);
+        $ownerPath = '/api/v1/pharmacy-operations/pharmacies/'.$site->id;
+        $url = $ownerPath.'/photos/';
+        $adminPath = '/api/v1/admin/review-requests/';
         $public = '/pharmacies/'.$site->id.'/photos/';
         $upload = fn () => UploadedFile::fake()->createWithContent('pharmacy.png', file_get_contents(public_path('mawjood-tab.png')));
 
@@ -173,16 +192,32 @@ class PublicPharmacyProfileTest extends TestCase
             'image' => UploadedFile::fake()->createWithContent('not-image.png', 'not a photo'),
         ], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('image');
 
-        $first = $this->post($url.'cover', ['image' => $upload()], ['Accept' => 'application/json'])
-            ->assertOk()->json('data.cover_photo_url');
+        $id = $this->post($url.'cover', ['image' => $upload()], ['Accept' => 'application/json'])
+            ->assertCreated()->assertJsonPath('data.status', 'pending')->json('data.id');
+        $this->assertNull($site->fresh()->cover_photo_path);
+        $this->get($public.'cover')->assertNotFound();
+        $preview = $this->getJson($ownerPath.'/review-requests/'.$id)->assertOk()
+            ->assertJsonMissingPath('data.proposed_data.cover_photo_path')->json('data.proposed_data.cover_photo_url');
+        $this->get($preview)->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($other, 'web')->get($preview)->assertForbidden();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($admin, 'web')->get($adminPath.$id.'/photos/cover')->assertOk();
+        $this->postJson($adminPath.$id.'/approve')->assertOk();
         $path = $site->fresh()->cover_photo_path;
         $disk->assertExists($path);
-        $new = $this->post($url.'cover', ['image' => $upload()], ['Accept' => 'application/json'])
-            ->assertOk()->json('data.cover_photo_url');
-        $this->assertNotSame($first, $new);
-        $disk->assertMissing($path);
-        $this->post($url.'profile', ['image' => $upload()], ['Accept' => 'application/json'])->assertOk();
-        $this->deleteJson($url.'cover')->assertOk()->assertJsonPath('data.cover_photo_url', null);
+        $this->get($public.'cover')->assertOk();
+
+        $this->app['auth']->forgetGuards();
+        $second = $this->actingAs($owner, 'web')->post($ownerPath, [
+            '_method' => 'PATCH', 'profile_photo' => $upload(), 'remove_cover_photo' => '1',
+            'address' => 'New approved address', 'opening_hours' => '[]', 'insurer_ids' => '[]',
+        ], ['Accept' => 'application/json', 'Content-Type' => 'multipart/form-data'])->assertCreated()->json('data.id');
+        $this->assertSame($path, $site->fresh()->cover_photo_path);
+        $this->assertNull($site->fresh()->profile_photo_path);
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($admin, 'web')->postJson($adminPath.$second.'/approve')->assertOk();
+        $this->assertSame('New approved address', $site->fresh()->address);
         $this->get($public.'cover')->assertNotFound();
 
         $this->app['auth']->forgetGuards();

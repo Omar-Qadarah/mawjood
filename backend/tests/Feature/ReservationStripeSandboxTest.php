@@ -80,13 +80,68 @@ class ReservationStripeSandboxTest extends TestCase
         ApiRequestor::setHttpClient($http);
 
         $path = $this->path($reservation);
+        $code = '/api/v1/reservations/'.$reservation->id.'/pickup-code';
+        $this->actingAs($customer)->postJson($code)->assertConflict();
         $this->actingAs($customer)->postJson($path)->assertOk()
             ->assertJsonPath('data.url', 'https://checkout.stripe.com/c/pay/cs_test_initial');
+        $this->postJson($code)->assertConflict();
+        $this->postJson($code, ['payment_method' => 'cash'])->assertConflict();
         $this->postJson($path)->assertOk()->assertJsonPath('data.url', 'https://checkout.stripe.com/c/pay/cs_test_initial');
         $this->postJson($path)->assertOk()->assertJsonPath('data.url', 'https://checkout.stripe.com/c/pay/cs_test_replacement');
         $this->assertDatabaseCount('reservation_sandbox_payments', 1);
         $this->assertDatabaseHas('reservation_sandbox_payments', ['stripe_session_id' => 'cs_test_replacement', 'usd_cents' => 592, 'paid_at' => null]);
         $this->assertSame(ReservationStatus::Confirmed, $reservation->fresh()->status);
+        $this->assertNull($reservation->fresh()->pickup_code_secret);
+        $payment = ReservationSandboxPayment::sole();
+        $this->webhook($this->checkoutSession($payment, 'cs_test_replacement'))->assertNoContent();
+        $issued = $this->postJson($code)->assertCreated()->json('data.pickup_code');
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $issued);
+        $this->postJson($code)->assertCreated()->assertJsonPath('data.pickup_code', $issued);
+    }
+
+    public function test_cash_selection_issues_code_and_closes_card_checkout(): void
+    {
+        [$customer, $reservation] = $this->fixture();
+        $this->actingAs($customer)->postJson('/api/v1/reservations/'.$reservation->id.'/pickup-code', [
+            'payment_method' => 'cash',
+        ])->assertCreated();
+        $this->assertSame('cash', $reservation->fresh()->pickup_payment_method);
+        $this->postJson($this->path($reservation))->assertConflict();
+    }
+
+    public function test_return_after_decline_keeps_pickup_code_locked_until_a_successful_retry(): void
+    {
+        [$customer, $reservation] = $this->fixture();
+        $reservation->forceFill(['pickup_payment_method' => 'card'])->save();
+        $payment = $this->pendingPayment($reservation);
+        $intent = [
+            'object' => 'payment_intent', 'id' => 'pi_checkout_retry', 'livemode' => false,
+            'currency' => 'usd', 'amount' => $payment->usd_cents,
+            'metadata' => ['mawjood_checkout_key' => $payment->checkout_key],
+        ];
+        $declined = $this->checkoutSession($payment, 'cs_test_saved', [
+            'status' => 'open', 'payment_status' => 'unpaid',
+            'payment_intent' => $intent + ['last_payment_error' => ['code' => 'card_declined']],
+        ]);
+        $paid = $this->checkoutSession($payment, 'cs_test_saved', ['payment_intent' => $intent]);
+        $http = $this->createMock(ClientInterface::class);
+        $http->expects($this->exactly(2))->method('request')->willReturn(
+            [json_encode($declined, JSON_THROW_ON_ERROR), 200, []],
+            [json_encode($paid, JSON_THROW_ON_ERROR), 200, []],
+        );
+        ApiRequestor::setHttpClient($http);
+
+        $status = $this->path($reservation).'/status';
+        $code = '/api/v1/reservations/'.$reservation->id.'/pickup-code';
+        $this->actingAs($customer)->postJson($status)->assertOk()
+            ->assertJsonPath('data.paid', false)
+            ->assertJsonPath('data.can_start', true)
+            ->assertJsonPath('data.last_attempt_failed', true);
+        $this->postJson($code)->assertConflict();
+        $this->postJson($status)->assertOk()
+            ->assertJsonPath('data.paid', true)->assertJsonPath('data.last_attempt_failed', false);
+        $this->assertSame('pi_checkout_retry', $payment->fresh()->stripe_payment_intent_id);
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $this->postJson($code)->assertCreated()->json('data.pickup_code'));
     }
 
     public function test_signed_webhook_requires_saved_test_session_and_amount_and_is_idempotent(): void
@@ -115,7 +170,7 @@ class ReservationStripeSandboxTest extends TestCase
             ->assertJsonPath('data.pricing.total', '4.200')->assertJsonPath('data.receipt', null);
     }
 
-    public function test_only_synthetic_customer_and_demo_pharmacy_can_use_checkout(): void
+    public function test_only_the_synthetic_customer_can_use_checkout_with_test_keys(): void
     {
         [$customer, $reservation] = $this->fixture();
         $http = $this->createMock(ClientInterface::class);
@@ -133,9 +188,137 @@ class ReservationStripeSandboxTest extends TestCase
             ->assertJsonPath('data.stripe_sandbox', null)->assertJsonPath('data.pricing.total', '4.200');
 
         config(['services.stripe_reservations.secret' => 'sk_test_fixture']);
-        $reservation->pharmacy->update(['license_no' => 'OTHER-PHARMACY']);
+        $customer->update(['email' => 'stripe-non-test@example.com']);
         $this->postJson($this->path($reservation))->assertNotFound();
         $this->assertDatabaseCount('reservation_sandbox_payments', 0);
+    }
+
+    public function test_payment_and_refund_notices_require_verified_matching_events_and_are_account_scoped(): void
+    {
+        [$customer, $reservation] = $this->fixture();
+        $payment = $this->pendingPayment($reservation);
+        $intent = [
+            'object' => 'payment_intent', 'id' => 'pi_test_notice', 'livemode' => false,
+            'currency' => 'usd', 'amount' => 592, 'metadata' => ['mawjood_checkout_key' => $payment->checkout_key],
+        ];
+        $this->webhook($intent, false, 'payment_intent.payment_failed')->assertBadRequest();
+        $this->webhook(array_replace($intent, ['amount' => 591]), type: 'payment_intent.payment_failed')->assertNoContent();
+        $this->assertDatabaseMissing('reservation_notifications', ['event' => 'payment_failed']);
+        $this->webhook($intent, type: 'payment_intent.payment_failed')->assertNoContent();
+        $this->webhook($intent, type: 'payment_intent.payment_failed')->assertNoContent();
+        $this->assertNull($payment->fresh()->paid_at);
+        $this->webhook($this->checkoutSession($payment, 'cs_test_saved', ['payment_intent' => $intent['id']]))->assertNoContent();
+
+        $refund = ['object' => 'refund', 'id' => 're_test_notice', 'payment_intent' => $intent['id'],
+            'currency' => 'usd', 'amount' => 592, 'status' => 'succeeded'];
+        $this->webhook(array_replace($refund, ['status' => 'pending']), type: 'refund.created')->assertNoContent();
+        $this->webhook(array_replace($refund, ['amount' => 100]), type: 'refund.updated')->assertNoContent();
+        $this->assertDatabaseMissing('reservation_notifications', ['event' => 'refunded']);
+        $this->webhook($refund, type: 'refund.updated')->assertNoContent();
+        $this->webhook($refund, type: 'refund.updated')->assertNoContent();
+
+        $endpoint = '/api/v1/customer/notifications';
+        $response = $this->actingAs($customer)->getJson($endpoint)->assertOk()->assertJsonCount(5, 'data');
+        $notices = collect($response->json('data'))->keyBy('event');
+        foreach (['payment_failed', 'paid', 'refunded'] as $event) {
+            $this->assertSame($reservation->id, $notices[$event]['reservation_id']);
+        }
+        $this->assertSame(592, $notices['refunded']['amount_usd_cents']);
+        $this->getJson('/api/v1/reservations/'.$reservation->id)->assertOk();
+        $other = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($other)->getJson($endpoint)->assertJsonCount(0, 'data');
+        $this->patchJson($endpoint.'/'.$notices['refunded']['id'], ['action' => 'read'])->assertNotFound();
+    }
+
+    public function test_pickup_reminder_is_created_once_when_thirty_minutes_remain(): void
+    {
+        [$customer, $reservation] = $this->fixture();
+        $endpoint = '/api/v1/customer/notifications';
+        $this->actingAs($customer);
+        $this->travelTo($reservation->pickup_deadline->copy()->subMinutes(30)->subSecond());
+        $this->getJson($endpoint)->assertJsonCount(2, 'data');
+        $this->travel(1)->seconds();
+        app(\App\Actions\Reservation\RecordPickupReminders::class)->execute();
+        $reminder = $this->getJson($endpoint)->assertJsonCount(3, 'data')
+            ->assertJsonPath('data.0.event', 'pickup_reminder')
+            ->assertJsonPath('data.0.deadline', $reservation->pickup_deadline->toISOString())
+            ->assertJsonPath('data.0.occurred_at', now()->startOfSecond()->toISOString())->json('data.0.id');
+        $this->patchJson($endpoint.'/'.$reminder, ['action' => 'dismiss'])->assertOk();
+        $this->getJson($endpoint)->assertJsonCount(2, 'data');
+        $this->assertDatabaseCount('reservation_notifications', 3);
+    }
+
+    public function test_expiry_requests_one_full_refund_and_waits_for_stripe_success(): void
+    {
+        [$customer, $reservation] = $this->fixture();
+        $payment = $this->pendingPayment($reservation);
+        $payment->forceFill(['stripe_payment_intent_id' => 'pi_test_expiry', 'paid_at' => now()])->save();
+        $refund = ['object' => 'refund', 'id' => 're_test_expiry', 'payment_intent' => 'pi_test_expiry',
+            'currency' => 'usd', 'amount' => 592, 'status' => 'pending'];
+        $http = $this->createMock(ClientInterface::class);
+        $calls = [];
+        $http->expects($this->exactly(3))->method('request')->willReturnCallback(
+            function ($method, $url, $headers, $params) use (&$calls, $payment, $refund) {
+                $calls[] = $method;
+                if (count($calls) === 1) {
+                    $this->assertStringEndsWith('/v1/refunds', $url);
+                    $this->assertSame('pi_test_expiry', $params['payment_intent']);
+                    return [json_encode(['object' => 'list', 'data' => [], 'has_more' => false, 'url' => '/v1/refunds'], JSON_THROW_ON_ERROR), 200, []];
+                }
+                if ($method === 'post') {
+                    $this->assertSame(592, $params['amount']);
+                    $this->assertNotEmpty(array_filter($headers, fn ($header) => str_contains($header, 'mawjood-expiry-refund-'.$payment->checkout_key)));
+                } else {
+                    $this->assertStringEndsWith('/v1/refunds/re_test_expiry', $url);
+                }
+                return [json_encode($refund, JSON_THROW_ON_ERROR), 200, []];
+            },
+        );
+        ApiRequestor::setHttpClient($http);
+
+        $this->travelTo($reservation->pickup_deadline->copy()->subSecond());
+        $this->artisan('reservations:refund-expired')->assertSuccessful();
+        $this->assertSame([], $calls);
+        $this->travel(1)->seconds();
+        $this->artisan('reservations:expire')->expectsOutput('Expired 1 reservation(s).')->assertSuccessful();
+        $this->artisan('reservations:refund-expired')->assertSuccessful();
+        $this->artisan('reservations:refund-expired')->assertSuccessful();
+        $this->assertSame(['get', 'post', 'get'], $calls);
+        $this->assertSame('re_test_expiry', $payment->fresh()->expiry_refund_id);
+        $this->assertDatabaseMissing('reservation_notifications', ['event' => 'refunded']);
+
+        $succeeded = array_replace($refund, ['status' => 'succeeded']);
+        $this->webhook($succeeded, type: 'refund.updated')->assertNoContent();
+        $this->webhook($succeeded, type: 'refund.updated')->assertNoContent();
+        $this->artisan('reservations:refund-expired')->assertSuccessful();
+        $this->assertSame('succeeded', $payment->fresh()->expiry_refund_status);
+        $notices = $this->actingAs($customer)->getJson('/api/v1/customer/notifications')->assertOk()->json('data');
+        $this->assertCount(1, array_filter($notices, fn ($notice) => $notice['event'] === 'refunded' && $notice['refunded_after_expiry']));
+        $this->getJson('/api/v1/reservations/'.$reservation->id)->assertOk()
+            ->assertJsonPath('data.payment_refund.amount_usd_cents', 592);
+    }
+
+    public function test_expired_unpaid_and_collected_card_reservations_are_not_refunded(): void
+    {
+        [$customer, $collected] = $this->fixture();
+        $this->pendingPayment($collected)->update(['paid_at' => now()]);
+        $collected->update(['status' => ReservationStatus::Completed]);
+        $unpaid = $collected->replicate()->forceFill([
+            'code' => 'SANDTEST05', 'idempotency_key' => 'sandbox-unpaid-expiry', 'status' => ReservationStatus::Confirmed,
+        ]);
+        $unpaid->save();
+        ReservationSandboxPayment::create([
+            'reservation_id' => $unpaid->id, 'checkout_key' => 'd08c797b-9802-4fb3-8b21-49d9bb05bb13',
+            'stripe_session_id' => 'cs_test_unpaid_expiry', 'usd_cents' => 592, 'expires_at' => now()->addHour(),
+        ]);
+        $this->travelTo($collected->pickup_deadline);
+        $http = $this->createMock(ClientInterface::class);
+        $http->expects($this->never())->method('request');
+        ApiRequestor::setHttpClient($http);
+        $this->artisan('reservations:expire')->expectsOutput('Expired 1 reservation(s).')->assertSuccessful();
+        $this->artisan('reservations:refund-expired')->assertSuccessful();
+        $this->assertDatabaseMissing('reservation_notifications', ['event' => 'refunded']);
     }
 
     public function test_checkout_return_retrieves_payment_from_stripe_before_marking_paid(): void
@@ -310,12 +493,54 @@ class ReservationStripeSandboxTest extends TestCase
         $this->postJson($url, ['reason' => 'other'])->assertOk()->assertJsonPath('data.status', 'cancelled');
     }
 
+    public function test_owner_sees_verified_payment_and_refund_status_without_stripe_identifiers(): void
+    {
+        [$customer, $reservation] = $this->fixture();
+        $owner = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
+        $owner->pharmacies()->attach($reservation->pharmacy_id, ['role' => 'owner', 'is_active' => true]);
+        $base = '/api/v1/pharmacy-operations/reservations';
+        $detail = $base.'/'.$reservation->id;
+        $list = $base.'?pharmacy_id='.$reservation->pharmacy_id;
+        $this->actingAs($owner, 'web')->getJson($detail)->assertOk()->assertJsonPath('data.payment_status', null);
+
+        $reservation->forceFill(['pickup_payment_method' => 'card'])->save();
+        $payment = $this->pendingPayment($reservation);
+        $this->getJson($list)->assertOk()->assertJsonPath('data.0.payment_status', 'card_pending');
+        $this->getJson($detail)->assertOk()->assertJsonPath('data.payment_status', 'card_pending');
+
+        $payment->forceFill(['paid_at' => now()])->save();
+        $this->getJson($list)->assertOk()->assertJsonPath('data.0.payment_status', 'card_paid')
+            ->assertJsonMissingPath('data.0.stripe_session_id');
+        $this->getJson($detail)->assertOk()->assertJsonPath('data.payment_status', 'card_paid')
+            ->assertJsonMissingPath('data.stripe_payment_intent_id');
+
+        $unpaid = $reservation->replicate()->forceFill(['code' => 'SANDUNPAID', 'idempotency_key' => 'owner-pay-unpaid',
+            'pickup_payment_method' => null]);
+        $unpaid->save();
+        $admin = User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);
+        $this->app['auth']->forgetGuards();
+        $adminList = '/api/v1/admin/reservations?sort=payment&direction=desc';
+        $this->actingAs($admin, 'web')->getJson($adminList)->assertOk()
+            ->assertJsonPath('data.0.id', $reservation->id)->assertJsonPath('data.0.payment_status', 'card_paid')
+            ->assertJsonPath('data.1.payment_status', null)->assertJsonMissingPath('data.0.stripe_session_id');
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($owner, 'web');
+
+        $payment->forceFill(['expiry_refund_status' => 'partial'])->save();
+        $this->getJson($detail)->assertOk()->assertJsonPath('data.payment_status', 'card_partially_refunded');
+        $payment->forceFill(['expiry_refund_status' => 'succeeded'])->save();
+        $this->getJson($list.'&search='.$reservation->code)->assertOk()->assertJsonPath('data.0.payment_status', 'card_refunded');
+        $this->getJson($detail)->assertOk()->assertJsonPath('data.payment_status', 'card_refunded');
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($customer, 'web')->getJson($detail)->assertForbidden();
+    }
+
     private function fixture(): array
     {
         $customer = User::factory()->create(['email' => 'stripe-demo@example.test', 'platform_role' => PlatformRole::Customer, 'is_active' => true]);
         $pharmacy = Pharmacy::create([
             'name_en' => 'Demo Pharmacy', 'name_ar' => 'صيدلية تجريبية',
-            'license_no' => 'MAWJOOD-DEMO-STOCK', 'address' => 'Fixture address',
+            'license_no' => 'ORDINARY-PHARMACY-SANDBOX-TEST', 'address' => 'Fixture address',
             'city' => 'Amman', 'governorate' => 'Amman', 'latitude' => 31.95, 'longitude' => 35.91,
         ]);
 
@@ -352,9 +577,9 @@ class ReservationStripeSandboxTest extends TestCase
         ];
     }
 
-    private function webhook(array $session, bool $validSignature = true)
+    private function webhook(array $session, bool $validSignature = true, string $type = 'checkout.session.completed')
     {
-        $body = json_encode(['type' => 'checkout.session.completed', 'livemode' => false, 'data' => ['object' => $session]], JSON_THROW_ON_ERROR);
+        $body = json_encode(['type' => $type, 'created' => now()->timestamp, 'livemode' => false, 'data' => ['object' => $session]], JSON_THROW_ON_ERROR);
         $timestamp = time();
         $signature = hash_hmac('sha256', $timestamp.'.'.$body, $validSignature ? 'whsec_fixture' : 'whsec_incorrect');
 

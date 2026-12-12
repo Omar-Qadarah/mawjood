@@ -221,6 +221,39 @@ class ReviewReservationTest extends TestCase
             ->assertDontSee('Private old pharmacy text');
     }
 
+    public function test_customer_history_shows_items_and_issues_a_code_only_after_pharmacy_confirmation(): void
+    {
+        $past = $this->reserve(1, 'history-past');
+        $current = $this->reserve(2, 'history-pickup');
+        $detail = '/api/v1/reservations/'.$current->id;
+
+        $this->actingAs($this->owner, 'web')
+            ->patchJson($this->endpoint($past), ['status' => 'rejected', 'decline_reason_code' => 'other'])->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->customer, 'web')
+            ->getJson('/api/v1/reservations?status=all')->assertOk()->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.id', $current->id)
+            ->assertJsonPath('data.0.status', 'pending')
+            ->assertJsonPath('data.0.items.0.quantity', 2)
+            ->assertJsonPath('data.1.status', 'rejected');
+        $this->getJson($detail)->assertOk()
+            ->assertJsonPath('data.pharmacy', $this->stock->pharmacy->name_en)
+            ->assertJsonPath('data.items.0.quantity', 2)
+            ->assertJsonPath('data.pickup_deadline', null)
+            ->assertJsonMissingPath('data.pickup_code');
+        $this->postJson($detail.'/pickup-code')->assertConflict();
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->owner, 'web')
+            ->patchJson($this->endpoint($current), ['status' => 'confirmed'])->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->customer, 'web')->getJson($detail)->assertOk()
+            ->assertJsonPath('data.status', 'confirmed')->assertJsonMissingPath('data.pickup_code');
+        $code = $this->postJson($detail.'/pickup-code')->assertCreated()->json('data.pickup_code');
+        $this->assertMatchesRegularExpression('/^\d{6}$/D', $code);
+        $this->postJson($detail.'/pickup-code')->assertCreated()->assertJsonPath('data.pickup_code', $code);
+    }
+
     private function reserve(int $quantity, string $key): Reservation
     {
         return app(CreateReservationAction::class)->execute($this->customer, [

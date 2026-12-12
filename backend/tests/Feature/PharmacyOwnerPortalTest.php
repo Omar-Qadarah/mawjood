@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Enums\MembershipRole;
+use App\Enums\PharmacyStatus;
 use App\Enums\PlatformRole;
 use App\Models\Pharmacy;
+use App\Models\Prescription;
 use App\Models\Reservation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -44,6 +46,30 @@ class PharmacyOwnerPortalTest extends TestCase
             ->assertJsonPath('data.code', $mine->code);
         $this->getJson(self::API.'/reservations?pharmacy_id='.$other->id)->assertForbidden();
         $this->getJson(self::API.'/reservations/'.$theirs->id)->assertForbidden();
+        $this->getJson(self::API.'/reservations?pharmacy_id='.$other->id.'&include_priorities=1')->assertForbidden();
+    }
+
+    public function test_today_priorities_expose_document_availability_without_document_links(): void
+    {
+        Storage::fake('prescriptions');
+        $owner = User::factory()->create(['is_active' => true, 'platform_role' => PlatformRole::Customer]);
+        $customer = User::factory()->create();
+        $pharmacy = $this->pharmacy('Priorities');
+        $owner->pharmacies()->attach($pharmacy->id, ['role' => MembershipRole::Owner->value, 'is_active' => true]);
+        $prescription = Prescription::create(['user_id' => $customer->id, 'image_path' => 'tests/prescription.jpg', 'status' => 'uploaded']);
+        Storage::disk('prescriptions')->put($prescription->image_path, 'test');
+        $reservation = $this->reservation($customer, $pharmacy, 'PRIORITIES');
+        $reservation->forceFill(['prescription_id' => $prescription->id, 'pickup_documents_required' => true])->save();
+        $url = self::API.'/reservations?pharmacy_id='.$pharmacy->id;
+
+        $this->actingAs($owner, 'web')->getJson($url)->assertOk()->assertJsonMissingPath('data.0.priority_documents');
+        $this->getJson($url.'&include_priorities=1')->assertOk()
+            ->assertJsonPath('data.0.priority_documents', ['prescription' => true, 'identity' => false])
+            ->assertJsonMissingPath('data.0.prescription_image_url')
+            ->assertJsonMissingPath('data.0.picker_id_image_url');
+        Storage::disk('prescriptions')->delete($prescription->image_path);
+        $this->getJson($url.'&include_priorities=1')->assertOk()
+            ->assertJsonPath('data.0.priority_documents', ['prescription' => false, 'identity' => false]);
     }
 
     public function test_owned_pharmacies_require_an_active_owner_account(): void
@@ -113,6 +139,7 @@ class PharmacyOwnerPortalTest extends TestCase
     {
         $owner = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
         $owned = $this->pharmacy('Owned details');
+        $owned->forceFill(['status' => PharmacyStatus::Active])->save();
         $other = $this->pharmacy('Other details');
         $staff = $this->pharmacy('Staff details');
         $inactive = $this->pharmacy('Inactive details');
@@ -122,7 +149,7 @@ class PharmacyOwnerPortalTest extends TestCase
         $path = self::API.'/pharmacies/'.$owned->id;
 
         $this->getJson($path)->assertUnauthorized();
-        $this->actingAs($owner, 'web')->getJson($path)
+        $this->actingAs($owner, 'sanctum')->getJson($path)
             ->assertOk()->assertJsonPath('data.license_no', $owned->license_no);
         $this->patchJson($path, ['status' => 'active', 'license_no' => 'OTHER-LICENSE'])
             ->assertUnprocessable()->assertJsonValidationErrors(['status', 'license_no']);
@@ -135,12 +162,15 @@ class PharmacyOwnerPortalTest extends TestCase
             ['day' => 'monday', 'opens_at' => '10:00', 'closes_at' => '18:00'],
             ['date' => '2026-12-24', 'opens_at' => '10:00', 'closes_at' => '14:00'],
         ];
-        $this->patchJson($path, ['phone' => '079 222 3456', 'address' => 'Updated address', 'opening_hours' => $hours])
-            ->assertOk()->assertJsonPath('data.status', 'pending')->assertJsonPath('data.phone', '+962792223456')
-            ->assertJsonPath('data.license_no', $owned->license_no);
-        $this->getJson($path)->assertOk()->assertJsonPath('data.address', 'Updated address')
+        $review = $this->patchJson($path, ['phone' => '079 222 3456', 'address' => 'Updated address', 'opening_hours' => $hours])
+            ->assertCreated()->assertJsonPath('data.status', 'pending')->json('data.id');
+        $this->getJson($path)->assertOk()->assertJsonPath('data.address', 'Amman');
+        $admin = User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);
+        $this->actingAs($admin, 'sanctum')->postJson('/api/v1/admin/review-requests/'.$review.'/approve')->assertOk()
+            ->assertJsonPath('data.current_approved_data.phone', '+962792223456');
+        $this->actingAs($owner, 'sanctum')->getJson($path)->assertOk()->assertJsonPath('data.address', 'Updated address')
             ->assertJsonPath('data.opening_hours', $hours);
-        $this->assertDatabaseHas('audit_logs', ['subject_id' => $owned->id, 'actor_id' => $owner->id, 'action' => 'pharmacy.updated']);
+        $this->assertDatabaseHas('audit_logs', ['subject_id' => $owned->id, 'actor_id' => $admin->id, 'action' => 'pharmacy.updated']);
 
         foreach ([$other, $staff, $inactive] as $pharmacy) {
             $denied = self::API.'/pharmacies/'.$pharmacy->id.'?pharmacy_id='.$owned->id;

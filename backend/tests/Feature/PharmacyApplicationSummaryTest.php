@@ -43,7 +43,7 @@ class PharmacyApplicationSummaryTest extends TestCase
         Http::preventStrayRequests();
         Http::fake(['http://127.0.0.1:11434/api/chat' => Http::response([
             'done' => true,
-            'message' => ['role' => 'assistant', 'content' => 'Compare the possible overlaps before approval.'],
+            'message' => ['role' => 'assistant', 'content' => '{"priority":"compare_overlap"}'],
         ])]);
 
         $pending = $this->pharmacy('PENDING');
@@ -59,7 +59,8 @@ class PharmacyApplicationSummaryTest extends TestCase
 
         $this->postJson($path)->assertOk()->assertJsonPath('data.source', 'ai')
             ->assertJsonPath('data.summary', 'Compare the possible overlaps before approval.')
-            ->assertJsonCount(3, 'data.matches')->assertJsonMissingPath('data.signals');
+            ->assertJsonCount(3, 'data.matches')->assertJsonMissingPath('data.signals')
+            ->assertJsonPath('data.directory_summary', 'Compare the listed records for possible overlap before approval. No opening hours were provided. Verify the license and location before approving.');
         Http::assertSentCount(1);
         Http::assertSent(fn (ClientRequest $request) => $request->url() === 'http://127.0.0.1:11434/api/chat'
             && $request['model'] === 'qwen2.5:1.5b'
@@ -80,6 +81,25 @@ class PharmacyApplicationSummaryTest extends TestCase
         $this->actingAs(User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]), 'web');
         $this->postJson('/api/v1/admin/pharmacies/'.$pending->id.'/review-summary')->assertOk()
             ->assertJsonPath('data.source', 'directory')->assertJsonCount(0, 'data.matches');
+    }
+
+    public function test_arabic_summaries_fall_back_when_the_model_selects_an_unsupported_check(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake(['http://127.0.0.1:11434/api/chat' => Http::sequence()
+            ->push(['done' => true, 'message' => ['content' => '{"priority":"compare_overlap"}']])
+            ->push(['done' => true, 'message' => ['content' => '{"priority":"request_hours"}']])]);
+
+        $pending = $this->pharmacy('AR-SUMMARY');
+        $this->actingAs(User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]), 'web');
+        $path = "/api/v1/admin/pharmacies/$pending->id/review-summary";
+        $this->postJson($path, ['language' => 'ar'])->assertOk()
+            ->assertJsonPath('data.source', 'directory')
+            ->assertJsonPath('data.summary', 'لم يُعثر على اسم أو عنوان مطابق في الدليل. لم تُقدّم بيانات اتصال. لم تُقدّم أوقات الدوام. تحقّق من الترخيص والموقع قبل الموافقة.');
+        Http::assertSent(fn (ClientRequest $request) => ! in_array('compare_overlap', $request['format']['properties']['priority']['enum'], true));
+        $this->getJson($path.'?language=invalid')->assertUnprocessable();
+        $this->postJson($path, ['language' => 'ar'])->assertOk()->assertJsonPath('data.source', 'ai')
+            ->assertJsonPath('data.summary', 'تحقّق من أوقات الدوام الناقصة قبل الموافقة.');
     }
 
     public function test_only_a_pending_application_can_be_approved_from_the_review(): void

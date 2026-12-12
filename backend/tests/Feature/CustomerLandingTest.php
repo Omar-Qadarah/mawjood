@@ -58,13 +58,15 @@ class CustomerLandingTest extends TestCase
         $customer = User::factory()->create(['is_active' => true, 'platform_role' => PlatformRole::Customer]);
         $other = User::factory()->create(['is_active' => true, 'platform_role' => PlatformRole::Customer]);
         $pharmacy = $this->pharmacy('Demo', 'Amman', 31.95, PharmacyStatus::Active);
+        $pharmacy->update(['name_ar' => 'صيدلية تجريبية']);
         $this->reservation($customer, $pharmacy, 'OWNACTIVE1', ReservationStatus::Pending);
         $this->reservation($customer, $pharmacy, 'OWNPAST001', ReservationStatus::Completed);
         $this->reservation($other, $pharmacy, 'OTHACTIVE1', ReservationStatus::Confirmed);
         $this->reservation($other, $pharmacy, 'OTHPAST001', ReservationStatus::Cancelled);
 
         $this->actingAs($customer, 'web')->getJson($endpoint)
-            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.code', 'OWNACTIVE1')->assertJsonPath('data.0.receipt_url', null);
+            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.code', 'OWNACTIVE1')->assertJsonPath('data.0.receipt_url', null)
+            ->assertJsonPath('data.0.pharmacy', 'Demo')->assertJsonPath('data.0.pharmacy_ar', 'صيدلية تجريبية');
         $receiptUrl = $this->getJson($endpoint.'?status=past')
             ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.code', 'OWNPAST001')->json('data.0.receipt_url');
         $this->get($receiptUrl)->assertOk()->assertHeader('Content-Type', 'application/pdf');

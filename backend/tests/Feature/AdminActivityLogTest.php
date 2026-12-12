@@ -39,6 +39,7 @@ class AdminActivityLogTest extends TestCase
         $this->postJson($path.'/approve')->assertConflict();
         $details['status'] = 'active';
         $details['name_en'] = 'Renamed Pharmacy';
+        $details['address'] = 'Updated street';
         $this->putJson($path, $details)->assertOk();
         $this->putJson($path, $details)->assertOk();
         $this->deleteJson($path)->assertConflict();
@@ -70,8 +71,10 @@ class AdminActivityLogTest extends TestCase
             ->assertJsonPath('meta.total', 2)->assertJsonPath('filters.actions.3', 'pharmacy.updated');
         $this->getJson(self::LOG.'?action=pharmacy.updated&actor=named&search=Dashboard%20Admin')->assertOk()
             ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.subject_name', 'Renamed Pharmacy');
-        $this->getJson(self::LOG.'?search=Renamed%20Pharmacy')->assertOk()
-            ->assertJsonPath('meta.total', 1);
+        $updated = $this->getJson(self::LOG.'?search=Renamed%20Pharmacy')->assertOk()
+            ->assertJsonPath('meta.total', 1)->json('data.0.id');
+        $this->getJson(self::LOG.'/'.$updated)->assertOk()
+            ->assertJsonFragment(['field' => 'address', 'before' => 'Test Address', 'after' => 'Updated street']);
         $this->getJson(self::LOG.'?search=Reservation%20%2319&actor=system')->assertOk()
             ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.action', 'reservation.expired');
         $this->getJson(self::LOG.'?actor=unrecorded&sort=when&direction=asc')->assertOk()
@@ -104,6 +107,51 @@ class AdminActivityLogTest extends TestCase
         $this->assertDatabaseMissing('audit_logs', [
             'subject_type' => Pharmacy::class, 'subject_id' => $pharmacy->id, 'action' => 'pharmacy.deleted',
         ]);
+    }
+
+    public function test_catalog_and_customer_writes_produce_a_safe_activity_detail(): void
+    {
+        $admin = User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);
+        $this->actingAs($admin, 'web');
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-08 21:10:00', 'UTC'));
+        $insurers = '/api/v1/admin/insurance-companies';
+        $payload = ['name_en' => 'Audit Insurer', 'name_ar' => 'شركة تدقيق', 'is_active' => true];
+        $company = $this->postJson($insurers, $payload)->assertCreated()->json('data.id');
+        $this->patchJson("$insurers/$company", ['is_active' => false])->assertOk();
+        $this->patchJson("$insurers/$company", ['is_active' => false])->assertOk();
+        $customers = '/api/v1/admin/customers';
+        $customer = $this->postJson($customers, ['name' => 'Audit Customer', 'email' => 'private@example.test',
+            'password' => 'ExamplePass123'])->assertCreated()->json('data.id');
+        $this->patchJson("$customers/$customer", ['email' => 'revised@example.test'])->assertOk();
+
+        $this->seed(\Database\Seeders\DemoMedicineSeeder::class);
+        $medicine = \App\Models\Medicine::where('name_en', 'Mawjood Demo Package')->sole();
+        $this->patchJson('/api/v1/admin/medicines/'.$medicine->id, ['official_price' => '2.200'])->assertOk();
+
+        $index = $this->getJson(self::LOG.'?from=2026-12-09&to=2026-12-09&action=insurance_company.updated')
+            ->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.actor_type', 'named')
+            ->assertJsonPath('data.0.subject_name_ar', 'شركة تدقيق')->assertJsonMissingPath('data.0.changes');
+        $this->getJson(self::LOG.'?from=2026-12-08&to=2026-12-08')->assertOk()->assertJsonPath('meta.total', 0);
+        $this->getJson(self::LOG.'?sort=actor&direction=asc')->assertOk();
+        $this->getJson(self::LOG.'?search='.rawurlencode('تعديل شركة التأمين'))->assertOk()->assertJsonPath('meta.total', 1);
+        $event = $index->json('data.0.id');
+        $this->getJson(self::LOG.'/'.$event)->assertOk()->assertJsonPath('data.subject_available', true)
+            ->assertJsonPath('data.changes', [['field' => 'is_active', 'before' => true, 'after' => false]]);
+        $this->getJson(self::LOG.'?search='.rawurlencode('#'.strtr((string) $event, array_combine(range(0, 9), preg_split('//u', '٠١٢٣٤٥٦٧٨٩', -1, PREG_SPLIT_NO_EMPTY)))))
+            ->assertOk()->assertJsonFragment(['id' => $event]);
+
+        $customerEvent = AuditLog::where('action', 'customer.updated')->where('subject_id', $customer)->sole();
+        $this->getJson(self::LOG.'/'.$customerEvent->id)->assertOk()
+            ->assertJsonPath('data.changes.0', ['field' => 'email', 'before' => 'pr***@example.test', 'after' => 're***@example.test'])
+            ->assertDontSee('private@example.test')->assertDontSee('ExamplePass123');
+        $this->assertArrayNotHasKey('password', AuditLog::where('action', 'customer.created')->sole()->new_values);
+        $this->postJson("$customers/$customer/anonymize")->assertOk();
+        $this->getJson(self::LOG.'/'.$customerEvent->id)->assertOk()->assertDontSee('Audit Customer')->assertDontSee('example.test');
+        $medicineEvent = AuditLog::where('action', 'medicine.updated')->where('subject_id', $medicine->id)->sole();
+        $this->getJson(self::LOG.'/'.$medicineEvent->id)->assertOk()->assertJsonPath('data.changes.0.field', 'official_price');
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs(User::factory()->create(), 'web')->getJson(self::LOG.'/'.$event)->assertForbidden();
     }
 
     public function test_activity_log_requires_an_admin(): void

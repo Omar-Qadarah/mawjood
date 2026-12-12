@@ -77,6 +77,22 @@ class SmartMedicineSearchTest extends TestCase
             ->assertJsonPath('suggested_term', 'Demovex');
     }
 
+    public function test_smart_search_matches_missing_arabic_alefs_in_a_catalog_name(): void
+    {
+        $this->seed(DemoMedicineSeeder::class);
+        Medicine::where('name_en', 'Demo Paracetamol Tablets')->sole()
+            ->replicate(['barcode', 'jfda_registration_no'])
+            ->fill(['name_en' => 'Panadol Tablet', 'name_ar' => 'بانادول أقراص', 'brand_name' => 'Panadol'])->save();
+        Http::preventStrayRequests();
+        Http::fake(['http://127.0.0.1:11434/api/chat' => Http::response($this->modelReply(null))]);
+
+        $this->postJson(self::URL, ['search' => 'بندول'])->assertOk()
+            ->assertJsonPath('suggested_term', 'بانادول');
+        $this->postJson(self::URL, ['search' => 'بنادول'])->assertOk()
+            ->assertJsonPath('suggested_term', 'بانادول');
+        $this->postJson(self::URL, ['search' => 'بدول'])->assertUnprocessable();
+    }
+
     public function test_smart_search_resolves_missing_vowels_and_swapped_letters_against_the_catalog(): void
     {
         $this->seed(DemoMedicineSeeder::class);

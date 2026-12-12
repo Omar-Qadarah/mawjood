@@ -71,6 +71,32 @@ class AdminMedicineCatalogTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('search');
     }
 
+    public function test_admin_can_filter_by_visibility_and_dosage_form_across_pages(): void
+    {
+        $this->seed(DemoMedicineSeeder::class);
+        $first = Medicine::where('name_en', 'Mawjood Demo Package')->sole();
+        $second = Medicine::where('name_en', 'Demo Paracetamol Suspension')->sole();
+        $first->update(['name_ar' => 'باء', 'catalog_status' => 'active', 'dosage_form' => 'chewable tablet']);
+        $second->update(['name_ar' => 'ألف', 'catalog_status' => 'listed', 'dosage_form' => 'oral suspension']);
+        $this->actingAs($this->admin(), 'web');
+
+        $this->getJson(self::ENDPOINT.'?catalog_visibility=listed&form_group=tablet&search=Caffeine')->assertOk()
+            ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $first->id)->assertJsonMissingPath('data.0.package_photo_url');
+        $this->getJson(self::ENDPOINT.'?catalog_visibility=listed&form_group=liquid&search=Demo+Paracetamol+Suspension')->assertOk()
+            ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $second->id);
+        $this->getJson(self::ENDPOINT.'?catalog_visibility=unlisted')->assertOk()->assertJsonPath('meta.total', 0);
+        $sorted = $this->getJson(self::ENDPOINT.'?sort=name_ar&direction=desc&per_page=100')->assertOk()->json('data');
+        $ids = array_column($sorted, 'id');
+        $this->assertLessThan(array_search($second->id, $ids, true), array_search($first->id, $ids, true));
+        $this->getJson(self::ENDPOINT.'/'.$first->id)->assertOk()->assertJsonStructure(['data' => ['package_photo_url']]);
+
+        $first->update(['catalog_status' => 'archived', 'dosage_form' => 'cream']);
+        $this->getJson(self::ENDPOINT.'?catalog_visibility=unlisted&form_group=other')->assertOk()
+            ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $first->id);
+        $this->getJson(self::ENDPOINT.'?form_group=invalid&catalog_visibility=invalid')->assertUnprocessable()
+            ->assertJsonValidationErrors(['catalog_visibility', 'form_group']);
+    }
+
     public function test_admin_can_view_package_and_exact_ingredient_strengths(): void
     {
         $this->seed(DemoMedicineSeeder::class);
