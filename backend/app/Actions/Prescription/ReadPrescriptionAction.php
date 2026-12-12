@@ -76,6 +76,10 @@ class ReadPrescriptionAction
             $printedStrength = is_string($rawStrength) && mb_strlen($rawStrength) <= 50 ? trim($rawStrength) : '';
             $strength = trim(preg_replace('/(?:^|\s*[-–—]\s*)'.self::TREATMENT_DURATION.'/iu', '', $printedStrength));
             $amount = self::STRENGTH_AMOUNT;
+            // Only strip a dosage form after a complete amount, preserving ratios like "mg per tablet".
+            if (preg_match("~\A($amount)\s+(?:tablets?|capsules?|أقراص|قرص|كبسولة|كبسولات)\z~iu", $strength, $match)) {
+                $strength = $match[1];
+            }
             $separator = '\s*(?:[/+,،]|\bper\b|لكل)\s*';
             $strength = preg_match("~\A$amount(?:$separator(?:$amount|mL|tablet|capsule|قرص|كبسولة))*\z~iu", $strength)
                 ? $strength : null;

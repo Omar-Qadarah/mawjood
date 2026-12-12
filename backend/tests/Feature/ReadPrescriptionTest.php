@@ -113,6 +113,10 @@ class ReadPrescriptionTest extends TestCase
                 ['name' => 'Demo F', 'strength' => 'Fever since 3 days'],
                 ['name' => 'Demo G', 'strength' => 'Demo G 5mg'],
                 ['name' => 'Demo H', 'strength' => '400 mg/5 mL, 57 mg/5 mL'],
+                ['name' => 'Demo I', 'strength' => '500 mg tablets'],
+                ['name' => 'Demo J', 'strength' => '٥٠٠ ملغ أقراص'],
+                ['name' => 'Demo K', 'strength' => '2 tablets'],
+                ['name' => 'Demo L', 'strength' => '5 mg per tablet'],
             ]], JSON_THROW_ON_ERROR)],
         ])]);
 
@@ -122,7 +126,9 @@ class ReadPrescriptionTest extends TestCase
             ->assertJsonPath('data.0.strength', null)->assertJsonPath('data.1.strength', null)
             ->assertJsonPath('data.2.strength', '75 mcg')->assertJsonPath('data.3.strength', '250 mg/5 mL')
             ->assertJsonPath('data.4.strength', '10 mg')->assertJsonPath('data.5.strength', null)
-            ->assertJsonPath('data.6.strength', null)->assertJsonPath('data.7.strength', '400 mg/5 mL, 57 mg/5 mL');
+            ->assertJsonPath('data.6.strength', null)->assertJsonPath('data.7.strength', '400 mg/5 mL, 57 mg/5 mL')
+            ->assertJsonPath('data.8.strength', '500 mg')->assertJsonPath('data.9.strength', '٥٠٠ ملغ')
+            ->assertJsonPath('data.10.strength', null)->assertJsonPath('data.11.strength', '5 mg per tablet');
     }
 
     public function test_missing_local_model_returns_a_fallback_message(): void

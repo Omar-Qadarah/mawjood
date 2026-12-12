@@ -4,6 +4,36 @@
     min-height:100vh;
 }
 
+:root[data-customer-theme=dark] body.customer-prescription-page:has(#mawjood-reserve) {
+    --ink: var(--reference-text);
+    --muted: var(--reference-muted);
+    --text-muted: var(--reference-muted);
+    --line: var(--reference-edge);
+    --surface: var(--reference-tray);
+    --accent: #69dfab;
+    --accent-soft: #103328;
+    color: var(--ink);
+    background: var(--reference-page);
+}
+
+[data-customer-theme=dark] .prescription-page :is(.field input, select, .button.secondary, .prescription-preview-stage, .prescription-transcript li) {
+    color: var(--ink);
+    border-color: var(--line);
+    background: var(--reference-page);
+}
+
+[data-customer-theme=dark] .prescription-page :is(.field, .prescription-preview-placeholder, .prescription-transcript p) {
+    color: var(--muted);
+}
+
+[data-customer-theme=dark] .prescription-page :is(.prescription-preview-status, .text-button) {
+    color: var(--accent);
+}
+
+[data-customer-theme=dark] .prescription-page :is(.prescription-medicine-line[data-selected=true], .reservation-remaining, .button.secondary:hover) {
+    background: var(--accent-soft);
+}
+
 .customer-prescription-page > #mawjood-reserve { flex:1; min-width:0; }
 
 .reservation-page.prescription-page {
