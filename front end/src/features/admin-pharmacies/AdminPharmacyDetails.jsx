@@ -1,3 +1,4 @@
+import { displayEmail } from '../../../resources/js/displayEmail.js';
 import { useEffect, useState } from 'react';
 import AdminPharmacyReviewSummary from './AdminPharmacyReviewSummary.jsx';
 import AdminReviewDecision from '../admin-review/AdminReviewDecision.jsx';
@@ -40,7 +41,7 @@ export default function AdminPharmacyDetails({ id, row, result, language, expand
         [t('المدينة', 'City'), cityLabel(pharmacy.city, language)],
         [t('العنوان', 'Address'), pharmacy.address],
         [t('الهاتف', 'Phone'), pharmacy.phone],
-        [t('البريد الإلكتروني', 'Email'), pharmacy.email],
+        [t('البريد الإلكتروني', 'Email'), displayEmail(pharmacy.email)],
         [t('الإحداثيات', 'Coordinates'), [pharmacy.latitude, pharmacy.longitude].every(Number.isFinite)
             ? [pharmacy.latitude, pharmacy.longitude].join(', ') : null],
         [t('تاريخ الإضافة', 'Date added'), date(pharmacy.created_at)],

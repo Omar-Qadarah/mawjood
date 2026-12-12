@@ -1,3 +1,4 @@
+import { displayEmail } from '../../../resources/js/displayEmail.js';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import OwnerTable from '../../components/table/OwnerTable.jsx';
@@ -156,7 +157,7 @@ export default function AdminCustomers({ language, header, filters, updateFilter
                         else rowButtons.current.delete(row.id);
                     }}>
                     <span><strong><bdi>{row.anonymized_at ? t('عميل مجهول الهوية', 'Anonymized customer') : row.name}</bdi></strong></span>
-                    <span><bdi>{row.email || '—'}</bdi></span>
+                    <span><bdi>{displayEmail(row.email)}</bdi></span>
                     <span><bdi>{formatCustomerDate(row.created_at, language)}</bdi></span>
                     <span className="admin-review-badge" data-status={customerStatus(row)}>{customerStatusText(customerStatus(row), language)}</span>
                 </button>}

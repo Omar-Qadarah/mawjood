@@ -1,3 +1,4 @@
+import { displayEmail } from '../../../resources/js/displayEmail.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import { useAdminResource } from '../../api/useAdminResource.js';
@@ -54,7 +55,7 @@ export default function AdminCustomerDetails({ id, row, result, language, expand
                         </button>}
                     </div>
                     <dl className="admin-review-context">
-                        <div><dt>{t('البريد الإلكتروني', 'Email')}</dt><dd><bdi>{customer.email || '—'}</bdi></dd></div>
+                        <div><dt>{t('البريد الإلكتروني', 'Email')}</dt><dd><bdi>{displayEmail(customer.email)}</bdi></dd></div>
                         <div><dt>{t('تاريخ التسجيل', 'Date joined')}</dt><dd><bdi>{formatCustomerDate(customer.created_at, language)}</bdi></dd></div>
                         <div><dt>{t('الحالة', 'Status')}</dt><dd>{customerStatusText(status, language)}</dd></div>
                         <div><dt>{t('عدد الحجوزات', 'Reservation count')}</dt><dd>{number(bookingPage?.total ?? 0)}</dd></div>

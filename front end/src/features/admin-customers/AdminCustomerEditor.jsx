@@ -1,3 +1,4 @@
+import { displayEmail, isPlaceholderEmail } from '../../../resources/js/displayEmail.js';
 import { useEffect, useId, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import { request } from '../../../resources/js/services/laravel.js';
@@ -9,6 +10,7 @@ export default function AdminCustomerEditor({ language, customer, onSaved, onClo
     const inFlight = useRef(false);
     const title = useId();
     const passwordHint = useId();
+    const keepEmail = isPlaceholderEmail(customer?.email);
     const [saving, setSaving] = useState(false);
     const [errors, setErrors] = useState({});
     const [message, setMessage] = useState('');
@@ -34,6 +36,7 @@ export default function AdminCustomerEditor({ language, customer, onSaved, onClo
             return;
         }
 
+        if (keepEmail && !values.email) delete values.email;
         const body = customer ? Object.fromEntries(Object.entries(values).filter(([key, value]) => value !== customer[key])) : values;
         if (!customer) {
             const password = data.get('password');
@@ -111,8 +114,9 @@ export default function AdminCustomerEditor({ language, customer, onSaved, onClo
                     {fieldError('name')}
                 </label>
                 <label><span>{t('البريد الإلكتروني', 'Email')}</span>
-                    <input name="email" type="email" dir="ltr" autoComplete="off" required maxLength={190}
-                        defaultValue={customer?.email ?? ''} aria-invalid={Boolean(errors.email)} />
+                    <input name="email" type="email" dir="ltr" autoComplete="off" required={!keepEmail} maxLength={190}
+                        placeholder={keepEmail ? displayEmail(customer.email) : undefined}
+                        defaultValue={keepEmail ? '' : customer?.email ?? ''} aria-invalid={Boolean(errors.email)} />
                     {fieldError('email')}
                 </label>
                 <label><span>{t('حالة الحساب', 'Account status')}</span>

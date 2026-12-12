@@ -1,3 +1,4 @@
+import { displayEmail } from '../../../resources/js/displayEmail.js';
 import { lazy, Suspense, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import { useAdminResource } from '../../api/useAdminResource.js';
@@ -56,7 +57,7 @@ export default function AdminProfile({ language, header, onProfileSaved }) {
                     </div>
                     <dl className="admin-profile-email">
                         <dt>{t('البريد الإلكتروني لتسجيل الدخول', 'Sign-in email')}</dt>
-                        <dd><bdi>{user.email || '—'}</bdi></dd>
+                        <dd><bdi>{displayEmail(user.email)}</bdi></dd>
                     </dl>
                     <button type="button" className="admin-outline" aria-haspopup="dialog" data-profile-action="edit" onClick={() => open('profile')}>
                         <AdminIcon name="pencil" />{t('تعديل الملف', 'Edit profile')}

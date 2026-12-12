@@ -1,3 +1,4 @@
+import { displayEmail } from '../../../resources/js/displayEmail.js';
 import { useEffect, useRef } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import { reviewPharmacy } from './reviewCopy.js';
@@ -5,6 +6,7 @@ import AdminReviewDecision from './AdminReviewDecision.jsx';
 
 function fieldValue(key, value, language) {
     if (value == null || value === '') return '—';
+    if (key === 'email') return displayEmail(value);
     if (key === 'opening_hours' && Array.isArray(value)) {
         const days = language === 'ar'
             ? ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']

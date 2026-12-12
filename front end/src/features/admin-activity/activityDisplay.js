@@ -1,3 +1,4 @@
+import { displayEmail } from '../../../resources/js/displayEmail.js';
 const subjects = {
     Pharmacy: ['الصيدلية', 'Pharmacy', 'pharmacies'], Medicine: ['الدواء', 'Medicine', 'medicines'],
     InsuranceCompany: ['شركة التأمين', 'Insurance company', 'insurance'], Customer: ['العميل', 'Customer', 'customers'],
@@ -48,17 +49,28 @@ export const auditAction = (event, language) => localized(event.action_label, la
 export const auditActor = (event, language) => event.actor_type === 'named' ? event.actor : localized(actorTypes[event.actor_type], language) || '—';
 export const auditField = (key, language) => localized(fields[key], language) || key;
 export const auditSection = event => subjects[event.subject_type]?.[2];
-export const auditSubject = (event, language) => event['subject_name_' + language] || event.subject_name_ar || event.subject_name_en
-    || (localized(subjects[event.subject_type], language) || event.subject_type) + ' #' + event.subject_id;
+// Show a stable record reference for old placeholder names without rewriting audit history.
+const placeholder = value => /\b(?:demo|test)\b|تجريب|اختبار المتصفح/i.test(value);
+
+export function auditSubject(event, language) {
+    const name = event['subject_name_' + language] || event.subject_name_ar || event.subject_name_en;
+    if (name && !placeholder(name)) return name;
+    return (localized(subjects[event.subject_type], language) || event.subject_type) + ' #' + event.subject_id;
+}
 
 export function auditValue(value, field, event, language, days) {
     const arabic = language === 'ar';
     if (value === null || value === undefined || value === '') return '—';
+    if (field === 'email') return displayEmail(value);
+    if (['name_ar', 'name_en', 'license_no'].includes(field) && placeholder(value)) {
+        return arabic ? 'قيمة سابقة محجوبة' : 'Previous value hidden';
+    }
     if (typeof value === 'boolean') return localized(values[value ? 'active' : 'inactive'], language);
     if (Array.isArray(value)) {
         return value.length ? value.map(entry => {
             if (field === 'opening_hours') return [entry.date || days[entry.day]?.[arabic ? 0 : 1] || entry.day, [entry.opens_at, entry.closes_at].filter(Boolean).join(' – ')].filter(Boolean).join(' · ');
             const name = entry['name_' + language] || entry.name_ar || entry.name_en || entry.name || (entry.id ? '#' + entry.id : '—');
+            if (field === 'insurers' && placeholder(name)) return (arabic ? 'شركة تأمين #' : 'Insurer #') + entry.id;
             if (field !== 'ingredients') return name;
             const strength = [entry.strength_value, entry.strength_unit].filter(part => part != null).join(' ');
             const per = [entry.per_value, entry.per_unit].filter(part => part != null).join(' ');

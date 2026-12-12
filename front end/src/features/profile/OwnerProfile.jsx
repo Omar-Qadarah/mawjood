@@ -1,3 +1,4 @@
+import { displayEmail } from '../../../resources/js/displayEmail.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Icon } from '../../../resources/js/admin/ui.jsx';
 import './ownerProfile.css';
@@ -62,7 +63,7 @@ export default function OwnerProfile({ language, theme, shortcut, session, onRel
                 </div>
                 <dl className="owner-profile-contact">
                     <dt>{t('البريد الإلكتروني لتسجيل الدخول', 'Sign-in email')}</dt>
-                    <dd><bdi>{user.email || '—'}</bdi></dd>
+                    <dd><bdi>{displayEmail(user.email)}</bdi></dd>
                 </dl>
                 <button type="button" className="owner-profile-outline" aria-haspopup="dialog" onClick={() => open('profile')}>
                     <Icon name="edit" size={16} />{t('تعديل الملف', 'Edit profile')}

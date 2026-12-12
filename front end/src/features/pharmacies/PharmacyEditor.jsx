@@ -1,3 +1,4 @@
+import { displayEmail, isPlaceholderEmail } from '../../../resources/js/displayEmail.js';
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { citiesByRegion, cityLabel, days, regionLabel, weeklySlots } from './pharmacyData.js';
 import PharmacyPhotoField from './PharmacyPhotoField.jsx';
@@ -11,7 +12,8 @@ export default function PharmacyEditor({ language, theme, site, review, companie
     const t = (ar,en) => index ? en : ar;
     const proposed = review?.can_resubmit ? review.proposed_data : null;
     const source = { ...site, ...proposed };
-    const [form, setForm] = useState(source);
+    const keepEmail = isPlaceholderEmail(source.email);
+    const [form, setForm] = useState(() => keepEmail ? { ...source, email: '' } : source);
     const [hours, setHours] = useState(() => weeklySlots(source.opening_hours));
     const [files, setFiles] = useState({});
     const [remove, setRemove] = useState({});
@@ -54,6 +56,7 @@ export default function PharmacyEditor({ language, theme, site, review, companie
         const payload = {};
         for (const key of keys) {
             const value = String(form[key] ?? '').trim();
+            if (key === 'email' && keepEmail && !value) continue;
             if (key === 'governorate' && !value) continue;
             if (!site || value !== String(source[key] ?? '')) payload[key] = value || null;
         }
@@ -136,7 +139,7 @@ export default function PharmacyEditor({ language, theme, site, review, companie
                         </select></label>
                         {field('address',t('العنوان','Address'),{required:true,maxLength:255})}
                         {field('phone',t('رقم الهاتف','Phone number'),{type:'tel',dir:'ltr',maxLength:30})}
-                        {admin && field('email',t('البريد الإلكتروني للصيدلية','Pharmacy email'),{type:'email',dir:'ltr',maxLength:190})}
+                        {admin && field('email',t('البريد الإلكتروني للصيدلية','Pharmacy email'),{type:'email',dir:'ltr',maxLength:190,placeholder:keepEmail ? displayEmail(source.email) : undefined})}
                         {field('latitude',t('خط العرض','Latitude'),{required:true,type:'number',step:'any',min:29,max:33.5,dir:'ltr'})}
                         {field('longitude',t('خط الطول','Longitude'),{required:true,type:'number',step:'any',min:34.9,max:39.4,dir:'ltr'})}
                     </div>

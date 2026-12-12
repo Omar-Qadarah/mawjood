@@ -1,3 +1,4 @@
+import { displayEmail } from '../../../resources/js/displayEmail.js';
 import toolbarStyles from '../../styles/OwnerFloatingToolbar.css?raw';
 import SmartMedicineButton from '../../../resources/js/customer/SmartMedicineButton.jsx';
 import { request } from '../../../resources/js/services/laravel.js';
@@ -367,7 +368,7 @@ export default function OwnerFloatingToolbar({
                                 onSearchSelect?.({ id: hit.id, section });
                             }}>
                                 <bdi>{hit[locale] || hit.en || hit.ar}</bdi>
-                                <small dir="auto">{[hit.detail, hit['detail_' + locale]].filter(Boolean).join(' · ')}</small>
+                                <small dir="auto">{[section === 'customers' ? displayEmail(hit.detail) : hit.detail, hit['detail_' + locale]].filter(Boolean).join(' · ')}</small>
                             </button>)}
                         </section>;
                     })}

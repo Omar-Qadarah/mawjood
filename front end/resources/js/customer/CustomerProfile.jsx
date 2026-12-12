@@ -1,3 +1,4 @@
+import { displayEmail } from '../displayEmail.js';
 import { useEffect, useRef, useState } from 'react';
 import { Icon, Modal, Notice, TablePopover } from '../admin/ui';
 import { ProfilePhotoCrop } from '../admin/ProfilePhotoCrop';
@@ -160,7 +161,7 @@ export default function CustomerProfile({ user }) {
                             </div>
                             <div className="customer-profile-identity-text">
                                 <strong><bdi>{user.name}</bdi></strong>
-                                <p><bdi>{user.email}</bdi></p>
+                                <p><bdi>{displayEmail(user.email)}</bdi></p>
                             </div>
                             <input ref={input} type="file" accept={imageTypes.join(',')} onChange={selectPhoto} hidden />
                             {original ? <TablePopover icon="more" label={copy.photoOptions} variant="customer-profile-options">
