@@ -2,13 +2,11 @@
 
 namespace App\Notifications;
 
-use Illuminate\Auth\Notifications\ResetPassword;
-
-class AdminPasswordReset extends ResetPassword
+class AdminPasswordReset extends MawjoodPasswordReset
 {
     protected function resetUrl($notifiable)
     {
-        $path = route('admin.password.reset', absolute: false);
+        $path = route('admin.password.reset', ['lang' => $notifiable->locale === 'ar' ? 'ar' : 'en'], absolute: false);
         $fragment = http_build_query([
             'token' => $this->token,
             'email' => $notifiable->getEmailForPasswordReset(),

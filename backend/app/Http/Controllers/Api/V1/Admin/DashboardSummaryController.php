@@ -2,39 +2,64 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Actions\Pharmacy\ReadAdminDashboard;
 use App\Enums\MembershipRole;
 use App\Enums\PharmacyStatus;
 use App\Enums\PlatformRole;
 use App\Enums\ReservationStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Admin\AuditLogResource;
+use App\Http\Resources\Api\V1\Admin\ReviewRequestResource;
 use App\Models\AuditLog;
 use App\Models\Membership;
 use App\Models\Pharmacy;
 use App\Models\Reservation;
 use App\Models\User;
-use Carbon\CarbonInterface;
+use App\Support\AmmanDates;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class DashboardSummaryController extends Controller
 {
-    public function __invoke(): JsonResponse
+    public function __invoke(Request $request, ReadAdminDashboard $dashboard): JsonResponse
     {
+        $filters = $request->validate([
+            'governorate' => ['nullable', Rule::in(array_keys(config('jordan')))],
+            'period' => ['nullable', Rule::in(['all'])],
+            'from' => ['nullable', 'date_format:Y-m-d', 'prohibited_if:period,all'],
+            'to' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+        $asOf = CarbonImmutable::now('UTC');
+        $today = $asOf->setTimezone(AmmanDates::ZONE)->startOfDay();
+        $to = isset($filters['to']) ? AmmanDates::start($filters['to']) : $today;
+        $from = isset($filters['from']) ? AmmanDates::start($filters['from']) : $to->subDays(6);
+        if ($from > $to || $from->diffInDays($to) > 365) {
+            throw ValidationException::withMessages(['from' => 'Choose a date range of at most 366 days, with the start on or before the end.']);
+        }
+
+        $scoped = $dashboard->execute($filters, $asOf);
+        $scoped['review_queue'] = ReviewRequestResource::collection($scoped['review_queue']);
+        if (array_filter($filters) !== []) {
+            return response()->json($scoped);
+        }
+
         $totals = Pharmacy::query()
             ->selectRaw('status, COUNT(*) AS total')
             ->groupBy('status')
             ->pluck('total', 'status');
 
-        $today = today();
         [$daily, $dailyByGovernorate] = $this->trends($today);
         [$monthly, $monthlyByGovernorate] = $this->trends($today, monthly: true);
 
         $reservingCustomers = Reservation::query()
-            ->where('reservations.created_at', '<', $today->copy()->addDay())
+            ->where('reservations.created_at', '<', $today->addDay()->utc())
             ->selectRaw('COUNT(DISTINCT reservations.user_id) AS all_time')
-            ->selectRaw('COUNT(DISTINCT CASE WHEN reservations.created_at >= ? THEN reservations.user_id END) AS last_30_days', [$today->copy()->subDays(29)])
-            ->selectRaw('COUNT(DISTINCT CASE WHEN reservations.created_at >= ? THEN reservations.user_id END) AS last_7_days', [$today->copy()->subDays(6)]);
+            ->selectRaw('COUNT(DISTINCT CASE WHEN reservations.created_at >= ? THEN reservations.user_id END) AS last_30_days', [$today->subDays(29)->utc()])
+            ->selectRaw('COUNT(DISTINCT CASE WHEN reservations.created_at >= ? THEN reservations.user_id END) AS last_7_days', [$today->subDays(6)->utc()]);
         $nationalCustomers = (clone $reservingCustomers)->first();
         $customersByGovernorate = $reservingCustomers->join('pharmacies', 'pharmacies.id', '=', 'reservations.pharmacy_id')
             ->addSelect('pharmacies.governorate')->whereNotNull('pharmacies.governorate')
@@ -50,6 +75,7 @@ class DashboardSummaryController extends Controller
         }
 
         return response()->json([
+            ...$scoped,
             ...$daily,
             'all_time' => $monthly,
             'reserving_customers' => $this->customerPeriodTotals($nationalCustomers),
@@ -76,12 +102,14 @@ class DashboardSummaryController extends Controller
         ]);
     }
 
-    private function trends(CarbonInterface $today, bool $monthly = false): array
+    private function trends(CarbonImmutable $today, bool $monthly = false): array
     {
-        $registrationDate = $monthly ? 'SUBSTR(pharmacies.created_at, 1, 7)' : 'DATE(pharmacies.created_at)';
-        $completionDate = $monthly ? 'SUBSTR(reservations.status_changed_at, 1, 7)' : 'DATE(reservations.status_changed_at)';
-        $end = $today->copy()->addDay();
-        $firstDay = $today->copy()->subDays(29);
+        $end = $today->addDay()->utc();
+        $firstDay = $today->subDays(29);
+        $start = $monthly ? CarbonImmutable::parse('1900-01-01', 'UTC') : $firstDay;
+        $driver = Pharmacy::query()->getConnection()->getDriverName();
+        $registrationDate = AmmanDates::bucket('pharmacies.created_at', $monthly, $start, $end, $driver);
+        $completionDate = AmmanDates::bucket('reservations.status_changed_at', $monthly, $start, $end, $driver);
         $registrations = Pharmacy::query()
             ->where('pharmacies.created_at', '<', $end)
             ->selectRaw("$registrationDate AS period, COUNT(*) AS total")
@@ -93,8 +121,8 @@ class DashboardSummaryController extends Controller
             ->groupByRaw($completionDate);
 
         if (! $monthly) {
-            $registrations->where('pharmacies.created_at', '>=', $firstDay);
-            $completed->where('reservations.status_changed_at', '>=', $firstDay);
+            $registrations->where('pharmacies.created_at', '>=', $firstDay->utc());
+            $completed->where('reservations.status_changed_at', '>=', $firstDay->utc());
         }
 
         $nationalRegistrations = (clone $registrations)->get()->keyBy('period');
@@ -112,7 +140,7 @@ class DashboardSummaryController extends Controller
                 $month = $today->copy()->startOfMonth();
                 while ($month->format('Y-m') >= $firstMonth) {
                     $dates[] = $month->toDateString();
-                    $month->subMonth();
+                    $month = $month->subMonth();
                 }
                 $dates = array_reverse($dates);
             }

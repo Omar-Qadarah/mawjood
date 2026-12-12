@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources\Api\V1\Medicine;
 
-use App\Support\DemoMedicinePhotos;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -21,7 +20,9 @@ class MedicineSearchResource extends JsonResource
                 'dispensing_class' => $this->medicine->dispensing_class,
                 'pack_size' => $this->medicine->pack_size,
                 'pack_unit' => $this->medicine->pack_unit,
-                'photo_url' => DemoMedicinePhotos::packageUrl($this->medicine),
+                'photo_url' => $this->medicine->publicPackagePhotoUrl(),
+                'ingredients' => $this->when($this->medicine->relationLoaded('ingredients'), fn () => $this->medicine->ingredients
+                    ->map(fn ($ingredient) => $ingredient->activeIngredient?->only(['name_ar', 'name_en']))->filter()->values()),
             ],
             'pharmacy' => [
                 'id' => $this->pharmacy->id,
@@ -29,6 +30,7 @@ class MedicineSearchResource extends JsonResource
                 'name_ar' => $this->pharmacy->name_ar,
                 'city' => $this->pharmacy->city,
                 'address' => $this->pharmacy->address,
+                'photo_url' => $this->pharmacy->photoUrl('profile'),
                 'insurance_companies' => $this->when($this->pharmacy->relationLoaded('acceptedInsurers'),
                     fn () => $this->pharmacy->acceptedInsurers->map->only(['id', 'name'])),
             ],

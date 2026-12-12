@@ -3,10 +3,16 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ReservationSandboxPayment extends Model
 {
-    protected $fillable = ['reservation_id', 'checkout_key', 'stripe_session_id', 'usd_cents', 'expires_at', 'paid_at'];
+    protected $fillable = ['reservation_id', 'checkout_key', 'stripe_session_id', 'stripe_payment_intent_id', 'usd_cents', 'expires_at', 'paid_at'];
+
+    public function reservation(): BelongsTo
+    {
+        return $this->belongsTo(Reservation::class);
+    }
 
     public function blocksCancellationLocally(): bool
     {

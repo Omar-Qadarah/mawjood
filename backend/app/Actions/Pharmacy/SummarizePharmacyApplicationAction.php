@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 
 class SummarizePharmacyApplicationAction
 {
-    public function execute(Pharmacy $pharmacy): array
+    public function execute(Pharmacy $pharmacy, string $language = 'en'): array
     {
         $sameName = '(name_en = ? OR name_ar = ?)';
         $sameAddress = '(governorate = ? AND city = ? AND address = ?)';
@@ -29,17 +29,18 @@ class SummarizePharmacyApplicationAction
 
         $hasContact = filled($pharmacy->phone) || filled($pharmacy->email);
         $hasOpeningHours = filled($pharmacy->opening_hours);
+        $arabic = $language === 'ar';
         $summary = [(int) $counts->match_count === 0
-            ? 'No matching name or address was found in the directory.'
-            : 'Compare the listed records for possible overlap before approval.'];
+            ? ($arabic ? 'لم يُعثر على اسم أو عنوان مطابق في الدليل.' : 'No matching name or address was found in the directory.')
+            : ($arabic ? 'قارن السجلات المعروضة للتحقق من احتمال التكرار قبل الموافقة.' : 'Compare the listed records for possible overlap before approval.')];
 
         if (! $hasContact) {
-            $summary[] = 'No contact details were provided.';
+            $summary[] = $arabic ? 'لم تُقدّم بيانات اتصال.' : 'No contact details were provided.';
         }
         if (! $hasOpeningHours) {
-            $summary[] = 'No opening hours were provided.';
+            $summary[] = $arabic ? 'لم تُقدّم أوقات الدوام.' : 'No opening hours were provided.';
         }
-        $summary[] = 'Verify the license and location before approving.';
+        $summary[] = $arabic ? 'تحقّق من الترخيص والموقع قبل الموافقة.' : 'Verify the license and location before approving.';
 
         return [
             'summary' => implode(' ', $summary),

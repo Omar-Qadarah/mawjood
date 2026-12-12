@@ -24,7 +24,9 @@ class QuoteReservationAction
         }
 
         foreach ($items as $item) {
-            abort_if($item->available_quantity < $quantities[$item->id], 409, 'Insufficient available stock for '.$item->medicine->name_en.'.');
+            if ($item->available_quantity < $quantities[$item->id]) {
+                throw new ReservationConflict('reservation_stock_changed', 'Insufficient available stock for '.$item->medicine->name_en.'.');
+            }
         }
 
         $quote = ReservationPricing::quote($items, $quantities);

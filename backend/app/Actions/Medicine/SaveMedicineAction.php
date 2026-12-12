@@ -3,63 +3,101 @@
 namespace App\Actions\Medicine;
 
 use App\Models\Medicine;
+use App\Models\User;
+use App\Support\AuditActivity;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class SaveMedicineAction
 {
-    public function execute(Medicine $medicine, array $data): Medicine
+    public function execute(Medicine $medicine, array $data, User $actor): Medicine
     {
-        return DB::transaction(function () use ($medicine, $data): Medicine {
-            if ($medicine->exists) {
-                $medicine = Medicine::query()->lockForUpdate()->findOrFail($medicine->getKey());
-            }
+        $upload = $data['package_photo'] ?? null;
+        $removed = (bool) ($data['remove_package_photo'] ?? false);
+        unset($data['package_photo'], $data['remove_package_photo']);
 
-            $components = $data['ingredients'] ?? null;
-            unset($data['ingredients']);
+        $newPath = $upload?->store('medicine-package-photos', 'local');
+        if ($newPath === false) {
+            throw ValidationException::withMessages(['package_photo' => 'Could not store the package image.']);
+        }
 
-            if (array_key_exists('brand_name', $data)) {
-                $data['brand_name'] ??= '';
-            } elseif (! $medicine->exists) {
-                $data['brand_name'] = '';
-            }
-
-            $medicine->fill($data);
-            if ($components !== null) {
-                $medicine->strength_text = $this->displayStrength($components);
-            }
-
-            $medicine->search_normalized = Str::limit(Str::lower(implode(' ', array_filter([
-                $medicine->name_en,
-                $medicine->name_ar,
-                $medicine->generic_name_en,
-                $medicine->generic_name_ar,
-                $medicine->brand_name,
-                $medicine->manufacturer_name,
-                $medicine->strength_text,
-            ]))), 500, '');
-
-            $medicine->save();
-
-            if ($components !== null) {
-                $medicine->ingredients()->whereNotIn('active_ingredient_id', array_column($components, 'active_ingredient_id'))->delete();
-
-                foreach ($components as $component) {
-                    $medicine->ingredients()->updateOrCreate(
-                        ['active_ingredient_id' => $component['active_ingredient_id']],
-                        [
-                            'strength_value' => $component['strength_value'],
-                            'strength_unit' => $component['strength_unit'],
-                            'per_value' => $component['per_value'] ?? null,
-                            'per_unit' => $component['per_unit'] ?? null,
-                        ],
-                    );
+        try {
+            [$saved, $oldPath] = DB::transaction(function () use ($medicine, $data, $newPath, $removed, $actor): array {
+                if ($medicine->exists) {
+                    $medicine = Medicine::query()->lockForUpdate()->findOrFail($medicine->getKey());
                 }
+
+                $previous = $medicine->exists ? AuditActivity::snapshot($medicine) : null;
+                $oldPath = $medicine->package_photo_path;
+                if ($newPath || $removed) {
+                    $medicine->package_photo_path = $newPath;
+                    $medicine->package_photo_removed = $removed;
+                }
+
+                $components = $data['ingredients'] ?? null;
+                unset($data['ingredients']);
+
+                if (array_key_exists('brand_name', $data)) {
+                    $data['brand_name'] ??= '';
+                } elseif (! $medicine->exists) {
+                    $data['brand_name'] = '';
+                }
+
+                $medicine->fill($data);
+                if ($components !== null) {
+                    $medicine->strength_text = $this->displayStrength($components);
+                }
+
+                $medicine->search_normalized = Str::limit(Str::lower(implode(' ', array_filter([
+                    $medicine->name_en,
+                    $medicine->name_ar,
+                    $medicine->generic_name_en,
+                    $medicine->generic_name_ar,
+                    $medicine->brand_name,
+                    $medicine->manufacturer_name,
+                    $medicine->strength_text,
+                ]))), 500, '');
+
+                $medicine->save();
+
+                if ($components !== null) {
+                    $medicine->ingredients()->whereNotIn('active_ingredient_id', array_column($components, 'active_ingredient_id'))->delete();
+
+                    foreach ($components as $component) {
+                        $medicine->ingredients()->updateOrCreate(
+                            ['active_ingredient_id' => $component['active_ingredient_id']],
+                            [
+                                'strength_value' => $component['strength_value'],
+                                'strength_unit' => $component['strength_unit'],
+                                'per_value' => $component['per_value'] ?? null,
+                                'per_unit' => $component['per_unit'] ?? null,
+                            ],
+                        );
+                    }
+                }
+
+                $medicine->refresh();
+                AuditActivity::record($actor, $medicine, $previous === null ? 'medicine.created' : 'medicine.updated',
+                    $previous, AuditActivity::snapshot($medicine));
+
+                return [$medicine, $oldPath];
+            }, attempts: 3);
+        } catch (Throwable $exception) {
+            if ($newPath) {
+                Storage::disk('local')->delete($newPath);
             }
 
-            return $medicine->refresh();
-        }, attempts: 3);
+            throw $exception;
+        }
+
+        if (($newPath || $removed) && $oldPath) {
+            Storage::disk('local')->delete($oldPath);
+        }
+
+        return $saved;
     }
 
     private function displayStrength(array $components): string

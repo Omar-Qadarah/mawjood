@@ -25,6 +25,19 @@ class EnsurePharmacyOwner
             return $next($request);
         }
 
+        $accountListing = $request->routeIs(
+            'api.v1.pharmacy-operations.inventory-items.index',
+            'api.v1.pharmacy-operations.reservations.index',
+            'api.v1.pharmacy-operations.stock-movements.index',
+        ) || ($request->routeIs('api.v1.pharmacy-operations.overview') && $request->boolean('dashboard'));
+        if ($accountListing && $request->boolean('all_owned') && ! $request->filled('pharmacy_id')) {
+            $ownedIds = $memberships->pluck('pharmacy_id');
+            abort_if($ownedIds->isEmpty(), 403);
+            $request->attributes->set('owner_pharmacy_ids', $ownedIds);
+
+            return $next($request);
+        }
+
         $item = $request->route('inventoryItem');
         $reservation = $request->route('reservation');
         $pharmacy = $request->route('pharmacy');

@@ -5,19 +5,26 @@ namespace App\Actions\Reservation;
 use App\Enums\ReservationStatus;
 use App\Models\Reservation;
 use App\Models\User;
+use App\Support\StripeReservationSandbox;
 use Illuminate\Support\Facades\DB;
 
 class IssuePickupCodeAction
 {
-    public function execute(Reservation $reservation, User $customer): string
+    public function execute(Reservation $reservation, User $customer, bool $chooseCash = false): string
     {
         abort_unless($customer->is_active && (int) $reservation->user_id === (int) $customer->id, 404);
 
-        return DB::transaction(function () use ($reservation, $customer): string {
+        return DB::transaction(function () use ($reservation, $customer, $chooseCash): string {
             User::query()->lockForUpdate()->findOrFail($customer->id, ['id']);
             $reservation = Reservation::query()->lockForUpdate()->findOrFail($reservation->id);
             abort_unless($reservation->status === ReservationStatus::Confirmed && $reservation->pickup_deadline?->isFuture(),
                 409, 'A pickup code is only available during the confirmed pickup window.');
+            $payment = StripeReservationSandbox::pickupCodeState($reservation, $customer);
+            abort_if($payment === 'awaiting_payment', 409, 'Stripe must confirm the card payment before a pickup code is available.');
+            abort_if($payment === 'choose' && ! $chooseCash, 409, 'Choose how to pay before requesting a pickup code.');
+            if ($payment === 'choose') {
+                $reservation->forceFill(['pickup_payment_method' => 'cash'])->save();
+            }
             if ($reservation->pickup_code_secret !== null) {
                 return $reservation->pickup_code_secret;
             }

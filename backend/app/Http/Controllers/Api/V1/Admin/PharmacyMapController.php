@@ -17,7 +17,7 @@ class PharmacyMapController extends Controller
             ->groupBy('pharmacy_id')->pluck('total', 'pharmacy_id');
 
         $sites = Pharmacy::query()->orderBy('name_en')
-            ->get(['id', 'name_en', 'city', 'governorate', 'latitude', 'longitude', 'status']);
+            ->get(['id', 'name_en', 'name_ar', 'city', 'governorate', 'latitude', 'longitude', 'status']);
 
         return response()->json([
             'data' => $sites->map(fn (Pharmacy $site) => [

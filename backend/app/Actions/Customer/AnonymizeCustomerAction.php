@@ -7,6 +7,7 @@ use App\Enums\PlatformRole;
 use App\Enums\ReservationStatus;
 use App\Models\AuditLog;
 use App\Models\User;
+use App\Support\AuditActivity;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -70,11 +71,14 @@ class AnonymizeCustomerAction
                 DB::connection(config('session.connection'))->table(config('session.table'))->where('user_id', $customer->id)->delete();
             }
 
+            AuditActivity::forgetCustomerIdentity($customer);
             AuditLog::forceCreate([
                 'actor_id' => $actor->id,
                 'action' => 'customer.anonymized',
                 'subject_type' => $customer->getMorphClass(),
                 'subject_id' => $customer->id,
+                'old_values' => ['identity_state' => 'identified'],
+                'new_values' => ['identity_state' => 'anonymized'],
                 'created_at' => now(),
             ]);
 

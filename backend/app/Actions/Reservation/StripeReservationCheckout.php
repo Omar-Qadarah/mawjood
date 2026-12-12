@@ -6,15 +6,21 @@ use App\Models\Reservation;
 use App\Models\ReservationSandboxPayment;
 use App\Models\User;
 use App\Support\StripeReservationSandbox;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Stripe\Checkout\Session;
 use Stripe\Exception\ApiErrorException;
+use Stripe\PaymentIntent;
+use Stripe\Refund;
 use Stripe\StripeClient;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class StripeReservationCheckout
 {
+    public function __construct(private RecordStripeReservationNotification $notifications) {}
+
     public function start(Reservation $reservation, User $customer): ?string
     {
         abort_unless(StripeReservationSandbox::allows($reservation, $customer), 404);
@@ -24,6 +30,10 @@ class StripeReservationCheckout
         $payment = DB::transaction(function () use ($reservation, $cents): ReservationSandboxPayment {
             $reservation = Reservation::query()->lockForUpdate()->findOrFail($reservation->id);
             abort_unless(StripeReservationSandbox::canStart($reservation), 409, 'Stripe demo checkout requires a confirmed reservation with at least 31 minutes left.');
+            if ($reservation->pickup_payment_method !== 'card') {
+                $reservation->forceFill(['pickup_payment_method' => 'card',
+                    'pickup_code_hash' => null, 'pickup_code_secret' => null, 'pickup_attempts' => 0])->save();
+            }
             return ReservationSandboxPayment::firstOrCreate(['reservation_id' => $reservation->id], [
                 'checkout_key' => (string) Str::uuid(),
                 'usd_cents' => $cents,
@@ -46,7 +56,16 @@ class StripeReservationCheckout
         abort_unless(StripeReservationSandbox::allows($reservation, $customer), 404);
         $payment = ReservationSandboxPayment::where('reservation_id', $reservation->id)->first();
         if ($payment?->stripe_session_id && ! $payment->paid_at) {
-            $this->recordPaid($this->retrieve($payment->stripe_session_id));
+            $session = $this->retrieve($payment->stripe_session_id, ['payment_intent']);
+            if (! $this->matches($payment, $session)) {
+                return;
+            }
+            $intent = $session->payment_intent ?? null;
+            if ($session->payment_status === 'paid') {
+                $this->recordPaid($session);
+            } elseif ($intent instanceof PaymentIntent && ($intent->last_payment_error ?? null) !== null) {
+                $this->recordFailure($intent, now()->timestamp);
+            }
         }
     }
 
@@ -59,13 +78,121 @@ class StripeReservationCheckout
 
         DB::transaction(function () use ($session, $key): void {
             $payment = ReservationSandboxPayment::where('checkout_key', $key)->lockForUpdate()->first();
-            if ($payment && ! $payment->paid_at && $this->matches($payment, $session)) {
+            if ($payment && $this->matches($payment, $session)) {
                 if ($payment->stripe_session_id === null) {
                     abort(503, 'The sandbox checkout is still being saved.');
                 }
-                $payment->update(['paid_at' => now()]);
+                $this->savePaid($payment, $session);
             }
         });
+    }
+
+    public function recordFailure(PaymentIntent $intent, int $created): void
+    {
+        $key = $intent->metadata->mawjood_checkout_key ?? null;
+        if ($intent->livemode !== false || $intent->currency !== 'usd' || ! is_string($key) || ! Str::isUuid($key)) {
+            return;
+        }
+
+        DB::transaction(function () use ($intent, $key, $created): void {
+            $payment = ReservationSandboxPayment::where('checkout_key', $key)->lockForUpdate()->first();
+            if ($payment?->stripe_session_id && ! $payment->paid_at && $payment->usd_cents === $intent->amount) {
+                $this->notifications->execute($payment, 'payment_failed', CarbonImmutable::createFromTimestamp($created));
+            }
+        });
+    }
+
+    public function recordRefund(Refund $refund, int $created): void
+    {
+        $intent = $refund->payment_intent ?? null;
+        $confirmedAt = CarbonImmutable::createFromTimestampUTC(min($created, now()->timestamp));
+        if ($refund->status !== 'succeeded' || $refund->currency !== 'usd'
+            || ! is_string($intent) || ! str_starts_with($intent, 'pi_')) {
+            return;
+        }
+
+        if (! ReservationSandboxPayment::where('stripe_payment_intent_id', $intent)->exists()
+            && ReservationSandboxPayment::whereNull('stripe_payment_intent_id')->whereNotNull('stripe_session_id')->exists()) {
+            // Older checkouts did not save their PaymentIntent. Recover the link using Stripe's session lookup.
+            try {
+                $sessions = $this->client()->checkout->sessions->all(['payment_intent' => $intent, 'limit' => 1]);
+            } catch (ApiErrorException) {
+                abort(502, 'Stripe sandbox is currently unavailable.');
+            }
+            foreach ($sessions->data as $session) {
+                $this->recordPaid($session);
+            }
+        }
+
+        DB::transaction(function () use ($refund, $intent, $confirmedAt): void {
+            $payment = ReservationSandboxPayment::where('stripe_payment_intent_id', $intent)->lockForUpdate()->first();
+            if ($payment?->paid_at && $payment->usd_cents === $refund->amount) {
+                if ($payment->expiry_refund_id === $refund->id) {
+                    $payment->forceFill(['expiry_refund_status' => 'succeeded'])->save();
+                }
+                $this->notifications->execute($payment, 'refunded', $confirmedAt);
+            }
+        });
+    }
+
+    public function refundExpiredPayment(ReservationSandboxPayment $payment): string
+    {
+        if (! $payment->stripe_payment_intent_id && $payment->stripe_session_id) {
+            $this->recordPaid($this->retrieve($payment->stripe_session_id));
+            $payment->refresh();
+        }
+        $intent = $payment->stripe_payment_intent_id;
+        if (! $intent) {
+            throw new RuntimeException('The saved Stripe checkout has no verified PaymentIntent.');
+        }
+
+        $refunds = $this->client()->refunds;
+        if ($payment->expiry_refund_id) {
+            $refund = $refunds->retrieve($payment->expiry_refund_id);
+        } else {
+            // Recover an existing refund even when the Stripe idempotency key has aged out.
+            $refund = null;
+            $hasPartialRefund = false;
+            foreach ($refunds->all(['payment_intent' => $intent, 'limit' => 100])->autoPagingIterator() as $existing) {
+                if (in_array($existing->status, ['failed', 'canceled'], true)) {
+                    continue;
+                }
+                if ($existing->amount === $payment->usd_cents) {
+                    $refund = $existing;
+                    break;
+                }
+                $hasPartialRefund = true;
+            }
+            if (! $refund && $hasPartialRefund) {
+                $payment->forceFill(['expiry_refund_status' => 'partial'])->save();
+                return 'partial';
+            }
+
+            $refund ??= $refunds->create([
+                'payment_intent' => $intent,
+                'amount' => $payment->usd_cents,
+                'metadata' => ['mawjood_refund_reason' => 'pickup_deadline'],
+            ], ['idempotency_key' => 'mawjood-expiry-refund-'.$payment->checkout_key]);
+        }
+
+        if (! is_string($refund->id) || ! str_starts_with($refund->id, 're_')
+            || $refund->payment_intent !== $intent || $refund->currency !== 'usd' || $refund->amount !== $payment->usd_cents
+            || ! in_array($refund->status, ['pending', 'requires_action', 'succeeded', 'failed', 'canceled'], true)) {
+            throw new RuntimeException('Stripe returned an unexpected refund.');
+        }
+
+        DB::transaction(function () use ($payment, $refund): void {
+            $saved = ReservationSandboxPayment::lockForUpdate()->findOrFail($payment->id);
+            if ($saved->expiry_refund_status === 'succeeded') {
+                return;
+            }
+            $saved->forceFill(['expiry_refund_id' => $refund->id, 'expiry_refund_status' => $refund->status])->save();
+            if ($refund->status === 'succeeded') {
+                $this->recordRefund($refund, now()->timestamp);
+            }
+        });
+
+        return $refund->status;
     }
 
     public function blocksCustomerCancellation(ReservationSandboxPayment $payment): bool
@@ -107,7 +234,7 @@ class StripeReservationCheckout
             }
 
             if ($session->payment_status === 'paid') {
-                $payment->update(['paid_at' => now()]);
+                $this->savePaid($payment, $session);
                 return null;
             }
 
@@ -147,6 +274,7 @@ class StripeReservationCheckout
                     ],
                 ]],
                 'metadata' => ['mawjood_checkout_key' => $payment->checkout_key],
+                'payment_intent_data' => ['metadata' => ['mawjood_checkout_key' => $payment->checkout_key]],
                 'success_url' => $return.'&checkout=returned',
                 'cancel_url' => $return.'&checkout=cancelled',
             ], ['idempotency_key' => 'mawjood-reservation-'.$payment->checkout_key]);
@@ -155,10 +283,27 @@ class StripeReservationCheckout
         }
     }
 
-    private function retrieve(string $sessionId): Session
+    private function savePaid(ReservationSandboxPayment $payment, Session $session): void
+    {
+        $intent = $session->payment_intent ?? null;
+        if ($intent instanceof PaymentIntent) {
+            $intent = $intent->id;
+        }
+        if (is_string($intent) && str_starts_with($intent, 'pi_')) {
+            if ($payment->stripe_payment_intent_id && $payment->stripe_payment_intent_id !== $intent) {
+                return;
+            }
+            $payment->stripe_payment_intent_id = $intent;
+        }
+        $payment->paid_at ??= now();
+        $payment->save();
+        $this->notifications->execute($payment, 'paid', $payment->paid_at);
+    }
+
+    private function retrieve(string $sessionId, array $expand = []): Session
     {
         try {
-            return $this->client()->checkout->sessions->retrieve($sessionId);
+            return $this->client()->checkout->sessions->retrieve($sessionId, $expand === [] ? [] : ['expand' => $expand]);
         } catch (ApiErrorException) {
             abort(502, 'Stripe sandbox is currently unavailable. Try again or pay at pickup.');
         }

@@ -36,6 +36,8 @@ class SaveMedicineRequest extends FormRequest
             'official_price_effective_date' => ['nullable', 'date_format:Y-m-d'],
             'dispensing_class' => [...$required, 'string', 'max:30'],
             'catalog_status' => [...$required, 'string', 'max:20'],
+            'package_photo' => ['sometimes', 'required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:max_width=6000,max_height=6000', 'prohibited_if:remove_package_photo,true,1'],
+            'remove_package_photo' => ['sometimes', 'boolean'],
             'ingredients' => [...$required, 'array', 'list', 'min:1'],
             'ingredients.*' => ['required', 'array:active_ingredient_id,strength_value,strength_unit,per_value,per_unit'],
             'ingredients.*.active_ingredient_id' => ['required', 'integer', 'distinct', 'exists:active_ingredients,id'],

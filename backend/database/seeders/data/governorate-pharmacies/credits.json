@@ -1,0 +1,168 @@
+[
+    {
+        "code": "Amman",
+        "place_ar": "واجهة صيدلية · عمّان",
+        "place_en": "Pharmacy storefront · Amman",
+        "generated": true,
+        "pharmacy_photo": {
+            "name_en": "Salma Al Qosous Pharmacy",
+            "source": "https://kartaview.org/details/6637705/4606",
+            "street_view": true
+        },
+        "previous_sha256": [
+            "4f3d80c709bc644c0d808be4a63d6a5cb720bc41320d3b286cc15593843294eb",
+            "5cc33c22a9e3f61ac79189a2518c8a3feb208fcc4fef4d265dbc93a7fee5b7d0",
+            "7664034dfe469dab54b517a45e2612f3505d0006c6a0ef8658078602e700feab"
+        ]
+    },
+    {
+        "code": "Irbid",
+        "place_ar": "واجهة صيدلية · إربد",
+        "place_en": "Pharmacy storefront · Irbid",
+        "generated": true,
+        "pharmacy_photo": {
+            "name_en": "Tulip Pharmacy",
+            "source": "https://irbid-now.com/provider/صيدلية-توليب-pharmacies"
+        },
+        "previous_sha256": [
+            "2c47a70c3d65cec1305f8a21f9f16144842365b87fda595d9fdcd33d69e6325e"
+        ]
+    },
+    {
+        "code": "Aqaba",
+        "place_ar": "واجهة صيدلية · العقبة",
+        "place_en": "Pharmacy storefront · Aqaba",
+        "generated": true,
+        "pharmacy_photo": {
+            "name_en": "Aqaba Pharmacy",
+            "source": "https://www.facebook.com/2269879256588619"
+        },
+        "previous_sha256": [
+            "91f3e41fa9dbf5a65081eb3a8d8927644af500d4255b0fa79afb06f7649752f3"
+        ]
+    },
+    {
+        "code": "Maan",
+        "place_ar": "واجهة صيدلية · معان",
+        "place_en": "Pharmacy storefront · Ma’an",
+        "generated": true,
+        "pharmacy_photo": {
+            "name_en": "Qamar Al Wadi Pharmacy",
+            "source": "https://www.mapillary.com/app/?pKey=255406402938550",
+            "street_view": true
+        },
+        "previous_sha256": [
+            "b4d4b04c9c02a153c4337faed52ca5f8a67647785e22bc10aedf555bf2b5d23f",
+            "8f4c6f47fdfe0b7b135e07162fcfb0ab7bc87f1f394d4aaa4da4e2133b191589"
+        ]
+    },
+    {
+        "code": "Zarqa",
+        "place_ar": "واجهة صيدلية · الزرقاء",
+        "place_en": "Pharmacy storefront · Zarqa",
+        "generated": true,
+        "pharmacy_photo": {
+            "name_en": "Family Al Iskan Pharmacy",
+            "source": "https://alosrapharmacy.com/en/alosra-pharmacies-al-iskan-branch/"
+        },
+        "previous_sha256": [
+            "7a5b85db97a00ccfc987229ff81cdb4774e74d8b2b74413139c0c41097a5f0ef"
+        ]
+    },
+    {
+        "code": "Ajloun",
+        "place_ar": "واجهة صيدلية · عجلون",
+        "place_en": "Pharmacy storefront · Ajloun",
+        "generated": true,
+        "pharmacy_photo": {
+            "name_en": "Qalb Ajloun Pharmacy",
+            "source": "https://www.facebook.com/photo/?fbid=489473186510881&set=a.489473176510882"
+        },
+        "previous_sha256": [
+            "98965207a876a25e7e8226ecc84f4e15281a8b450ca0bc58b98b1e9ffcfc5633"
+        ]
+    },
+    {
+        "code": "Balqa",
+        "place_ar": "واجهة صيدلية · البلقاء",
+        "place_en": "Pharmacy storefront · Balqa",
+        "generated": true,
+        "pharmacy_photo": {
+            "name_en": "Al Bayt Al Saeed Pharmacy",
+            "source": "https://kartaview.org/details/6684793/8468",
+            "street_view": true
+        },
+        "previous_sha256": [
+            "0a28f74ef62535ede0ad0750cdd476c9f9eac6197d2e55ad1825f41d36cec8b2",
+            "0aa0b3a72998d684d7f9c62e05fa250f7bbde748e915d3c2a1a9af72cf6f262e"
+        ]
+    },
+    {
+        "code": "Jerash",
+        "place_ar": "واجهة صيدلية · جرش",
+        "place_en": "Pharmacy storefront · Jerash",
+        "generated": true,
+        "pharmacy_photo": {
+            "name_en": "Al Jabal Al Aswad Pharmacy",
+            "source": "https://www.facebook.com/photo.php?fbid=445072438551064&set=pb.100091449335535.-2207520000&type=3"
+        },
+        "previous_sha256": [
+            "be06275975bf6192a1a03637ca4542a07405f7392544fb5ab38dac5a52b174c8"
+        ]
+    },
+    {
+        "code": "Karak",
+        "place_ar": "واجهة صيدلية · الكرك",
+        "place_en": "Pharmacy storefront · Karak",
+        "generated": true,
+        "pharmacy_photo": {
+            "name_en": "Mazar Gate Pharmacy",
+            "source": "https://www.facebook.com/photo/?fbid=1687915846130271&set=a.605691804352686"
+        },
+        "previous_sha256": [
+            "57266c33e7e3024bdb1ad0f26672c19067d493b8dbbee2de7a739236f2130284"
+        ]
+    },
+    {
+        "code": "Madaba",
+        "place_ar": "واجهة صيدلية · مادبا",
+        "place_en": "Pharmacy storefront · Madaba",
+        "generated": true,
+        "pharmacy_photo": {
+            "name_en": "Al Bahja Pharmacy",
+            "source": "https://jomaps.com/qasabat-madaba/pharmacy/sydlya-bhja"
+        },
+        "previous_sha256": [
+            "da96455b116796b6af5ef08870775cc55c5627e9efbdf85327a24414ab17bd83"
+        ]
+    },
+    {
+        "code": "Mafraq",
+        "place_ar": "واجهة صيدلية · المفرق",
+        "place_en": "Pharmacy storefront · Mafraq",
+        "generated": true,
+        "pharmacy_photo": {
+            "name_en": "Al Aaj Pharmacy",
+            "source": "https://kartaview.org/details/6704297/4424",
+            "street_view": true
+        },
+        "previous_sha256": [
+            "8a0ff383cef5950b05295ae5edfa7fc381a358d5dd7406bcd575f2b97d9a145b",
+            "88e4435f19a46b5ff2856397c2922227052ede3bd60ec2279e93af5fdf27d0e4",
+            "4b5d5429fd64594d55eac9795d99757f43721e685ae9770119a01417937d72fd"
+        ]
+    },
+    {
+        "code": "Tafileh",
+        "place_ar": "واجهة صيدلية · الطفيلة",
+        "place_en": "Pharmacy storefront · Tafileh",
+        "generated": true,
+        "pharmacy_photo": {
+            "name_en": "Umm Al Qura Pharmacy",
+            "source": "https://www.facebook.com/110438377461949"
+        },
+        "previous_sha256": [
+            "df3cf5986a0586ff6b673a06dfb35bb7b28ec97812821bbcd71a379b775775b3"
+        ]
+    }
+]

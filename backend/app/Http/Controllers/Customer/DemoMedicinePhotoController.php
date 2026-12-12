@@ -4,38 +4,23 @@ namespace App\Http\Controllers\Customer;
 
 use App\Models\Medicine;
 use App\Support\DemoMedicinePhotos;
+use App\Support\DirectoryImagePreview;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class DemoMedicinePhotoController
 {
-    public function index(): View
-    {
-        $this->requireLocalDemo();
-
-        $medicines = Medicine::query()->where('catalog_status', 'listed')->orderBy('name_en')->get();
-
-        return view('customer.demo-medicine-photos', [
-            'medicines' => $medicines,
-            'productSources' => $medicines->mapWithKeys(fn (Medicine $medicine) => [
-                $medicine->id => collect($medicine->demo_photos)->pluck('product_sources')->flatten()->filter()->unique(),
-            ]),
-            'photoLabels' => [
-                'package' => 'Package',
-                'contents' => 'Contents',
-                'combined' => 'Package and contents',
-            ],
-        ]);
-    }
-
-    public function show(Medicine $medicine, string $photo): StreamedResponse
+    public function show(Request $request, Medicine $medicine, string $photo, DirectoryImagePreview $previews): Response
     {
         $this->requireLocalDemo();
 
         $path = DemoMedicinePhotos::path($medicine, $photo);
         $disk = Storage::disk('local');
         abort_unless($path !== null && $disk->exists($path), 404);
+        if ($request->boolean('preview') && ($preview = $previews->forFile($disk->path($path)))) {
+            return $previews->response($request, $preview);
+        }
 
         return $disk->response($path, null, [
             'Cache-Control' => 'private, no-store',

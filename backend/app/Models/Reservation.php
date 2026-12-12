@@ -23,7 +23,7 @@ class Reservation extends Model
         'subtotal', 'service_fee', 'pricing_currency', 'prescription_remainder', 'continued_from_reservation_id',
     ];
 
-    protected $hidden = ['idempotency_key', 'pickup_code_hash', 'prescription_remainder', 'pickup_code_secret', 'rejection_reason'];
+    protected $hidden = ['idempotency_key', 'pickup_code_hash', 'prescription_remainder', 'pickup_code_secret', 'rejection_reason', 'pharmacy_review_comment'];
 
     protected function casts(): array
     {
@@ -39,7 +39,22 @@ class Reservation extends Model
             'status_changed_at' => 'datetime',
             'response_deadline' => 'datetime',
             'pickup_deadline' => 'datetime',
+            'pharmacy_reviewed_at' => 'datetime',
         ];
+    }
+
+    public function scopeWithSalesTotals(Builder $query): Builder
+    {
+        // Use the prices and purchase costs recorded at pickup, never today's inventory prices.
+        return $query
+            ->selectRaw('SUM(CASE WHEN pricing_currency = ? THEN subtotal END) AS sales', ['JOD'])
+            ->selectRaw('SUM(CASE WHEN pricing_currency = ? THEN subtotal - cost_of_goods END) AS gross_profit', ['JOD'])
+            ->selectRaw('COUNT(*) - COUNT(CASE WHEN pricing_currency = ? AND subtotal IS NOT NULL AND cost_of_goods IS NOT NULL THEN 1 END) AS excluded', ['JOD']);
+    }
+
+    public function scopeRatedByCustomer(Builder $query): Builder
+    {
+        return $query->where('status', ReservationStatus::Completed->value)->whereNotNull('pharmacy_score');
     }
 
     public function scopeDueForExpiry(Builder $query, CarbonInterface $cutoff): Builder
@@ -68,9 +83,9 @@ class Reservation extends Model
                     ->where('pickup_deadline', '>', $now)));
     }
 
-    public function scopeNearingDeadline(Builder $query): Builder
+    public function scopeNearingDeadline(Builder $query, ?CarbonInterface $asOf = null): Builder
     {
-        $now = now();
+        $now = $asOf ?? now();
         $cutoff = $now->copy()->addHour();
 
         return $query->where(fn (Builder $due) => $due

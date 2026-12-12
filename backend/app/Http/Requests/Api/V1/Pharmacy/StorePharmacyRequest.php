@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api\V1\Pharmacy;
 
+use App\Actions\Pharmacy\StagePharmacyReviewPhotos;
 use App\Enums\PlatformRole;
 
 class StorePharmacyRequest extends PharmacyDetailsRequest
@@ -13,6 +14,6 @@ class StorePharmacyRequest extends PharmacyDetailsRequest
 
     public function rules(): array
     {
-        return array_replace(parent::rules(), ['status' => ['prohibited']]);
+        return array_replace(parent::rules() + StagePharmacyReviewPhotos::rules(), self::insurerRules(), ['status' => ['prohibited'], 'insurance_suggestion' => ['sometimes', 'required', 'string', 'max:120', 'regex:/\S/u']]);
     }
 }

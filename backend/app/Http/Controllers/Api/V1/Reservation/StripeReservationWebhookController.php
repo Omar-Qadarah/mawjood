@@ -9,6 +9,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Stripe\Checkout\Session;
 use Stripe\Exception\SignatureVerificationException;
+use Stripe\PaymentIntent;
+use Stripe\Refund;
 use Stripe\Webhook;
 use UnexpectedValueException;
 
@@ -25,11 +27,20 @@ class StripeReservationWebhookController extends Controller
             return response('Invalid Stripe event signature.', 400);
         }
 
-        if ($event->livemode === false
-            && in_array($event->type, ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], true)
-            && $event->data->object instanceof Session) {
-            $checkout->recordPaid($event->data->object);
+        if ($event->livemode !== false) {
+            return response()->noContent();
         }
+
+        $object = $event->data->object;
+        match (true) {
+            $object instanceof Session && in_array($event->type, ['checkout.session.completed', 'checkout.session.async_payment_succeeded'], true)
+                => $checkout->recordPaid($object),
+            $object instanceof PaymentIntent && $event->type === 'payment_intent.payment_failed' && is_int($event->created)
+                => $checkout->recordFailure($object, $event->created),
+            $object instanceof Refund && in_array($event->type, ['refund.created', 'refund.updated'], true) && is_int($event->created)
+                => $checkout->recordRefund($object, $event->created),
+            default => null,
+        };
 
         return response()->noContent();
     }

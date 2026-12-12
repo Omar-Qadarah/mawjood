@@ -21,7 +21,7 @@ class LoginController extends Controller
             fn ($query) => $query->whereNull('anonymized_at'),
         ];
 
-        if (! Auth::guard('web')->attempt(
+        if (! $request->hasSession() || ! Auth::guard('web')->attempt(
             $credentials,
             $request->boolean('remember')
         )) {

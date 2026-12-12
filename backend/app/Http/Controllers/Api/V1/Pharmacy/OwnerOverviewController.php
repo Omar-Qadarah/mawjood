@@ -17,7 +17,16 @@ class OwnerOverviewController extends Controller
     public function __invoke(Request $request): JsonResponse
     {
         $pharmacyId = $request->integer('pharmacy_id');
-        $period = $request->validate(['period' => ['sometimes', 'in:7,30,all']])['period'] ?? '7';
+        $period = $request->validate(['period' => ['sometimes', 'in:7,14,30,all']])['period'] ?? '7';
+
+        $dashboard = $request->boolean('dashboard');
+        if ($ownedIds = $request->attributes->get('owner_pharmacy_ids')) {
+            return response()->json(['data' => $ownedIds->map(fn (int $id) => [
+                'id' => $id,
+                'dashboard' => $this->dashboard($id, $this->trend($id, '14')),
+            ])->values()]);
+        }
+        $trend = $this->trend($pharmacyId, $dashboard ? '14' : (string) $period);
 
         return response()->json(['data' => [
             'pending_reservations' => Reservation::query()->where('pharmacy_id', $pharmacyId)
@@ -28,7 +37,62 @@ class OwnerOverviewController extends Controller
                 ->lowStock(today('Asia/Amman')->toDateString())->count(),
             'expiring_batches' => InventoryBatch::query()->expiringSoon()
                 ->whereHas('inventoryItem', fn (Builder $items) => $items->where('pharmacy_id', $pharmacyId))->count(),
-        ], 'trend' => $this->trend($pharmacyId, (string) $period)]);
+        ], 'trend' => $trend] + ($dashboard ? ['dashboard' => $this->dashboard($pharmacyId, $trend)] : []));
+    }
+
+
+    private function dashboard(int $pharmacyId, array $trend): array
+    {
+        $today = CarbonImmutable::today('Asia/Amman');
+        $end = $today->addDay()->utc();
+        $now = now();
+        $reservations = Reservation::query()->where('pharmacy_id', $pharmacyId);
+        $pickups = (clone $reservations)->where('status', ReservationStatus::Confirmed->value);
+        $pickedUp = (clone $reservations)->where('status', ReservationStatus::Completed->value);
+        $bookings = (clone $reservations)->where('created_at', '>=', $today->subDays(count($trend) - 1)->utc())
+            ->where('created_at', '<', $end)
+            ->selectRaw("DATE_FORMAT(CONVERT_TZ(created_at, '+00:00', ?), '%Y-%m-%d') AS bucket, COUNT(*) AS total", [$today->format('P')])
+            ->selectRaw('SUM(CASE WHEN attention_reason = ? THEN 1 ELSE 0 END) AS stock', [Reservation::INSUFFICIENT_ELIGIBLE_STOCK])
+            ->groupBy('bucket')->get()->keyBy('bucket');
+
+        $queue = (clone $reservations)->where(fn (Builder $open) => $open
+            ->where(fn (Builder $pending) => $pending->awaitingResponse())
+            ->orWhere(fn (Builder $confirmed) => $confirmed
+                ->where('status', ReservationStatus::Confirmed->value)
+                ->where('pickup_deadline', '>', $now)))
+            ->orderByRaw('CASE WHEN status = ? THEN response_deadline ELSE pickup_deadline END', [ReservationStatus::Pending->value])
+            ->limit(5)->with('items.inventoryItem.medicine')->get(['id', 'code', 'status', 'attention_reason', 'response_deadline', 'pickup_deadline'])
+            ->map(fn (Reservation $row) => [
+                'id' => $row->id,
+                'code' => $row->code,
+                'status' => $row->status->value,
+                'stock_blocked' => $row->attention_reason === Reservation::INSUFFICIENT_ELIGIBLE_STOCK,
+                'medicine' => [
+                    'ar' => $row->items->first()?->inventoryItem?->medicine?->name_ar,
+                    'en' => $row->items->first()?->inventoryItem?->medicine?->name_en ?? $row->items->first()?->medicine_name_snapshot,
+                ],
+                'deadline' => ($row->status === ReservationStatus::Pending ? $row->response_deadline : $row->pickup_deadline)->toISOString(),
+            ])->all();
+
+        return [
+            'counts' => [
+                'pending' => (clone $reservations)->awaitingResponse()->count(),
+                'pickups' => $pickups->where('pickup_deadline', '>', $now)->where('pickup_deadline', '<', $end)->count(),
+                'pickedUp' => (clone $pickedUp)->count(),
+                'stock' => (clone $reservations)->blockedByStock()->count(),
+                'bookings' => $reservations->count(),
+            ],
+            'series' => array_map(fn (array $point) => [
+                'date' => $point['date'],
+                'bookings' => (int) (($bookings[$point['date']] ?? null)?->total ?? 0),
+                'pickups' => $point['completed_reservations'],
+                'sales' => $point['sales'],
+                'profits' => $point['gross_profit'],
+                'stock' => (int) (($bookings[$point['date']] ?? null)?->stock ?? 0),
+                'excluded' => $point['excluded_from_profit'],
+            ], $trend),
+            'queue' => $queue,
+        ];
     }
 
     private function trend(int $pharmacyId, string $period): array
@@ -43,9 +107,7 @@ class OwnerOverviewController extends Controller
             ->where('status_changed_at', '<', $today->addDay()->utc())
             ->when($firstDay, fn (Builder $query) => $query->where('status_changed_at', '>=', $firstDay->utc()))
             ->selectRaw("DATE_FORMAT(CONVERT_TZ(status_changed_at, '+00:00', ?), ?) AS bucket, COUNT(*) AS total", [$today->format('P'), $dateFormat])
-            ->selectRaw('SUM(CASE WHEN pricing_currency = ? THEN subtotal END) AS sales', ['JOD'])
-            ->selectRaw('SUM(CASE WHEN pricing_currency = ? THEN subtotal - cost_of_goods END) AS gross_profit', ['JOD'])
-            ->selectRaw('COUNT(*) - COUNT(CASE WHEN pricing_currency = ? AND subtotal IS NOT NULL AND cost_of_goods IS NOT NULL THEN 1 END) AS excluded', ['JOD'])
+            ->withSalesTotals()
             ->groupBy('bucket')->get()->keyBy('bucket');
 
         $end = $monthly ? $today->startOfMonth() : $today;

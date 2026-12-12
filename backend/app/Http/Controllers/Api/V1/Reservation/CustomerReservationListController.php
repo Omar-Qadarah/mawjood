@@ -21,7 +21,7 @@ class CustomerReservationListController extends Controller
     {
         $user = $request->user();
         abort_unless($user->is_active && $user->platform_role === PlatformRole::Customer, 403);
-        $filter = $request->validate(['status' => ['sometimes', 'in:active,past']]);
+        $filter = $request->validate(['status' => ['sometimes', 'in:all,active,past']]);
         $active = [ReservationStatus::Pending, ReservationStatus::Confirmed];
         $groups = [];
         $rootById = [];
@@ -36,18 +36,19 @@ class CustomerReservationListController extends Controller
             $groups[$root][] = $reservation;
         }
 
-        $wantedActive = ($filter['status'] ?? 'active') === 'active';
+        $status = $filter['status'] ?? 'active';
         $matches = collect($groups)->map(fn (array $group) => collect($group))
-            ->filter(fn ($group) => $group->contains(fn (Reservation $reservation) =>
-                in_array($reservation->status, $active, true)) === $wantedActive)
+            ->filter(fn ($group) => $status === 'all' || $group->contains(fn (Reservation $reservation) =>
+                in_array($reservation->status, $active, true)) === ($status === 'active'))
             ->sortByDesc(fn ($group) => $group->last()->id)->values();
         $page = LengthAwarePaginator::resolveCurrentPage();
         $perPage = 10;
         $pageGroups = $matches->forPage($page, $perPage)->values();
         $pageReservations = new EloquentCollection($pageGroups->collapse()->all());
         $pageReservations->load([
-            'pharmacy:id,name_en,status,phone,license_no',
-            'items:id,reservation_id,medicine_name_snapshot,quantity',
+            'pharmacy:id,name_en,name_ar,status,phone,license_no',
+            'items:id,reservation_id,inventory_item_id,medicine_name_snapshot,quantity',
+            'items.inventoryItem.medicine:id,name_ar',
             'sandboxPayment:id,reservation_id,expires_at,paid_at,usd_cents,stripe_session_id',
         ]);
         $pageReservations->where('status', ReservationStatus::Cancelled)
@@ -64,9 +65,7 @@ class CustomerReservationListController extends Controller
 
             if ($chain->count() > 1) {
                 $data += [
-                    'linked_reservations' => $chain->map(fn (Reservation $reservation) => $this->summary($reservation, $user) + [
-                        'items' => $reservation->items->map->only(['medicine_name_snapshot', 'quantity']),
-                    ])->all(),
+                    'linked_reservations' => $chain->map(fn (Reservation $reservation) => $this->summary($reservation, $user))->all(),
                     'remaining_items' => $remaining,
                     'resume_from_id' => $remaining !== [] ? $latest->id : null,
                 ];
@@ -83,27 +82,32 @@ class CustomerReservationListController extends Controller
 
     private function summary(Reservation $reservation, User $user): array
     {
-        $cancellation = $reservation->customerCancellationWindowOpen()
-            ? ($reservation->sandboxPayment?->blocksCancellationLocally() ? 'contact_pharmacy' : 'available')
-            : null;
-
         return [
             'id' => $reservation->id,
             'code' => $reservation->code,
             'status' => $reservation->status,
             'pharmacy' => $reservation->pharmacy?->name_en,
+            'pharmacy_ar' => $reservation->pharmacy?->name_ar,
             'pharmacy_contact_url' => $reservation->pharmacy?->contactPhone() !== null
                 ? route('customer.pharmacies.profile', $reservation->pharmacy, absolute: false)
                 : null,
             'created_at' => $reservation->created_at,
+            'pricing' => $reservation->pricing(),
+            'items' => $reservation->items->map(fn ($item) => [
+                'medicine_name_snapshot' => $item->medicine_name_snapshot,
+                'medicine_name_ar' => $item->inventoryItem?->medicine?->name_ar,
+                'quantity' => $item->quantity,
+            ])->all(),
             'payment' => $this->paymentSummary($reservation),
             'stripe_sandbox' => $reservation->status === ReservationStatus::Confirmed
                 ? StripeReservationSandbox::summary($reservation, $user)
                 : null,
-            'customer_cancellation' => $cancellation,
+            'pickup_code_state' => StripeReservationSandbox::pickupCodeState($reservation, $user),
+            'customer_cancellation' => CustomerCancellation::availability($reservation),
             'customer_cancellation_reason' => $reservation->relationLoaded('cancellationAudit')
                 ? ($reservation->cancellationAudit?->new_values['customer_cancellation_reason'] ?? null)
                 : null,
+            'decline_reason_code' => $reservation->decline_reason_code,
             'decline_message' => $reservation->customerDeclineMessage(),
             'receipt_url' => $reservation->status === ReservationStatus::Completed
                 ? route('api.v1.reservations.receipt', ['reservation' => $reservation->id], absolute: false)

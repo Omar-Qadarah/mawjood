@@ -21,6 +21,6 @@ class LoginPageController extends Controller
             return redirect(PortalAccess::destination($user, $request->session()->pull('url.intended')));
         }
 
-        return view('admin.pharmacies');
+        return view('auth.login');
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Actions\Inventory\RecordStockMovementAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\SaveInventoryListingRequest;
 use App\Http\Resources\Api\V1\Admin\InventoryItemResource;
@@ -15,6 +16,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 
 class InventoryController extends Controller
 {
@@ -29,11 +31,13 @@ class InventoryController extends Controller
 
         $date = today('Asia/Amman')->toDateString();
         $items = InventoryItem::query()
-            ->with(['pharmacy', 'medicine'])
+            ->with(['pharmacy', 'medicine.ingredients.activeIngredient'])
             ->withCount('batches')
             ->withAvailableQuantity($date);
 
-        if (isset($filters['pharmacy_id'])) {
+        if ($ownedIds = $request->attributes->get('owner_pharmacy_ids')) {
+            $items->whereIn('pharmacy_id', $ownedIds);
+        } elseif (isset($filters['pharmacy_id'])) {
             $items->where('pharmacy_id', $filters['pharmacy_id']);
         }
 
@@ -69,10 +73,17 @@ class InventoryController extends Controller
         return InventoryItemResource::collection($items->orderBy('pharmacy_id')->orderBy('id')->paginate(AdminPageSize::fromRequest($request, 10))->withQueryString());
     }
 
-    public function store(SaveInventoryListingRequest $request): JsonResponse
+    public function store(SaveInventoryListingRequest $request, RecordStockMovementAction $movement): JsonResponse
     {
         try {
-            $item = InventoryItem::create($request->validated());
+            $item = DB::transaction(function () use ($request, $movement): InventoryItem {
+                $item = InventoryItem::create($request->safe()->only(['pharmacy_id', 'medicine_id', 'selling_price', 'is_listed']));
+                if ($request->validated('first_batch')) {
+                    $movement->execute($item, $request->user()->id, $request->validated('first_batch'));
+                }
+
+                return $item;
+            }, attempts: 3);
         } catch (UniqueConstraintViolationException) {
             abort(409, 'This pharmacy already has a listing for that medicine.');
         }
@@ -107,7 +118,7 @@ class InventoryController extends Controller
         $date = today('Asia/Amman')->toDateString();
         $inventoryItem->load([
             'pharmacy',
-            'medicine',
+            'medicine.ingredients.activeIngredient',
             'batches' => fn ($query) => $query->orderBy('expiry_date')->orderBy('id'),
             'movements' => fn ($query) => $query->with('batch:id,batch_no')
                 ->orderByDesc('inventory_movements.id')->limit(10),

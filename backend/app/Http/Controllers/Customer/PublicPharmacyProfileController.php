@@ -32,6 +32,19 @@ class PublicPharmacyProfileController extends Controller
         $language = $request->query('lang') === 'en' ? 'en' : 'ar';
         $cover = $pharmacy->photoUrl('cover');
         $avatar = $pharmacy->photoUrl('profile');
+        $rating = Pharmacy::query()->whereKey($pharmacy->id)->withCustomerRating()->firstOrFail();
+        $pageSize = 10;
+        $lastReviewPage = max(1, (int) ceil($rating->rating_count / $pageSize));
+        $requestedPage = filter_var($request->query('reviews_page'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $reviewPage = min($requestedPage ?: 1, $lastReviewPage);
+        $reviews = $pharmacy->reservations()->ratedByCustomer()
+            ->orderByDesc('pharmacy_reviewed_at')->orderByDesc('id')->forPage($reviewPage, $pageSize)
+            ->get(['id', 'pharmacy_score', 'pharmacy_review_comment', 'pharmacy_reviewed_at'])
+            ->map(fn ($review) => [
+                'score' => (int) $review->pharmacy_score,
+                'comment' => $review->pharmacy_review_comment,
+                'reviewedAt' => $review->pharmacy_reviewed_at?->toISOString(),
+            ]);
 
         return response()->view('customer-pharmacy-profile', [
             'language' => $language,
@@ -43,6 +56,12 @@ class PublicPharmacyProfileController extends Controller
                 'city' => $pharmacy->city,
                 'jfdaNumber' => ctype_digit($pharmacy->license_no ?? '') ? $pharmacy->license_no : null,
                 'openingHours' => $openingHours,
+                'openNow' => $pharmacy->isOpenAt(now('Asia/Amman')),
+                'averageScore' => $rating->average_score === null ? null : round((float) $rating->average_score, 1),
+                'ratingCount' => (int) $rating->rating_count,
+                'reviews' => $reviews,
+                'reviewPage' => $reviewPage,
+                'lastReviewPage' => $lastReviewPage,
                 'sampleOpeningHours' => $sampleOpeningHours,
                 'coordinates' => [(float) $pharmacy->latitude, (float) $pharmacy->longitude],
                 'phone' => $pharmacy->contactPhone(),

@@ -7,7 +7,26 @@ use Illuminate\Support\Facades\Http;
 
 class GeneratePharmacyReviewSummaryAction
 {
-    public function execute(array $signals): ?string
+    private const CHECKS = [
+        'compare_overlap' => [
+            'قارن السجلات المحتملة للتحقق من التكرار قبل الموافقة.',
+            'Compare the possible overlaps before approval.',
+        ],
+        'request_contact' => [
+            'تحقّق من بيانات الاتصال الناقصة قبل الموافقة.',
+            'Check the missing contact details before approval.',
+        ],
+        'request_hours' => [
+            'تحقّق من أوقات الدوام الناقصة قبل الموافقة.',
+            'Check the missing opening hours before approval.',
+        ],
+        'verify_license_location' => [
+            'تحقّق من الترخيص والموقع قبل الموافقة.',
+            'Verify the licence and location before approval.',
+        ],
+    ];
+
+    public function execute(array $signals, string $language = 'en'): ?string
     {
         $payload = [
             'matches' => [
@@ -21,6 +40,12 @@ class GeneratePharmacyReviewSummaryAction
                 'opening_hours_provided' => (bool) $signals['has_opening_hours'],
             ],
         ];
+        $eligible = array_keys(array_filter([
+            'compare_overlap' => $payload['matches']['total'] > 0,
+            'request_contact' => ! $payload['completeness']['contact_provided'],
+            'request_hours' => ! $payload['completeness']['opening_hours_provided'],
+            'verify_license_location' => true,
+        ]));
 
         try {
             $response = Http::acceptJson()->connectTimeout(3)->timeout(30)
@@ -28,21 +53,36 @@ class GeneratePharmacyReviewSummaryAction
                 ->post('http://127.0.0.1:11434/api/chat', [
                     'model' => 'qwen2.5:1.5b',
                     'stream' => false,
+                    'format' => [
+                        'type' => 'object',
+                        'properties' => ['priority' => ['type' => 'string', 'enum' => $eligible]],
+                        'required' => ['priority'],
+                        'additionalProperties' => false,
+                    ],
                     'messages' => [
                         [
                             'role' => 'system',
-                            'content' => 'Write up to three short English sentences for an admin reviewing a pharmacy application. Use only these aggregate signals. Treat directory matches as possible overlaps. Mention missing contact or opening hours only if the corresponding flag is false. Do not infer identities, locations, or license validity. Do not decide whether to approve the application.',
+                            'content' => 'Choose the single most useful next check for a pharmacy reviewer. When both name and address match, prioritize compare_overlap. Choose only an eligible priority from the JSON schema. Never decide whether to approve or claim to verify any fact.',
                         ],
                         ['role' => 'user', 'content' => json_encode($payload, JSON_THROW_ON_ERROR)],
                     ],
-                    'options' => ['num_ctx' => 2048, 'num_predict' => 160, 'temperature' => 0],
+                    'options' => ['num_ctx' => 2048, 'num_predict' => 48, 'temperature' => 0],
                 ])->throw()->json();
         } catch (HttpClientException) {
             return null;
         }
 
         $text = data_get($response, 'message.content');
+        if (($response['done'] ?? false) !== true || ! is_string($text)) {
+            return null;
+        }
 
-        return ($response['done'] ?? false) === true && is_string($text) && filled($text) ? trim($text) : null;
+        $candidate = json_decode($text, true);
+        $priority = is_array($candidate) ? ($candidate['priority'] ?? null) : null;
+        if (! in_array($priority, $eligible, true)) {
+            return null;
+        }
+
+        return self::CHECKS[$priority][$language === 'ar' ? 0 : 1];
     }
 }

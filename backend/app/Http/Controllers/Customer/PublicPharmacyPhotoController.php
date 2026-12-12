@@ -7,13 +7,14 @@ use App\Enums\PharmacyStatus;
 use App\Enums\PlatformRole;
 use App\Http\Controllers\Controller;
 use App\Models\Pharmacy;
+use App\Support\DirectoryImagePreview;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class PublicPharmacyPhotoController extends Controller
 {
-    public function __invoke(Request $request, Pharmacy $pharmacy, string $photo): StreamedResponse
+    public function __invoke(Request $request, Pharmacy $pharmacy, string $photo, DirectoryImagePreview $previews): Response
     {
         if ($pharmacy->status !== PharmacyStatus::Active) {
             $user = $request->user();
@@ -26,6 +27,11 @@ class PublicPharmacyPhotoController extends Controller
         $path = $pharmacy->photoPath($photo);
         $disk = Storage::disk('local');
         abort_unless($path && $disk->exists($path), 404);
+        if ($request->boolean('preview') && ($preview = $previews->forFile($disk->path($path)))) {
+            $policy = $pharmacy->status === PharmacyStatus::Active ? 'private, no-cache' : 'private, no-store';
+
+            return $previews->response($request, $preview, $policy);
+        }
 
         return $disk->response($path, null, [
             'Cache-Control' => 'private, no-store',

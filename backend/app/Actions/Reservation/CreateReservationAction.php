@@ -73,9 +73,15 @@ class CreateReservationAction
                 abort_if(in_array($pharmacyId, $usedPharmacyIds, true), 409, 'Choose another pharmacy for the remaining medicines.');
             }
 
-            abort_if($customerReservations->whereIn('status', [
-                ReservationStatus::Pending->value, ReservationStatus::Confirmed->value,
-            ])->count() >= 3, 409, 'You already have three active reservations.');
+            $now = now();
+            $activeReservations = (clone $customerReservations)->where(fn ($active) => $active
+                ->where(fn ($pending) => $pending->where('status', ReservationStatus::Pending->value)
+                    ->where('response_deadline', '>', $now))
+                ->orWhere(fn ($confirmed) => $confirmed->where('status', ReservationStatus::Confirmed->value)
+                    ->where('pickup_deadline', '>', $now)));
+            if ($activeReservations->count() >= 3) {
+                throw new ReservationConflict('active_reservation_limit', 'You already have three active reservations.');
+            }
 
             if (! Pharmacy::query()->searchable()->sharedLock()->find($pharmacyId, ['id'])) {
                 throw ValidationException::withMessages(['pharmacy_id' => 'Choose an active pharmacy.']);
@@ -105,19 +111,19 @@ class CreateReservationAction
             }
 
             $pricing = ReservationPricing::quote($items, $quantities);
-            if (isset($data['expected_total'])) {
-                abort_unless($data['expected_total'] === $pricing['total'] && $data['expected_currency'] === $pricing['currency'],
-                    409, 'The total has changed. Review the updated price before confirming.');
+            if (isset($data['expected_total']) && ($data['expected_total'] !== $pricing['total'] || $data['expected_currency'] !== $pricing['currency'])) {
+                throw new ReservationConflict('reservation_total_changed', 'The total has changed. Review the updated price before confirming.');
             }
 
-            $now = now();
             $date = $now->copy()->setTimezone('Asia/Amman')->toDateString();
             $stock = [];
             foreach ($items as $item) {
                 $batches = $item->batches()->eligibleOn($date)->whereColumn('quantity_on_hand', '>', 'quantity_held')
                     ->orderBy('id')->lockForUpdate()->get();
                 $available = $batches->sum(fn (InventoryBatch $batch) => $batch->quantity_on_hand - $batch->quantity_held);
-                abort_if($available < $quantities[$item->id], 409, 'Insufficient available stock for '.$item->medicine->name_en.'.');
+                if ($available < $quantities[$item->id]) {
+                    throw new ReservationConflict('reservation_stock_changed', 'Insufficient available stock for '.$item->medicine->name_en.'.');
+                }
                 $stock[$item->id] = $batches->sortBy([['expiry_date', 'asc'], ['id', 'asc']]);
             }
 

@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\Reservation;
+use App\Observers\ReservationNotificationObserver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -24,6 +26,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Reservation::observe(ReservationNotificationObserver::class);
+
         RateLimiter::for('smart-search', function (Request $request) {
             $userId = $request->user('sanctum')?->id;
 
@@ -50,7 +54,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Login: 5 requests per minute per email and IP.
         RateLimiter::for('login', function (Request $request) {
-            $email = Str::lower((string) $request->input('email'));
+            $value = $request->input('email');
+            $email = is_string($value) ? Str::lower(trim($value)) : '';
 
             return Limit::perMinute(5)
                 ->by($email.'|'.$request->ip());

@@ -164,7 +164,30 @@ final class ResolveMedicineSearchName
             return 1;
         }
 
-        return $this->omitsOnlyVowels($candidate, $input) || $this->hasExtraRepeatedLetters($candidate, $input) ? 2 : null;
+        return $this->omitsOnlyVowels($candidate, $input) || $this->omitsArabicAlef($candidate, $input)
+            || $this->hasExtraRepeatedLetters($candidate, $input) ? 2 : null;
+    }
+
+    private function omitsArabicAlef(string $candidate, string $input): bool
+    {
+        $length = mb_strlen($input);
+        $omitted = mb_strlen($candidate) - $length;
+        if ($length < 5 || $omitted < 1 || $omitted > 2
+            || ! preg_match('/\A[\x{0621}-\x{064A}]+ [\x{0621}-\x{064A}]+\z/u', "$candidate $input")) {
+            return false;
+        }
+
+        $letters = mb_str_split($input);
+        $index = 0;
+        foreach (mb_str_split($candidate) as $letter) {
+            if (($letters[$index] ?? null) === $letter) {
+                $index++;
+            } elseif ($letter !== 'ا') {
+                return false;
+            }
+        }
+
+        return $index === $length;
     }
 
     private function hasExtraRepeatedLetters(string $candidate, string $input): bool

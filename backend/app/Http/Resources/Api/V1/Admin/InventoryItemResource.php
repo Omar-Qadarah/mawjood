@@ -2,8 +2,10 @@
 
 namespace App\Http\Resources\Api\V1\Admin;
 
+use App\Http\Controllers\Api\V1\Pharmacy\OwnerInventoryPhotoController;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Facades\Storage;
 
 class InventoryItemResource extends JsonResource
 {
@@ -26,7 +28,14 @@ class InventoryItemResource extends JsonResource
                 'pack_size' => $this->medicine->pack_size,
                 'pack_unit' => $this->medicine->pack_unit,
                 'currency' => $this->medicine->currency,
+                'ingredients' => $this->medicine->relationLoaded('ingredients') ? $this->medicine->ingredients->map(fn ($entry) => [
+                    'en' => $entry->activeIngredient?->name_en, 'ar' => $entry->activeIngredient?->name_ar,
+                ]) : [],
             ],
+            'photo_url' => $this->when($request->routeIs('api.v1.pharmacy-operations.*'), fn () =>
+                Storage::disk('local')->exists(OwnerInventoryPhotoController::path($this->resource))
+                    ? route('api.v1.pharmacy-operations.inventory-items.photo', ['inventoryItem' => $this->id], absolute: false)
+                    : null),
             'selling_price' => $this->selling_price,
             'is_listed' => $this->is_listed,
             'stock_verified_at' => $this->stock_verified_at,

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Pharmacy extends Model
 {
@@ -128,6 +129,30 @@ class Pharmacy extends Model
     public function scopeSearchable(Builder $query): Builder
     {
         return $query->where('status', PharmacyStatus::Active->value);
+    }
+
+    public function scopeWithCustomerRating(Builder $query): Builder
+    {
+        $rated = fn (Builder $reservations) => $reservations->ratedByCustomer();
+
+        return $query->withAvg(['reservations as average_score' => $rated], 'pharmacy_score')
+            ->withCount(['reservations as rating_count' => $rated]);
+    }
+
+    public function reservations(): HasMany
+    {
+        return $this->hasMany(Reservation::class);
+    }
+
+    public function latestRegistrationReview(): HasOne
+    {
+        return $this->hasOne(ReviewRequest::class)->ofMany(['id' => 'max'], fn (Builder $review) => $review
+            ->where('type', ReviewRequest::REGISTRATION));
+    }
+
+    public function reviewRequests(): HasMany
+    {
+        return $this->hasMany(ReviewRequest::class);
     }
 
     public function memberships(): HasMany

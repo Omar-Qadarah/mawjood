@@ -20,11 +20,13 @@ class PharmacyApplicationSummaryController extends Controller
     ): JsonResponse {
         abort_unless($pharmacy->status === PharmacyStatus::Pending, 409, 'Review summaries are available for pending pharmacies.');
 
-        $review = $summarize->execute($pharmacy);
-        $aiSummary = $request->isMethod('POST') ? $generate->execute($review['signals']) : null;
+        $language = $request->validate(['language' => ['sometimes', 'in:ar,en']])['language'] ?? 'en';
+        $review = $summarize->execute($pharmacy, $language);
+        $aiSummary = $request->isMethod('POST') ? $generate->execute($review['signals'], $language) : null;
 
         return response()->json(['data' => [
             'summary' => $aiSummary ?? $review['summary'],
+            'directory_summary' => $review['summary'],
             'matches' => $review['matches'],
             'source' => $aiSummary === null ? 'directory' : 'ai',
         ]])->header('Cache-Control', 'no-store');

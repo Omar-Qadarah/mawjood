@@ -21,7 +21,7 @@ class InventoryCatalogController extends Controller
             ->whereDoesntHave('inventoryItems', fn (Builder $items) => $items->where('pharmacy_id', $filters['pharmacy_id']))
             ->when(isset($filters['search']), fn (Builder $query) => $query->matchingCatalogSearch($filters['search']))
             ->orderBy('name_en')->orderBy('id')->limit(20)
-            ->get(['id', 'name_en', 'strength_text', 'pack_size', 'pack_unit', 'currency']);
+            ->get(['id', 'name_en', 'name_ar', 'strength_text', 'pack_size', 'pack_unit', 'currency']);
 
         return response()->json(['data' => $packages]);
     }

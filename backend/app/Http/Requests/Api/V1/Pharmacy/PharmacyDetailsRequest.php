@@ -18,6 +18,17 @@ abstract class PharmacyDetailsRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        if ($this->isMethod('POST') || $this->isMethod('PATCH')) {
+            foreach (['opening_hours', 'insurer_ids'] as $field) {
+                if (is_string($this->input($field)) && str_starts_with($this->header('Content-Type', ''), 'multipart/form-data')) {
+                    $decoded = json_decode($this->input($field), true);
+                    if (is_array($decoded)) {
+                        $this->merge([$field => $decoded]);
+                    }
+                }
+            }
+        }
+
         if (! is_string($this->input('phone'))) {
             return;
         }
@@ -97,6 +108,14 @@ abstract class PharmacyDetailsRequest extends FormRequest
                     }
                 }
             },
+        ];
+    }
+
+    public static function insurerRules(bool $required = false): array
+    {
+        return [
+            'insurer_ids' => [$required ? 'present' : 'sometimes', 'array', 'list', 'max:100'],
+            'insurer_ids.*' => ['required', 'integer', 'distinct', Rule::exists('insurance_companies', 'id')->where('is_active', true)],
         ];
     }
 

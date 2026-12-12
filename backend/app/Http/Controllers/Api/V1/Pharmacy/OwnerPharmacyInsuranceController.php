@@ -6,8 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Pharmacy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
+use App\Actions\Pharmacy\SubmitReviewRequestAction;
+use App\Http\Requests\Api\V1\Pharmacy\PharmacyDetailsRequest;
+use App\Models\ReviewRequest;
 
 class OwnerPharmacyInsuranceController extends Controller
 {
@@ -16,20 +17,11 @@ class OwnerPharmacyInsuranceController extends Controller
         return response()->json(['data' => $pharmacy->acceptedInsurers()->pluck('insurance_companies.id')]);
     }
 
-    public function update(Request $request, Pharmacy $pharmacy): JsonResponse
+    public function update(Request $request, Pharmacy $pharmacy, SubmitReviewRequestAction $action): JsonResponse
     {
-        $fields = $request->validate([
-            'insurer_ids' => ['present', 'array', 'max:100'],
-            'insurer_ids.*' => ['required', 'integer', 'distinct', Rule::exists('insurance_companies', 'id')->where('is_active', true)],
-        ]);
+        $fields = $request->validate(PharmacyDetailsRequest::insurerRules(required: true));
+        $review = $action->execute($request->user(), $pharmacy, ReviewRequest::UPDATE, $fields);
 
-        DB::transaction(function () use ($pharmacy, $fields) {
-            $locked = Pharmacy::query()->lockForUpdate()->findOrFail($pharmacy->id);
-            $inactive = $locked->insuranceCompanies()->where('insurance_companies.is_active', false)
-                ->pluck('insurance_companies.id')->all();
-            $locked->insuranceCompanies()->sync([...$inactive, ...$fields['insurer_ids']]);
-        });
-
-        return $this->show($pharmacy);
+        return response()->json(['data' => $review->only(['id', 'type', 'status', 'pharmacy_id', 'submitted_at'])], 201);
     }
 }

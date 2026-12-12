@@ -36,6 +36,20 @@ class PrescriptionController extends Controller
             ->where('role', MembershipRole::Owner->value)
             ->exists(), 404);
 
+        return $this->streamDocument($request, $reservation, $document);
+    }
+
+    public function customerImage(Request $request, Reservation $reservation, string $document = 'prescription'): StreamedResponse
+    {
+        $user = $request->user();
+        abort_unless($user->is_active && (int) $reservation->user_id === (int) $user->id
+            && $reservation->customerCancellationWindowOpen(), 404);
+
+        return $this->streamDocument($request, $reservation, $document);
+    }
+
+    private function streamDocument(Request $request, Reservation $reservation, string $document): StreamedResponse
+    {
         $prescription = Prescription::query()->where('user_id', $reservation->user_id)
             ->whereNotNull('image_path')->whereNull('image_deleted_at')->findOrFail($reservation->prescription_id);
         abort_if($prescription->picker_id_path !== null && ! $reservation->requiresPickupDocuments(), 404);
@@ -54,7 +68,7 @@ class PrescriptionController extends Controller
         };
 
         DB::table('audit_logs')->insert([
-            'actor_id' => $user->id,
+            'actor_id' => $request->user()->id,
             'action' => $document === 'picker-id' ? 'prescription.picker_id_viewed' : 'prescription.image_viewed',
             'subject_type' => Prescription::class,
             'subject_id' => $prescription->id,

@@ -23,6 +23,8 @@ class CompleteReservationAction
             $now = now();
             abort_unless($reservation->status === ReservationStatus::Confirmed && $reservation->pickup_deadline?->greaterThan($now),
                 409, 'Only a confirmed reservation within its pickup window can be completed.');
+            abort_if($reservation->pickup_payment_method === 'card' && ! $reservation->sandboxPayment?->paid_at,
+                409, 'The card payment must be confirmed before completing pickup.');
             $requiresDocuments = $reservation->requiresPickupDocuments();
             abort_if($requiresDocuments && ! $reservation->hasPickupDocuments(), 409,
                 'The customer must upload the pickup person’s ID and prescription first.');

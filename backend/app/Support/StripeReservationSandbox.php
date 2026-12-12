@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Enums\PlatformRole;
 use App\Enums\ReservationStatus;
 use App\Models\Reservation;
+use App\Models\ReservationNotification;
 use App\Models\ReservationSandboxPayment;
 use App\Models\User;
 use Brick\Math\BigDecimal;
@@ -12,8 +13,6 @@ use Brick\Math\RoundingMode;
 
 final class StripeReservationSandbox
 {
-    public const DEMO_PHARMACY = 'MAWJOOD-DEMO-STOCK';
-
     public static function enabled(): bool
     {
         return app()->environment('local', 'testing')
@@ -27,13 +26,13 @@ final class StripeReservationSandbox
         return self::enabled()
             && $user->is_active && $user->platform_role === PlatformRole::Customer
             && (int) $reservation->user_id === (int) $user->id
-            && str_ends_with(strtolower((string) $user->email), '.test')
-            && $reservation->pharmacy?->license_no === self::DEMO_PHARMACY;
+            && str_ends_with(strtolower((string) $user->email), '.test');
     }
 
     public static function canStart(Reservation $reservation): bool
     {
         return $reservation->status === ReservationStatus::Confirmed
+            && $reservation->pickup_payment_method !== 'cash'
             && $reservation->pickup_deadline?->gt(now()->addMinutes(31));
     }
 
@@ -65,7 +64,21 @@ final class StripeReservationSandbox
             'can_start' => self::canStart($reservation) && ! $payment?->paid_at,
             'can_refresh' => $payment?->stripe_session_id !== null && ! $payment?->paid_at,
             'paid' => $payment?->paid_at !== null,
+            'last_attempt_failed' => $payment?->stripe_session_id && ! $payment->paid_at
+                && ReservationNotification::where('reservation_id', $reservation->id)->where('event', 'payment_failed')->exists(),
             'amount_usd' => sprintf('%d.%02d', intdiv($cents, 100), $cents % 100),
         ];
+    }
+
+    public static function pickupCodeState(Reservation $reservation, User $customer): string
+    {
+        if ($reservation->pickup_payment_method === 'card') {
+            return $reservation->sandboxPayment?->paid_at ? 'available' : 'awaiting_payment';
+        }
+        if ($reservation->pickup_payment_method === null && (self::summary($reservation, $customer)['can_start'] ?? false)) {
+            return 'choose';
+        }
+
+        return 'available';
     }
 }

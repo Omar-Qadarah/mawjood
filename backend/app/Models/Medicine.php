@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\DemoMedicinePhotos;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -32,12 +33,13 @@ class Medicine extends Model
         'catalog_status',
     ];
 
-    protected $hidden = ['demo_photos'];
+    protected $hidden = ['demo_photos', 'package_photo_path', 'package_photo_removed'];
 
     protected function casts(): array
     {
         return [
             'demo_photos' => 'array',
+            'package_photo_removed' => 'boolean',
             'pack_size' => 'decimal:3',
             'official_price' => 'decimal:3',
             'official_price_effective_date' => 'date',
@@ -45,9 +47,22 @@ class Medicine extends Model
         ];
     }
 
+    public const PUBLIC_CATALOG_STATUSES = ['listed', 'active'];
+
+    public function publicPackagePhotoUrl(): ?string
+    {
+        if (! in_array($this->catalog_status, self::PUBLIC_CATALOG_STATUSES, true) || $this->package_photo_removed) {
+            return null;
+        }
+
+        return $this->package_photo_path
+            ? route('api.v1.medicines.catalog.photo', ['medicine' => $this->id], absolute: false)
+            : DemoMedicinePhotos::packageUrl($this);
+    }
+
     public function scopePublicCatalog(Builder $query): Builder
     {
-        return $query->whereIn('catalog_status', ['listed', 'active']);
+        return $query->whereIn('catalog_status', self::PUBLIC_CATALOG_STATUSES);
     }
 
     public function scopeMatchingCatalogSearch(Builder $query, string $search): Builder
