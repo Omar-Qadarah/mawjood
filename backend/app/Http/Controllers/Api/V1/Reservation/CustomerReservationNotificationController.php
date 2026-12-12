@@ -9,6 +9,7 @@ use App\Models\ReservationNotification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class CustomerReservationNotificationController extends Controller
@@ -77,11 +78,16 @@ class CustomerReservationNotificationController extends Controller
             });
         }
 
-        if ($filters['action'] === 'read') {
-            $targets->whereNull('read_at')->update(['read_at' => now()]);
-        } else {
-            $targets->update(['dismissed_at' => now()]);
+        $read = $filters['action'] === 'read';
+        if ($read) {
+            $targets->whereNull('read_at');
         }
+
+        $targets->update([
+            ($read ? 'read_at' : 'dismissed_at') => now(),
+            // MariaDB can implicitly update the first TIMESTAMP on every write.
+            'occurred_at' => DB::raw('occurred_at'),
+        ]);
 
         return $this->response([
             'unread_count' => (clone $visible)->whereNull('read_at')->count(),

@@ -50,13 +50,16 @@ class CustomerReservationNotificationTest extends TestCase
         $this->patchJson(self::ENDPOINT.'/'.$otherNotice->id, ['action' => 'dismiss'])->assertNotFound();
         $this->patchJson($confirmed, ['action' => 'read'])->assertOk()->assertJsonPath('unread_count', 1);
         $this->patchJson($confirmed, ['action' => 'read'])->assertOk()->assertJsonPath('unread_count', 1);
-        $this->getJson(self::ENDPOINT)->assertJsonPath('data.0.read', true);
+        $this->getJson(self::ENDPOINT)->assertJsonPath('data.0.read', true)
+            ->assertJsonPath('data.0.occurred_at', $feed->json('data.0.occurred_at'));
         $this->getJson(self::ENDPOINT.'?unread=1')->assertJsonCount(1, 'data')->assertJsonPath('data.0.event', 'pending');
         $this->patchJson($submitted, ['action' => 'dismiss'])->assertOk()->assertJsonPath('unread_count', 0);
         $this->getJson(self::ENDPOINT)->assertJsonCount(1, 'data');
         $this->patchJson(self::ENDPOINT, ['action' => 'dismiss'])->assertOk()->assertJsonPath('has_notifications', false);
         $this->getJson(self::ENDPOINT)->assertJsonCount(0, 'data');
         $this->assertNull($otherNotice->fresh()->dismissed_at);
+        $this->assertSame($feed->json('data.1.occurred_at'),
+            ReservationNotification::findOrFail($feed->json('data.1.id'))->occurred_at->toISOString());
     }
 
     private function reserve(User $customer, InventoryItem $stock, string $key): Reservation
