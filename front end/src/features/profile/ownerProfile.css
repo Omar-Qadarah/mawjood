@@ -1,0 +1,63 @@
+.owner-profile-page {
+    box-sizing:border-box;
+    padding:clamp(16px,3.1cqi,46px);
+    min-block-size:var(--owner-content-height);
+    color:var(--profile-ink);
+}
+.owner-profile-page * { box-sizing:border-box; }
+.owner-profile-page :is(h2,h3,p,dl,dd) { margin:0; }
+.owner-profile-page small { color:var(--profile-soft); }
+.owner-profile-heading { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-block-end:16px; }
+.owner-profile-heading h2 { font-size:clamp(24px,3.5cqi,38px); font-weight:600; line-height:1.2; }
+.owner-profile-heading-actions { display:flex; gap:6px; }
+.owner-profile-heading-actions button:first-child { min-inline-size:34px; }
+.owner-profile-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr)); align-items:start; gap:12px; }
+.owner-profile-card {
+    display:grid; justify-items:start; gap:12px; min-inline-size:0; padding:clamp(14px,2.2cqi,24px);
+    border:1px solid var(--profile-line); border-radius:16px; background:var(--profile-panel);
+}
+.owner-profile-card h3 { font-size:16px; font-weight:600; }
+.owner-profile-identity { display:flex; align-items:center; gap:12px; min-inline-size:0; max-inline-size:100%; }
+.owner-profile-identity h3,.owner-profile-contact dd { overflow-wrap:anywhere; }
+.owner-profile-avatar {
+    display:grid; flex:none; place-items:center; inline-size:52px; block-size:52px; border-radius:50%;
+    overflow:hidden; background:var(--profile-tray); border:1px solid var(--profile-line); font-size:20px;
+}
+.owner-profile-avatar img { inline-size:100%; block-size:100%; object-fit:cover; }
+.owner-profile-contact dt { color:var(--profile-soft); font-size:12px; }
+.owner-profile-password-mask { letter-spacing:.16em; }
+.owner-profile-field { display:grid; gap:4px; }
+.owner-profile-field input {
+    width:100%; min-height:38px; min-width:0; padding:6px 8px; border:1px solid var(--profile-outline); border-radius:8px;
+    background:var(--profile-surface); color:var(--profile-ink); font:inherit;
+}
+.owner-profile-field input[aria-invalid=true] { border-color:var(--profile-error); }
+.owner-profile-photo-actions { display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
+.owner-profile-upload { position:relative; }
+.owner-profile-upload input { position:absolute; inset:0; opacity:0; inline-size:100%; cursor:pointer; }
+.owner-avatar-preview img {
+    display:block; inline-size:min(100%,142px); aspect-ratio:1; object-fit:cover; border-radius:14px; border:1px solid var(--profile-line);
+}
+.owner-profile-submit { justify-self:start; }
+.owner-profile-error,.owner-profile-page .profile-crop .error { color:var(--profile-error); }
+.owner-profile-feedback,.owner-profile-request-error { margin-block:12px; }
+.owner-profile-request-error { display:flex; align-items:center; gap:8px; }
+.owner-profile-loading { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr)); gap:12px; }
+.owner-profile-loading span { height:138px; border-radius:16px; background:var(--profile-tray); animation:owner-profile-pulse .8s ease-in-out infinite alternate; }
+.owner-profile-page .profile-crop { display:grid; gap:8px; }
+.owner-profile-page .profile-crop canvas {
+    display:block; width:min(100%,142px); height:auto; border:1px solid var(--profile-line); border-radius:50%; touch-action:none; cursor:grab;
+}
+.owner-profile-page .profile-crop p { font-size:12px; color:var(--profile-soft); }
+.owner-profile-page .profile-crop-controls { display:grid; gap:5px; padding:0; margin:0; border:0; }
+.owner-profile-page .profile-crop-controls label { display:grid; grid-template-columns:minmax(75px,1fr) minmax(100px,2fr); align-items:center; gap:8px; font-size:12px; }
+.owner-profile-page .profile-crop-controls input { width:100%; accent-color:var(--profile-ink); }
+.owner-profile-page .profile-crop .form-actions { display:flex; flex-wrap:wrap; gap:6px; }
+@keyframes owner-profile-pulse { from { opacity:.45; } to { opacity:1; } }
+@media (prefers-reduced-motion:reduce) { .owner-profile-loading span { animation:none; } }
+@container owner-layout (width <= 1024px) {
+    .owner-profile-page { padding-block-end:68px; }
+}
+@media (pointer:coarse) {
+    .owner-profile-field input { font-size:16px; }
+}

@@ -1,0 +1,18 @@
+.owner-today-priorities { font-size: 13px; }
+.owner-today-priorities > header, .owner-today-priorities li {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px;
+}
+.owner-today-priorities :is(header span, .owner-priority-deadline) { color: var(--today-soft); font-size: 12px; }
+.owner-today-priorities ol { list-style: none; margin: 12px 0; padding: 0; }
+.owner-today-priorities li {
+    background: var(--today-tray); border-radius: 12px;
+    padding: 13px; margin-block-end: 9px;
+}
+.owner-today-priorities li > div { min-inline-size: 0; flex: 1 1 190px; overflow-wrap: anywhere; }
+.owner-today-priorities li p + p { margin-block-start: 4px; }
+.owner-today-priorities li button { flex: none; padding-inline: 10px; font-size: 12px; }
+.owner-today-priorities [data-blocked=true] { color: var(--today-warning); }
+.owner-today-priorities > p { padding-block: 12px; color: var(--today-soft); }
+@media (pointer: coarse) {
+    .owner-today .owner-today-priorities button { min-block-size: 44px; }
+}

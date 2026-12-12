@@ -8,8 +8,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }} · {{ $arabic ? 'موجود' : 'Mawjood' }}</title>
-    <link rel="icon" href="{{ asset('mawjood-tab.png') }}">
-    @vite('resources/js/customer/landing.js')
+    @include('components.favicon')
+    @vite(['resources/js/customer/information.css', 'resources/js/customer/site.css', 'resources/js/customer/booking-theme.css'])
 </head>
 <body class="customer-information">
     <x-customer.site-header />

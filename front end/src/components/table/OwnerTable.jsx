@@ -1,0 +1,64 @@
+import { useEffect, useId, useRef } from 'react';
+import { normalizeTableText } from './tableValues.js';
+
+export { normalizeTableText };
+
+export const ownerTableDefaults = { query: '', page: 1, size: 10, sort: '', order: 0 };
+const pageSizes = [10, 20, 50, 100];
+
+export default function OwnerTable({ language, columns, state, items, renderRow, onChange, rowsRef, resultsLabel, empty, pagination, busy }) {
+    const t = (ar, en) => language === 'ar' ? ar : en;
+    const digits = value => new Intl.NumberFormat(t('ar-JO', 'en'), { useGrouping: false }).format(value);
+    const pages = Math.max(1, pagination?.pages ?? Math.ceil(items.length / state.size));
+    const page = Math.min(state.page, pages);
+    const field = useRef(null);
+    const pageCountId = useId();
+
+    useEffect(() => {
+        if (field.current && document.activeElement !== field.current) field.current.value = digits(page);
+    }, [page, language]);
+
+    useEffect(() => {
+        if (rowsRef.current) rowsRef.current.scrollTop = 0;
+    }, [page, state.size, state.sort, state.order, state.query, rowsRef]);
+
+    function goTo(next) {
+        if (next < 1 || next > pages) return;
+        field.current.value = digits(next);
+        onChange({ page: next });
+    }
+
+    return <>
+        <div className="owner-today-columns">
+            {columns.map(([column, label]) => {
+                const order = state.sort === column ? state.order : 0;
+                return <button key={column} type="button" data-column={column} data-order={order}
+                    onClick={() => onChange({ sort: column, page: 1, order: order === 0 ? 1 : order === 1 ? -1 : 0 })}>
+                    <span>{label}</span><span aria-hidden="true">{order === 0 ? '↕' : order === 1 ? '↑' : '↓'}</span>
+                </button>;
+            })}
+        </div>
+        <div className="owner-today-rows" ref={rowsRef} tabIndex={resultsLabel ? 0 : undefined}
+            role={resultsLabel ? 'region' : undefined} aria-label={resultsLabel} aria-busy={busy || undefined}>
+            {(pagination ? items : items.slice((page - 1) * state.size, page * state.size)).map(renderRow)}
+            {!items.length && empty}
+        </div>
+        <nav className="owner-today-pagination" aria-label={t('صفحات الجدول', 'Table pages')}>
+            <label>{t('الصفوف في الصفحة', 'Rows per page')}
+                <select value={state.size} onChange={event => { field.current.value = digits(1); onChange({ size: Number(event.target.value), page: 1 }); }}>
+                    {pageSizes.map(size => <option key={size} value={size}>{digits(size)}</option>)}
+                </select>
+            </label>
+            <div>
+                <button type="button" disabled={page === 1} onClick={() => goTo(page - 1)}>{t('السابق', 'Previous')}</button>
+                <span dir="ltr"><input ref={field} defaultValue={digits(page)} type="text" inputMode="numeric" maxLength={5}
+                    autoComplete="off" aria-label={t('رقم الصفحة', 'Page number')} aria-describedby={pageCountId}
+                    onBlur={event => { event.target.value = digits(page); }} onChange={event => {
+                        const value = Number(normalizeTableText(event.target.value));
+                        if (Number.isInteger(value) && value >= 1 && value <= pages) onChange({ page: value });
+                    }} /><span id={pageCountId}>/ {digits(pages)}</span></span>
+                <button type="button" disabled={page === pages} onClick={() => goTo(page + 1)}>{t('التالي', 'Next')}</button>
+            </div>
+        </nav>
+    </>;
+}

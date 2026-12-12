@@ -6,20 +6,23 @@ import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
     envDir: fileURLToPath(new URL('../backend', import.meta.url)),
+    server: { host: '127.0.0.1' },
     build: { emptyOutDir: true },
     plugins: [
         laravel({
             input: [
-                'resources/css/app.css',
-                'resources/js/app.js',
-                'resources/js/admin/main.jsx',
-                'resources/js/owner/main.jsx',
+                'src/main.jsx',
+                'src/login.jsx',
+                'src/admin.jsx',
                 'resources/js/customer/ReservationPage.jsx',
-                'resources/js/customer/landing.js',
-                'resources/js/customer/PharmacyDirectory.jsx',
+                'resources/js/customer/CustomerSearchPage.jsx',
+                'resources/js/customer/CustomerHeaderEntry.jsx',
                 'resources/js/customer/PharmacyProfile.jsx',
-                'resources/js/admin/CustomerSignup.jsx',
-                'resources/js/admin/PasswordRecovery.jsx',
+                'resources/js/customer/PharmacyDirectory.jsx',
+                'resources/js/customer/PharmacyPartnerPage.jsx',
+                'resources/js/customer/information.css',
+                'resources/js/customer/site.css',
+                'resources/js/customer/booking-theme.css',
             ],
             publicDirectory: '../backend/public',
             refresh: ['../backend/resources/views/**', '../backend/routes/**'],

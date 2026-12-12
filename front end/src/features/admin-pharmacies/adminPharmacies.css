@@ -1,0 +1,108 @@
+.admin-pharmacy-list { --admin-table-columns:minmax(0,1.5fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,1.05fr); }
+.admin-pharmacy-list .admin-pharmacy-filter-bar { margin-block-start:12px; gap:7px; }
+.admin-pharmacy-selects { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; flex:1 0 100%; }
+.admin-pharmacy-selects select { width:100%; min-width:0; text-overflow:ellipsis; }
+.admin-pharmacy-period { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-block-start:8px; color:var(--muted); font-size:12px; }
+.admin-pharmacy-period button { min-block-size:27px; inline-size:27px; }
+.admin-pharmacy-period svg { inline-size:14px; block-size:14px; }
+.admin-pharmacy-row .admin-review-badge { text-align:center; }
+.admin-pharmacy-row .admin-review-badge[data-status="pending"] { border-style:dashed; }
+.admin-pharmacy-details .admin-review-detail-body { overflow-wrap:anywhere; }
+.admin-pharmacy-images { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:8px; }
+.admin-pharmacy-images a:only-child { grid-column:1/-1; }
+.admin-pharmacy-images img { display:block; inline-size:100%; block-size:120px; object-fit:cover; border:1px solid var(--line); border-radius:10px; }
+.admin-pharmacy-empty-note { padding:9px; border:1px solid var(--line); border-radius:8px; font-size:12px; color:var(--muted); }
+.admin-pharmacy-insurers { padding:8px 9px; margin:0; display:flex; flex-wrap:wrap; gap:6px; list-style:none; border:1px solid var(--line); border-radius:8px; }
+.admin-pharmacy-insurers li { border-radius:999px; padding:4px 8px; background:var(--selection); font-size:12px; }
+
+.admin-pharmacy-list .owner-reservation-date-trigger {
+    display:grid; place-items:center; inline-size:37px; min-block-size:37px; background:var(--surface);
+    color:var(--text); border:1px solid var(--edge); padding:0; border-radius:8px;
+}
+.admin-pharmacy-list .owner-reservation-date-trigger[data-filtered=true] { background:var(--selection); border-color:currentColor; }
+.admin-pharmacy-list .owner-reservation-date-trigger span { position:relative; width:16px; height:15px; border:1.5px solid currentColor; border-radius:3px; }
+.admin-pharmacy-list .owner-reservation-date-trigger span::before { content:""; position:absolute; inset:3px 0 auto; border-block-start:1px solid currentColor; }
+.admin-pharmacy-list .owner-reservation-date-trigger span::after { content:""; position:absolute; top:-3px; left:3px; width:1.5px; height:4px; background:currentColor; border-radius:1px; box-shadow:6px 0 currentColor; }
+.admin-pharmacy-list .owner-reservation-date {
+    position:fixed; inset:auto; margin:0; width:min(320px,calc(100% - 20px)); padding:12px; overflow:auto; overscroll-behavior:contain;
+    color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:0 10px 34px #0004;
+}
+.admin-pharmacy-list .owner-reservation-date::backdrop { background:#0003; }
+.admin-pharmacy-list .owner-reservation-date :is(header,.owner-reservation-calendar-nav) { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.admin-pharmacy-list .owner-reservation-date header h2 { font-size:15px; }
+.admin-pharmacy-list .owner-reservation-date button {
+    border:1px solid var(--line); border-radius:8px; background:var(--surface); min-block-size:30px; color:var(--text); padding:3px 6px; font-size:12px;
+}
+.admin-pharmacy-list .owner-reservation-date-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin-block:10px; }
+.admin-pharmacy-list .owner-reservation-date-fields button { display:grid; gap:2px; text-align:start; }
+.admin-pharmacy-list .owner-reservation-date-fields button[aria-pressed=true] { background:var(--selection); border-color:currentColor; }
+.admin-pharmacy-list .owner-reservation-date-fields span { color:var(--muted); font-size:11px; }
+.admin-pharmacy-list .owner-reservation-calendar-nav { margin-block-end:5px; }
+.admin-root[dir=rtl] .admin-pharmacy-list .owner-reservation-calendar-nav button span { display:inline-block; transform:scaleX(-1); }
+.admin-pharmacy-list .owner-reservation-calendar { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; text-align:center; }
+.admin-pharmacy-list .owner-reservation-calendar :is(button,span) { display:grid; place-items:center; min-block-size:30px; border:0; }
+.admin-pharmacy-list .owner-reservation-calendar button:is(:hover,[data-in-range=true]) { background:var(--selection); }
+.admin-pharmacy-list .owner-reservation-calendar button[aria-pressed=true] { background:var(--text); color:var(--surface); }
+.admin-pharmacy-list .owner-reservation-clear-dates { margin-block-start:7px; }
+
+@container (width <= 1024px) {
+    .admin-shell:has(.admin-pharmacy-list) { display:block; padding:0; }
+    .admin-shell:has(.admin-pharmacy-list) > .admin-rail { display:none; }
+    .admin-shell .admin-pharmacy-list, .admin-shell .admin-pharmacy-details { margin:0; }
+    .admin-pharmacy-list[data-detail="split"], .admin-pharmacy-list[data-detail="full"] { display:none; }
+    .admin-pharmacy-list .admin-mobile-account { display:inline-flex; }
+    .admin-pharmacy-list .admin-title { min-block-size:44px; }
+    .admin-pharmacy-expand { display:none !important; }
+    .admin-pharmacy-list { --admin-table-columns:minmax(0,1.35fr) minmax(0,.82fr) minmax(0,.78fr) minmax(0,1fr); }
+    .admin-pharmacy-list :is(.owner-today-columns,button.admin-pharmacy-row) { padding-inline:10px; gap:5px; }
+}
+
+@media(pointer:coarse) {
+    .admin-pharmacy-list :is(.admin-pharmacy-selects select,.owner-reservation-date-trigger,.owner-today-pagination button) { min-block-size:44px; }
+}
+
+.admin-pharmacy-list button.admin-pharmacy-add {
+    inline-size:37px; min-block-size:37px; padding:0; border:1px solid var(--text);
+    border-radius:8px; color:var(--surface); background:var(--text);
+}
+.admin-pharmacy-list .admin-pharmacy-add:hover { opacity:.85; }
+.admin-pharmacy-detail-actions { display:flex; align-items:center; justify-content:space-between; gap:7px; flex-wrap:wrap; margin-block-end:5px; }
+.admin-pharmacy-detail-actions h3 { margin:0; }
+.admin-pharmacy-detail-actions button { font-size:12px; }
+.admin-pharmacy-editor-host { display:contents; --managed-line:var(--line); --managed-surface:var(--surface); --managed-text:var(--text); --managed-tray:var(--selection); }
+.admin-pharmacy-editor-host .managed-editor { padding:0; }
+.admin-pharmacy-editor-host .managed-editor > header { padding:14px 16px; margin:0; border-block-end:1px solid var(--line); }
+.admin-pharmacy-editor-host .managed-editor > header h3 { margin:0; font-size:19px; }
+.admin-pharmacy-editor-host .managed-editor form { padding:12px 16px 14px; }
+.admin-pharmacy-editor-host .managed-field-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr)); gap:8px; }
+.admin-pharmacy-editor-host .managed-photos { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.admin-pharmacy-editor-host .managed-field-grid label:not(.managed-upload) { display:grid; min-inline-size:0; gap:4px; }
+.admin-pharmacy-editor-host :is(.managed-field-grid input:not([type=file],[type=range]),.managed-field-grid select,.managed-place-search input,.managed-hours-row input) {
+    inline-size:100%; min-inline-size:0; min-block-size:37px; padding:5px 8px; border:1px solid var(--edge);
+    border-radius:8px; background:var(--surface); color:var(--text); font:inherit;
+}
+.admin-pharmacy-editor-host :is(input,select)[aria-invalid=true] { outline:2px solid var(--danger-border); }
+.admin-pharmacy-editor-host .managed-map-tools svg { width:auto; height:auto; }
+.admin-pharmacy-editor-host [data-theme=dark] .leaflet-tile-pane { filter:grayscale(1) invert(1) brightness(.8); }
+.admin-pharmacy-editor-host :is(.today-outline,.today-primary):not(.managed-upload) {
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    min-block-size:35px; border:1px solid var(--line); border-radius:999px; background:var(--surface); padding:4px 10px;
+    font-size:12px; font-weight:600; white-space:nowrap;
+}
+.admin-pharmacy-editor-host .managed-editor button.today-primary { margin-inline-start:auto; color:var(--surface); background:var(--text); border-color:var(--text); }
+.admin-pharmacy-editor-host .managed-place-results button { min-block-size:33px; background:var(--selection); }
+.admin-pharmacy-editor-host .managed-map-tools button { padding:0; font-size:17px; }
+.admin-pharmacy-editor-host .managed-error { font-weight:600; white-space:pre-line; }
+.admin-pharmacy-editor-loading { position:fixed; z-index:30; inset:50% auto auto 50%; transform:translate(-50%,-50%); padding:8px 12px; border:1px solid var(--edge); border-radius:8px; background:var(--surface); }
+.admin-pharmacy-review-assist { display:grid; gap:8px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; }
+.admin-pharmacy-review-assist header,.admin-pharmacy-assist-actions { display:flex; align-items:center; flex-wrap:wrap; gap:6px 9px; }
+.admin-pharmacy-review-assist header { justify-content:space-between; }
+.admin-pharmacy-review-assist header h3 { margin:0; }
+.admin-pharmacy-review-assist p,.admin-pharmacy-review-assist summary,.admin-pharmacy-assist-actions button { font-size:12px; }
+.admin-pharmacy-review-assist details { border-block-start:1px solid var(--line); padding-block-start:6px; }
+.admin-pharmacy-review-assist summary { cursor:pointer; }
+.admin-pharmacy-match-list { display:grid; gap:6px; padding-block-start:7px; }
+@media(pointer:coarse) {
+    .admin-pharmacy-list button.admin-pharmacy-add,.admin-pharmacy-editor-host button.today-outline,
+    .admin-pharmacy-editor-host button.today-primary,.admin-pharmacy-editor-host .managed-form-scroll :is(input:not([type=file],[type=range],[type=checkbox]),select) { min-block-size:44px; }
+}

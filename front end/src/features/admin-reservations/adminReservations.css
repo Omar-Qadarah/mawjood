@@ -1,0 +1,76 @@
+.admin-reservation-list { --admin-table-columns: minmax(0, .62fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, .84fr) minmax(0, .96fr); }
+.admin-reservation-list[data-view="bookers"] { --admin-table-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, .8fr); }
+.admin-reservation-filters { margin-block-start: 12px; }
+.admin-reservation-selects { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; flex: 1 0 100%; }
+.admin-reservation-selects select { inline-size: 100%; min-inline-size: 0; text-overflow: ellipsis; }
+.admin-reservation-scopes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-block-start: 8px; color: var(--muted); font-size: 12px; }
+.admin-reservation-scopes button { min-block-size: 29px; }
+.admin-reservation-row :is(.admin-review-badge, .owner-portal-badge) { padding-inline: 5px; text-align: center; }
+.admin-reservation-list[data-view="reservations"] :is(.admin-reservation-row, .owner-today-columns) > :nth-last-child(-n + 2) { justify-self: center; }
+.admin-reservation-details .admin-review-detail-heading h2 { overflow-wrap: anywhere; }
+.admin-reservation-details .admin-review-detail-body { align-content: start; overflow-wrap: anywhere; }
+.admin-reservation-lines { margin: 0; padding: 0; list-style: none; }
+.admin-reservation-lines li, .admin-reservation-total {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+    gap: 3px 10px; padding: 9px 0; border-block-start: 1px solid var(--line);
+}
+.admin-reservation-lines small { display: block; color: var(--muted); }
+.admin-reservation-note { color: var(--muted); font-size: 12px; }
+.admin-reservation-error button { margin-block-start: 8px; }
+.admin-booker-lines li { display: block; padding: 0; }
+.admin-booker-lines button {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, .78fr);
+    align-items: center; gap: 4px 10px; inline-size: 100%; min-block-size: 44px;
+    padding: 8px; border: 0; border-radius: 8px; background: transparent; text-align: start;
+}
+.admin-booker-lines button:hover { background: var(--selection); }
+.admin-booker-pages { display: flex; align-items: center; gap: 8px; margin-block-start: 8px; }
+@container (width > 1024px) {
+    .admin-reservation-details .admin-review-detail-body { flex: 1 1 auto; min-block-size: 0; }
+}
+@container (width <= 1024px) {
+    .admin-shell:has(.admin-reservation-list) { display: block; padding: 0; }
+    .admin-shell:has(.admin-reservation-list) > .admin-rail { display: none; }
+    .admin-shell :is(.admin-reservation-list, .admin-reservation-details) { margin: 0; min-block-size: 100dvh; block-size: auto; }
+    .admin-reservation-list:not([data-detail="none"]) { display: none; }
+    .admin-reservation-expand { display: none !important; }
+    .admin-reservation-list .admin-mobile-account { display: inline-flex; }
+    .admin-reservation-list .admin-title { min-block-size: 44px; }
+    .admin-reservation-list :is(.owner-today-columns, button.admin-reservation-row) { padding-inline: 10px; gap: 5px; }
+}
+@media (pointer: coarse) {
+    .admin-reservation-list :is(.admin-review-search, .admin-reservation-selects select, .owner-today-pagination button, .owner-reservation-date-trigger) {
+        min-block-size: 44px;
+    }
+}
+
+
+.admin-reservation-list .owner-reservation-date-trigger {
+    display:grid; place-items:center; inline-size:37px; min-block-size:37px; background:var(--surface);
+    color:var(--text); border:1px solid var(--edge); padding:0; border-radius:8px;
+}
+.admin-reservation-list .owner-reservation-date-trigger[data-filtered=true] { background:var(--selection); border-color:currentColor; }
+.admin-reservation-list .owner-reservation-date-trigger span { position:relative; width:16px; height:15px; border:1.5px solid currentColor; border-radius:3px; }
+.admin-reservation-list .owner-reservation-date-trigger span::before { content:""; position:absolute; inset:3px 0 auto; border-block-start:1px solid currentColor; }
+.admin-reservation-list .owner-reservation-date-trigger span::after { content:""; position:absolute; top:-3px; left:3px; width:1.5px; height:4px; background:currentColor; border-radius:1px; box-shadow:6px 0 currentColor; }
+.admin-reservation-list .owner-reservation-date {
+    position:fixed; inset:auto; margin:0; width:min(320px,calc(100% - 20px)); padding:12px; overflow:auto; overscroll-behavior:contain;
+    color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:0 10px 34px #0004;
+}
+.admin-reservation-list .owner-reservation-date::backdrop { background:#0003; }
+.admin-reservation-list .owner-reservation-date :is(header,.owner-reservation-calendar-nav) { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.admin-reservation-list .owner-reservation-date header h2 { font-size:15px; }
+.admin-reservation-list .owner-reservation-date button {
+    border:1px solid var(--line); border-radius:8px; background:var(--surface); min-block-size:30px; color:var(--text); padding:3px 6px; font-size:12px;
+}
+.admin-reservation-list .owner-reservation-date-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin-block:10px; }
+.admin-reservation-list .owner-reservation-date-fields button { display:grid; gap:2px; text-align:start; }
+.admin-reservation-list .owner-reservation-date-fields button[aria-pressed=true] { background:var(--selection); border-color:currentColor; }
+.admin-reservation-list .owner-reservation-date-fields span { color:var(--muted); font-size:11px; }
+.admin-reservation-list .owner-reservation-calendar-nav { margin-block-end:5px; }
+.admin-root[dir=rtl] .admin-reservation-list .owner-reservation-calendar-nav button span { display:inline-block; transform:scaleX(-1); }
+.admin-reservation-list .owner-reservation-calendar { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; text-align:center; }
+.admin-reservation-list .owner-reservation-calendar :is(button,span) { display:grid; place-items:center; min-block-size:30px; border:0; }
+.admin-reservation-list .owner-reservation-calendar button:is(:hover,[data-in-range=true]) { background:var(--selection); }
+.admin-reservation-list .owner-reservation-calendar button[aria-pressed=true] { background:var(--text); color:var(--surface); }
+.admin-reservation-list .owner-reservation-clear-dates { margin-block-start:7px; }

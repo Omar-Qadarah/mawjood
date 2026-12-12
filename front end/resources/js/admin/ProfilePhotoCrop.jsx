@@ -10,7 +10,7 @@ const touchDistance = ([first, second]) => Math.hypot(first.x - second.x, first.
 export function ProfilePhotoCrop({ source, initialCrop, onApply, onBack, arabic = false }) {
     const copy = arabic ? {
         badImage: 'تعذّر فتح الصورة.', cropError: 'تعذّر قص الصورة. أعد المحاولة.',
-        preview: 'معاينة القص الدائري', help: 'اسحب لتغيير الموضع. استخدم إصبعين أو شريط التكبير.',
+        preview: 'معاينة القص الدائري', help: 'اسحب الصورة لتغيير موضعها، أو كبّرها باستخدام إصبعين أو شريط التكبير.',
         zoom: 'التكبير', horizontal: 'الموضع الأفقي', vertical: 'الموضع العمودي',
         back: 'رجوع', reset: 'إعادة ضبط القص', apply: 'اعتماد القص',
     } : {

@@ -7,13 +7,26 @@
     --danger-fill-hover: #941b29;
 }
 
+[data-theme="dark"] {
+    --danger-text: #ffb6bc;
+    --danger-border: #a85963;
+    --danger-surface: #30191e;
+    --danger-hover: #43242a;
+    --danger-fill: #b42332;
+    --danger-fill-hover: #941b29;
+}
+
+[data-feedback="danger"],
+.table-secondary[data-feedback="danger"],
+.notice[data-feedback="danger"],
 .error-text,
 .empty.error-text,
+:is(.admin-root, .owner-layout, .account-shell) [role="alert"],
 [role="alert"] {
     color: var(--danger-text);
 }
 
-.notice:is(.error, .notice-error) {
+.notice:is(.error, .notice-error, [data-feedback="danger"]) {
     color: var(--danger-text);
     background: var(--danger-surface);
 }
@@ -54,4 +67,24 @@
 :is(.button.danger, .destructive-action, .table-action-danger, .customer-profile-danger):focus-visible {
     outline: 2px solid var(--danger-border);
     outline-offset: 2px;
+}
+
+:is(.owner-today-status, .managed-status):is([data-status="cancelled"], [data-status="rejected"], [data-review="rejected"], [data-review="suspended"]),
+.status:is(.status-cancelled, .status-rejected) {
+    color: var(--danger-text);
+    background: var(--danger-surface);
+    border-color: var(--danger-border);
+}
+
+.owner-layout :is(.owner-reservation-cell, .owner-reservation-history strong)[data-status]:is([data-status="cancelled"], [data-status="rejected"]),
+.owner-layout .owner-today-banner[data-status="rejected"] {
+    color: var(--danger-text);
+}
+:is(.admin-root, .owner-layout) button.destructive-action {
+    color: var(--danger-text);
+    border-color: var(--danger-border);
+}
+
+:is(.admin-root, .owner-layout) button.destructive-action:hover:enabled {
+    background: var(--danger-hover);
 }

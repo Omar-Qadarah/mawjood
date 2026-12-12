@@ -1,0 +1,45 @@
+.portal-reservation-code { font-size: clamp(11px, .85vw, 12px); font-weight: 600; }
+
+:is(.admin-review-badge,.owner-portal-badge) {
+    display: inline-block;
+    max-inline-size: 100%;
+    padding: 4px 8px;
+    border: 1px solid var(--badge-edge, var(--line));
+    border-radius: 999px;
+    background: var(--badge-fill, var(--selection));
+    color: var(--badge-ink, var(--muted));
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: break-word;
+}
+.admin-review-row :is(.admin-review-badge,.owner-portal-badge) { font-size: 11px; }
+.admin-review-row :is(.admin-review-badge,.owner-portal-badge)[data-queue-status] { margin-block-start: 4px; }
+
+:is(.admin-review-badge,.owner-portal-badge):is([data-status="active"], [data-status="listed"], [data-status="approved"], [data-status="completed"]) {
+    --badge-fill: #e6f5ed; --badge-ink: #0d6240; --badge-edge: #a8d9bf;
+}
+:is(.admin-review-badge,.owner-portal-badge)[data-status="pending"] {
+    --badge-fill: #fff3da; --badge-ink: #754800; --badge-edge: #e6cb87;
+}
+:is(.admin-review-badge,.owner-portal-badge)[data-status="confirmed"] {
+    --badge-fill: #e7f0fa; --badge-ink: #215981; --badge-edge: #b7cee2;
+}
+:is(.admin-review-badge,.owner-portal-badge):is([data-status="rejected"], [data-status="cancelled"], [data-status="suspended"]) {
+    --badge-fill: var(--danger-surface); --badge-ink: var(--danger-text); --badge-edge: var(--danger-border);
+}
+:is(.admin-review-badge,.owner-portal-badge)[data-status="expired"] {
+    --badge-fill: #f8ede5; --badge-ink: #854121; --badge-edge: #e9c3ab;
+}
+
+:is(.admin-root,.owner-layout)[data-theme="dark"] :is(.admin-review-badge,.owner-portal-badge):is([data-status="active"], [data-status="listed"], [data-status="approved"], [data-status="completed"]) {
+    --badge-fill: #10271d; --badge-ink: #8de1b7; --badge-edge: #2c5f47;
+}
+:is(.admin-root,.owner-layout)[data-theme="dark"] :is(.admin-review-badge,.owner-portal-badge)[data-status="pending"] {
+    --badge-fill: #2a2011; --badge-ink: #f4cc7c; --badge-edge: #665023;
+}
+:is(.admin-root,.owner-layout)[data-theme="dark"] :is(.admin-review-badge,.owner-portal-badge)[data-status="confirmed"] {
+    --badge-fill: #142437; --badge-ink: #a2cef6; --badge-edge: #325574;
+}
+:is(.admin-root,.owner-layout)[data-theme="dark"] :is(.admin-review-badge,.owner-portal-badge)[data-status="expired"] {
+    --badge-fill: #2d1d16; --badge-ink: #f5bb9d; --badge-edge: #704d3c;
+}

@@ -1,6 +1,4 @@
-import { useId, useState } from 'react';
-import { Icon } from './ui';
-import { PasswordField } from './PasswordField';
+import { useState } from 'react';
 
 export function useNewPassword() {
     const [password, setPassword] = useState('');
@@ -23,28 +21,4 @@ export function useNewPassword() {
         password, confirmation, setPassword, setConfirmation, requirements, matches, reset,
         ready: matches && requirements.every(([, met]) => met),
     };
-}
-
-export function NewPasswordFields({ setup, passwordLabel = 'Password', confirmationLabel = 'Confirm password' }) {
-    const id = useId();
-    const { password, confirmation, setPassword, setConfirmation, requirements, matches } = setup;
-    const mismatch = confirmation !== '' && !matches;
-
-    return <>
-        <PasswordField label={passwordLabel} name="password" autoComplete="new-password"
-            aria-describedby={id + '-checks'} required value={password} onChange={(event) => setPassword(event.target.value)} />
-        <PasswordField label={confirmationLabel} name="password_confirmation" autoComplete="new-password"
-            aria-describedby={confirmation ? id + '-match' : undefined} aria-invalid={mismatch} required value={confirmation}
-            onChange={(event) => setConfirmation(event.target.value)} />
-        <ul className="password-checks" id={id + '-checks'} aria-label="Password requirements">
-            {requirements.map(([label, met]) => <li key={label} data-met={met}>
-                <span className="password-check-icon" aria-hidden="true">{met && <Icon name="check" size={12} />}</span>
-                {label}<span className="sr-only">{met ? ' — met' : ' — not met'}</span>
-            </li>)}
-        </ul>
-        {confirmation && <p className="password-match" data-met={matches} data-mismatch={mismatch} id={id + '-match'} role="status">
-            {matches && <Icon name="check" size={14} />}
-            {matches ? 'Passwords match.' : 'Passwords do not match.'}
-        </p>}
-    </>;
 }

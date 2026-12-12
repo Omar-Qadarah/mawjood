@@ -1,0 +1,117 @@
+
+.owner-layout {
+    --line:var(--owner-layout-divider);
+    --selection:var(--portal-selection);
+    --muted:var(--portal-muted);
+    --portal-rail-padding:clamp(12px,1.8cqi,27px);
+    --portal-inset:clamp(15px,2.3cqi,32px);
+    --portal-muted:#4e5651;
+    --portal-selection:#f4f5f2;
+    --portal-glass:15 18 17;
+}
+.owner-layout[data-theme="dark"] {
+    --portal-muted:#d0d0d0;
+    --portal-selection:#171717;
+    --portal-glass:255 255 255;
+    --owner-layout-divider:#303030;
+}
+.owner-layout .owner-today {
+    --today-inset:var(--portal-inset);
+    --today-soft:var(--portal-muted);
+    --today-tray:var(--portal-selection);
+}
+.owner-layout .owner-sidebar {
+    --rail-line:var(--owner-layout-divider);
+    --rail-soft:var(--portal-muted);
+    --rail-tray:var(--portal-selection);
+    padding-block-start:23px;
+}
+.owner-layout .owner-sidebar :is(.owner-sidebar-brand,.owner-sidebar-group-toggle,.owner-sidebar-items > button) {
+    padding-inline:var(--portal-rail-padding);
+}
+.owner-layout .owner-sidebar-brand { gap:8px; font-size:clamp(16px,1.55cqi,22px); }
+.owner-layout .owner-sidebar-logo { inline-size:31px; block-size:31px; }
+.owner-layout .owner-sidebar-items > button { min-block-size:34px; }
+.owner-layout .owner-sidebar-items > button[aria-current] {
+    background:linear-gradient(155deg,rgb(var(--portal-glass) / .14),rgb(var(--portal-glass) / .045) 60%,transparent);
+    box-shadow:inset var(--rail-selection) 0 var(--owner-layout-text),inset 0 1px rgb(var(--portal-glass) / .25);
+}
+.owner-layout :is(.owner-today-list-header,.managed-heading,.owner-profile-heading,.overview-header) :is(h1,h2) {
+    font-size:clamp(24px,calc(46 * var(--today-unit,.06430868cqi)),46px);
+    line-height:1.1;
+    font-weight:600;
+}
+.owner-layout :is(.owner-today-list-header,.managed-heading,.owner-profile-heading,.overview-header) :is(h1,h2):lang(ar) { letter-spacing:normal; }
+.owner-layout .owner-today .owner-today-search-row :is(label,.smart-medicine-query) { background:var(--owner-layout-surface); }
+.owner-layout .owner-today .owner-today-columns {
+    min-block-size:35px;
+    border-block:1px solid var(--owner-layout-divider);
+    font-size:12px;
+}
+.owner-layout .owner-today .owner-today-columns button { min-block-size:28px; gap:3px; padding:3px 0; font-size:inherit; }
+.owner-layout .owner-today .owner-today-columns button[data-order]:not([data-order="0"]) { color:var(--owner-layout-text); font-weight:650; }
+.owner-layout .owner-today .owner-today-pagination { padding:9px var(--portal-inset); gap:8px 13px; }
+.owner-layout .owner-today .owner-today-pagination :is(button,select,input) { min-block-size:34px; padding:4px 7px; border-radius:7px; }
+.owner-layout .owner-today .owner-today-pagination input { inline-size:3em; }
+.owner-layout .owner-toolbar-layer { position:fixed; padding-inline-start:0; align-items:end; }
+.owner-layout .owner-toolbar-layer[data-moved=false][data-mobile-open=false] .owner-toolbar { margin-inline:0 8px; }
+.owner-layout .owner-toolbar-layer[data-moved=false][data-mobile-open=false]:is([data-page=today],[data-page=reservations],[data-page=inventory],[data-page=stock-history],[data-page=my-pharmacies]) .owner-toolbar {
+    margin-block-end:58px;
+}
+.owner-layout:has(.managed-pharmacy) .owner-toolbar-layer[data-page=my-pharmacies][data-moved=false][data-mobile-open=false] .owner-toolbar {
+    margin-block-end:0;
+}
+.owner-layout .owner-toolbar-layer[data-moved=true][data-mobile-open=false] .owner-toolbar {
+    position:absolute; inset:var(--toolbar-y) auto auto var(--toolbar-x); margin:0;
+}
+.owner-layout .owner-dashboard :is(.overview-edit-actions,.overview-header-controls) { display:contents; }
+@container owner-layout (width <= 1024px) {
+    .owner-layout .owner-sidebar :is(.owner-sidebar-group-toggle,.owner-sidebar-items > button) { min-block-size:44px; }
+    .owner-layout .owner-today-list-header > .owner-today-between,
+    .owner-layout .owner-my-pharmacies .managed-heading,
+    .owner-layout .owner-profile-heading,
+    .owner-layout .owner-dashboard .overview-header {
+        display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:7px 8px;
+    }
+    .owner-layout :is(.owner-today-list-header,.managed-heading,.owner-profile-heading,.overview-header) :is(h1,h2) {
+        font-size:clamp(18px,5.5cqi,26px); min-inline-size:0;
+        overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+    }
+    .owner-layout :is(.owner-today-list-header .owner-today-controls,.managed-heading-actions,.owner-profile-heading-actions),
+    .owner-layout .owner-dashboard .overview-header-controls {
+        display:flex; grid-area:1 / 2; align-items:center; flex-wrap:nowrap; gap:4px;
+    }
+    .owner-layout .owner-dashboard :is(.overview-title-group,.overview-actions) { display:contents; }
+    .owner-layout .owner-dashboard :is(.overview-scope,.overview-edit-actions) { grid-column:1 / -1; }
+    .owner-layout .owner-dashboard .overview-edit-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+}
+@container owner-layout (width <= 640px) {
+    .owner-layout .owner-toolbar[data-folded=true] .owner-toolbar-search :is(span,kbd) { display:none; }
+}
+
+
+.owner-layout .owner-dashboard {
+    --card-shine:#fffffff4; --card-middle:#ffffff61; --card-shade:#414a441f; --card-rim:#fffffff0;
+    --card-edge:#19211d33; --card-shadow:0 10px 24px -16px #19211d63;
+    --dash-priority:#121212; --dash-priority-ink:#fff; --dash-stroke:#11111127;
+    --perch-green:#19b566; --dashboard-pickup-marker:#000;
+}
+.owner-layout[data-theme="dark"] .owner-dashboard {
+    --card-shine:#ffffff3d; --card-middle:#ffffff11; --card-shade:#00000030; --card-rim:#ffffff57;
+    --card-edge:#ffffff36; --card-shadow:0 12px 26px -15px #000c;
+    --dash-priority:#343434; --dash-priority-ink:#fcfcfc; --dash-stroke:#ffffff27;
+    --dashboard-pickup-marker:#fff;
+}
+
+.owner-layout .owner-my-pharmacies .managed-status.owner-portal-badge {
+    border:1px solid var(--badge-edge,var(--line));
+    color:var(--badge-ink,var(--muted));
+    background:var(--badge-fill,var(--selection));
+    border-radius:999px;
+    font-weight:600;
+}
+.owner-layout .owner-today .owner-today-status.owner-portal-badge {
+    color:var(--badge-ink,var(--muted));
+    background:var(--badge-fill,var(--selection));
+    border-color:var(--badge-edge,var(--line));
+}

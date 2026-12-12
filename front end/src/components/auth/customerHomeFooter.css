@@ -1,0 +1,20 @@
+.reference-home-footer { --footer-surface: #0f1211; background: var(--footer-surface); color: #f4f5f2; padding: clamp(32px,5.3vw,76px) clamp(16px,4.2vw,68px) 18px; }
+:root[data-customer-theme=dark] .reference-home-footer { --footer-surface: #0b0d0c; }
+.reference-foot-inner,.reference-foot-end { max-width: 1440px; margin-inline: auto; }
+.reference-foot-inner { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); gap: clamp(26px,8vw,108px); align-items: start; }
+.reference-foot-lead .reference-brand { font-size: clamp(32px,4.5vw,55px); line-height: 1.1; color: inherit; text-decoration: none; }
+.reference-foot-lead .reference-mark { width: .9em; height: .9em; }
+.reference-foot-lead .reference-mark::after { border-color: var(--footer-surface); background: linear-gradient(90deg,var(--footer-surface) 50%,transparent 50%); }
+.reference-foot-lead p { max-width: 36ch; margin: 13px 0 0; }
+.reference-foot-inner nav { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.reference-foot-inner nav > div { display: grid; align-content: start; justify-items: start; }
+.reference-foot-inner nav h2 { font-size: 14px; margin: 8px 0 9px; }
+.reference-foot-inner nav a { min-height: 36px; display: flex; align-items: center; text-decoration: none; }
+.reference-foot-inner :is(a,p),.reference-foot-end { color: #b7c1ba; }
+.reference-foot-inner a:hover,.reference-foot-end a:hover { color: #19b566; }
+.reference-foot-end { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-block-start: 16px; margin-block-start: clamp(24px,4vw,60px); border-block-start: 1px solid #f4f5f229; font-size: 12px; }
+.reference-foot-end a { color: inherit; }
+.reference-foot-end span::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-inline-end: 8px; border-radius: 50%; background: #19b566; vertical-align: 1px; }
+@media (max-width:720px) { .reference-foot-inner { grid-template-columns: minmax(0,1fr); } }
+@media (max-width:390px) { .reference-foot-inner nav { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+.reference-home-footer a:focus-visible { outline: 2px solid #19b566; outline-offset: 3px; }

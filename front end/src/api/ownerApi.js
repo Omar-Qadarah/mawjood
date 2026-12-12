@@ -1,0 +1,194 @@
+import { useEffect, useState } from 'react';
+import { request } from '../../resources/js/services/laravel.js';
+
+const operations = '/pharmacy-operations';
+const api = (path, options) => request(operations + path, options);
+const digits = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Amman', year: 'numeric', month: '2-digit', day: '2-digit' });
+const pickupTimes = ['ar-JO', 'en-JO'].map(locale => new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone: 'Asia/Amman' }));
+const localized = (ar, en) => ({ ar: ar || en || '', en: en || ar || '' });
+const label = row => localized(row.name_ar, row.name_en);
+
+function ammanDate(value) {
+    if (!value) return '';
+    const parts = Object.fromEntries(digits.formatToParts(new Date(value)).map(part => [part.type, part.value]));
+    return [parts.year, parts.month, parts.day].join('-');
+}
+
+function pack(row) {
+    return [row.strength_text, row.pack_size && [row.pack_size, row.pack_unit].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+}
+
+function medicine(row) {
+    const ingredient = row.ingredients || [];
+    return { id: row.id, name: label(row), pack: localized(pack(row), pack(row)),
+        ingredient: localized(ingredient.map(value => value.ar || value.en).filter(Boolean).join(' · '),
+            ingredient.map(value => value.en || value.ar).filter(Boolean).join(' · ')) };
+}
+
+function reservation(row) {
+    const raw = row.packages || [];
+    const moved = new Map((row.items || []).map((item, index) => [index,
+        item.allocations.filter(allocation => allocation.status === 'held').reduce((sum, allocation) => sum + allocation.quantity, 0)]));
+    const pickupTime = row.pickup_deadline ? new Date(row.pickup_deadline) : null;
+    const minutes = Math.max(0, Math.ceil((Date.parse(row.response_deadline) - Date.now()) / 60000)) || 0;
+    const time = index => pickupTime ? pickupTimes[index].format(pickupTime) : '—';
+    const documentUrls = { prescription: row.prescription_image_url, identity: row.picker_id_image_url };
+    const documents = row.pickup_documents_required ? Object.fromEntries(Object.entries(documentUrls).map(([kind, url]) => [kind, url ? 'received' : 'missing'])) : null;
+    return { id: row.id, code: row.code, pharmacyId: row.pharmacy.id, state: row.status, minutes,
+        pickup: localized(time(0), time(1)), pickupMinutes: pickupTime?.getTime() ?? 0,
+        responseDeadline: row.response_deadline, pickupDeadline: row.pickup_deadline,
+        priorityDocuments: row.priority_documents, heldQuantity: row.held_quantity,
+        region: row.governorate, dateKey: ammanDate(row.created_at), pickupDate: ammanDate(row.pickup_deadline),
+        paymentStatus: row.payment_status,
+        total: Number(row.pricing?.total ?? raw.reduce((sum, value) => sum + value.quantity * Number(value.unit_price), 0)).toFixed(3),
+        placedAt: row.created_at, history: row.status_history || [], note: row.customer_note ? localized(row.customer_note, row.customer_note) : null,
+        documentUrls, documents, stockBlocked: Boolean(row.stock_blocked || row.attention_reason),
+        medicines: raw.map((value, index) => {
+            const entry = medicine(value);
+            return { name: entry.name, pack: entry.pack, wanted: value.quantity, held: moved.get(index) ?? value.quantity };
+        }),
+    };
+}
+
+function listing(row) {
+    return { id: row.id, medicineId: row.medicine.id, medicine: medicine(row.medicine), pharmacyId: row.pharmacy.id,
+        price: row.selling_price, photo: row.photo_url, listed: row.is_listed, available: row.available_quantity, batches: (row.batches || []).map(batch => ({
+            id: batch.id, code: batch.batch_no, expiry: batch.expiry_date, onHand: batch.quantity_on_hand,
+            held: batch.quantity_held, purchaseCost: batch.purchase_unit_cost,
+        })) };
+}
+
+async function pages(path, query, signal) {
+    const result = [];
+    for (let page = 1; ; page++) {
+        const response = await api(path, { query: { ...query, page, per_page: 100 }, signal });
+        result.push(...response.data);
+        if (page >= (response.meta?.last_page ?? response.last_page ?? 1)) return result;
+    }
+}
+
+function useRequest(enabled, key, load) {
+    const [current, setCurrent] = useState(null);
+
+    useEffect(() => {
+        if (!enabled) return;
+        const controller = new AbortController();
+        load(controller.signal).then(data => {
+            if (!controller.signal.aborted) setCurrent({ key, data, error: null });
+        }).catch(error => {
+            if (!controller.signal.aborted) setCurrent({ key, data: null, error });
+        });
+        return () => controller.abort();
+    }, [enabled, key]);
+
+    return enabled && current?.key === key ? current : { data: null, error: null, loading: enabled };
+}
+
+export function useOwnedPharmacies(enabled, revision = 0) {
+    return useRequest(enabled, 'pharmacies:' + revision, async signal => (await api('/pharmacies', { signal })).data.map(row => ({
+        id: row.id, name: label(row), city: localized(row.city, row.city), region: row.governorate,
+    })));
+}
+
+export function useOwnerRecords({ enabled, screen, pharmacies, activePharmacy, medicineId, revision }) {
+    const ids = pharmacies.filter(pharmacy => !activePharmacy || String(pharmacy.id) === String(activePharmacy)).map(site => site.id);
+    const path = screen === 'inventory' ? '/inventory-items' : screen === 'stock-history' ? '/stock-movements' : '/reservations';
+    const key = JSON.stringify([screen, ids, medicineId, revision]);
+    return useRequest(enabled && ids.length > 0, key, async signal => {
+        const query = { ...(activePharmacy ? { pharmacy_id: activePharmacy } : { all_owned: 1 }),
+            ...(screen === 'stock-history' && medicineId ? { inventory_item_id: medicineId }
+                : screen === 'today' ? { include_priorities: 1, today: 1 } : {}),
+        };
+        const data = await pages(path, query, signal);
+        if (ids.length > 1 && screen !== 'stock-history') {
+            const order = new Map(ids.map((id, index) => [id, index]));
+            data.sort((a, b) => order.get(a.pharmacy.id) - order.get(b.pharmacy.id));
+        }
+        if (screen === 'inventory') return data.map(listing);
+        if (screen === 'stock-history') {
+            const rows = new Map();
+            for (const entry of data) {
+                const id = entry.inventory_item_id;
+                if (!rows.has(id)) rows.set(id, { id, medicineId: entry.medicine_id,
+                    medicine: medicine(entry), pharmacyId: entry.pharmacy_id, movements: [] });
+                rows.get(id).movements.push({ id: entry.id, kind: entry.type, code: entry.batch_no, at: entry.created_at,
+                    before: Number(entry.quantity_before), after: Number(entry.quantity_after) });
+            }
+            return [...rows.values()];
+        }
+        return data.map(reservation);
+    });
+}
+
+export function useOwnerWeek({ enabled, activePharmacy, region, day, page, revision }) {
+    const query = { view: 'week', day: day || undefined, page, per_page: 5, governorate: region || undefined,
+        ...(activePharmacy ? { pharmacy_id: activePharmacy } : { all_owned: 1 }) };
+    return useRequest(enabled, JSON.stringify([query, revision]), signal => api('/reservations', { query, signal }));
+}
+
+export function useOwnerDetail({ enabled, inventory, selected, revision }) {
+    const key = JSON.stringify([inventory, selected, revision]);
+    return useRequest(enabled && Boolean(selected), key, async signal => {
+        const path = inventory ? '/inventory-items/' : '/reservations/';
+        const { data } = await api(path + selected, { signal });
+        return inventory ? listing(data) : reservation(data);
+    });
+}
+
+export function useOwnerCatalog(enabled, pharmacyId, query) {
+    return useRequest(enabled && Boolean(pharmacyId), JSON.stringify([pharmacyId, query]), async signal => {
+        const result = await api('/inventory-catalog', { query: { pharmacy_id: pharmacyId, search: query }, signal });
+        return result.data.map(medicine);
+    });
+}
+
+const declineReasons = { stock: 'insufficient_stock', package: 'medicine_unavailable', other: 'other' };
+
+export function decideReservation(id, status, reason, pickup) {
+    if (status === 'completed') {
+        return api('/reservations/' + id + '/complete', { method: 'POST', body: { pickup_code: pickup.code, originals_verified: pickup.originals } });
+    }
+    return api('/reservations/' + id, { method: 'PATCH', body: {
+        status, ...(status === 'rejected' ? { decline_reason_code: declineReasons[reason] } : {}),
+    } });
+}
+
+export async function saveInventory({ kind, item, previous, batch, photo }) {
+    const path = '/inventory-items';
+    const receipt = value => ({ batch_no: value.code, expiry_date: value.expiry,
+        quantity: value.onHand, purchase_unit_cost: value.purchaseCost });
+    const listingFields = { selling_price: item.price, is_listed: item.listed };
+    if (kind === 'photo' || kind === 'delete-photo') {
+        const url = path + '/' + item.id + '/photo';
+        if (kind === 'delete-photo') await api(url, { method: 'DELETE' });
+        else {
+            const file = await fetch(photo).then(response => response.blob());
+            const body = new FormData();
+            body.append('image', file, 'medicine-photo.' + ({ 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' })[file.type]);
+            await api(url, { method: 'POST', body });
+        }
+        return item.id;
+    }
+    if (kind === 'create') {
+        const result = await api(path, { method: 'POST', body: {
+            ...listingFields, pharmacy_id: item.pharmacyId, medicine_id: item.medicineId, first_batch: receipt(item.batches[0]),
+        } });
+        return result.data.id;
+    }
+    if (kind === 'price' || kind === 'status') {
+        await api(path + '/' + item.id, { method: 'PATCH', body: listingFields });
+    } else if (kind === 'batch' && batch) {
+        const updated = item.batches.find(entry => entry.id === batch.id);
+        const quantity = updated.onHand - batch.onHand;
+        if (quantity) await api(path + '/' + item.id + '/batches/' + batch.id + '/adjustments', { method: 'POST', body: {
+            quantity, reason: 'Stock count correction', request_key: crypto.randomUUID(),
+        } });
+    } else if (kind === 'batch') {
+        await api(path + '/' + previous.id + '/receipts', { method: 'POST', body: {
+            ...receipt(item.batches.at(-1)), request_key: crypto.randomUUID(),
+        } });
+    }
+    return item.id;
+}
+
+export { ammanDate };

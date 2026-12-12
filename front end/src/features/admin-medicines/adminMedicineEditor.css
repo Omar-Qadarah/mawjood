@@ -1,0 +1,105 @@
+.admin-medicine-editor[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    inline-size: min(650px, calc(100% - 24px));
+    max-block-size: calc(100dvh - 24px);
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+}
+.admin-medicine-editor > header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border-block-end: 1px solid var(--line);
+}
+.admin-medicine-editor form {
+    min-block-size: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding: 10px 16px 12px;
+}
+.admin-medicine-editor-scroll {
+    display: grid;
+    align-content: start;
+    min-block-size: 0;
+    gap: 12px;
+    padding: 2px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+}
+.admin-medicine-editor fieldset {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+}
+.admin-medicine-editor legend { padding-inline: 4px; font-weight: 600; }
+.admin-medicine-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.admin-medicine-field-grid > :is(label, div) { display: grid; align-content: start; gap: 4px; min-inline-size: 0; }
+.admin-medicine-field-grid :is(input, select) {
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 37px;
+    padding: 5px 8px;
+    border: 1px solid var(--edge);
+    border-radius: 8px;
+    background: var(--surface);
+    color: inherit;
+    font: inherit;
+}
+.admin-medicine-field-grid :is(input, select):focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.admin-medicine-field-grid :is(input, select)[aria-invalid="true"] { border-color: var(--danger-border); }
+.admin-medicine-component { padding-block: 6px 10px; border-block-end: 1px solid var(--line); }
+.admin-medicine-component :is(button,p), .admin-medicine-editor fieldset > .admin-outline { margin-block-start: 8px; }
+.admin-medicine-photo-actions, .admin-medicine-date-control { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+.admin-medicine-photo-actions { margin-block-start: 8px; }
+.admin-medicine-date-control { flex-wrap: nowrap; min-block-size: 37px; }
+.admin-medicine-editor footer { padding-block-start: 8px; border-block-start: 1px solid var(--line); }
+.admin-medicine-editor footer .admin-dialog-actions { margin-block-start: 0; }
+.admin-medicine-editor footer p { margin-block-end: 6px; }
+.admin-medicine-editor-error { color: var(--danger-text); overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+    .admin-medicine-field-grid { grid-template-columns: minmax(0, 1fr); }
+    .admin-medicine-editor[open] { max-block-size: calc(100dvh - 16px); }
+    .admin-medicine-editor form, .admin-medicine-editor > header { padding-inline: 12px; }
+}
+@media (pointer: coarse) {
+    .admin-medicine-field-grid :is(input, select) { min-block-size: 44px; font-size: 16px; }
+}
+
+
+.admin-medicine-editor .owner-reservation-date-trigger {
+    display:grid; place-items:center; inline-size:37px; min-block-size:37px; background:var(--surface);
+    color:var(--text); border:1px solid var(--edge); padding:0; border-radius:8px;
+}
+.admin-medicine-editor .owner-reservation-date-trigger[data-filtered=true] { background:var(--selection); border-color:currentColor; }
+.admin-medicine-editor .owner-reservation-date-trigger span { position:relative; width:16px; height:15px; border:1.5px solid currentColor; border-radius:3px; }
+.admin-medicine-editor .owner-reservation-date-trigger span::before { content:""; position:absolute; inset:3px 0 auto; border-block-start:1px solid currentColor; }
+.admin-medicine-editor .owner-reservation-date-trigger span::after { content:""; position:absolute; top:-3px; left:3px; width:1.5px; height:4px; background:currentColor; border-radius:1px; box-shadow:6px 0 currentColor; }
+.admin-medicine-editor .owner-reservation-date {
+    position:fixed; inset:auto; margin:0; width:min(320px,calc(100% - 20px)); padding:12px; overflow:auto; overscroll-behavior:contain;
+    color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:0 10px 34px #0004;
+}
+.admin-medicine-editor .owner-reservation-date::backdrop { background:#0003; }
+.admin-medicine-editor .owner-reservation-date :is(header,.owner-reservation-calendar-nav) { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.admin-medicine-editor .owner-reservation-date header h2 { font-size:15px; }
+.admin-medicine-editor .owner-reservation-date button {
+    border:1px solid var(--line); border-radius:8px; background:var(--surface); min-block-size:30px; color:var(--text); padding:3px 6px; font-size:12px;
+}
+.admin-medicine-editor .owner-reservation-date-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin-block:10px; }
+.admin-medicine-editor .owner-reservation-date-fields button { display:grid; gap:2px; text-align:start; }
+.admin-medicine-editor .owner-reservation-date-fields button[aria-pressed=true] { background:var(--selection); border-color:currentColor; }
+.admin-medicine-editor .owner-reservation-date-fields span { color:var(--muted); font-size:11px; }
+.admin-medicine-editor .owner-reservation-calendar-nav { margin-block-end:5px; }
+.admin-root[dir=rtl] .admin-medicine-editor .owner-reservation-calendar-nav button span { display:inline-block; transform:scaleX(-1); }
+.admin-medicine-editor .owner-reservation-calendar { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; text-align:center; }
+.admin-medicine-editor .owner-reservation-calendar :is(button,span) { display:grid; place-items:center; min-block-size:30px; border:0; }
+.admin-medicine-editor .owner-reservation-calendar button:is(:hover,[data-in-range=true]) { background:var(--selection); }
+.admin-medicine-editor .owner-reservation-calendar button[aria-pressed=true] { background:var(--text); color:var(--surface); }
+.admin-medicine-editor .owner-reservation-clear-dates { margin-block-start:7px; }
+.admin-medicine-editor .owner-reservation-date::backdrop { background: transparent; }

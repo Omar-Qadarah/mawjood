@@ -1,0 +1,9 @@
+{
+    "name": "mawjood",
+    "private": true,
+    "scripts": {
+        "serve": "cd backend/public && php -d upload_tmp_dir= -d display_errors=0 -S 127.0.0.1:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php",
+        "dev": "npm --prefix \"front end\" run dev",
+        "build": "npm --prefix \"front end\" run build"
+    }
+}

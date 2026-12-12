@@ -1,0 +1,80 @@
+.admin-insurance-list { --admin-table-columns: minmax(0, 1fr) minmax(85px, .38fr); }
+.admin-insurance-filters { margin-block-start: 12px; }
+.admin-insurance-filters select { flex: 0 1 auto; }
+.admin-insurance-list :is(.owner-today-columns, .admin-insurance-row)>:nth-child(2) { justify-self: center; text-align: center; }
+.admin-insurance-list .admin-review-badge[data-status="inactive"],
+.admin-insurance-details .admin-review-badge[data-status="inactive"] { border-style: dashed; }
+.admin-insurance-details .admin-review-detail-heading h2 { overflow-wrap: anywhere; }
+.admin-insurance-details .admin-review-detail-body { align-content: start; overflow-wrap: anywhere; }
+.admin-insurance-pharmacies {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+.admin-insurance-pharmacies li { padding: 8px 9px; }
+.admin-insurance-pharmacies li + li { border-block-start: 1px solid var(--line); }
+.admin-insurance-note { color: var(--muted); font-size: 12px; }
+.admin-insurance-error button { margin-block-start: 8px; }
+
+@container (width > 1024px) {
+    .admin-insurance-details .admin-review-detail-body { flex: 1 1 auto; min-block-size: 0; }
+}
+@container (width <= 1024px) {
+    .admin-shell:has(.admin-insurance-list) { display: block; padding: 0; }
+    .admin-shell:has(.admin-insurance-list) > .admin-rail { display: none; }
+    .admin-shell :is(.admin-insurance-list, .admin-insurance-details) { margin: 0; min-block-size: 100dvh; block-size: auto; }
+    .admin-insurance-list:not([data-detail="none"]) { display: none; }
+    .admin-insurance-expand { display: none !important; }
+    .admin-insurance-list .admin-mobile-account { display: inline-flex; }
+    .admin-insurance-list .admin-title { min-block-size: 44px; }
+    .admin-insurance-list :is(.owner-today-columns, button.admin-insurance-row) { padding-inline: 10px; gap: 5px; }
+}
+@media (pointer: coarse) {
+    .admin-insurance-list :is(.admin-review-search, .admin-insurance-filters select, .owner-today-pagination button) { min-block-size: 44px; }
+}
+
+
+.admin-insurance-details-actions {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 6px 10px; margin-block-end: 8px;
+}
+.admin-insurance-details-actions h3 { margin: 0; }
+.admin-insurance-announcement { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+.admin-insurance-add { inline-size: 37px; min-block-size: 37px; padding: 0; border-radius: 8px; }
+.admin-root button.admin-insurer-save:not(:disabled) { background: var(--text); color: var(--surface); border-color: var(--text); }
+.admin-insurer-editor {
+    inline-size: min(420px, calc(100% - 32px));
+    max-block-size: calc(100dvh - 32px);
+    max-block-size: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    margin: auto;
+    padding: 0;
+    border-color: var(--edge);
+    box-shadow: 0 10px 48px #0005;
+    overscroll-behavior: contain;
+}
+.admin-insurer-editor::backdrop { background: rgb(0 0 0 / .32); backdrop-filter: blur(7px); }
+.admin-insurer-editor > header {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 12px 16px; border-block-end: 1px solid var(--line);
+}
+.admin-insurer-editor h2 { font-size: clamp(18px, 2.2cqi, 23px); line-height: 1.2; }
+.admin-insurer-editor form { display: grid; gap: 12px; padding: 20px; }
+.admin-insurer-editor .admin-dialog-actions { margin-block-start: 0; }
+.admin-insurer-fields { display: grid; gap: 10px; }
+.admin-insurer-fields label { display: grid; gap: 4px; }
+.admin-insurer-fields :is(input, select) {
+    min-inline-size: 0; min-block-size: 38px; border: 1px solid var(--edge); border-radius: 8px;
+    background: var(--selection); color: inherit; font: inherit; padding: 6px 8px;
+}
+.admin-root[data-theme="dark"] .admin-insurer-fields :is(input, select) { background: var(--surface); }
+.admin-insurer-fields :is(input, select):focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.admin-insurer-fields [aria-invalid="true"] { border-color: var(--danger-border); }
+.admin-insurer-validation { color: var(--danger-text); }
+
+@media (pointer: coarse) {
+    .admin-insurance-add { inline-size: 44px; min-block-size: 44px; }
+    .admin-insurer-fields :is(input, select) { min-block-size: 44px; font-size: 16px; }
+}

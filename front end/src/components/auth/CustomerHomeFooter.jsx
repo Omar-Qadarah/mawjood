@@ -1,0 +1,29 @@
+import './customerHomeFooter.css';
+
+export default function CustomerHomeFooter({ language, searchTarget = '#home-search' }) {
+    const ar = language === 'ar';
+    const t = (a, b) => ar ? a : b;
+    const home = searchTarget === '#home-search' ? '' : '/?lang=' + language;
+    return <footer className="reference-home-footer">
+        <div className="reference-foot-inner">
+            <div className="reference-foot-lead">
+                <a className="reference-brand" href={home + '#home-top'}><span className="reference-mark" aria-hidden="true" />{t('موجود', 'Mawjood')}</a>
+                <p>{t('اعثر على عبوتك وقارن بين الصيدليات القريبة قبل الاستلام.', 'Find your pack and compare nearby pharmacies before pickup.')}</p>
+            </div>
+            <nav aria-label={t('التنقل في الصفحة', 'Page navigation')}>
+                <div><h2>{t('استكشف', 'Explore')}</h2>
+                    <a href={searchTarget}>{t('البحث عن دواء', 'Find medicine')}</a>
+                    <a href={'/medicine-directory?lang=' + language}>{t('دليل الأدوية', 'Medicine directory')}</a>
+                    <a href={'/pharmacy-directory?lang=' + language}>{t('دليل الصيدليات', 'Pharmacy directory')}</a></div>
+                <div><h2>{t('دليل الاستلام', 'Pickup guide')}</h2>
+                    <a href={home + '#home-how'}>{t('طريقة الحجز', 'How to reserve')}</a><a href={home + '#home-pickup'}>{t('الأسئلة الشائعة', 'Common questions')}</a></div>
+                <div><h2>{t('للصيدليات', 'For pharmacies')}</h2>
+                    <a href={'/for-pharmacies?lang=' + language}>{t('انضم بصيدليتك', 'Bring your pharmacy')}</a></div>
+            </nav>
+        </div>
+        <div className="reference-foot-end"><span>{t('موجود · الأردن', 'Mawjood · Jordan')}</span>
+            <a href="https://www.openstreetmap.org/copyright" dir="ltr">© OpenStreetMap contributors</a>
+        </div>
+    </footer>;
+}
+

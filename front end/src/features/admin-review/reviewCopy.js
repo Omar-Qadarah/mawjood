@@ -1,0 +1,56 @@
+export const reviewTypes = ['pharmacy_update', 'pharmacy_registration', 'insurance_company'];
+
+export const reviewCopy = {
+    ar: {
+        pending: 'قيد المراجعة', decided: 'تم البتّ', approved: 'مقبول', rejected: 'مرفوض',
+        pharmacy_update: 'تعديل بيانات صيدلية', pharmacy_registration: 'تسجيل صيدلية', insurance_company: 'إضافة شركة تأمين',
+        request: 'الطلب', type: 'نوع الطلب', allTypes: 'كل الأنواع', submitted: 'تاريخ الإرسال',
+        search: 'ابحث برقم الطلب أو الاسم', status: 'حالة الطلبات', pharmacy: 'الصيدلية',
+        empty: 'لا توجد طلبات مطابقة.', clear: 'مسح البحث وعوامل التصفية',
+        close: 'إغلاق التفاصيل', expand: 'توسيع التفاصيل', restore: 'استعادة حجم التفاصيل',
+        resubmitted: 'مُعاد إرساله', previousRejection: 'سبب الرفض السابق', revisionChanges: 'التغييرات منذ الطلب الأول',
+        originalRequest: 'الطلب الأول', currentRequest: 'الطلب الحالي', noRevisionChanges: 'لا توجد فروق عن الطلب الأول.',
+        compare: 'البيانات المقترحة', field: 'الحقل', approvedValue: 'المعتمد', proposed: 'المقترح',
+        decision: 'القرار', decidedAt: 'تاريخ القرار', submittedBy: 'المرسل', revision: 'الطلب السابق',
+        approve: 'موافقة', reject: 'رفض الطلب', rejectConfirm: 'تأكيد الرفض',
+        approveConfirm: 'تأكيد القبول', cancel: 'إلغاء', requiredReason: 'سبب الرفض (إجباري)',
+        rejectDescription: 'سيظهر سبب الرفض للمالك في تفاصيل الطلب.',
+        reasonRequired: 'أدخل سبب الرفض.', loading: 'جارٍ التحميل…', retry: 'إعادة المحاولة',
+        loadError: 'تعذّر تحميل الطلبات.', detailError: 'تعذّر تحميل تفاصيل الطلب.',
+        saveError: 'تعذّر تسجيل القرار. حاول مرة أخرى.', conflict: 'تعذّر تطبيق القرار بسبب تعارض في البيانات أو وجود قرار سابق. حُدّثت تفاصيل الطلب.',
+        accessError: 'تعذّر الوصول إلى طلبات المراجعة. يرجى التحقق من صلاحية الجلسة.',
+        saving: 'جارٍ حفظ القرار…', previous: 'السابق', next: 'التالي', page: 'رقم الصفحة', size: 'الصفوف في الصفحة', pages: 'صفحات الطلبات',
+        name_ar: 'الاسم بالعربية', name_en: 'الاسم بالإنجليزية', name: 'الاسم', license_no: 'رقم الترخيص', phone: 'الهاتف',
+        email: 'البريد الإلكتروني', address: 'العنوان', governorate: 'المحافظة', city: 'المدينة',
+        latitude: 'دائرة العرض', longitude: 'خط الطول', opening_hours: 'ساعات الدوام', insurer_ids: 'معرّفات شركات التأمين',
+        profile_photo_url: 'صورة الصيدلية', cover_photo_url: 'صورة الغلاف', removed: 'إزالة الصورة', openImage: 'عرض الصورة',
+    },
+    en: {
+        pending: 'Pending', decided: 'Decided', approved: 'Approved', rejected: 'Rejected',
+        pharmacy_update: 'Pharmacy update', pharmacy_registration: 'Pharmacy registration', insurance_company: 'New insurer',
+        request: 'Request', type: 'Request type', allTypes: 'All types', submitted: 'Submitted',
+        search: 'Search by request number or name', status: 'Request status', pharmacy: 'Pharmacy',
+        empty: 'No requests match this view.', clear: 'Clear search and filters',
+        close: 'Close details', expand: 'Expand details', restore: 'Restore detail size',
+        resubmitted: 'Resubmitted', previousRejection: 'Previous rejection reason', revisionChanges: 'Changes since the first request',
+        originalRequest: 'First request', currentRequest: 'Current request', noRevisionChanges: 'No differences from the first request.',
+        compare: 'Proposed changes', field: 'Field', approvedValue: 'Approved', proposed: 'Proposed',
+        decision: 'Decision', decidedAt: 'Decision date', submittedBy: 'Submitted by', revision: 'Previous request',
+        approve: 'Approve', reject: 'Reject request', rejectConfirm: 'Confirm rejection',
+        approveConfirm: 'Confirm approval', cancel: 'Cancel', requiredReason: 'Rejection reason (required)',
+        rejectDescription: 'The owner will see the rejection reason in the request details.',
+        reasonRequired: 'Enter a reason for rejection.', loading: 'Loading…', retry: 'Try again',
+        loadError: 'Could not load review requests.', detailError: 'Could not load request details.',
+        saveError: 'Could not save the decision. Try again.', conflict: 'The decision could not be applied because of a conflict or an existing decision. The request details have been refreshed.',
+        accessError: 'Could not access review requests. Check that your session is still active.',
+        saving: 'Saving decision…', previous: 'Previous', next: 'Next', page: 'Page number', size: 'Rows per page', pages: 'Request pages',
+        name_ar: 'Arabic name', name_en: 'English name', name: 'Name', license_no: 'Licence number', phone: 'Phone',
+        email: 'Email', address: 'Address', governorate: 'Governorate', city: 'City',
+        latitude: 'Latitude', longitude: 'Longitude', opening_hours: 'Opening hours', insurer_ids: 'Insurer IDs',
+        profile_photo_url: 'Pharmacy photo', cover_photo_url: 'Cover photo', removed: 'Remove photo', openImage: 'View photo',
+    },
+};
+
+export function reviewPharmacy(row, language) {
+    return (language === 'ar' ? row.pharmacy.name_ar || row.pharmacy.name_en : row.pharmacy.name_en || row.pharmacy.name_ar) || '—';
+}

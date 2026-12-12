@@ -1,0 +1,80 @@
+.admin-customer-list { --admin-table-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, .85fr) minmax(0, .65fr); }
+.admin-customer-filters { margin-block-start: 12px; }
+.admin-customer-filters select { flex: 0 1 auto; }
+.admin-customer-list :is(.owner-today-columns, .admin-customer-row)>:nth-child(4) { justify-self: center; text-align: center; }
+.admin-customer-list .admin-review-badge[data-status="inactive"],
+.admin-customer-details .admin-review-badge[data-status="inactive"] { border-style: dashed; }
+.admin-customer-details .admin-review-detail-heading h2 { overflow-wrap: anywhere; }
+.admin-customer-details .admin-review-detail-body { align-content: start; overflow-wrap: anywhere; }
+.admin-customer-pharmacies {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+.admin-customer-pharmacies li { padding: 8px 9px; }
+.admin-customer-pharmacies li + li { border-block-start: 1px solid var(--line); }
+.admin-customer-note { color: var(--muted); font-size: 12px; }
+.admin-customer-error button { margin-block-start: 8px; }
+
+@container (width > 1024px) {
+    .admin-customer-details .admin-review-detail-body { flex: 1 1 auto; min-block-size: 0; }
+}
+@container (width <= 1024px) {
+    .admin-shell:has(.admin-customer-list) { display: block; padding: 0; }
+    .admin-shell:has(.admin-customer-list) > .admin-rail { display: none; }
+    .admin-shell :is(.admin-customer-list, .admin-customer-details) { margin: 0; min-block-size: 100dvh; block-size: auto; }
+    .admin-customer-list:not([data-detail="none"]) { display: none; }
+    .admin-customer-expand { display: none !important; }
+    .admin-customer-list .admin-mobile-account { display: inline-flex; }
+    .admin-customer-list .admin-title { min-block-size: 44px; }
+    .admin-customer-list :is(.owner-today-columns, button.admin-customer-row) { padding-inline: 10px; gap: 5px; }
+}
+@media (pointer: coarse) {
+    .admin-customer-list :is(.admin-review-search, .admin-customer-filters select, .owner-today-pagination button) { min-block-size: 44px; }
+}
+
+
+.admin-customer-details-actions {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+    gap: 6px 10px; margin-block-end: 8px;
+}
+.admin-customer-details-actions h3 { margin: 0; }
+.admin-customer-announcement { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+.admin-customer-add { inline-size: 37px; min-block-size: 37px; padding: 0; border-radius: 8px; }
+.admin-root button.admin-customer-save:not(:disabled) { background: var(--text); color: var(--surface); border-color: var(--text); }
+.admin-customer-editor {
+    inline-size: min(420px, calc(100% - 32px));
+    max-block-size: calc(100dvh - 32px);
+    max-block-size: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    margin: auto;
+    padding: 0;
+    border-color: var(--edge);
+    box-shadow: 0 10px 48px #0005;
+    overscroll-behavior: contain;
+}
+.admin-customer-editor::backdrop { background: rgb(0 0 0 / .32); backdrop-filter: blur(7px); }
+.admin-customer-editor > header {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 12px 16px; border-block-end: 1px solid var(--line);
+}
+.admin-customer-editor h2 { font-size: clamp(18px, 2.2cqi, 23px); line-height: 1.2; }
+.admin-customer-editor form { display: grid; gap: 12px; padding: 20px; }
+.admin-customer-editor .admin-dialog-actions { margin-block-start: 0; }
+.admin-customer-editor-fields { display: grid; gap: 10px; }
+.admin-customer-editor-fields label { display: grid; gap: 4px; }
+.admin-customer-editor-fields :is(input, select) {
+    min-inline-size: 0; min-block-size: 38px; border: 1px solid var(--edge); border-radius: 8px;
+    background: var(--selection); color: inherit; font: inherit; padding: 6px 8px;
+}
+.admin-root[data-theme="dark"] .admin-customer-editor-fields :is(input, select) { background: var(--surface); }
+.admin-customer-editor-fields :is(input, select):focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+.admin-customer-editor-fields [aria-invalid="true"] { border-color: var(--danger-border); }
+.admin-customer-validation { color: var(--danger-text); }
+
+@media (pointer: coarse) {
+    .admin-customer-add { inline-size: 44px; min-block-size: 44px; }
+    .admin-customer-editor-fields :is(input, select) { min-block-size: 44px; font-size: 16px; }
+}

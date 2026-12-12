@@ -1,0 +1,51 @@
+:is(.owner-profile-page,.owner-account-dialog) {
+    --profile-surface:#fff;
+    --profile-panel:#fff;
+    --profile-ink:#0f1211;
+    --profile-soft:#4e5651;
+    --profile-line:#e2e5e1;
+    --profile-outline:#a5ada5;
+    --profile-tray:#f4f5f2;
+    --profile-error:var(--danger-text);
+    --profile-glass:15 18 17;
+}
+.owner-layout[data-theme=dark] :is(.owner-profile-page,.owner-account-dialog) {
+    --profile-surface:#000;
+    --profile-panel:#121212;
+    --profile-ink:#fff;
+    --profile-soft:#fff;
+    --profile-line:#333;
+    --profile-outline:#626262;
+    --profile-tray:#191919;
+    --profile-glass:255 255 255;
+}
+:is(.owner-profile-page,.owner-account-dialog) :is(.owner-profile-outline,.owner-profile-primary,.profile-crop .button) {
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    min-block-size:34px; padding:5px 10px; color:var(--profile-ink);
+    background:var(--profile-surface); border:1px solid var(--profile-line); border-radius:999px;
+    font-family:inherit; font-size:12px; font-weight:600; line-height:1.4; cursor:pointer;
+}
+:is(.owner-profile-page,.owner-account-dialog) :is(.owner-profile-primary,.profile-crop .primary) { background:var(--profile-ink); color:var(--profile-surface); border-color:var(--profile-ink); }
+:is(.owner-profile-page,.owner-account-dialog) button:disabled { opacity:.5; cursor:default; }
+:is(.owner-profile-page,.owner-account-dialog) :is(button,input):focus-visible,.owner-profile-upload:focus-within { outline:2px solid var(--profile-ink); outline-offset:2px; }
+@media (hover:hover) {
+    .owner-profile-outline:not(:disabled):hover { background-image:linear-gradient(155deg,rgb(var(--profile-glass) / .12),transparent 67%); }
+}
+.owner-account-dialog {
+    inset:0; margin:auto; width:min(460px,calc(100% - 24px)); max-height:calc(100dvh - 24px);
+    padding:12px; border:1px solid var(--profile-line); border-radius:14px; overflow:auto; overscroll-behavior:contain;
+    background:var(--profile-surface); color:var(--profile-ink); box-shadow:0 14px 44px #0005;
+}
+.owner-account-dialog::backdrop { background:#0006; backdrop-filter:blur(5px); }
+.owner-account-dialog > header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-block-end:12px; }
+.owner-account-dialog h3 { font-size:16px; font-weight:600; }
+.owner-account-dialog form { display:grid; gap:11px; }
+.owner-account-dialog, .owner-account-dialog * { box-sizing:border-box; }
+.owner-account-dialog :is(h3,p) { margin:0; }
+.owner-account-dialog .owner-profile-error { color:var(--profile-error); }
+.owner-signout-actions { display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
+@keyframes owner-profile-dialog-enter { from { opacity:.55; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+@media (prefers-reduced-motion:no-preference) { .owner-account-dialog[open] { animation:owner-profile-dialog-enter .17s ease-out; } }
+@media (pointer:coarse) {
+    :is(.owner-profile-page,.owner-account-dialog) :is(.owner-profile-outline,.owner-profile-primary,.profile-crop .button) { min-block-size:44px; }
+}

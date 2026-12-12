@@ -1,0 +1,2 @@
+export const cityViews = {"amman":{"center":[35.8998,31.9769],"ratio":13300},"maan":{"center":[35.7345,30.1944],"ratio":13300},"zarqa":{"center":[36.0877,32.0624],"ratio":13300},"aqaba":{"center":[35.007,29.5319],"ratio":13300},"irbid":{"center":[35.8509,32.5554],"ratio":13300}};
+export const regionalNames = {'إربد':'Irbid','العقبة':'Aqaba','المفرق':'Mafraq','جرش':'Jerash','مادبا':'Madaba','الكرك':'Karak','الطفيلة':'Tafilah','معان':"Ma’an",'الشوبك':'Shobak','السلط':'Salt','الزرقاء':'Zarqa','القويرة':'Quweira','الجيزة':'Jiza','وادي موسى':'Wadi Musa'};

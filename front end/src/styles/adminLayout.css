@@ -1,0 +1,340 @@
+@import '../../resources/css/customer-fonts.css';
+
+.admin-root {
+    container: admin-shell / inline-size;
+    color-scheme: light;
+    --surface: #fff;
+    --text: #0f1211;
+    --muted: #4e5651;
+    --selection: #f4f5f2;
+    --line: #e2e5e1;
+    --edge: #a5ada5;
+    --glass: 15 18 17;
+    --unit: .06430868cqi;
+    --section-padding: clamp(15px, 2.3cqi, 32px);
+    --rail-padding: clamp(12px, 1.8cqi, 27px);
+    --marker: -2px;
+    color: var(--text);
+    background: var(--surface);
+    font: 14px/1.45 "Geist", "IBM Plex Sans Arabic", sans-serif;
+    min-block-size: 100dvh;
+}
+
+.admin-root[dir="ltr"] { --marker: 2px; }
+.admin-root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface: #000;
+    --text: #fff;
+    --muted: #d0d0d0;
+    --selection: #171717;
+    --line: #303030;
+    --edge: #656565;
+    --glass: 255 255 255;
+}
+
+.admin-root *, .admin-root *::before, .admin-root *::after { box-sizing: border-box; }
+.admin-root :is(h1, h2, p) { margin: 0; }
+.admin-root button { color: inherit; font: inherit; cursor: pointer; }
+.admin-root button:disabled { cursor: default; opacity: .55; }
+.admin-root button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.admin-root svg { flex: none; inline-size: 17px; block-size: 17px; }
+
+.admin-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 298fr) minmax(0, 1223fr);
+    gap: calc(11 * var(--unit));
+    min-block-size: 100dvh;
+    padding-inline-end: calc(12 * var(--unit));
+    border-radius: calc(24 * var(--unit));
+    background: var(--line);
+}
+
+.admin-root[data-theme="dark"] .admin-shell {
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.admin-rail {
+    position: sticky;
+    inset-block-start: 0;
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    block-size: 100dvh;
+    padding-block-start: 23px;
+    background: var(--surface);
+    overflow: auto;
+    scrollbar-width: thin;
+}
+.admin-rail { border-radius: inherit; border-start-end-radius: 0; border-end-end-radius: 0; }
+
+.admin-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-inline: var(--rail-padding);
+    font-size: clamp(16px, 1.55cqi, 22px);
+}
+
+.admin-mark { position: relative; flex: none; width: 31px; height: 31px; }
+.admin-mark::before, .admin-mark::after { position: absolute; content: ""; }
+.admin-mark::before {
+    width: 72%;
+    aspect-ratio: 1;
+    left: 14%;
+    top: 8%;
+    border-radius: 50% 50% 12% 50%;
+    background: var(--text);
+    transform: rotate(45deg);
+}
+.admin-mark::after {
+    width: 45%;
+    height: 23%;
+    left: 27.5%;
+    top: 28%;
+    border: 1px solid var(--surface);
+    border-radius: 1em;
+    background: linear-gradient(90deg, var(--surface) 50%, transparent 50%);
+    transform: rotate(-38deg);
+}
+
+.admin-nav { display: grid; gap: 13px; margin-block-start: 24px; }
+.admin-nav h2 { padding: 3px var(--rail-padding); color: var(--muted); font-size: clamp(11px, calc(14 * var(--unit)), 14px); font-weight: 600; }
+.admin-nav button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    inline-size: 100%;
+    min-block-size: 34px;
+    padding: 5px var(--rail-padding);
+    border: 0;
+    color: var(--muted);
+    background: transparent;
+    font-size: clamp(12px, calc(17 * var(--unit)), 17px);
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+.admin-nav button:hover {
+    background-color: var(--selection);
+    background-image: linear-gradient(155deg, rgb(var(--glass) / .09), transparent 65%);
+}
+.admin-nav button[aria-current] {
+    color: var(--text);
+    font-weight: 600;
+    background: linear-gradient(155deg, rgb(var(--glass) / .14), rgb(var(--glass) / .045) 60%, transparent);
+    box-shadow: inset var(--marker) 0 var(--text), inset 0 1px rgb(var(--glass) / .25);
+}
+
+.admin-panel {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    min-block-size: calc(100dvh - 24 * var(--unit));
+    margin-block: calc(12 * var(--unit));
+    border: 1px solid rgb(var(--glass) / .27);
+    border-radius: calc(16 * var(--unit));
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px rgb(var(--glass) / .055), inset 0 1px rgb(var(--glass) / .12), 0 1px 8px rgb(var(--glass) / .06);
+}
+.admin-header { padding: clamp(14px, 2cqi, 26px) var(--section-padding) 12px; }
+.admin-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px 10px; }
+.admin-title h1 { font-size: clamp(24px, calc(46 * var(--unit)), 46px); line-height: 1.1; letter-spacing: -.02em; font-weight: 600; }
+.admin-title h1:lang(ar) { letter-spacing: normal; }
+.admin-tools, .admin-title-actions { display: flex; align-items: center; gap: 6px; }
+.admin-title-actions { margin-inline-start: auto; }
+.admin-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-block-size: 35px;
+    padding: 5px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    white-space: nowrap;
+}
+.admin-outline:hover { background: var(--selection); }
+.admin-icon-button { inline-size: 36px; padding: 0; }
+.admin-mobile-nav, .admin-mobile-account { display: none; }
+.admin-content { padding: 0 var(--section-padding) var(--section-padding); }
+.admin-content > p { padding-block-start: 16px; color: var(--muted); }
+
+.admin-account {
+    display: flex;
+    gap: 7px;
+    align-items: center;
+    min-block-size: 44px;
+    margin: auto 12px 12px;
+    padding: 10px 5px 0;
+    border: 0;
+    border-block-start: 1px solid var(--line);
+    background: transparent;
+    text-align: start;
+}
+.admin-account:hover { background: var(--selection); }
+.admin-account small { display: block; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
+.admin-account-avatar { display: grid; place-items: center; inline-size: 26px; block-size: 26px; flex: none; overflow: hidden; border-radius: 50%; }
+.admin-account-avatar img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+
+.admin-account-menu {
+    position: fixed;
+    inset: auto;
+    min-inline-size: 168px;
+    margin: 0;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    color: var(--text);
+    background: var(--surface);
+    box-shadow: 0 10px 26px #0004;
+}
+.admin-account-menu button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    inline-size: 100%;
+    min-block-size: 38px;
+    padding: 7px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    text-align: start;
+}
+.admin-account-menu button:hover { background: var(--selection); }
+.admin-dialog {
+    inline-size: min(420px, calc(100% - 32px));
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    color: var(--text);
+    background: var(--surface);
+}
+.admin-dialog::backdrop { background: #0005; backdrop-filter: blur(6px); }
+.admin-dialog h2 { font-size: 20px; }
+.admin-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-block-start: 16px; }
+.admin-primary, .admin-primary:hover { color: var(--surface); background: var(--text); }
+
+@container admin-shell (width <= 1024px) {
+    .admin-shell { display: block; padding: 0; border: 0; }
+    .admin-rail { display: none; }
+    .admin-panel { min-block-size: 100dvh; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+    .admin-title {
+        display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 8px; min-block-size: 44px;
+    }
+    .admin-title h1 {
+        font-size: clamp(18px, 5.5cqi, 26px); min-inline-size: 0;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .admin-title .admin-tools { grid-area: 1 / 2; display: flex; flex-wrap: nowrap; gap: 4px; }
+    .admin-title-actions { grid-column: 1 / -1; flex-wrap: wrap; margin-inline-start: 0; }
+    .admin-mobile-account { display: inline-flex; }
+    .admin-mobile-nav { display: flex; flex-wrap: wrap; gap: 5px; margin-block-start: 8px; }
+    .admin-mobile-nav button {
+        min-block-size: 35px;
+        padding: 5px 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--surface);
+    }
+    .admin-mobile-nav button:is(:hover, [aria-current]) { border-color: var(--edge); background: var(--selection); }
+}
+
+@media (pointer: coarse) {
+    .admin-root :is(.admin-mobile-nav button, .admin-outline, .admin-account-menu button) { min-block-size: 44px; }
+    .admin-icon-button { inline-size: 44px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .admin-root button { transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease; }
+    .admin-dialog[open] { animation: admin-dialog-enter .16s ease-out; }
+}
+@keyframes admin-dialog-enter { from { opacity: 0; transform: translateY(5px); } }
+
+.admin-section-menu {
+    position:fixed; inset:auto; inset-block-start:62px; inset-inline-start:14px; margin:0; padding:10px;
+    inline-size:min(310px,calc(100% - 28px)); max-block-size:calc(100dvh - 76px); overflow:auto;
+    color:var(--text); background:var(--surface); border:1px solid var(--edge); border-radius:16px; box-shadow:0 16px 42px #0004;
+}
+.admin-section-menu::backdrop { background:#0003; }
+.admin-section-menu > header { display:flex; align-items:center; justify-content:space-between; padding:0 6px 6px; border-block-end:1px solid var(--line); }
+.admin-section-menu .admin-nav { margin-block-start:8px; gap:7px; }
+.admin-section-menu .admin-nav button { min-block-size:44px; border-radius:7px; }
+
+:is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-columns, :is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) button:is(.admin-pharmacy-row,.admin-medicine-row,.admin-insurance-row,.admin-customer-row,.admin-reservation-row,.admin-activity-row) {
+    display:grid; grid-template-columns:var(--admin-table-columns); align-items:center; gap:6px;
+    padding:6px var(--section-padding); text-align:start; overflow-wrap:anywhere;
+}
+:is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) :is(.owner-today-columns,:is(.admin-pharmacy-row,.admin-medicine-row,.admin-insurance-row,.admin-customer-row,.admin-reservation-row,.admin-activity-row))>:last-child { justify-self:end; text-align:end; }
+:is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-columns { min-block-size:35px; border-block:1px solid var(--line); color:var(--muted); font-size:12px; }
+:is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-columns button {
+    display:flex; align-items:center; gap:3px; min-inline-size:0; padding:3px 0; border:0; background:none; text-align:start; font-size:inherit;
+}
+:is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-columns button[data-order="0"] > span:last-child { color:var(--muted); }
+:is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-columns button[data-order]:not([data-order="0"]) { color:var(--text); font-weight:650; }
+
+:is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-pagination {
+    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px 13px; margin-block-start:auto;
+    border-block-start:1px solid var(--line); padding:9px var(--section-padding); font-size:12px;
+}
+:is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-pagination :is(label,div,div > span) { display:flex; align-items:center; gap:5px; }
+:is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-pagination :is(button,select,input) {
+    background:var(--surface); color:var(--text); border:1px solid var(--line); border-radius:7px; font:inherit;
+    min-block-size:34px; padding:4px 7px;
+}
+:is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-pagination input { inline-size:3em; text-align:center; }
+:is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-pagination button:enabled:hover { background:var(--selection); }
+
+@container (width > 1024px) {
+    :is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-columns, :is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-pagination { flex:none; }
+    :is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-rows { flex:1 1 auto; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-gutter:stable; }
+    :is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-columns { scrollbar-width:thin; scrollbar-gutter:stable; overflow:hidden; }
+}
+
+.admin-page-toolbar {
+    display: contents;
+    --owner-layout-divider: var(--line);
+    --owner-layout-surface: var(--surface);
+    --owner-layout-text: var(--text);
+}
+.admin-root .admin-page-toolbar .owner-toolbar-layer { position: fixed; padding-inline-start: 0; align-items: end; }
+.admin-root .admin-page-toolbar .owner-toolbar-layer[data-moved=false] .owner-toolbar {
+    position: relative; inset: auto; margin-inline: 8px; margin-block-end: 58px;
+}
+.admin-root[data-section="profile"] .admin-page-toolbar .owner-toolbar-layer[data-moved=false] .owner-toolbar,
+.admin-shell:has(.admin-review-list[data-detail="full"]) .admin-page-toolbar .owner-toolbar-layer[data-moved=false] .owner-toolbar { margin-block-end: 0; }
+.admin-root .admin-page-toolbar .owner-toolbar-layer[data-moved=true] .owner-toolbar {
+    position: absolute; inset: var(--toolbar-y) auto auto var(--toolbar-x); margin: 0;
+}
+.admin-root[data-theme="dark"] .admin-page-toolbar .owner-toolbar-layer {
+    --toolbar-tray: #191919; --toolbar-glass: linear-gradient(145deg,#333333b8,#0b0b0b9e);
+    --toolbar-border: #ffffff40; --toolbar-shine: #ffffff29;
+}
+.admin-page-toolbar .owner-toolbar [hidden] { display: none; }
+.admin-page-toolbar .owner-toolbar[data-folded=true] :is(.owner-toolbar-search span, .owner-toolbar-search kbd) { display: none; }
+@container admin-shell (width <= 1024px) {
+    .admin-shell:has(.admin-review-details) .admin-page-toolbar .owner-toolbar-layer[data-moved=false] .owner-toolbar { margin-block-end: 0; }
+    .admin-page-toolbar .owner-toolbar button.owner-toolbar-mobile-menu { display: inline-flex; }
+    .admin-root .owner-toolbar button.owner-toolbar-mobile-menu { min-inline-size: 44px; min-block-size: 44px; }
+    .admin-page-toolbar .owner-toolbar :is(kbd,.owner-toolbar-shortcut span) { display: none; }
+}
+
+.admin-panel[aria-busy="true"]::after,
+.admin-review-list :is(.admin-review-rows,.owner-today-rows)[aria-busy="true"]:not(:has(.admin-review-row))::after,
+.admin-review-detail-body[aria-busy="true"]::after {
+    content: "";
+    display: block;
+    flex: none;
+    block-size: 104px;
+    margin: 12px 18px;
+    border-radius: 9px;
+    background: repeating-linear-gradient(to bottom, var(--selection) 0 24px, transparent 24px 40px);
+}
+.admin-review-detail-body[aria-busy="true"]::after { margin-inline: 0; }
+
+@keyframes admin-loading-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: no-preference) {
+    .admin-panel[aria-busy="true"]::after,
+    .admin-review-list :is(.admin-review-rows,.owner-today-rows)[aria-busy="true"]:not(:has(.admin-review-row))::after,
+    .admin-review-detail-body[aria-busy="true"]::after { animation: admin-loading-pulse 1.4s ease-in-out infinite; }
+}
+

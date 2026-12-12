@@ -973,6 +973,17 @@ td .row-actions {
     gap: 6px;
     align-items: end;
 }
+.reservation-document-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .5rem;
+}
+.reservation-modal-actions {
+    padding-block-start: .75rem;
+    border-block-start: 1px solid var(--line);
+}
+.reservation-close-action { margin-inline-end: auto; }
+
 .reservation-review {
     margin-top: 12px;
 }
