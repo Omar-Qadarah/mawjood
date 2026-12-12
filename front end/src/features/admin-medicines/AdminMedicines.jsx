@@ -1,4 +1,4 @@
-import SmartMedicineButton from '../../../resources/js/customer/SmartMedicineButton.jsx';
+import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import OwnerTable from '../../components/table/OwnerTable.jsx';

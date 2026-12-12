@@ -1,4 +1,4 @@
-@import '../../resources/css/customer-fonts.css';
+@import '../css/customer-fonts.css';
 
 .admin-root {
     container: admin-shell / inline-size;

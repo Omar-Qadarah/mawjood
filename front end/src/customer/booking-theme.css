@@ -1,0 +1,57 @@
+@import '../css/customer-fonts.css';
+
+body:has(#reservation-content) {
+    --ink:#0f1211;
+    --muted:#545d57;
+    --surface:#fff;
+    --line:#dddfda;
+    --accent:#087c45;
+    --accent-soft:#e8f4ec;
+    background:#f4f5f2;
+    color:var(--ink);
+    font-family:Geist,"IBM Plex Sans Arabic",system-ui,sans-serif;
+    scroll-padding-block-start:74px;
+}
+body:has(#reservation-content) .customer-header {
+    position:sticky;
+    inset-block-start:0;
+    background:rgb(249 251 248 / .86);
+    backdrop-filter:blur(18px);
+    border-block-end:1px solid #dddfda;
+    font-family:inherit;
+    color:var(--ink);
+}
+.customer-brand .site-pin { position:relative; flex:none; width:28px; height:28px; }
+.site-pin::before,.site-pin::after { content:""; position:absolute; }
+.site-pin::before {
+    width:72%; aspect-ratio:1; left:14%; top:8%; border-radius:50% 50% 12% 50%;
+    background:#19b566; transform:rotate(45deg);
+}
+.site-pin::after {
+    width:45%; height:23%; left:27.5%; top:28%; border:1px solid #0f1211; border-radius:1em;
+    background:linear-gradient(90deg,#0f1211 50%,transparent 50%); transform:rotate(-38deg);
+}
+body:has(#reservation-content) .medicine-results {
+    --search-ink:#0f1211;
+    --search-muted:#545d57;
+    --search-line:#dddfda;
+    --search-action:#087c45;
+}
+body:has(#reservation-content) .reservation-booking-card {
+    border-color:#dddfda;
+    border-radius:16px;
+}
+body:has(#reservation-content) :is(.reservation-booking-page .button.primary,.medicine-add,.medicine-search-submit) {
+    background:#19b566;
+    border-color:#19b566;
+    color:#082116;
+}
+body:has(#reservation-content) .reservation-history-header {
+    background:#fff;
+    color:#0f1211;
+    border:1px solid #dddfda;
+}
+body:has(#reservation-content) .reservation-history-header p { color:#545d57; }
+.customer-footer { background:#0f1211; color:#b7c1ba; }
+.customer-footer-notice { background:#1b211d; color:#e4ede7; }
+.customer-footer-copyright { border-color:#343c36; color:#b7c1ba; }

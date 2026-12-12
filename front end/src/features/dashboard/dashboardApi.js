@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getOwnerOverview } from '../../../resources/js/services/dashboard.js';
+import { getOwnerOverview } from '../../services/dashboard.js';
 
 export default function useDashboardApi(live, pharmacies, activePharmacy, ready, revision) {
     const ids = pharmacies.filter(site => !activePharmacy || String(site.id) === String(activePharmacy)).map(site => site.id);

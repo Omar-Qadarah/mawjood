@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { request } from '../../resources/js/services/laravel.js';
+import { request } from '../services/laravel.js';
 
 const operations = '/pharmacy-operations';
 const api = (path, options) => request(operations + path, options);

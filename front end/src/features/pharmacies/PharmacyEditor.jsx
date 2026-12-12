@@ -1,4 +1,4 @@
-import { displayEmail, isPlaceholderEmail } from '../../../resources/js/displayEmail.js';
+import { displayEmail, isPlaceholderEmail } from '../../displayEmail.js';
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { citiesByRegion, cityLabel, days, regionLabel, weeklySlots } from './pharmacyData.js';
 import PharmacyPhotoField from './PharmacyPhotoField.jsx';

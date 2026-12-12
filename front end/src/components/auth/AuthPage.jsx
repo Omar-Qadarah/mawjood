@@ -1,21 +1,20 @@
 import { lazy, Suspense, useEffect, useId, useState } from 'react';
-import { requestAdminPasswordReset, requestPasswordReset, resetAdminPassword, resetPassword, signIn, signUp } from '../../../resources/js/services/auth.js';
-import { useNewPassword } from '../../../resources/js/admin/NewPasswordFields.jsx';
+import { requestAdminPasswordReset, requestPasswordReset, resetAdminPassword, resetPassword, signIn, signUp } from '../../services/auth.js';
+import { useNewPassword } from '../../admin/NewPasswordFields.jsx';
 import usePortalPreferences from '../../hooks/usePortalPreferences.js';
 import AuthHeader from './AuthHeader.jsx';
 import AuthPasswordField from './AuthPasswordField.jsx';
 import './auth.css';
 
 const PharmacyApplication = lazy(() => import('./PharmacyApplication.jsx'));
-const CustomerHome = lazy(() => import('./CustomerHome.jsx'));
 const passwordCopy = [
     '٨ أحرف على الأقل', 'حرف كبير واحد على الأقل', 'حرف صغير واحد على الأقل', 'رقم واحد على الأقل', 'رمز واحد على الأقل',
 ];
-const allowedModes = ['home', 'login', 'register', 'recover', 'reset'];
-const query = new URLSearchParams(window.location.search);
-const resetLink = new URLSearchParams(window.location.hash.slice(1));
+const allowedModes = ['login', 'register', 'recover', 'reset'];
 
 export default function AuthPage({ mode: requestedMode, language: initialLanguage, sessionRole }) {
+    const query = new URLSearchParams(window.location.search);
+    const resetLink = new URLSearchParams(window.location.hash.slice(1));
     const mode = allowedModes.includes(requestedMode) ? requestedMode : 'login';
     const { language, setLanguage, theme, setTheme } = usePortalPreferences({
         defaultLanguage: initialLanguage === 'ar' ? 'ar' : 'en',
@@ -37,13 +36,11 @@ export default function AuthPage({ mode: requestedMode, language: initialLanguag
     const reset = mode === 'reset';
     const adminRecovery = window.location.pathname.startsWith('/admin/') || (reset && query.get('flow') !== 'customer');
     const recoverPath = adminRecovery ? '/admin/forgot-password' : '/forgot-password';
-    const home = mode === 'home';
     const login = mode === 'login';
     const applying = register && query.get('from') === 'owner' && ['customer', 'owner'].includes(sessionRole);
     const confirmsPassword = register || reset;
     const invalidLink = reset && (!resetLink.get('token') || !email);
     const title = {
-        home: t('الصفحة الرئيسية', 'Home'),
         login: t('تسجيل الدخول', 'Sign in'),
         register: t('إنشاء حساب', 'Create account'),
         recover: t('استعادة كلمة المرور', 'Reset your password'),
@@ -148,11 +145,6 @@ export default function AuthPage({ mode: requestedMode, language: initialLanguag
         generic: t('تعذّر إكمال الطلب. حاول مرة أخرى.', 'Could not complete the request. Try again.'),
         created: t('أُنشئ حسابك. سجّل الدخول للمتابعة.', 'Your account was created. Sign in to continue.'),
     }[invalidLink ? 'invalidLink' : error];
-
-    if (home) return <Suspense fallback={<p role="status">{t('جارٍ التحميل…', 'Loading…')}</p>}>
-        <CustomerHome language={language} sessionRole={sessionRole} theme={theme}
-            onLanguage={setLanguage} onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
-    </Suspense>;
 
     return <div className="account-shell" data-theme={theme}>
         <AuthHeader language={language} theme={theme} onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}

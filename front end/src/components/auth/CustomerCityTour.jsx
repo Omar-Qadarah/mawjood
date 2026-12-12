@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { directoryImage } from '../../../resources/js/customer/directoryImage';
+import { directoryImage } from '../../customer/directoryImage';
 
 export default function CustomerCityTour({ language, city, pharmacy, playing, progressing, next, reduced, unavailable, selected, onSelect, onToggle, onAdvance }) {
     const ar = language === 'ar';

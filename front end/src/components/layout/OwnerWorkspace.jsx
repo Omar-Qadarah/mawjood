@@ -1,6 +1,6 @@
-import SmartMedicineButton from '../../../resources/js/customer/SmartMedicineButton.jsx';
+import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
 import '../../styles/owner.css';
-import { getSession } from '../../../resources/js/services/auth.js';
+import { getSession } from '../../services/auth.js';
 
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import usePortalPreferences from '../../hooks/usePortalPreferences.js';

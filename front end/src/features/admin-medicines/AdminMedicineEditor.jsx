@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import ReservationDateFilter from '../../components/fields/ReservationDateFilter.jsx';
-import { request } from '../../../resources/js/services/laravel.js';
+import { request } from '../../services/laravel.js';
 import { catalogVisibilities, localized, medicineForm } from './medicineDisplay.js';
 import { dosageForms, medicinePayload, sections, startingFields } from './medicineEditorFields.js';
 import MedicineIngredientFields from './MedicineIngredientFields.jsx';

@@ -3,13 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Support\PortalAccess;
-use Illuminate\Contracts\View\View;
+use Illuminate\Http\Response;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 class LoginPageController extends Controller
 {
-    public function __invoke(Request $request): View|RedirectResponse
+    public function __invoke(Request $request, BrowserPageController $page): Response|RedirectResponse
     {
         $user = $request->user();
         if ($request->query('from') === 'owner') {
@@ -21,6 +21,6 @@ class LoginPageController extends Controller
             return redirect(PortalAccess::destination($user, $request->session()->pull('url.intended')));
         }
 
-        return view('auth.login');
+        return $page($request);
     }
 }

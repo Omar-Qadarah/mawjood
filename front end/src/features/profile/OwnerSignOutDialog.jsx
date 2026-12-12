@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { signOut } from '../../../resources/js/services/auth.js';
-import { laravelSettings } from '../../../resources/js/services/laravel.js';
+import { signOut } from '../../services/auth.js';
+import { laravelSettings } from '../../services/laravel.js';
 import OwnerProfileDialog from './OwnerProfileDialog.jsx';
 
 export default function OwnerSignOutDialog({ language, onClose }) {

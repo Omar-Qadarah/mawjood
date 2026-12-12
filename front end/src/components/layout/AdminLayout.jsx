@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useId, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
+import { lazy, Suspense, useEffect, useId, useMemo, useState } from 'react';
 import usePortalPreferences from '../../hooks/usePortalPreferences.js';
 import AdminAccount from './AdminAccount.jsx';
 import AdminIcon from './AdminIcon.jsx';
@@ -46,8 +47,8 @@ const labels = {
     },
 };
 
-function readLocation() {
-    const params = new URLSearchParams(window.location.search);
+function readLocation(search) {
+    const params = new URLSearchParams(search);
     params.delete('lang');
     const { section, ...filters } = Object.fromEntries(params);
     return { section: Object.hasOwn(labels.en, section) && ['dashboard', 'today', 'requests', 'pharmacies', 'medicines', 'insurance', 'customers', 'reservations', 'audit', 'profile'].includes(section) ? section : 'dashboard', filters };
@@ -61,12 +62,9 @@ export default function AdminLayout({ accountName, accountAvatar, loginUrl, logo
     });
     const menuId = useId();
     const [updatedAccount, setUpdatedAccount] = useState(null);
-    const [{ section, filters }, setLocation] = useState(readLocation);
-    useEffect(() => {
-        const restore = () => setLocation(readLocation());
-        window.addEventListener('popstate', restore);
-        return () => window.removeEventListener('popstate', restore);
-    }, []);
+    const go = useNavigate();
+    const { search } = useLocation();
+    const { section, filters } = useMemo(() => readLocation(search), [search]);
 
     function navigate(next, values = {}, replace = false) {
         const url = new URL(window.location.href);
@@ -75,8 +73,9 @@ export default function AdminLayout({ accountName, accountAvatar, loginUrl, logo
         for (const [key, value] of Object.entries(values)) {
             if (value !== undefined && value !== '') url.searchParams.set(key, value);
         }
-        if (url.href !== window.location.href) window.history[replace ? 'replaceState' : 'pushState'](null, '', url);
-        setLocation(readLocation());
+        if (url.href !== window.location.href) {
+            go(url.pathname + url.search + url.hash, { replace, preventScrollReset: next === section });
+        }
         if (next !== section) window.scrollTo(0, 0);
     }
     const copy = labels[language];

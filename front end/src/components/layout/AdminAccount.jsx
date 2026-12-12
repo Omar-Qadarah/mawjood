@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from 'react';
-import client from '../../../resources/js/services/api.js';
+import client from '../../services/api.js';
 import AdminIcon from './AdminIcon.jsx';
 
 export default function AdminAccount({ labels, accountName, accountAvatar, loginUrl, logoutUrl, language, onProfile, mobile = false }) {

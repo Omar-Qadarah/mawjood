@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react';
-import SmartMedicineButton from '../../../resources/js/customer/SmartMedicineButton.jsx';
+import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
 import { useAdminResource } from '../../api/useAdminResource.js';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import { medicineName } from './medicineDisplay.js';

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import PharmacyEditor from '../pharmacies/PharmacyEditor.jsx';
 import { insuranceCompanies, encodePharmacyPayload } from '../pharmacies/pharmacyApi.js';
-import { request } from '../../../resources/js/services/laravel.js';
+import { request } from '../../services/laravel.js';
 import '../pharmacies/pharmacies.css';
 
 export default function AdminPharmacyEditor({ language, theme, site, onSaved, onClose }) {

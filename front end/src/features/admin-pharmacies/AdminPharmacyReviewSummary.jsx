@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
-import { request } from '../../../resources/js/services/laravel.js';
+import { request } from '../../services/laravel.js';
 import { cityLabel, nameFor, regionLabel } from '../pharmacies/pharmacyData.js';
 
 export default function AdminPharmacyReviewSummary({ pharmacy, language }) {

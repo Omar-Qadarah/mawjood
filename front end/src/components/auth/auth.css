@@ -1,4 +1,4 @@
-@import '../../../resources/css/customer-fonts.css';
+@import '../../css/customer-fonts.css';
 
 body:has(.account-shell) { margin:0; }
 .account-shell {

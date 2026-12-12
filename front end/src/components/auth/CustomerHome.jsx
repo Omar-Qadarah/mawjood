@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { request } from '../../../resources/js/services/laravel';
-import { getSession } from '../../../resources/js/services/auth';
-import CustomerHeader from '../../../resources/js/customer/CustomerHeader.jsx';
+import { request } from '../../services/laravel';
+import CustomerHeader from '../../customer/CustomerHeader.jsx';
 import CustomerHomeHero from './CustomerHomeHero.jsx';
 import CustomerHomeSections from './CustomerHomeSections.jsx';
 import CustomerHomeFooter from './CustomerHomeFooter.jsx';
@@ -9,7 +8,7 @@ import './customerHome.css';
 
 const emptyHome = { governorates: [], medicines: [] };
 
-export default function CustomerHome({ language, sessionRole, theme, onLanguage, onTheme }) {
+export default function CustomerHome({ language, sessionRole, accountId, name, avatar, csrf, theme, onLanguage, onTheme }) {
     const [home, setHome] = useState(emptyHome);
     const [contentError, setContentError] = useState(false);
     const [city, setCity] = useState(null);
@@ -21,7 +20,6 @@ export default function CustomerHome({ language, sessionRole, theme, onLanguage,
     const [selection, setSelection] = useState(null);
     const [pinFocused, setPinFocused] = useState(false);
     const [manualCity, setManualCity] = useState(false);
-    const [account, setAccount] = useState(null);
     const [network, setNetwork] = useState(null);
     const [mapFailed, setMapFailed] = useState(false);
     const governorates = useMemo(() => home.governorates.map(item => {
@@ -64,12 +62,6 @@ export default function CustomerHome({ language, sessionRole, theme, onLanguage,
         };
     }, []);
     useEffect(() => {
-        if (!sessionRole) return;
-        const controller = new AbortController();
-        getSession(controller.signal).then(result => { if (!controller.signal.aborted) setAccount(result.data); }).catch(() => {});
-        return () => controller.abort();
-    }, [sessionRole]);
-    useEffect(() => {
         if (!activeId) return;
         const controller = new AbortController();
         setNetwork(null);
@@ -101,8 +93,7 @@ export default function CustomerHome({ language, sessionRole, theme, onLanguage,
         .sort((a, b) => Math.hypot(a.coordinates[0] - active.point[0], a.coordinates[1] - active.point[1])
             - Math.hypot(b.coordinates[0] - active.point[0], b.coordinates[1] - active.point[1])).slice(0, 3) : [];
     return <div className="customer-reference-home" id="home-top">
-        <CustomerHeader language={language} role={sessionRole} accountId={account?.id} name={account?.name} avatar={account?.avatar_url}
-            csrf={document.querySelector('meta[name=csrf-token]')?.content} theme={theme} onLanguage={onLanguage} onTheme={onTheme} />
+        <CustomerHeader language={language} role={sessionRole} {...{ accountId, name, avatar, csrf }} theme={theme} onLanguage={onLanguage} onTheme={onTheme} />
         <main>
             <CustomerHomeHero language={language} city={active} nextCity={nextCity}
                 pharmacy={pharmacies.find(item => item.id === selection) ?? pharmacies[0]}

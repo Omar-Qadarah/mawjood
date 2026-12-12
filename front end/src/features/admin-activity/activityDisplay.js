@@ -1,4 +1,4 @@
-import { displayEmail } from '../../../resources/js/displayEmail.js';
+import { displayEmail } from '../../displayEmail.js';
 const subjects = {
     Pharmacy: ['الصيدلية', 'Pharmacy', 'pharmacies'], Medicine: ['الدواء', 'Medicine', 'medicines'],
     InsuranceCompany: ['شركة التأمين', 'Insurance company', 'insurance'], Customer: ['العميل', 'Customer', 'customers'],

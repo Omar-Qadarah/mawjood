@@ -1,4 +1,4 @@
-import { request } from '../../../resources/js/services/laravel.js';
+import { request } from '../../services/laravel.js';
 import { useAdminResource } from '../../api/useAdminResource.js';
 
 export function useAdminPharmacies(path, query, revision) {

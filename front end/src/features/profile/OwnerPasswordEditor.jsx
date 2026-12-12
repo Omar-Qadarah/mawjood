@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
-import { updatePassword } from '../../../resources/js/services/profile.js';
-import { useNewPassword } from '../../../resources/js/admin/NewPasswordFields.jsx';
+import { updatePassword } from '../../services/profile.js';
+import { useNewPassword } from '../../admin/NewPasswordFields.jsx';
 import OwnerProfileDialog from './OwnerProfileDialog.jsx';
 
 export default function OwnerPasswordEditor({ language, onClose, onSaved, owner = true }) {

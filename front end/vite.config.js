@@ -10,20 +10,7 @@ export default defineConfig({
     build: { emptyOutDir: true },
     plugins: [
         laravel({
-            input: [
-                'src/main.jsx',
-                'src/login.jsx',
-                'src/admin.jsx',
-                'resources/js/customer/ReservationPage.jsx',
-                'resources/js/customer/CustomerSearchPage.jsx',
-                'resources/js/customer/CustomerHeaderEntry.jsx',
-                'resources/js/customer/PharmacyProfile.jsx',
-                'resources/js/customer/PharmacyDirectory.jsx',
-                'resources/js/customer/PharmacyPartnerPage.jsx',
-                'resources/js/customer/information.css',
-                'resources/js/customer/site.css',
-                'resources/js/customer/booking-theme.css',
-            ],
+            input: 'src/main.jsx',
             publicDirectory: '../backend/public',
             refresh: ['../backend/resources/views/**', '../backend/routes/**'],
         }),

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import boundaries from '../../../resources/js/admin/jordan-boundaries.json';
+import boundaries from '../../admin/jordan-boundaries.json';
 import { citiesByRegion, cityLabel, regionLabel } from './pharmacyData.js';
-import { laravelSettings } from '../../../resources/js/services/laravel.js';
+import { laravelSettings } from '../../services/laravel.js';
 
 const jordan = [[29.15, 34.9], [33.38, 39.33]];
 const regionCodes = { AM: 'Amman', IR: 'Irbid', AQ: 'Aqaba', AZ: 'Zarqa', MA: 'Mafraq', AJ: 'Ajloun', JA: 'Jerash', BA: 'Balqa', MD: 'Madaba', KA: 'Karak', MN: 'Maan', AT: 'Tafileh' };

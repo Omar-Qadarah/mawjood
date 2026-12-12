@@ -1,4 +1,4 @@
-import { displayEmail } from '../../../resources/js/displayEmail.js';
+import { displayEmail } from '../../displayEmail.js';
 import { useEffect, useRef } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import { reviewPharmacy } from './reviewCopy.js';

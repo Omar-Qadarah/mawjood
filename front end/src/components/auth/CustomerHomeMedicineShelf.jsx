@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { directoryImage } from '../../../resources/js/customer/directoryImage';
+import { directoryImage } from '../../customer/directoryImage';
 import { homeMedicineHref, homeMedicineName, homeMedicineSpec } from './customerHomeMedicine';
 
 // Only expand a wide photo when both outer quarters are blank.

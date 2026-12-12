@@ -1,7 +1,7 @@
-import { displayEmail, isPlaceholderEmail } from '../../../resources/js/displayEmail.js';
+import { displayEmail, isPlaceholderEmail } from '../../displayEmail.js';
 import { useEffect, useId, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
-import { request } from '../../../resources/js/services/laravel.js';
+import { request } from '../../services/laravel.js';
 
 export default function AdminCustomerEditor({ language, customer, onSaved, onClose }) {
     const t = (ar, en) => language === 'ar' ? ar : en;

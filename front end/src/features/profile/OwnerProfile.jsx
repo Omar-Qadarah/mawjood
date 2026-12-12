@@ -1,6 +1,6 @@
-import { displayEmail } from '../../../resources/js/displayEmail.js';
+import { displayEmail } from '../../displayEmail.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { Icon } from '../../../resources/js/admin/ui.jsx';
+import { Icon } from '../../admin/ui.jsx';
 import './ownerProfile.css';
 
 const ProfileEditor = lazy(() => import('./OwnerProfileEditor.jsx'));

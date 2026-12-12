@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { request } from '../../resources/js/services/laravel.js';
+import { request } from '../services/laravel.js';
 
 export function useAdminResource(path, query, revision) {
     const [result, setResult] = useState(null);

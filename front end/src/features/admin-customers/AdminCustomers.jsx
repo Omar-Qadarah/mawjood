@@ -1,4 +1,4 @@
-import { displayEmail } from '../../../resources/js/displayEmail.js';
+import { displayEmail } from '../../displayEmail.js';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import OwnerTable from '../../components/table/OwnerTable.jsx';

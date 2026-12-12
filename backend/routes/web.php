@@ -6,40 +6,41 @@ use App\Http\Controllers\Customer\PharmacyDirectoryController;
 use App\Http\Controllers\Customer\PublicPharmacyPhotoController;
 use App\Http\Controllers\Customer\PublicPharmacyProfileController;
 use App\Http\Controllers\LoginPageController;
+use App\Http\Controllers\BrowserPageController;
 use App\Http\Middleware\EnsurePortalAccess;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'auth.login', ['mode' => 'home'])->name('customer.home');
-Route::view('/about', 'customer.about')->name('customer.about');
-Route::view('/for-pharmacies', 'customer.for-pharmacies')->name('customer.for-pharmacies');
+Route::get('/', BrowserPageController::class)->name('customer.home');
+Route::get('/about', BrowserPageController::class)->name('customer.about');
+Route::get('/for-pharmacies', BrowserPageController::class)->name('customer.for-pharmacies');
 
-Route::view('/reserve', 'customer-reservation')
+Route::get('/reserve', BrowserPageController::class)
     ->middleware(EnsurePortalAccess::class.':reservation')->name('customer.reserve');
-Route::view('/search', 'customer-reservation')->name('customer.search');
-Route::view('/medicine-directory', 'customer-reservation')->name('customer.medicine-directory');
-Route::view('/read-prescription', 'customer-reservation')
+Route::get('/search', BrowserPageController::class)->name('customer.search');
+Route::get('/medicine-directory', BrowserPageController::class)->name('customer.medicine-directory');
+Route::get('/read-prescription', BrowserPageController::class)
     ->middleware(EnsurePortalAccess::class.':customer')->name('customer.prescription');
-Route::view('/my-reservations', 'customer-reservation')
+Route::get('/my-reservations', BrowserPageController::class)
     ->middleware(EnsurePortalAccess::class.':customer')->name('customer.reservations');
-Route::view('/my-profile', 'customer-reservation')
+Route::get('/my-profile', BrowserPageController::class)
     ->middleware(EnsurePortalAccess::class.':customer')->name('customer.profile');
-Route::view('/pharmacy-directory', 'customer-pharmacies')->name('customer.pharmacies');
+Route::get('/pharmacy-directory', BrowserPageController::class)->name('customer.pharmacies');
 Route::post('/pharmacy-directory/search', PharmacyDirectoryController::class)
     ->middleware('throttle:45,1')->name('customer.pharmacies.search');
 Route::get('/pharmacies/{pharmacy}', PublicPharmacyProfileController::class)
     ->whereNumber('pharmacy')->name('customer.pharmacies.profile');
 Route::get('/pharmacies/{pharmacy}/photos/{photo}', PublicPharmacyPhotoController::class)
     ->whereNumber('pharmacy')->whereIn('photo', ['cover', 'profile'])->name('customer.pharmacies.photo');
-Route::view('/signup', 'auth.login', ['mode' => 'register'])->name('customer.signup');
+Route::get('/signup', BrowserPageController::class)->name('customer.signup');
 Route::get('/login', LoginPageController::class)->name('login');
 Route::post('/logout', [LogoutController::class, 'redirectHome'])->middleware('auth')->name('logout');
-Route::view('/admin', 'admin.pharmacies')->middleware(EnsurePortalAccess::class.':admin')->name('admin.pharmacies');
-Route::view('/owner', 'owner.portal')->middleware(EnsurePortalAccess::class.':owner')->name('owner.portal');
-Route::view('/forgot-password', 'auth.login', ['mode' => 'recover'])->name('admin.password.request');
-Route::view('/reset-password', 'auth.login', ['mode' => 'reset'])->name('admin.password.reset');
+Route::get('/admin', BrowserPageController::class)->middleware(EnsurePortalAccess::class.':admin')->name('admin.pharmacies');
+Route::get('/owner', BrowserPageController::class)->middleware(EnsurePortalAccess::class.':owner')->name('owner.portal');
+Route::get('/forgot-password', BrowserPageController::class)->name('admin.password.request');
+Route::get('/reset-password', BrowserPageController::class)->name('admin.password.reset');
 
-Route::view('/admin/forgot-password', 'auth.login', ['mode' => 'recover']);
-Route::view('/admin/reset-password', 'auth.login', ['mode' => 'reset']);
+Route::get('/admin/forgot-password', BrowserPageController::class);
+Route::get('/admin/reset-password', BrowserPageController::class);
 
 if (app()->environment('local')) {
     Route::get('/demo/medicines/{medicine}/photos/{photo}', [DemoMedicinePhotoController::class, 'show'])

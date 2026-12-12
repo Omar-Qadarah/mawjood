@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
-import { request } from '../../../resources/js/services/laravel.js';
+import { request } from '../../services/laravel.js';
 import { insurerNames } from './insurerNames.js';
 
 export default function AdminInsurerEditor({ language, insurer, onSaved, onClose }) {

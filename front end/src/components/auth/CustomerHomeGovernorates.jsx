@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { directoryImage } from '../../../resources/js/customer/directoryImage';
+import { directoryImage } from '../../customer/directoryImage';
 
 const compactViewport = '(max-width: 809px)';
 const cardsPerPage = 6;

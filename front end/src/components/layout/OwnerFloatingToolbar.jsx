@@ -1,7 +1,7 @@
-import { displayEmail } from '../../../resources/js/displayEmail.js';
+import { displayEmail } from '../../displayEmail.js';
 import toolbarStyles from '../../styles/OwnerFloatingToolbar.css?raw';
-import SmartMedicineButton from '../../../resources/js/customer/SmartMedicineButton.jsx';
-import { request } from '../../../resources/js/services/laravel.js';
+import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
+import { request } from '../../services/laravel.js';
 import { useEffect, useId, useRef, useState } from 'react';
 
 const actionsByPage = {

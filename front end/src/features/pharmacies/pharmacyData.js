@@ -1,4 +1,4 @@
-import { places } from '../../../resources/js/places.js';
+import { places } from '../../places.js';
 import { governorates } from '../../data/governorates.js';
 
 export const citiesByRegion = places;

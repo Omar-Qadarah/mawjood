@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Enums\PharmacyStatus;
+use App\Http\Controllers\BrowserPageController;
 use App\Http\Controllers\Controller;
 use App\Models\Pharmacy;
 use Illuminate\Http\Request;
@@ -11,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 
 class PublicPharmacyProfileController extends Controller
 {
-    public function __invoke(Request $request, Pharmacy $pharmacy): Response
+    public function __invoke(Request $request, Pharmacy $pharmacy, BrowserPageController $page): Response
     {
         abort_unless($pharmacy->status === PharmacyStatus::Active, 404);
 
@@ -46,7 +47,7 @@ class PublicPharmacyProfileController extends Controller
                 'reviewedAt' => $review->pharmacy_reviewed_at?->toISOString(),
             ]);
 
-        return response()->view('customer-pharmacy-profile', [
+        return $page($request, [
             'language' => $language,
             'photoCredit' => $photoCredit,
             'profile' => [
@@ -72,6 +73,6 @@ class PublicPharmacyProfileController extends Controller
                     ? ($photoCredit['focus'] ?? null) : null,
             ],
             'medicineUrl' => route('api.v1.pharmacies.medicines', $pharmacy, absolute: false),
-        ])->header('Cache-Control', 'no-store');
+        ]);
     }
 }

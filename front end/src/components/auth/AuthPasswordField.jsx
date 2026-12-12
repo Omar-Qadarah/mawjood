@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon } from '../../../resources/js/admin/ui.jsx';
+import { Icon } from '../../admin/ui.jsx';
 
 export default function AuthPasswordField({ label, language, id, ...input }) {
     const [visible, setVisible] = useState(false);

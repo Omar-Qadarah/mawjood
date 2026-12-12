@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
-import CustomerSearchField from '../../../resources/js/customer/CustomerSearchField.jsx';
+import CustomerSearchField from '../../customer/CustomerSearchField.jsx';
 import CustomerCityTour from './CustomerCityTour.jsx';
 
 const loadMap = () => import('./CustomerHomeMap.jsx');

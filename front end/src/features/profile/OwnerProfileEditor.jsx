@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { updateProfile } from '../../../resources/js/services/profile.js';
+import { updateProfile } from '../../services/profile.js';
 import OwnerProfileDialog from './OwnerProfileDialog.jsx';
 
-const loadCrop = () => import('../../../resources/js/admin/ProfilePhotoCrop.jsx');
+const loadCrop = () => import('../../admin/ProfilePhotoCrop.jsx');
 const PhotoCrop = lazy(() => loadCrop().then(module => ({ default: module.ProfilePhotoCrop })));
 const acceptedTypes = ['image/jpeg', 'image/png', 'image/webp'];
 

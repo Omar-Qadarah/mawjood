@@ -1,5 +1,5 @@
-import { request } from '../../../resources/js/services/laravel.js';
-import { listOwnedPharmacies, getOwnedPharmacy, registerPharmacy, updateOwnedPharmacy } from '../../../resources/js/services/pharmacies.js';
+import { request } from '../../services/laravel.js';
+import { listOwnedPharmacies, getOwnedPharmacy, registerPharmacy, updateOwnedPharmacy } from '../../services/pharmacies.js';
 
 const owned = '/pharmacy-operations/pharmacies';
 const reviews = id => `${owned}/${id}/review-requests`;

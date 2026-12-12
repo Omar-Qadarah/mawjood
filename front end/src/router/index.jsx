@@ -1,0 +1,135 @@
+import { useLayoutEffect } from 'react';
+import client from '../services/api.js';
+import { createBrowserRouter, matchRoutes, Outlet, redirectDocument, ScrollRestoration, useLoaderData, useLocation, useNavigate, useRouteError } from 'react-router';
+
+const routes = [
+    page('/admin', () => import('../pages/AdminPage.jsx')),
+    page('/owner', () => import('../pages/OwnerPage.jsx')),
+    page('/reserve', () => import('../pages/ReservationPage.jsx')),
+    page('/read-prescription', () => import('../pages/ReservationPage.jsx')),
+    page('/my-profile', () => import('../pages/ReservationPage.jsx')),
+    page('/my-reservations', () => import('../pages/ReservationPage.jsx')),
+    page('/medicine-directory', () => import('../pages/ReservationPage.jsx')),
+    page('/pharmacies/:pharmacy', () => import('../pages/PharmacyProfile.jsx')),
+    page('/for-pharmacies', () => import('../pages/PharmacyPartnerPage.jsx')),
+    page('/pharmacy-directory', () => import('../pages/PharmacyDirectory.jsx')),
+    page('/search', () => import('../pages/CustomerSearchPage.jsx')),
+    page('/', () => import('../pages/HomePage.jsx')),
+    page('/login', () => import('../layouts/AuthLayout.jsx')),
+    page('/signup', () => import('../layouts/AuthLayout.jsx')),
+    page('/forgot-password', () => import('../layouts/AuthLayout.jsx')),
+    page('/reset-password', () => import('../layouts/AuthLayout.jsx')),
+    page('/admin/forgot-password', () => import('../layouts/AuthLayout.jsx')),
+    page('/admin/reset-password', () => import('../layouts/AuthLayout.jsx')),
+    page('/about', () => import('../pages/AboutPage.jsx')),
+];
+
+const initial = window.mawjood.page;
+window.mawjood.settings.language = initial.language;
+window.mawjood.settings.accountId = initial.accountId;
+delete window.mawjood.page;
+const { language: initialLanguage, accountId, role } = initial;
+
+async function loadPage({ request }) {
+    const response = await fetch(request.url, {
+        headers: { 'X-Mawjood-Page': '1' },
+        signal: request.signal,
+        cache: 'no-store',
+    });
+    if (response.redirected) return redirectDocument(response.url);
+    if (!response.ok) throw response;
+    const data = await response.json();
+    // A changed session or locale requires a fresh document and isolated module state.
+    if (data.accountId !== accountId || data.role !== role || data.language !== initialLanguage) {
+        return redirectDocument(request.url);
+    }
+    return data;
+}
+
+function page(path, load) {
+    return {
+        path, id: path, loader: loadPage, ErrorBoundary: PageError, HydrateFallback: Loading,
+        shouldRevalidate: ({ currentUrl, nextUrl, defaultShouldRevalidate }) =>
+            currentUrl.pathname === nextUrl.pathname && currentUrl.search !== nextUrl.search && ['/owner', '/admin'].includes(path)
+                ? false : defaultShouldRevalidate,
+        lazy: async () => {
+            const { default: Screen } = await load();
+            return { Component: () => <Page Screen={Screen} /> };
+        },
+    };
+}
+
+function Page({ Screen }) {
+    const data = useLoaderData();
+    const location = useLocation();
+    const portal = data.bodyClass === 'portal';
+
+    useLayoutEffect(() => {
+        document.title = data.title;
+        document.body.className = data.bodyClass;
+        document.body.style.margin = portal ? '0' : '';
+        document.documentElement.lang = data.language;
+        document.documentElement.dir = data.language === 'ar' ? 'rtl' : 'ltr';
+        document.querySelector('meta[name="csrf-token"]').content = data.csrf;
+    }, [data, portal]);
+
+    const key = portal ? location.pathname : location.pathname + location.search;
+    return <Screen key={data.mode === 'reset' ? location.key : key} {...data} />;
+}
+
+function Navigation() {
+    const navigate = useNavigate();
+    useLayoutEffect(() => {
+        function follow(event) {
+            if (event.defaultPrevented || event.button || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            const link = event.target.closest('a[href]');
+            if (!link || link.target || link.hasAttribute('download') || link.origin !== window.location.origin) return;
+            if (!matchRoutes(routes, link.pathname) || (link.pathname.startsWith('/pharmacies/') && !/^\/pharmacies\/\d+$/.test(link.pathname))) return;
+            const requested = new URLSearchParams(link.search).get('lang');
+            if (requested && requested !== initialLanguage) return;
+            event.preventDefault();
+            const from = window.location.pathname + window.location.search;
+            navigate(link.pathname + link.search + link.hash, { state: link.pathname === '/reserve' ? { from } : null });
+        }
+        function restore(event) {
+            if (event.persisted) window.location.reload();
+        }
+        const interceptor = client.interceptors.response.use(undefined, error => {
+            if (accountId && error.response?.status === 401 && !document.querySelector('form[data-signing-out]')) {
+                router.revalidate();
+            }
+            return Promise.reject(error);
+        });
+        document.addEventListener('click', follow);
+        window.addEventListener('pageshow', restore);
+        return () => {
+            client.interceptors.response.eject(interceptor);
+            document.removeEventListener('click', follow);
+            window.removeEventListener('pageshow', restore);
+        };
+    }, [navigate]);
+
+    return <>
+        <Outlet />
+        <ScrollRestoration />
+    </>;
+}
+
+function Loading() {
+    return <p role="status">{document.documentElement.lang === 'ar' ? 'جارٍ التحميل…' : 'Loading…'}</p>;
+}
+
+function PageError() {
+    const error = useRouteError();
+    const ar = document.documentElement.lang === 'ar';
+    return <main role="alert">
+        <h1>{error.status} {ar ? 'تعذر فتح الصفحة' : 'Could not open page'}</h1>
+        <button onClick={() => window.location.reload()}>{ar ? 'إعادة المحاولة' : 'Retry'}</button>
+        <a href="/">{ar ? 'الرئيسية' : 'Home'}</a>
+    </main>;
+}
+
+const current = matchRoutes(routes, window.location)?.[0];
+export default createBrowserRouter([{ Component: Navigation, children: routes, HydrateFallback: Loading }], {
+    hydrationData: current ? { loaderData: { [current.route.id]: initial } } : undefined,
+});

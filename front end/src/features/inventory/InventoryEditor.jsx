@@ -1,4 +1,4 @@
-import SmartMedicineButton from '../../../resources/js/customer/SmartMedicineButton.jsx';
+import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import ReservationDateFilter from '../../components/fields/ReservationDateFilter.jsx';
 import { useOwnerCatalog } from '../../api/ownerApi.js';

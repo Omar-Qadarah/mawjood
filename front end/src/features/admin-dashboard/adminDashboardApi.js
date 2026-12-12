@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { request } from '../../../resources/js/services/laravel.js';
+import { request } from '../../services/laravel.js';
 import { dashboardQuery } from './dashboardConfig.js';
 
 export default function useAdminDashboard(governorate, period, revision) {

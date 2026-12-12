@@ -1,4 +1,4 @@
-@import '../../resources/css/customer-fonts.css';
+@import '../css/customer-fonts.css';
 .owner-layout-content:has(> .owner-today) { background:transparent; box-shadow:none; }
 .owner-layout-frame:has(.owner-today) {
     --owner-shadow-start:calc((100% - 34 * var(--owner-sidebar-unit)) * 298 / 1521);
