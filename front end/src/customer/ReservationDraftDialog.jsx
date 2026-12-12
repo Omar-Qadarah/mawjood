@@ -53,6 +53,7 @@ export default function ReservationDraftDialog({ pharmacyId, cart, unavailable, 
     const [limitReached, setLimitReached] = useState(false);
     const [refreshPrice, setRefreshPrice] = useState(0);
     const [refreshStock, setRefreshStock] = useState(0);
+    const submitting = useRef(false);
     const [sending, setSending] = useState(false);
 
     useEffect(() => {
@@ -138,7 +139,8 @@ export default function ReservationDraftDialog({ pharmacyId, cart, unavailable, 
 
     async function send(event) {
         event.preventDefault();
-        if (!canSend) return;
+        if (!canSend || submitting.current) return;
+        submitting.current = true;
         setSending(true);
         setNotice('');
         setLimitReached(false);
@@ -157,7 +159,7 @@ export default function ReservationDraftDialog({ pharmacyId, cart, unavailable, 
             const { data } = await createReservation({ ...JSON.parse(payload), idempotency_key: key.current,
                 expected_total: pricing.total, expected_currency: pricing.currency,
                 ...(prescriptionId && { prescription_id: prescriptionId }) });
-            onSent(data);
+            await onSent(data);
         } catch (failure) {
             setNotice(apiError(failure, t('تعذّر إرسال الحجز. حاول مرة أخرى.', 'Could not send the reservation. Try again.')));
             if (failure.code === 'active_reservation_limit') setLimitReached(true);
@@ -166,6 +168,7 @@ export default function ReservationDraftDialog({ pharmacyId, cart, unavailable, 
                 setRefreshPrice(value => value + 1);
             }
         } finally {
+            submitting.current = false;
             setSending(false);
         }
     }

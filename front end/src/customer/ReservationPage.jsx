@@ -1,6 +1,6 @@
 import SmartMedicineButton from './SmartMedicineButton.jsx';
-import { lazy, Suspense, useEffect, useState } from 'react';
-import { Navigate } from 'react-router';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Navigate, useNavigate } from 'react-router';
 import { laravelSettings } from '../services/laravel';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import { refreshCheckout, startCheckout } from '../services/checkout';
@@ -34,6 +34,7 @@ function newReservationKey() {
 }
 
 function ReservationPage({ prescriptionPage }) {
+    const navigate = useNavigate();
     const [startingQuery] = useState(() => new URLSearchParams(location.search));
     const startingReservation = startingQuery.get('reservation');
     const resumeId = prescriptionPage ? startingQuery.get('continue_from') : null;
@@ -165,7 +166,10 @@ function ReservationPage({ prescriptionPage }) {
         return () => request.abort();
     }, [user]);
 
+    const running = useRef(false);
     async function run(action) {
+        if (running.current) return;
+        running.current = true;
         setBusy(true);
         setError('');
         try {
@@ -173,6 +177,7 @@ function ReservationPage({ prescriptionPage }) {
         } catch (exception) {
             setError(exception.message);
         } finally {
+            running.current = false;
             setBusy(false);
         }
     }
@@ -280,7 +285,7 @@ function ReservationPage({ prescriptionPage }) {
                             showReservation(data);
                             return;
                         }
-                        location.replace(historyUrl);
+                        return navigate(historyUrl, { replace: true });
                     }} />
             </Suspense>}
     </main>;

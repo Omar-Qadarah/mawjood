@@ -16,7 +16,7 @@
     @viteReactRefresh
     @vite('src/main.jsx')
     @foreach ($preloads as $file => $rel)
-        <link rel="{{ $rel }}" href="{{ asset('build/'.$file) }}" @if ($rel === 'preload') as="style" @else crossorigin @endif>
+        <link rel="{{ $rel }}" href="{{ asset('build/'.$file) }}" crossorigin @if ($rel === 'preload') as="style" @endif>
     @endforeach
 </head>
 <body class="{{ $data['bodyClass'] }}">
