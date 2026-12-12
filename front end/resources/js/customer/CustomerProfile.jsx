@@ -71,14 +71,7 @@ export default function CustomerProfile({ user }) {
 
     function renderSavedPhoto(data) {
         setUser(data);
-        const avatar = document.querySelector('.customer-header [data-account-avatar]');
-        const fallback = document.querySelector('.customer-header [data-account-avatar-fallback]');
-        if (!avatar || !fallback) return;
-
-        if (data.avatar_url) avatar.src = data.avatar_url;
-        else avatar.removeAttribute('src');
-        avatar.hidden = !data.avatar_url;
-        fallback.toggleAttribute('hidden', Boolean(data.avatar_url));
+        window.dispatchEvent(new CustomEvent('mawjood:customer-profile-updated', { detail: data }));
     }
 
     function selectPhoto(event) {

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $profile['name'] }} · Mawjood</title>
-    <link rel="icon" type="image/png" href="{{ asset('mawjood-tab.png') }}">
+    @include('components.favicon')
     @viteReactRefresh
     @vite('resources/js/customer/PharmacyProfile.jsx')
 </head>
@@ -39,6 +39,6 @@
             </small>
         </p>
     @endif
-    <x-customer.site-footer :language="$language" />
+    <div data-pharmacy-profile-footer></div>
 </body>
 </html>

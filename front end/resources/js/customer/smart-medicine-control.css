@@ -1,0 +1,24 @@
+.smart-medicine-query { display: flex; align-items: center; min-inline-size: 0; }
+.smart-medicine-query > input { flex: 1; min-inline-size: 0; }
+.smart-medicine-stacked { display: grid; gap: 5px; min-inline-size: 0; }
+.smart-medicine-inline { border: 1px solid var(--reference-edge, var(--line, #8885)); border-radius: 9px; }
+.smart-medicine-inline:focus-within { outline: 1px solid currentColor; }
+.smart-medicine-query.smart-medicine-inline > input { border: 0; outline: 0; box-shadow: none; }
+.smart-medicine-control { display: grid; place-items: center; flex: none; align-self: stretch; position: relative; }
+.smart-medicine-control > button {
+    display: grid; place-items: center; min-inline-size: 44px; min-block-size: 36px; block-size: 100%;
+    padding: 0; border: 0; border-inline-start: 1px solid var(--reference-edge, var(--line, #8885));
+    border-radius: 0; color: inherit; background: transparent; cursor: pointer;
+}
+.smart-medicine-control > button:hover { background: var(--reference-accent, var(--surface, #8882)); color: var(--reference-green, inherit); }
+.smart-medicine-control > button:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.smart-medicine-control > button:disabled { opacity: .6; cursor: wait; }
+.smart-medicine-message {
+    position: absolute; z-index: 40; inset-inline-end: 0; inset-block-start: calc(100% + 5px);
+    inline-size: max-content; max-inline-size: min(240px, 65vw); padding: 6px 9px; border-radius: 8px;
+    border: 1px solid var(--reference-edge, var(--line, #8885));
+    background: var(--reference-page, var(--surface, Canvas)); color: var(--reference-text, var(--text, CanvasText)); font: inherit;
+}
+.reference-hero-search .reference-query .smart-medicine-control > button { flex: none; padding: 0; background: transparent; color: inherit; }
+.reference-hero-search .reference-query .smart-medicine-control > button:hover { background: var(--reference-accent); color: var(--reference-green); }
+.owner-today-search-row .smart-medicine-control > button { justify-content: center; padding-inline: 0; }

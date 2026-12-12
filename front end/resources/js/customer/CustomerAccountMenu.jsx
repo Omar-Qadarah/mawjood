@@ -1,0 +1,15 @@
+export default function CustomerAccountMenu({ language, role, name, csrf, logout }) {
+    const t = (ar, en) => language === 'ar' ? ar : en;
+    const links = role === 'admin' ? [['/admin', 'لوحة المعلومات', 'Administration']]
+        : role === 'owner' ? [['/owner', 'لوحة الصيدلية', 'Pharmacy dashboard']]
+            : [['/my-reservations', 'حجوزاتي', 'My reservations', '▦'], ['/my-profile?section=settings', 'الإعدادات', 'Settings', '⚙']];
+    return <nav className="reference-account-menu" aria-label={t('الحساب', 'Account')}>
+        {name && <p dir="auto">{name}</p>}
+        {links.map(([path, ar, en, icon]) => <a key={path} href={path + (path.includes('?') ? '&' : '?') + 'lang=' + language}>
+            {icon && <span className="reference-account-icon" aria-hidden="true">{icon}</span>}{t(ar, en)}
+        </a>)}
+        <form method="post" action={logout || '/logout'}><input type="hidden" name="_token" value={csrf} />
+            <button type="submit"><span className="reference-account-icon reference-login-icon" aria-hidden="true">⇥</span>{t('تسجيل الخروج', 'Sign out')}</button>
+        </form>
+    </nav>;
+}

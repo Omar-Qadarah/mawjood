@@ -1,184 +1,158 @@
-import { useEffect, useState } from 'react';
-import { Notice } from '../admin/ui';
-import { listCustomerReservations } from '../services/reservations';
-import CancelPickup from './CancelPickup';
-import ContactPharmacyLink from './ContactPharmacyLink';
-import ReceiptLinks from './ReceiptLinks';
-import PickupPayment from './PickupPayment';
-import PickupCheckout, { clearHistoryCheckout } from './PickupCheckout';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import CustomerHomeFooter from '../../../src/components/auth/CustomerHomeFooter.jsx';
 import { refreshCheckout } from '../services/checkout';
+import { listCustomerReservations } from '../services/reservations';
 import LinkedPrescriptionReservations from './LinkedPrescriptionReservations';
+import PickupCheckout, { clearHistoryCheckout } from './PickupCheckout';
+import { readReservationDrafts, reviewDraftUrl } from './reservationDraft';
+import { arabic, customerReservationStatuses, language, medicineName, pharmacyName,
+    reservationDateTime, reservationDetailsUrl, reservationPrice } from './reservationLocale';
+import './customer-reservations.css';
 
-const language = document.documentElement.lang === 'ar' ? 'ar' : 'en';
-const copy = language === 'ar' ? {
-    title: 'حجوزاتي', intro: 'تابع حالة الاستلام وراجع حجوزاتك السابقة.',
-    newReservation: 'حجز جديد', filter: 'حالة الحجز', active: 'الحجوزات النشطة', past: 'الحجوزات السابقة',
-    loading: 'جارٍ تحميل الحجوزات…', emptyActive: 'لا توجد حجوزات نشطة', emptyPast: 'لا توجد حجوزات سابقة',
-    activeHint: 'عند حجز دواء للاستلام، يمكنك متابعة حالة الحجز هنا.',
-    pastHint: 'ستظهر هنا الحجوزات المكتملة أو المغلقة.',
-    details: 'عرض الحجز', pages: 'صفحات الحجوزات', previous: 'السابق', next: 'التالي',
-    page: (current, total) => `صفحة ${current} من ${total}`,
-    cancelled: code => `تم إلغاء الحجز ${code}.`,
-    statuses: { pending: 'بانتظار التأكيد', confirmed: 'مؤكد', completed: 'مكتمل', rejected: 'مرفوض', cancelled: 'ملغى', expired: 'منتهي' },
-} : {
-    title: 'My reservations', intro: 'Track pickup status and look up past reservations.',
-    newReservation: 'New reservation', filter: 'Reservation status', active: 'Active reservations', past: 'Past reservations',
-    loading: 'Loading reservations…', emptyActive: 'No active reservations', emptyPast: 'No past reservations',
-    activeHint: 'When you reserve medicine for pickup, you can track it here.',
-    pastHint: 'Completed and closed reservations will appear here.',
-    details: 'View reservation', pages: 'Reservation pages', previous: 'Previous', next: 'Next',
-    page: (current, total) => `Page ${current} of ${total}`,
-    cancelled: code => `Reservation ${code} was cancelled.`,
-    statuses: { pending: 'Awaiting confirmation', confirmed: 'Confirmed', completed: 'Completed', rejected: 'Declined', cancelled: 'Cancelled', expired: 'Expired' },
-};
-const dateFormat = new Intl.DateTimeFormat(language === 'ar' ? 'ar-JO' : 'en', { dateStyle: 'medium' });
+const Details = lazy(() => import('./CustomerReservationDetails.jsx'));
+const t = (ar, en) => arabic ? ar : en;
+const number = new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO');
+const title = t('حجوزاتي', 'My reservations');
+const loading = t('جارٍ تحميل الحجوزات…', 'Loading reservations…');
+const searchUrl = '/search?lang=' + language + '#medicine-query';
 
-export default function MyReservations() {
-    const [status, setStatus] = useState('active');
-    const [checkoutReturn] = useState(() => {
-        const query = new URLSearchParams(window.location.search);
-        const id = query.get('reservation');
-        const outcome = query.get('checkout');
-        if (!/^\d+$/.test(id ?? '') || !['returned', 'cancelled'].includes(outcome)) return null;
-
-        return { id, outcome, page: Math.max(1, Number(query.get('page')) || 1) };
-    });
+function ReservationList({ checkoutReturn }) {
+    const [drafts, setDrafts] = useState(() => Object.entries(readReservationDrafts()));
     const [page, setPage] = useState(checkoutReturn?.page ?? 1);
     const [checkingPayment, setCheckingPayment] = useState(checkoutReturn?.outcome === 'returned');
     const [checkoutError, setCheckoutError] = useState('');
     const [result, setResult] = useState(null);
-    const [error, setError] = useState('');
+    const [error, setError] = useState(false);
     const [busy, setBusy] = useState(true);
     const [revision, setRevision] = useState(0);
     const [confirmation, setConfirmation] = useState('');
 
     useEffect(() => {
-        if (!checkoutReturn) return;
-
-        const request = new AbortController();
-        clearHistoryCheckout(checkoutReturn.id);
-        if (checkoutReturn.outcome === 'returned') {
-            refreshCheckout(checkoutReturn.id, request.signal)
-                .then(({ data }) => {
-                    if (!data?.paid) setCheckoutError('Stripe has not confirmed the test payment yet.');
-                })
-                .catch(() => {
-                    if (!request.signal.aborted) setCheckoutError('Could not check the Stripe test payment. Reload to try again.');
-                })
-                .finally(() => {
-                    if (!request.signal.aborted) setCheckingPayment(false);
-                });
+        function refresh(event) {
+            if (!event.persisted) return;
+            setDrafts(Object.entries(readReservationDrafts()));
+            setRevision(value => value + 1);
         }
-        return () => request.abort();
+        addEventListener('pageshow', refresh);
+        return () => removeEventListener('pageshow', refresh);
+    }, []);
+
+    useEffect(() => {
+        if (!checkoutReturn) return;
+        clearHistoryCheckout(checkoutReturn.id);
+        if (checkoutReturn.outcome !== 'returned') return;
+        const controller = new AbortController();
+        refreshCheckout(checkoutReturn.id, controller.signal)
+            .then(({ data }) => {
+                if (!data?.paid) setCheckoutError(t('لم يؤكد Stripe الدفعة التجريبية بعد.', 'Stripe has not confirmed the test payment yet.'));
+            })
+            .catch(() => {
+                if (!controller.signal.aborted) setCheckoutError(t('تعذّر التحقق من الدفع التجريبي.', 'Could not check the test payment.'));
+            })
+            .finally(() => { if (!controller.signal.aborted) setCheckingPayment(false); });
+        return () => controller.abort();
     }, [checkoutReturn]);
 
     useEffect(() => {
         if (checkingPayment) return;
-        const request = new AbortController();
+        const controller = new AbortController();
         setBusy(true);
-        setError('');
-        listCustomerReservations({ status, page }, request.signal)
+        setError(false);
+        listCustomerReservations({ status: 'all', page }, controller.signal)
             .then(data => {
-                if (data.last_page < page) {
-                    setPage(data.last_page);
-                } else {
-                    setResult(data);
-                }
+                if (controller.signal.aborted) return;
+                if (page > data.last_page) setPage(data.last_page);
+                else setResult(data);
             })
-            .catch(exception => {
-                if (!request.signal.aborted) {
-                    setResult(null);
-                    setError(exception.message);
-                }
+            .catch(() => {
+                if (!controller.signal.aborted) { setResult(null); setError(true); }
             })
-            .finally(() => { if (!request.signal.aborted) setBusy(false); });
-        return () => request.abort();
-    }, [status, page, revision, checkingPayment]);
+            .finally(() => { if (!controller.signal.aborted) setBusy(false); });
+        return () => controller.abort();
+    }, [page, revision, checkingPayment]);
 
     useEffect(() => {
-        if (result && checkoutReturn) {
-            document.getElementById('pickup-' + checkoutReturn.id)?.scrollIntoView({ block: 'nearest' });
-        }
+        if (result && checkoutReturn) document.getElementById('pickup-' + checkoutReturn.id)?.scrollIntoView({ block: 'nearest' });
     }, [result, checkoutReturn]);
 
-    const checkoutProps = {
-        page,
-        onUpdated: () => setRevision(current => current + 1),
-        checkoutReturn: checkoutReturn && { ...checkoutReturn, error: checkoutError },
-    };
+    const refresh = () => setRevision(current => current + 1);
+    const checkoutProps = { page, onUpdated: refresh, checkoutReturn: checkoutReturn && { ...checkoutReturn, error: checkoutError } };
 
-    function handleCancelled(reservation) {
-        setResult(null);
-        setConfirmation(copy.cancelled(reservation.code));
-        setRevision(current => current + 1);
-    }
+    return <main className="customer-bookings" aria-labelledby="my-bookings-title">
+        <header className="customer-bookings-heading">
+            <h1 id="my-bookings-title">{title}</h1>
+            <a className="customer-booking-button" href={searchUrl}>{t('البحث عن دواء', 'Find medicine')}</a>
+        </header>
+        {confirmation && <p role="status">{confirmation}</p>}
+        <section className="customer-bookings-list" aria-label={title} aria-busy={busy}>
+            {busy ? <p className="customer-bookings-empty" role="status">{loading}</p>
+                : error ? <div className="customer-bookings-empty" role="alert">
+                    <p>{t('تعذّر تحميل الحجوزات.', 'Could not load reservations.')}</p>
+                    <button className="customer-booking-button" type="button" onClick={refresh}>{t('إعادة المحاولة', 'Try again')}</button>
+                </div> : !result?.data.length ? <p className="customer-bookings-empty">{t('لا توجد حجوزات بعد', 'No reservations yet')}</p>
+                : result.data.map(reservation => {
+                    if (reservation.linked_reservations) return <div className="customer-bookings-empty" key={reservation.id}>
+                        <LinkedPrescriptionReservations reservations={reservation.linked_reservations} reasons={result.cancellation_reasons}
+                            onCancelled={entry => {
+                                setConfirmation(t('تم إلغاء الحجز ', 'Cancelled reservation ') + entry.code);
+                                refresh();
+                            }} checkoutProps={checkoutProps}
+                            remaining={{ items: reservation.remaining_items, resumeFromId: reservation.resume_from_id }} />
+                    </div>;
 
-    function changeStatus(next) {
-        if (next === status) return;
-        setBusy(true);
-        setResult(null);
-        setStatus(next);
-        setPage(1);
-    }
+                    const names = [...new Set(reservation.items.map(item => medicineName(item).split(' · ')[0]))];
+                    const quantity = reservation.items.reduce((total, item) => total + Number(item.quantity), 0);
+                    return <div key={reservation.id} id={'pickup-' + reservation.id}>
+                        <a className="customer-booking-card" href={reservationDetailsUrl(reservation.id)}>
+                            <span><strong><bdi>{pharmacyName(reservation)}</bdi></strong>
+                                <small><time dateTime={reservation.created_at}>{reservationDateTime.format(new Date(reservation.created_at))}</time></small>
+                            </span>
+                            <span className="customer-booking-status" data-status={reservation.status}>
+                                {customerReservationStatuses[reservation.status] ?? reservation.status}
+                            </span>
+                            <span className="customer-booking-medicines">{names.map(name => <bdi key={name}>{name}</bdi>)}</span>
+                            <strong className="customer-booking-amount"><bdi>{reservationPrice(reservation.pricing?.currency, reservation.pricing?.total)}</bdi>
+                                <small>{t('الكمية', 'Quantity')} · {number.format(quantity)}</small>
+                            </strong>
+                        </a>
+                        {checkoutReturn?.id === String(reservation.id) && <PickupCheckout reservation={reservation} {...checkoutProps} />}
+                    </div>;
+                })}
+        </section>
+        {result?.last_page > 1 && <nav className="customer-booking-actions" aria-label={t('صفحات الحجوزات', 'Reservation pages')}>
+            <button className="customer-booking-button" type="button" disabled={busy || page === 1}
+                onClick={() => setPage(page - 1)}>{t('السابق', 'Previous')}</button>
+            <span>{number.format(page)} / {number.format(result.last_page)}</span>
+            <button className="customer-booking-button" type="button" disabled={busy || page >= result.last_page}
+                onClick={() => setPage(page + 1)}>{t('التالي', 'Next')}</button>
+        </nav>}
+        {drafts.length > 0 && <section className="customer-booking-drafts" aria-labelledby="reservation-drafts">
+            <h2 id="reservation-drafts">{t('مسوّدات الحجز', 'Reservation drafts')}</h2>
+            <div className="customer-bookings-list">{drafts.map(([pharmacy, draft]) =>
+                <a key={pharmacy} className="customer-booking-card" href={reviewDraftUrl(pharmacy, draft, language)}>
+                    <span><strong><bdi>{draft.name}</bdi></strong><small>{draft.items.map(item => item.name).filter(Boolean).join(' · ')}</small></span>
+                    <span className="customer-booking-status">{t('مسوّدة · لم تُرسل', 'Draft · Not sent')}</span>
+                </a>)}</div>
+        </section>}
+    </main>;
+}
+
+export default function MyReservations() {
+    const [route] = useState(() => {
+        const query = new URLSearchParams(location.search);
+        const id = query.get('reservation');
+        if (!/^[1-9]\d{0,18}$/.test(id ?? '')) return {};
+        const outcome = query.get('checkout');
+        if (query.get('page') === 'details') return { id, outcome };
+        return ['returned', 'cancelled'].includes(outcome)
+            ? { checkout: { id, outcome, page: Math.max(1, parseInt(query.get('page'), 10) || 1) } }
+            : { id };
+    });
 
     return <>
-        <header className="reservation-booking-header reservation-history-header">
-            <div>
-                <h1>{copy.title}</h1>
-                <p>{copy.intro}</p>
-            </div>
-            <a className="button secondary" href={'/reserve?lang=' + language}>{copy.newReservation}</a>
-        </header>
-        <section className="reservation-history-content" aria-label={copy.title} aria-busy={busy}>
-            <div className="reservation-history-filters" role="group" aria-label={copy.filter}>
-                {['active', 'past'].map(value => <button key={value} className="button secondary" type="button"
-                    aria-pressed={status === value} onClick={() => changeStatus(value)}>{copy[value]}</button>)}
-            </div>
-            <Notice error>{error}</Notice>
-            <Notice>{confirmation}</Notice>
-            {busy && <p role="status">{copy.loading}</p>}
-            {!busy && result?.data.length === 0 && <div className="panel reservation-booking-card reservation-history-empty" role="status">
-                <h2>{status === 'active' ? copy.emptyActive : copy.emptyPast}</h2>
-                <p>{status === 'active' ? copy.activeHint : copy.pastHint}</p>
-            </div>}
-            {result?.data.length > 0 && <ul className="reservation-history-list">{result.data.map(reservation => reservation.linked_reservations
-                ? <li className="panel reservation-history-card" key={reservation.id}>
-                <LinkedPrescriptionReservations reservations={reservation.linked_reservations} reasons={result.cancellation_reasons} onCancelled={handleCancelled}
-                    checkoutProps={checkoutProps} remaining={{ items: reservation.remaining_items, resumeFromId: reservation.resume_from_id }} />
-            </li> : <li className="panel reservation-history-card" key={reservation.id} id={'pickup-' + reservation.id}>
-                <div className="reservation-history-card-header">
-                    <div>
-                        <h2 dir="auto">{reservation.pharmacy}</h2>
-                        <small className="table-secondary"><bdi>{reservation.code}</bdi> · <time dateTime={reservation.created_at}>
-                            {dateFormat.format(new Date(reservation.created_at))}
-                        </time></small>
-                    </div>
-                    <span className={'status status-' + reservation.status}>{copy.statuses[reservation.status] ?? reservation.status}</span>
-                </div>
-                <div>
-                    {reservation.decline_message && <small className="table-secondary">{reservation.decline_message}</small>}
-                    <PickupPayment payment={reservation.payment} />
-                    <PickupCheckout reservation={reservation} {...checkoutProps} />
-                </div>
-                <div className="customer-reservation-links">
-                    <a className="button secondary" href={'/reserve?reservation=' + reservation.id} aria-label={copy.details + ' ' + reservation.code}>{copy.details}</a>
-                    <ContactPharmacyLink reservation={reservation} />
-                    <ReceiptLinks reservation={reservation} />
-                    <CancelPickup reservation={reservation} reasons={result.cancellation_reasons} onCancelled={handleCancelled} />
-                    {reservation.can_resume_prescription
-                        ? <a className="button primary" href={'/read-prescription?continue_from=' + reservation.id}>
-                            {reservation.standalone_retry
-                                ? (reservation.status === 'rejected' ? 'Search another pharmacy' : 'Search pharmacies again')
-                                : 'Search remaining medicines'}
-                        </a>
-                        : reservation.standalone_retry && <a className="button primary" href="/reserve">Start a new medicine search</a>}
-                </div>
-            </li>)}</ul>}
-            {result?.last_page > 1 && <nav className="customer-list-pagination" aria-label={copy.pages}>
-                <button className="button secondary" disabled={busy || page === 1} onClick={() => setPage(page - 1)}>{copy.previous}</button>
-                <span>{copy.page(page, result.last_page)}</span>
-                <button className="button secondary" disabled={busy || page >= result.last_page} onClick={() => setPage(page + 1)}>{copy.next}</button>
-            </nav>}
-        </section>
+        {route.id ? <Suspense fallback={<main className="customer-bookings"><p role="status">{loading}</p></main>}>
+            <Details id={route.id} checkoutOutcome={route.outcome} />
+        </Suspense> : <ReservationList checkoutReturn={route.checkout} />}
+        <CustomerHomeFooter language={language} searchTarget={searchUrl} />
     </>;
 }

@@ -1,6 +1,9 @@
+import SmartMedicineButton from './SmartMedicineButton.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Field, Icon, Notice } from '../admin/ui';
 import { readPrescription } from '../services/prescriptions';
+import CustomerDialog from './CustomerDialog.jsx';
+import PrescriptionImageViewport from './PrescriptionImageViewport.jsx';
 
 const maxSearchMedicines = 12;
 const maxPackageQuantity = 4294967295;
@@ -62,6 +65,7 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
     const [photoUrl, setPhotoUrl] = useState(null);
     const [recognized, setRecognized] = useState([]);
     const [showHighlights, setShowHighlights] = useState(true);
+    const [confirmReset, setConfirmReset] = useState(false);
     const addedMedicineIndex = useRef(null);
     const preview = useRef(null);
 
@@ -114,7 +118,7 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
 
     function addMedicine() {
         addedMedicineIndex.current = medicines.length;
-        setMedicines(current => [...current, { name: '', strength: '', quantity: 1, selected: true }]);
+        setMedicines(current => [...current, { name: '', strength: '', quantity: 1, selected: true, manual: true }]);
         onClearResults();
     }
 
@@ -125,6 +129,15 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
 
     const regions = recognized.flatMap(medicine => medicine.regions ?? []);
     const showPreview = photoUrl || medicines === null;
+    function reset() {
+        setConfirmReset(false);
+        setMedicines(null);
+        setImage(null);
+        setRecognized([]);
+        setConsent(false);
+        setError('');
+        onReadAnotherPhoto();
+    }
     return <section className={'prescription-review prescription-studio' + (showPreview ? '' : ' prescription-studio-review-only')}>
         <div className="panel reservation-panel prescription-scan-controls">
             <Notice error>{error}</Notice>
@@ -188,7 +201,13 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
                                 {words.medicine} {index + 1}
                             </button>
                         </legend>
-                        <Field label={words.name + ' ' + (index + 1)}>
+                        {medicine.manual && <button className="button secondary" type="button" disabled={busy} onClick={() => {
+                            setMedicines(current => current.filter((_, row) => row !== index));
+                            onClearResults();
+                        }}>{arabic ? 'حذف الدواء المضاف' : 'Remove added medicine'}</button>}
+                        <div className="smart-medicine-stacked">
+                            <label htmlFor={'prescription-medicine-' + index}>{words.name + ' ' + (index + 1)}</label>
+                            <div className="smart-medicine-query smart-medicine-inline">
                             <input required={medicine.selected} maxLength={100} value={medicine.name} disabled={busy} dir="auto"
                                 ref={input => {
                                     if (input && addedMedicineIndex.current === index) {
@@ -196,8 +215,11 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
                                         input.focus();
                                     }
                                 }}
-                                onChange={event => edit(index, 'name', event.target.value)} />
-                        </Field>
+                                onChange={event => edit(index, 'name', event.target.value)} id={'prescription-medicine-' + index} />
+                                <SmartMedicineButton language={arabic ? 'ar' : 'en'} value={medicine.name} disabled={busy}
+                                    onResult={term => edit(index, 'name', term)} />
+                            </div>
+                        </div>
                         <Field label={words.strength + ' ' + (index + 1)}>
                             <input maxLength={50} value={medicine.strength} placeholder={words.example} disabled={busy} dir="auto"
                                 onChange={event => edit(index, 'strength', event.target.value)} />
@@ -213,14 +235,7 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
                         {busy ? words.searching : words.confirm}
                     </button>}
                 </form>
-                <button className="button secondary" type="button" disabled={busy} onClick={() => {
-                    setMedicines(null);
-                    setImage(null);
-                    setRecognized([]);
-                    setConsent(false);
-                    setError('');
-                    onReadAnotherPhoto();
-                }}>{words.another}</button>
+                <button className="button secondary" type="button" disabled={busy} onClick={() => setConfirmReset(true)}>{words.another}</button>
             </>}
             <a className="text-button" href={arabic ? '/reserve?lang=ar' : '/reserve?lang=en'}>{words.manual}</a>
         </div>
@@ -230,17 +245,10 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
                 {regions.length > 0 && <button type="button" className="button secondary"
                     onClick={() => setShowHighlights(current => !current)}>{showHighlights ? words.hide : words.show}</button>}
             </header>
-            <div className="prescription-preview-stage" aria-busy={reading}>
-                {photoUrl ? <div className="prescription-preview-photo">
-                    <img src={photoUrl} alt={words.photo} />
-                    {reading && <div className="prescription-scan-effect" aria-hidden="true" />}
-                    {showHighlights && regions.map(({ box: [top, left, bottom, right] }, index) => <div key={index}
-                        className="prescription-text-region" aria-hidden="true"
-                        style={{ top: `${top / 10}%`, left: `${left / 10}%`, width: `${(right - left) / 10}%`, height: `${(bottom - top) / 10}%` }} />)}
-                </div> : <div className="prescription-preview-placeholder">
-                    <Icon name="medicines" size={32} /><p>{words.previewEmpty}</p>
-                </div>}
-            </div>
+            {photoUrl ? <PrescriptionImageViewport key={photoUrl} source={photoUrl} regions={regions} showHighlights={showHighlights}
+                reading={reading} language={arabic ? 'ar' : 'en'} photoLabel={words.photo} /> : <div className="prescription-preview-stage">
+                <div className="prescription-preview-placeholder"><Icon name="medicines" size={32} /><p>{words.previewEmpty}</p></div>
+            </div>}
             {reading && <p role="status" className="prescription-preview-status">{words.scanning}</p>}
             {recognized.length > 0 && <div className="prescription-transcript">
                 <h3>{words.recognized}</h3>
@@ -250,5 +258,12 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
                 <p>{regions.length ? words.locations : words.noLocations}</p>
             </div>}
         </section>}
+        {confirmReset && <CustomerDialog title={arabic ? 'هل تريد بدء مسح جديد؟' : 'Start a new scan?'} onClose={() => setConfirmReset(false)}>
+            <p>{arabic ? 'ستُحذف صورة الوصفة وقائمة الأدوية وتعديلاتك عليها.' : 'The prescription image, medicine list and edits will be cleared.'}</p>
+            <div className="reference-dialog-actions">
+                <button className="button secondary" type="button" onClick={() => setConfirmReset(false)}>{arabic ? 'إلغاء' : 'Cancel'}</button>
+                <button className="button primary" type="button" onClick={reset}>{arabic ? 'بدء مسح جديد' : 'Start a new scan'}</button>
+            </div>
+        </CustomerDialog>}
     </section>;
 }

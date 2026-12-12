@@ -1,0 +1,20 @@
+.reservation-pharmacy-rating { margin-block: 16px; padding-block: 14px; border-block: 1px solid var(--reference-edge); }
+.reservation-pharmacy-rating fieldset { margin: 0; padding: 0; border: 0; }
+.reservation-pharmacy-rating legend { font-weight: 650; }
+.reservation-pharmacy-score-options { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 9px 12px; }
+.reservation-pharmacy-score-options label { display: grid; place-content: center; width: 44px; height: 44px; cursor: pointer;
+    border: 1px solid var(--reference-edge); border-radius: 999px; }
+.reservation-pharmacy-score-options label:has(:checked) { color: var(--reference-page); background: var(--reference-text); }
+.reservation-pharmacy-score-options label:has(:focus-visible) { outline: 2px solid var(--reference-green); outline-offset: 2px; }
+.reservation-pharmacy-score-options input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.reservation-pharmacy-comment { display: grid; gap: 6px; width: min(100%, 520px); margin-block: 0 12px; }
+.reservation-pharmacy-rating .reservation-pharmacy-comment textarea {
+    box-sizing: border-box; width: 100%; min-height: 88px; resize: vertical; padding: 8px 10px;
+    border: 1px solid var(--reference-edge); border-radius: 9px; background: var(--reference-page);
+    color: var(--reference-text); font: inherit; text-align: start;
+}
+.reservation-pharmacy-comment textarea:focus-visible { outline: 2px solid var(--reference-green); outline-offset: 2px; }
+.reservation-pharmacy-comment-hint { display: block; margin-block: -6px 12px; color: var(--reference-muted); }
+.reservation-pharmacy-rating .reservation-pharmacy-saved-comment {
+    margin-block-start: 8px; color: var(--reference-muted); white-space: pre-wrap; overflow-wrap: anywhere;
+}

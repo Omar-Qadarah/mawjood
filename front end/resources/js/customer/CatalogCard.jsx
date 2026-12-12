@@ -13,15 +13,15 @@ export function MedicinePackageImage({ photo, ...attributes }) {
     return <img src={photo || packageImage} onError={usePlaceholder} loading="lazy" alt="" {...attributes} />;
 }
 
-export default function CatalogCard({ medicine, words, onSelect, listView, actionLabel = words.findPharmacies, href, extraDetails = [] }) {
+export default function CatalogCard({ medicine, words, onSelect, listView, actionLabel = words.findPharmacies, href, customAction, extraDetails = [] }) {
     const [flipped, setFlipped] = useState(false);
     const detailsId = useId();
     const name = arabic ? medicine.name_ar || medicine.name_en : medicine.name_en || medicine.name_ar;
     const packSize = medicine.pack_size ? Number(medicine.pack_size) + ' ' + (medicine.pack_unit ?? '') : '';
     const photo = <div className="medicine-catalog-picture"><MedicinePackageImage photo={medicine.photo_url} width="144" height="100" /></div>;
     const actionAttributes = { className: 'medicine-catalog-find', 'aria-label': actionLabel + ' · ' + name };
-    const action = href ? <a href={href} {...actionAttributes}>{actionLabel}</a>
-        : <button type="button" {...actionAttributes} onClick={() => onSelect(medicine.id, name)}>{actionLabel}</button>;
+    const action = customAction ?? (href ? <a href={href} {...actionAttributes}>{actionLabel}</a>
+        : <button type="button" {...actionAttributes} onClick={() => onSelect(medicine.id, name)}>{actionLabel}</button>);
 
     if (listView) return <article className="medicine-catalog-card">
         {photo}

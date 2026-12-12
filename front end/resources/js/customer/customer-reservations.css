@@ -1,0 +1,108 @@
+.customer-reservation-history-shell:has(#mawjood-reserve) {
+    background: var(--reference-tray); color: var(--reference-text);
+}
+[data-customer-theme=dark] .customer-reservation-history-shell:has(#mawjood-reserve) {
+    background: var(--reference-page);
+}
+.customer-reservation-history-shell #mawjood-reserve, .customer-reservations-root { display: flex; flex-direction: column; }
+.customer-reservation-history-shell #mawjood-reserve { min-block-size: calc(100dvh - 64px); }
+.customer-reservation-history-shell .customer-booking-details { flex: 1; }
+.customer-booking-detail-grid .customer-booking-payment {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.customer-booking-payment .pickup-checkout { margin: 0; }
+.customer-booking-payment .stripe-payment-button {
+    display: inline-grid; place-items: center; inline-size: 44px; block-size: 44px;
+    padding: 0; border-radius: 11px;
+}
+.customer-booking-payment .stripe-payment-button svg { inline-size: 20px; block-size: 20px; }
+.customer-reservations-root { flex: 1; }
+.customer-reservations-root > .reference-home-footer { margin-block-start: auto; }
+.customer-bookings {
+    --booking-glass: color-mix(in srgb, var(--reference-page) 77%, transparent);
+    box-sizing: border-box; width: min(1060px, 100%); min-height: 360px; margin-inline: auto;
+    padding: 30px clamp(14px, 4vw, 44px) 44px; color: var(--reference-text);
+    background: radial-gradient(ellipse at 90% 2%, color-mix(in srgb, #19b566 9%, transparent), transparent 66%);
+    font: 14px/1.5 Geist, "IBM Plex Sans Arabic", system-ui, sans-serif;
+}
+.customer-bookings :is(h1, h2, h3, p, dl, dd) { margin: 0; }
+.customer-bookings .customer-bookings-heading {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    flex-wrap: wrap; margin-block-end: 20px;
+}
+.customer-booking-details > .customer-booking-button { margin-block-end: 18px; }
+.customer-bookings .customer-bookings-heading h1 { font-size: clamp(28px, 4vw, 46px); line-height: 1.15; }
+.customer-bookings .customer-bookings-heading p { margin-block-start: 6px; color: var(--reference-muted); }
+.customer-bookings :is(.customer-booking-card, .customer-bookings-empty, .customer-booking-detail-grid > *, .customer-booking-pickup, .customer-booking-document-status) {
+    background: var(--booking-glass); backdrop-filter: blur(14px) saturate(1.1);
+    border: 1px solid var(--reference-edge); border-radius: 15px; padding: 16px;
+    color: var(--reference-text); box-shadow: inset 0 1px 0 rgb(255 255 255 / .12);
+}
+.customer-bookings-list { display: grid; gap: 10px; }
+.customer-booking-card {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 10px;
+    width: 100%; box-sizing: border-box; text-align: start; text-decoration: none; overflow-wrap: anywhere;
+}
+.customer-bookings .customer-booking-card:is(:hover, :focus-visible) {
+    border-color: #19b566; background: color-mix(in srgb, #19b566 8%, var(--reference-page));
+}
+.customer-booking-status {
+    justify-self: end; padding: 5px 8px; border-radius: 8px; background: var(--reference-accent);
+    color: var(--reference-green); font-size: 12px; text-align: center; max-width: 170px;
+}
+.customer-booking-status:is([data-status=rejected], [data-status=cancelled], [data-status=expired]) {
+    background: light-dark(#fbe9e7, #321619); color: light-dark(#982c25, #ffb5af);
+}
+.customer-booking-card small, .customer-booking-line small {
+    display: block; margin-block-start: 2px; color: var(--reference-muted); font-size: 12px; font-weight: 400;
+}
+.customer-booking-medicines { color: var(--reference-muted); font-size: 13px; }
+.customer-booking-medicines bdi + bdi::before, .customer-bookings-heading p bdi + bdi::before { content: " · "; }
+.customer-booking-amount { text-align: end; }
+.customer-booking-drafts { margin-block-start: 24px; }
+.customer-booking-drafts h2 { margin-block-end: 9px; font-size: 19px; }
+.customer-booking-button {
+    display: inline-flex; align-items: center; justify-content: center; text-decoration: none; min-height: 42px;
+    padding: 8px 13px; border: 1px solid var(--reference-edge); border-radius: 9px;
+    background: var(--reference-page); color: var(--reference-text); font: inherit; font-weight: 550; cursor: pointer;
+}
+.customer-booking-button:hover:not(:disabled) { border-color: #19b566; background: var(--reference-accent); }
+.customer-booking-button:disabled { opacity: .55; cursor: default; }
+.customer-booking-button:focus-visible, .customer-booking-card:focus-visible { outline: 2px solid #19b566; outline-offset: 2px; }
+.customer-booking-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-block-start: 18px; }
+.customer-booking-detail-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(210px, .7fr); gap: 14px; align-items: start; }
+.customer-booking-detail-grid > section h2 { font-size: 18px; }
+.customer-booking-detail-grid > dl { display: grid; gap: 12px; }
+.customer-booking-detail-grid dt { color: var(--reference-muted); font-size: 12px; }
+.customer-booking-detail-grid dd { margin-block-start: 3px; font-weight: 600; }
+.customer-booking-detail-grid dd small { display: block; color: var(--reference-muted); font-size: 11px; font-weight: 400; }
+.customer-booking-line {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 10px;
+    padding-block: 13px; border-block-end: 1px solid var(--reference-edge); overflow-wrap: anywhere;
+}
+.customer-booking-line:last-child { padding-block-end: 0; border-block-end: 0; }
+.customer-booking-line > strong { white-space: nowrap; }
+.customer-booking-pickup {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px 20px; margin-block-end: 14px;
+}
+.customer-booking-pickup[data-columns=two] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.customer-booking-pickup h2 { font-size: 16px; margin-block-end: 5px; }
+.customer-booking-pickup p { color: var(--reference-muted); font-size: 12px; margin-block-start: 5px; }
+.customer-booking-pickup time { display: block; font-weight: 600; }
+.customer-pickup-code {
+    display: inline-block; padding: 3px 9px; border-radius: 8px; background: var(--reference-accent);
+    color: var(--reference-green); font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .12em;
+}
+.customer-booking-document-status { margin-block-start: 18px; }
+.customer-booking-document-status h2 { font-size: 19px; margin-block-end: 9px; }
+.customer-booking-document-status p { color: var(--reference-muted); }
+.customer-booking-document-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 8px 12px; }
+.customer-bookings .customer-cancel-confirmation { background: var(--reference-page); color: var(--reference-text); }
+@media (max-width: 620px) {
+    .customer-booking-detail-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+    .customer-booking-pickup[data-columns=two] { grid-template-columns: minmax(0, 1fr); }
+    .customer-booking-line { column-gap: 6px; }
+    .customer-booking-status { max-width: 140px; }
+}

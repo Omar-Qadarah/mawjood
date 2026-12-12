@@ -1,0 +1,129 @@
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import CustomerAccountMenu from './CustomerAccountMenu.jsx';
+import CustomerDialog from './CustomerDialog.jsx';
+import CustomerIcon from './CustomerIcon.jsx';
+import CustomerNavigation from './CustomerNavigation.jsx';
+import './customerReference.css';
+
+const Notifications = lazy(() => import('./CustomerNotifications.jsx'));
+const preferenceKey = 'mawjood.portal.preferences.v1';
+
+export default function CustomerHeader({ language, role, accountId, name, initials, avatar, csrf, logout, theme: selectedTheme, onLanguage, onTheme }) {
+    const ar = language === 'ar';
+    const t = (a, b) => ar ? a : b;
+    const [panel, setPanel] = useState('');
+    const [signInOpen, setSignInOpen] = useState(false);
+    const [count, setCount] = useState(0);
+    const [requestedAlerts, setRequestedAlerts] = useState(role === 'customer');
+    const [updatedProfile, setUpdatedProfile] = useState(null);
+    const [theme, setTheme] = useState(() => {
+        try { return JSON.parse(localStorage.getItem(preferenceKey))?.theme === 'dark' ? 'dark' : 'light'; }
+        catch { return 'light'; }
+    });
+    const displayedTheme = selectedTheme ?? theme;
+    const header = useRef(null), opener = useRef(null);
+    const [failedAvatar, setFailedAvatar] = useState(null);
+
+    useEffect(() => { document.documentElement.dataset.customerTheme = displayedTheme; }, [displayedTheme]);
+    useEffect(() => {
+        const update = event => setUpdatedProfile(event.detail);
+        window.addEventListener('mawjood:customer-profile-updated', update);
+        return () => window.removeEventListener('mawjood:customer-profile-updated', update);
+    }, []);
+    useEffect(() => {
+        if (!panel) return;
+        function closeOutside(event) {
+            if (!header.current?.contains(event.target)
+                || (panel === 'alerts' && !event.target.closest('#customer-notifications-panel,.reference-alert-trigger'))) setPanel('');
+        }
+        function closeOnEscape(event) {
+            if (event.key === 'Escape') { setPanel(''); opener.current?.focus(); }
+        }
+        document.addEventListener('pointerdown', closeOutside);
+        document.addEventListener('keydown', closeOnEscape);
+        if (panel === 'menu') header.current?.querySelector('.reference-navigation a')?.focus({ preventScroll: true });
+        return () => {
+            document.removeEventListener('pointerdown', closeOutside);
+            document.removeEventListener('keydown', closeOnEscape);
+        };
+    }, [panel]);
+
+    function remember(values) {
+        try { localStorage.setItem(preferenceKey, JSON.stringify({ language, theme: displayedTheme, ...values })); }
+        catch { /* Navigation still carries the selected language. */ }
+    }
+
+    function switchLanguage() {
+        const next = ar ? 'en' : 'ar';
+        if (onLanguage) {
+            onLanguage(next);
+            return;
+        }
+        remember({ language: next });
+        const url = new URL(location.href);
+        url.searchParams.set('lang', next);
+        location.assign(url);
+    }
+
+    function switchTheme() {
+        const next = displayedTheme === 'dark' ? 'light' : 'dark';
+        if (onTheme) onTheme();
+        else { setTheme(next); remember({ theme: next }); }
+    }
+
+    function toggle(event, next) {
+        opener.current = event.currentTarget;
+        if (next === 'alerts') setRequestedAlerts(true);
+        setPanel(previous => previous === next ? '' : next);
+    }
+
+    const photo = updatedProfile ? updatedProfile.avatar_url : avatar;
+    const preferences = <><button type="button" className="reference-language" lang={ar ? 'en' : 'ar'} onClick={switchLanguage}>{t('English', 'العربية')}</button>
+        <button type="button" aria-label={t('تبديل المظهر', 'Toggle theme')} aria-pressed={displayedTheme === 'dark'}
+            onClick={switchTheme}><span className="reference-theme-icon" aria-hidden="true">{displayedTheme === 'dark' ? '☼' : '☾'}</span></button></>;
+    const home = location.pathname === '/';
+    return <header ref={header} className="reference-header" data-home={home || undefined} lang={language} dir={ar ? 'rtl' : 'ltr'}>
+        <button type="button" className="reference-menu" aria-label={t('القائمة الرئيسية', 'Main menu')}
+            aria-controls="mawjood-main-nav" aria-expanded={panel === 'menu'}
+            onClick={event => toggle(event, 'menu')}><span className="reference-menu-icon" aria-hidden="true" /></button>
+        <a className="reference-brand" href={'/?lang=' + language}><span className="reference-mark" aria-hidden="true" />{t('موجود', 'Mawjood')}</a>
+        <CustomerNavigation language={language} opened={panel === 'menu'}>{preferences}</CustomerNavigation>
+        <div className="reference-header-actions">
+            <div className="reference-header-quick">
+                <a className="reference-search-trigger" href={'/search?lang=' + language + '#medicine-query'} aria-label={t('بحث', 'Search')}
+                    onClick={event => {
+                        const field = document.getElementById('medicine-query');
+                        if (location.pathname !== '/search' || !field || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                        event.preventDefault();
+                        setPanel('');
+                        field.focus();
+                        field.scrollIntoView({ block: 'nearest' });
+                    }}><span className="reference-search-icon" aria-hidden="true" /></a>
+                <button type="button" className="reference-alert-trigger" aria-label={t('إشعارات الحجوزات', 'Booking notifications')} aria-expanded={panel === 'alerts'}
+                    aria-controls={requestedAlerts ? 'customer-notifications-panel' : undefined}
+                    onClick={event => toggle(event, 'alerts')}><span className="reference-bell-icon" aria-hidden="true" />{count > 0 && <span className="reference-alert-count">{new Intl.NumberFormat(ar ? 'ar-JO' : 'en').format(count)}</span>}</button>
+            </div>
+            <div className="reference-desktop-preferences">{preferences}</div>
+            {role ? <button type="button" className="reference-account reference-account-avatar" aria-label={t('الحساب', 'Account')} aria-expanded={panel === 'account'}
+                onClick={event => toggle(event, 'account')}>
+                <img src={photo || undefined} hidden={!photo || failedAvatar === photo} alt="" onError={() => setFailedAvatar(photo)} />
+                <span hidden={Boolean(photo && failedAvatar !== photo)}>{initials || <CustomerIcon name="account" />}</span>
+            </button> : <button type="button" className="reference-account reference-account-login" aria-haspopup="dialog"
+                aria-label={t('تسجيل الدخول', 'Sign in')} onClick={() => { setPanel(''); setSignInOpen(true); }}>
+                <CustomerIcon name="signIn" />
+            </button>}
+        </div>
+        {panel === 'account' && <CustomerAccountMenu {...{ language, role, csrf, logout }} name={updatedProfile?.name ?? name} />}
+        {signInOpen && <CustomerDialog title={t('تسجيل الدخول', 'Sign in')} onClose={() => setSignInOpen(false)}>
+            <p>{t('سجّل الدخول لمتابعة حجوزاتك وإدارة حسابك.', 'Sign in to manage your reservations and account.')}</p>
+            <div className="reference-dialog-actions">
+                <button type="button" autoFocus onClick={() => setSignInOpen(false)}>{t('إلغاء', 'Cancel')}</button>
+                <a href={'/login?lang=' + language}>{t('متابعة إلى تسجيل الدخول', 'Continue to sign in')}</a>
+            </div>
+        </CustomerDialog>}
+        {requestedAlerts && <div id="customer-notifications-panel" hidden={panel !== 'alerts'}><Suspense fallback={<p className="reference-notifications" role="status">{t('جارٍ التحميل…', 'Loading…')}</p>}>
+            <Notifications key={accountId ?? 'guest'} language={language} accountId={role === 'customer' ? accountId : null}
+                open={panel === 'alerts'} onCount={setCount} onFocusTrigger={() => opener.current?.focus({ preventScroll: true })} />
+        </Suspense></div>}
+    </header>;
+}

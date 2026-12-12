@@ -1,0 +1,145 @@
+import SmartMedicineButton from './SmartMedicineButton.jsx';
+import { useEffect, useRef, useState } from 'react';
+import CustomerHomeFooter from '../../../src/components/auth/CustomerHomeFooter.jsx';
+import { request } from '../services/laravel';
+import MedicineDirectoryCard from './MedicineDirectoryCard';
+import PrescriptionSearchField from './PrescriptionSearchField';
+import CustomerIcon from './CustomerIcon';
+import { medicineForm } from '../../../src/features/admin-medicines/medicineDisplay.js';
+import './medicine-directory.css';
+
+const defaults = { form: '', dispensing: '', in_stock: false, sort: '' };
+
+export default function MedicineDirectory({ language, prescriptionUrl, onOpenMedicine }) {
+    const ar = language === 'ar';
+    const t = (arabic, english) => ar ? arabic : english;
+    const [input, setInput] = useState('');
+    const [search, setSearch] = useState('');
+    const [filters, setFilters] = useState(defaults);
+    const [response, setResponse] = useState(null);
+    const [suggestion, setSuggestion] = useState('');
+    const [page, setPage] = useState(1);
+    const [size, setSize] = useState();
+    const [retry, setRetry] = useState(0);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(false);
+    const heading = useRef(null);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        const query = new URLSearchParams({ lang: language, page });
+        if (size) query.set('per_page', size);
+        for (const [key, value] of Object.entries(filters)) {
+            if (value) query.set(key, value === true ? '1' : value);
+        }
+
+        async function loadDirectory() {
+            setLoading(true);
+            setError(false);
+            try {
+                const load = term => request('/medicines/catalog', { query: { ...Object.fromEntries(query), search: term || undefined }, signal: controller.signal });
+                const result = await load(search);
+                if (controller.signal.aborted) return;
+                setResponse(result);
+            } catch {
+                if (!controller.signal.aborted) { setError(true); setResponse(null); }
+            } finally {
+                if (!controller.signal.aborted) setLoading(false);
+            }
+        }
+
+        loadDirectory();
+        return () => controller.abort();
+    }, [filters, language, page, retry, search, size]);
+
+    function filter(name, value) {
+        setFilters(current => ({ ...current, [name]: value }));
+        setPage(1);
+    }
+
+    function submit(event) {
+        event.preventDefault();
+        setSuggestion('');
+        setSearch(input.trim());
+        setPage(1);
+        heading.current?.scrollIntoView({ block: 'start' });
+    }
+
+    function changePage(next) {
+        setPage(next);
+        heading.current?.scrollIntoView({ block: 'start' });
+    }
+
+    const currentPage = response?.meta.current_page ?? page;
+    const lastPage = response?.meta.last_page ?? 1;
+    const number = (value) => new Intl.NumberFormat(ar ? 'ar-JO' : 'en-JO').format(value);
+
+    return <>
+        <section className="directory-page" aria-labelledby="medicine-directory-title">
+            <header className="directory-head medicine-directory-hero">
+                <div className="directory-intro">
+                    <h1 id="medicine-directory-title">{t('دليل الأدوية', 'Medicines')}</h1>
+                    <p>{t('تصفّح الأدوية واختر العبوة التي تبحث عنها.', 'Browse medicines and choose the pack you need.')}</p>
+                    <form className="directory-hero-search" role="search" onSubmit={submit}>
+                        <PrescriptionSearchField href={prescriptionUrl}>
+                            <span className="directory-query-icon" aria-hidden="true"><CustomerIcon name="search" /></span>
+                            <input type="search" aria-label={t('ابحث في دليل الأدوية', 'Search the medicine directory')}
+                                placeholder={t('اسم الدواء أو المادة الفعّالة', 'Medicine or active ingredient')} maxLength={100}
+                                value={input} onChange={event => { setSuggestion(''); setInput(event.target.value); }} />
+                            <SmartMedicineButton language={language} value={input} onResult={term => {
+                                setSuggestion(term); setInput(term); setSearch(term); setPage(1);
+                            }} />
+                        </PrescriptionSearchField>
+                        <button className="directory-action" type="submit">{t('بحث', 'Search')}</button>
+                    </form>
+                </div>
+            </header>
+            <div className="directory-toolbar">
+                <label>{t('الشكل الدوائي', 'Dosage form')}<select value={filters.form} onChange={e => filter('form', e.target.value)}>
+                    <option value="">{t('جميع الأشكال', 'All forms')}</option>
+                    {response?.meta.forms.map(form => <option key={form} value={form}>{medicineForm(form, language)}</option>)}
+                </select></label>
+                <label className="directory-check"><input type="checkbox" checked={filters.dispensing === 'prescription'}
+                    onChange={e => filter('dispensing', e.target.checked ? 'prescription' : '')} />
+                    {t('يتطلب وصفة', 'Prescription only')}
+                </label>
+                <label className="directory-check"><input type="checkbox" checked={filters.in_stock} onChange={e => filter('in_stock', e.target.checked)} />
+                    {t('المتوفر فقط', 'In stock only')}
+                </label>
+                <label>{t('الترتيب', 'Sort')}<select value={filters.sort} onChange={e => filter('sort', e.target.value)}>
+                    <option value="">{t('الترتيب الافتراضي', 'Default order')}</option>
+                    <option value="asc">{t('الاسم تصاعديًا', 'Name ascending')}</option>
+                    <option value="desc">{t('الاسم تنازليًا', 'Name descending')}</option>
+                </select></label>
+                <button className="directory-secondary" type="button" onClick={() => {
+                    setInput(''); setSearch(''); setSuggestion(''); setFilters(defaults); setPage(1);
+                }}>{t('مسح الفلاتر', 'Clear filters')}</button>
+            </div>
+            <div className="directory-result-head" ref={heading}>
+                <h2>{t('نتائج البحث', 'Search results')}</h2>
+                {response && <span role="status">{number(response.meta.total)} {t('نتيجة', 'results')}</span>}
+            </div>
+            {suggestion && <p role="status" className="directory-status">{t('نتائج البحث عن', 'Showing results for')} <bdi>{suggestion}</bdi></p>}
+            <div className="directory-grid" aria-busy={loading}>
+                {loading ? <p className="directory-status" role="status">{t('جارٍ تحميل الأدوية…', 'Loading medicines…')}</p>
+                    : error ? <div className="directory-status" role="alert">
+                        <p>{t('تعذّر تحميل دليل الأدوية.', 'The medicine directory could not be loaded.')}</p>
+                        <button className="directory-secondary" type="button" onClick={() => setRetry(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button>
+                    </div>
+                    : response?.data.length ? response.data.map(medicine => <MedicineDirectoryCard key={medicine.id} {...{ medicine, language, onOpenMedicine }} />)
+                    : <p className="directory-status">{t('لا توجد أدوية تطابق البحث والفلاتر.', 'No medicines match your search and filters.')}</p>}
+            </div>
+            {response && <div className="directory-pagination">
+                <label>{t('النتائج في الصفحة', 'Results per page')} <select value={size ?? response.meta.per_page} onChange={e => { setSize(Number(e.target.value)); setPage(1); }}>
+                    {response.meta.per_page_options.map(value => <option key={value} value={value}>{number(value)}</option>)}
+                </select></label>
+                <div>
+                    <button type="button" className="directory-secondary" disabled={loading || currentPage <= 1} onClick={() => changePage(currentPage - 1)}>{t('السابق', 'Previous')}</button>
+                    <span>{number(currentPage)} / {number(lastPage)}</span>
+                    <button type="button" className="directory-secondary" disabled={loading || currentPage >= lastPage} onClick={() => changePage(currentPage + 1)}>{t('التالي', 'Next')}</button>
+                </div>
+            </div>}
+        </section>
+        <CustomerHomeFooter language={language} searchTarget={'/search?lang=' + language + '#medicine-query'} />
+    </>;
+}

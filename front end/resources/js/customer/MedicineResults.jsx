@@ -1,299 +1,242 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Icon, Notice } from '../admin/ui';
+import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Notice } from '../admin/ui';
 import { places } from '../places';
-import SmartMedicineSearch from './SmartMedicineSearch';
-import CustomerSearchAddress from './CustomerSearchAddress';
-import PrescriptionSearchField from './PrescriptionSearchField';
-import CatalogCard, { MedicinePackageImage } from './CatalogCard';
+import MedicineSearchControls from './MedicineSearchControls';
+import CustomerHomeFooter from '../../../src/components/auth/CustomerHomeFooter.jsx';
+import { arabic, localizedName, words } from './medicineSearchLocale.js';
+import PharmacyCard, { pharmacyProfileUrl } from './PharmacyCard.jsx';
+import ResultsPagination from './ResultsPagination.jsx';
+import SearchResultSummary from './SearchResultSummary';
+import SearchMedicineMatches from './SearchMedicineMatches';
+import MedicineProfilePanel from './MedicineProfilePanel.jsx';
 import { request } from '../services/laravel';
-import MedicineSearchSidebar, { distances, FilterFields, matchingGovernorates, PageSizeField, pageSizes } from './MedicineSearchSidebar';
-import { listPublicInsurers } from '../services/insurance';
-import { hasMapCoordinates, pharmacyDirectionsUrl } from './medicine-map-location';
+import { distances, pageSizes } from './MedicineSearchSidebar';
+import { hasMapCoordinates } from './medicine-map-location';
+import { medicinePackFormatters } from './medicine-pack-format';
 import './site.css';
 import './medicine-results.css';
+import './reference-search.css';
 
-const mobileLayout = window.matchMedia('(max-width: 760px)');
-const defaultPageSizes = { cards: mobileLayout.matches ? 6 : 9, list: 6 };
+const mobileLayout = window.matchMedia('(max-width: 730px)');
+const defaultPageSize = mobileLayout.matches ? 6 : 9;
 const params = new URLSearchParams(window.location.search);
-const initialView = params.get('catalog_view') === 'list' ? 'list' : 'cards';
-const arabic = document.documentElement.lang === 'ar';
+const dedicatedSearch = window.location.pathname === '/search';
+const MedicineDirectory = lazy(() => import('./MedicineDirectory.jsx'));
+const { strengthFor, sizeFor } = medicinePackFormatters(arabic ? 'ar' : 'en');
 const prescriptionUrl = document.getElementById('mawjood-reserve')?.dataset.prescriptionUrl;
-const words = arabic ? {
-    didYouMean: 'هل تقصد', questionMark: '؟',
-    title: 'البحث عن الأدوية', name: 'اسم الدواء', search: 'بحث', filters: 'الفلاتر', close: 'إغلاق الفلاتر',
-    catalog: 'تصفّح الأدوية', findPharmacies: 'اعثر على الصيدليات', backToCatalog: 'عرض جميع الأدوية',
-    cards: 'بطاقات', list: 'قائمة', view: 'طريقة العرض', perPage: 'عدد العناصر في الصفحة',
-    pharmacyResults: 'الصيدليات المطابقة', pharmacyProfile: 'صفحة الصيدلية',
-    switchToList: 'التبديل إلى عرض القائمة', switchToCards: 'التبديل إلى عرض البطاقات',
-    showMap: 'عرض الخريطة', backToResults: 'العودة إلى النتائج', mapLabel: 'خريطة الصيدليات المطابقة',
-    mapLoading: 'جارٍ تحميل الخريطة…', mapUnavailable: 'الخريطة غير متاحة. يمكنك فتح الاتجاهات من النتائج.',
-    noMapPoints: 'لا توجد مواقع لعرضها على الخريطة.',
-    unmapped: count => `${count} من الصيدليات لا تظهر على الخريطة. اعرض القائمة لرؤية كل النتائج.`,
-    choosePharmacy: 'اختر صيدلية', cluster: count => `${count} صيدليات في هذا الموقع`,
-    closeDetails: 'إغلاق تفاصيل الصيدلية', closed: 'مغلق الآن',
-    catalogEmpty: 'لا توجد أدوية تطابق هذه الفلاتر.',
-    catalogCount: count => `${count} من عبوات الأدوية`,
-    clear: 'مسح الكل', searchArea: 'منطقة البحث', insuranceAndAvailability: 'التأمين والتوفر',
-    governorate: 'المحافظة', governorates: 'جميع المحافظات', city: 'المدينة', cities: 'جميع المدن', distance: 'المسافة', km: 'كم',
-    allJordan: 'كل الأردن', noPharmacies: 'لا توجد صيدليات تطابق هذه الفلاتر.',
-    stock: 'المتوفر فقط', open: 'مفتوح الآن', sort: 'الأقرب مع توفر الدواء', apply: 'عرض النتائج',
-    available: 'متوفر', low: 'كمية محدودة', unavailable: 'غير متوفر', directions: 'الاتجاهات', call: 'اتصال بالصيدلية',
-    add: 'إضافة إلى الحجز', added: 'تمت الإضافة', details: 'تفاصيل الدواء', showPhoto: 'عرض صورة الدواء',
-    form: 'الشكل الدوائي', strength: 'التركيز', package: 'حجم العبوة',
-    previous: 'السابق', next: 'التالي', loading: 'جارٍ البحث…', empty: 'لم نجد أدوية مطابقة بهذه الفلاتر.',
-    pageNumber: 'رقم الصفحة', pageOf: 'من', go: 'انتقال', pagination: 'صفحات النتائج',
-    pageRange: last => `أدخل رقم صفحة من 1 إلى ${last}.`,
-    local: 'أقرب الصيدليات التي تتوفر لديها الأدوية',
-    expanded: 'لم نجد نتائج ضمن المسافة المختارة. وسّعنا البحث إلى 20 كم.',
-    country: 'لم نجد نتائج ضمن 20 كم. وسّعنا البحث ليشمل جميع أنحاء الأردن.',
-    area: area => `نعرض جميع النتائج المطابقة في ${area}.`,
-    nationwide: 'نعرض النتائج المطابقة في جميع أنحاء الأردن.',
-    country_without_address: 'اختر موقعًا لتطبيق فلتر المسافة.',
-} : {
-    didYouMean: 'Did you mean', questionMark: '?',
-    title: 'Medicine search', name: 'Medicine name', search: 'Search', filters: 'Filters', close: 'Close filters',
-    catalog: 'Browse medicines', findPharmacies: 'Find pharmacies', backToCatalog: 'Browse all medicines',
-    cards: 'Cards', list: 'List', view: 'Display view', perPage: 'Items per page',
-    pharmacyResults: 'Pharmacy results', pharmacyProfile: 'Pharmacy profile',
-    switchToList: 'Switch to List view', switchToCards: 'Switch to Cards view',
-    showMap: 'Show map', backToResults: 'Back to results', mapLabel: 'Map of matching pharmacies',
-    mapLoading: 'Loading map…', mapUnavailable: 'The map is unavailable. You can still open Directions from the results.',
-    noMapPoints: 'There are no locations to display on the map.',
-    unmapped: count => count === 1 ? '1 matching pharmacy has no map pin. View the list to see all results.'
-        : `${count} matching pharmacies have no map pins. View the list to see all results.`,
-    choosePharmacy: 'Choose a pharmacy', cluster: count => `${count} pharmacies at this location`,
-    closeDetails: 'Close pharmacy details', closed: 'Closed now',
-    catalogEmpty: 'No medicine packages match these filters.',
-    catalogCount: count => `${count} medicine ${count === 1 ? 'package' : 'packages'}`,
-    clear: 'Clear all', searchArea: 'Search area', insuranceAndAvailability: 'Insurance and availability',
-    governorate: 'Governorate', governorates: 'All governorates', city: 'City', cities: 'All cities', distance: 'Distance', km: 'km',
-    allJordan: 'All Jordan', noPharmacies: 'No pharmacies match these filters.',
-    stock: 'In stock only', open: 'Open now', sort: 'Nearest with stock', apply: 'Show results',
-    available: 'In stock', low: 'Low stock', unavailable: 'Out of stock', directions: 'Directions', call: 'Call pharmacy',
-    add: 'Add to reservation', added: 'Added', details: 'Medicine details', showPhoto: 'Show medicine photo',
-    form: 'Dosage form', strength: 'Strength', package: 'Pack size',
-    previous: 'Previous', next: 'Next', loading: 'Searching…', empty: 'No medicines match these filters.',
-    pageNumber: 'Page number', pageOf: 'of', go: 'Go', pagination: 'Results pages',
-    pageRange: last => `Enter a page number from 1 to ${last}.`,
-    local: 'Nearest pharmacies with stock',
-    expanded: 'No matches within the selected distance. Showing results within 20 km.',
-    country: 'No matches within 20 km. Showing results across Jordan.',
-    area: area => `Showing all matching results in ${area}.`,
-    nationwide: 'Showing matching results across Jordan.',
-    country_without_address: 'Choose a location to apply the distance filter.',
-};
 
-const defaultFilters = { governorate: '', city: '', insurer: 'none', radius: 20, inStock: false, open: false };
-const initialInsurerId = params.get('insurer_id');
-const initialNoInsurance = params.get('no_insurance');
+const defaultFilters = { governorate: '', city: '', radius: 20, inStock: false, open: false, sort: 'recommended' };
 const initialGovernorate = params.get('governorate');
 const initialFilters = {
     governorate: Object.hasOwn(places, initialGovernorate) ? initialGovernorate : '',
     city: (params.get('city') ?? '').slice(0, 100),
-    insurer: initialNoInsurance === '1' ? 'none'
-        : /^[1-9]\d{0,18}$/.test(initialInsurerId ?? '') ? initialInsurerId
-        : initialNoInsurance === '0' ? '' : defaultFilters.insurer,
     radius: distances.includes(Number(params.get('radius'))) ? Number(params.get('radius')) : defaultFilters.radius,
-    inStock: params.get('in_stock') === '1',
+    inStock: params.get('in_stock') === '1' || (!params.has('in_stock') && params.has('search')),
+    sort: ['price', 'distance', 'rating'].includes(params.get('sort')) ? params.get('sort') : 'recommended',
     open: params.get('open_now') === '1',
 };
 if (initialFilters.governorate || initialFilters.city || params.get('radius') === 'all') initialFilters.radius = 'all';
 
-const localizedName = item => (arabic ? item.name_ar || item.name_en : item.name_en || item.name_ar) ?? '';
 
 function MapLoadFailure({ onUnavailable }) {
     useEffect(onUnavailable, [onUnavailable]);
     return null;
 }
 
-const MedicineSearchMap = lazy(() => import('./MedicineSearchMap').catch(() => ({ default: MapLoadFailure })));
+const loadSearchMap = () => import('./MedicineSearchMap');
+const MedicineSearchMap = lazy(() => loadSearchMap().catch(() => ({ default: MapLoadFailure })));
 
-function ResultsPagination({ current, last, loading, onPage }) {
-    const [value, setValue] = useState(String(current));
-    const [error, setError] = useState(false);
-
-    function jump(event) {
-        event.preventDefault();
-        const digits = value.trim().replace(/[٠-٩۰-۹]/g, digit => String('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'.indexOf(digit) % 10));
-        const target = Number(digits);
-        if (!/^\d+$/.test(digits) || !Number.isSafeInteger(target) || target < 1 || target > last) {
-            setError(true);
-            return;
-        }
-        setError(false);
-        setValue(String(target));
-        onPage(target);
-    }
-
-    return <nav className="customer-list-pagination medicine-pagination" aria-label={words.pagination}>
-        <button type="button" className="button secondary" disabled={loading || current <= 1}
-            onClick={() => onPage(current - 1)}>{words.previous}</button>
-        <form className="medicine-page-jump" onSubmit={jump}>
-            <input type="text" inputMode="numeric" dir="ltr" autoComplete="off" maxLength={10}
-                aria-label={words.pageNumber} aria-invalid={error}
-                aria-describedby={error ? 'medicine-page-error' : 'medicine-page-count'}
-                disabled={loading} value={value} onChange={event => { setValue(event.target.value); setError(false); }} />
-            <span id="medicine-page-count">{words.pageOf} <bdi>{last}</bdi></span>
-            <button type="submit" className="button secondary" disabled={loading}>{words.go}</button>
-        </form>
-        <button type="button" className="button secondary" disabled={loading || current >= last}
-            onClick={() => onPage(current + 1)}>{words.next}</button>
-        {error && <p id="medicine-page-error" className="medicine-page-error" role="alert">{words.pageRange(last)}</p>}
-    </nav>;
-}
-
-function PharmacyCard({ pharmacy, busy, cart, onAdd, compact, mapFallback = false }) {
-    const [details, setDetails] = useState(null);
-    const [photo, setPhoto] = useState(pharmacy.photo_url);
-    const name = localizedName(pharmacy);
-    const initials = name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase();
-    const IdentityTag = compact ? 'span' : 'div';
-    const identity = <IdentityTag className="medicine-identity">
-        <span className="medicine-pharmacy-photo" aria-hidden="true">
-            {photo ? <img src={photo} alt="" onError={() => setPhoto(null)} /> : initials}
-        </span>
-        <IdentityTag className="medicine-pharmacy-info">
-            {compact ? <strong className="medicine-pharmacy-name"><bdi>{name}</bdi></strong>
-                : <h2><a className="medicine-profile-link" href={pharmacy.profile_url}><bdi>{name}</bdi></a></h2>}
-            <span className="medicine-meta"><bdi>{pharmacy.city}</bdi>{pharmacy.distance_km !== null && <> · {pharmacy.distance_km} {words.km}</>}</span>
-            {pharmacy.insurance_companies?.length > 0 && <span className="medicine-meta medicine-insurers">
-                {arabic ? 'التأمين المقبول' : 'Accepted insurers'} · <bdi>{pharmacy.insurance_companies.map(insurer => insurer.name).join(' · ')}</bdi>
-            </span>}
-        </IdentityTag>
-    </IdentityTag>;
-    const actions = <div className="medicine-actions">
-        {compact && <a className="medicine-icon" href={pharmacy.profile_url} title={words.pharmacyProfile}
-            aria-label={words.pharmacyProfile + ' · ' + name}><Icon name="pharmacies" /></a>}
-        <a className={mapFallback ? 'medicine-icon medicine-fallback-directions' : 'medicine-icon'}
-            href={pharmacyDirectionsUrl(pharmacy)} target="_blank" rel="noopener noreferrer"
-            title={words.directions} aria-label={words.directions}><Icon name="location" />{mapFallback && words.directions}</a>
-        {pharmacy.phone && <a className="medicine-icon" href={'tel:' + pharmacy.phone}
-            title={words.call} aria-label={words.call}>
-            <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.65"><path d="M6 3h4l2 5-3 2a13 13 0 0 0 5 5l2-3 5 2v4a3 3 0 0 1-3 3C10 21 3 14 3 6a3 3 0 0 1 3-3Z"/></svg>
-        </a>}
+function SearchMapSkeleton({ label }) {
+    return <div className="reference-search-map-skeleton" role="status">
+        <span className="sr-only">{label}</span>
+        <span className="reference-search-map-skeleton-controls" aria-hidden="true"><i /><i /><i /></span>
+        <span className="reference-search-map-skeleton-map" aria-hidden="true"><i /><i /><i /></span>
     </div>;
-    const packages = pharmacy.listings.length > 0 && <ul className="medicine-packages">
-            {pharmacy.listings.map(listing => {
-                const { medicine } = listing;
-                const title = arabic ? medicine.name_ar || medicine.name_en : medicine.name_en || medicine.name_ar;
-                const added = cart.some(line => line.listing.id === listing.id);
-                const shown = details === listing.id;
-                const stock = listing.stock_status ?? (listing.available_quantity > 0 ? 'available' : 'unavailable');
-                const information = 'medicine-listing-' + listing.id;
-                const packSize = medicine.pack_size && Number(medicine.pack_size) + ' ' + (medicine.pack_unit ?? '');
-                return <li key={listing.id}>
-                    <div className="medicine-package">
-                        <div className="medicine-identity"><MedicinePackageImage photo={medicine.photo_url} className="medicine-package-photo" width="62" height="47" />
-                            <div>
-                                <h3>{title}</h3>
-                                <p className="medicine-meta">
-                                    {medicine.strength_text && <bdi>{medicine.strength_text}</bdi>}
-                                    {medicine.strength_text && packSize && ' · '}
-                                    {packSize && <bdi>{packSize}</bdi>}
-                                </p>
-                            </div>
-                        </div>
-                        <div><strong><bdi>{listing.selling_price} {listing.currency}</bdi></strong><span className={'medicine-stock ' + stock}>{words[stock]}</span></div>
-                        <div className="medicine-actions">
-                            <button type="button" className="medicine-icon medicine-add" title={added ? words.added : words.add}
-                                aria-label={(added ? words.added : words.add) + ' · ' + title} disabled={busy || added || stock === 'unavailable'
-                                    || (cart.length > 0 && cart[0].listing.pharmacy.id !== pharmacy.id)}
-                                onClick={() => onAdd(listing)}><Icon name={added ? 'check' : 'plus'} /></button>
-                            <button type="button" className="medicine-icon" aria-expanded={shown} aria-controls={information}
-                                title={words.details} aria-label={words.details + ' · ' + title}
-                                onClick={() => setDetails(shown ? null : listing.id)}><Icon name={shown ? 'viewOff' : 'view'} /></button>
-                        </div>
-                    </div>
-                    <dl id={information} className="medicine-package-details" hidden={!shown}>
-                        {[[words.strength, medicine.strength_text], [words.form, medicine.dosage_form], [words.package, packSize]]
-                            .filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd><bdi>{value}</bdi></dd></div>)}
-                    </dl>
-                </li>;
-            })}
-        </ul>;
-    if (compact) return <details className="medicine-pharmacy medicine-pharmacy-list-row">
-        <summary className="medicine-pharmacy-header">{identity}<Icon name="chevron" /></summary>
-        <div className="medicine-pharmacy-list-actions">{actions}</div>
-        {packages}
-    </details>;
-
-    return <article className="medicine-pharmacy">
-        <header className="medicine-pharmacy-header">{identity}{actions}</header>
-        {packages}
-    </article>;
 }
 
-export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
+export default function MedicineResults({ startingSearch, busy, quantityFor, onAdd }) {
     const [input, setInput] = useState(startingSearch);
     const [search, setSearch] = useState(startingSearch);
     const [corrected, setCorrected] = useState(() => Boolean(startingSearch) && params.get('smart_correction') === '1');
+    const [profile, setProfile] = useState(() => /^[1-9]\d{0,18}$/.test(params.get('catalog_item') ?? '') ? params.get('catalog_item') : null);
+    const [profilePharmacy, setProfilePharmacy] = useState(() => /^[1-9]\d{0,18}$/.test(params.get('from_pharmacy') ?? '') ? params.get('from_pharmacy') : null);
+    const [returnProfile, setReturnProfile] = useState(null);
+    const [chooseAnotherPack, setChooseAnotherPack] = useState(false);
+    const profileScroll = useRef(0);
     const [medicineId, setMedicineId] = useState(() => {
         const id = params.get('medicine_id');
         return /^[1-9]\d{0,18}$/.test(id ?? '') ? id : null;
     });
     const [filters, setFilters] = useState(initialFilters);
-    const [draft, setDraft] = useState(initialFilters);
-    const [draftSize, setDraftSize] = useState(null);
     const [page, setPage] = useState(1);
-    const [view, setView] = useState(initialView);
     const [mapOpen, setMapOpen] = useState(false);
-    const [mapFailed, setMapFailed] = useState(false);
-    const [sizes, setSizes] = useState(() => {
+    const [mapPharmacyId, setMapPharmacyId] = useState(null);
+    const [picking, setPicking] = useState(false);
+    const [desktop, setDesktop] = useState(() => matchMedia('(min-width: 731px)').matches);
+    const [mapDrawFailed, setMapDrawFailed] = useState(false);
+    const [mapData, setMapData] = useState(null);
+    const [highlight, setHighlight] = useState(null);
+    const [matchPage, setMatchPage] = useState(null);
+    const [preferredPack, setPreferredPack] = useState(null);
+    const controlsRef = useRef(null);
+    const resultsBodyRef = useRef(null);
+    const resultsListRef = useRef(null);
+    const [controlHeight, setControlHeight] = useState(114);
+    const [perPage, setPerPage] = useState(() => {
         const size = Number(params.get('per_page'));
-        return pageSizes.includes(size) ? { ...defaultPageSizes, [initialView]: size } : defaultPageSizes;
+        return pageSizes.includes(size) ? size : defaultPageSize;
     });
     const [results, setResults] = useState(null);
-    const [insurers, setInsurers] = useState([]);
-    const [insurersError, setInsurersError] = useState(false);
+    const [resultsKey, setResultsKey] = useState(null);
     const [searchPin, setSearchPin] = useState(null);
     const [ignoreSavedLocation, setIgnoreSavedLocation] = useState(params.get('location') === 'none');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const dialog = useRef(null);
-    const sheetTrigger = useRef(null);
     const searchInput = useRef(null);
-    const mobileMapBack = useRef(null);
     const mapTrigger = useRef(null);
-    const openedBy = useRef(null);
+    const resultsReturn = useRef(null);
     const browseMode = !search && !medicineId;
-    const browsePharmacies = browseMode && filters.radius === 'all';
-    const perPage = sizes[view];
-    const mapPoints = results?.map_points;
-    const pins = useMemo(() => (mapPoints ?? []).filter(hasMapCoordinates), [mapPoints]);
+    const browsePharmacies = browseMode && !dedicatedSearch && filters.radius === 'all' && location.pathname !== '/medicine-directory';
+    const directory = browseMode && !dedicatedSearch && !browsePharmacies;
+    const awaitingSearch = dedicatedSearch && browseMode;
+    const baseQuery = new URLSearchParams({ group_by: 'pharmacy', radius: filters.radius,
+        in_stock: filters.inStock ? '1' : '0', open_now: filters.open ? '1' : '0' });
+    if (search) baseQuery.set('search', search);
+    if (filters.sort !== 'recommended') baseQuery.set('sort', filters.sort);
+    if (browsePharmacies) baseQuery.set('browse_pharmacies', '1');
+    if (filters.governorate) baseQuery.set('governorate', filters.governorate);
+    if (filters.city) baseQuery.set('city', filters.city);
+    if (ignoreSavedLocation) baseQuery.set('ignore_saved_location', '1');
+    if (searchPin) {
+        baseQuery.set('latitude', searchPin.latitude);
+        baseQuery.set('longitude', searchPin.longitude);
+    }
+    // The pack chooser stays available when one medicine narrows the pharmacy list.
+    const matchKey = dedicatedSearch && search ? baseQuery.toString() : null;
+    const matches = matchKey && matchPage?.key === matchKey ? matchPage.value : null;
+    if (medicineId) baseQuery.set('medicine_id', medicineId);
+    const mapKey = baseQuery.toString();
+    const currentMap = mapData?.key === mapKey ? mapData : null;
+    const mapFailed = mapDrawFailed || Boolean(currentMap?.failed);
+    const resultsAvailable = resultsKey === mapKey;
+    const noResults = resultsAvailable && results?.meta.total === 0;
+    const noMapMatches = awaitingSearch || noResults;
+    const besideResults = desktop && (picking || (!noMapMatches && (!browseMode || browsePharmacies)));
+    const mapVisible = besideResults || (mapOpen && (picking || !noMapMatches));
+    const needsMatches = useEffectEvent(() => matchKey && !medicineId && !matches);
+    // Read visibility when starting a search. Opening the map later only needs its pins.
+    const shouldIncludeMap = useEffectEvent(() => mapVisible && !currentMap);
+    const mapPoints = currentMap?.points;
+    const pins = useMemo(() => (mapPoints ?? []).filter(hasMapCoordinates).map(pharmacy => ({
+        ...pharmacy, profile_url: pharmacyProfileUrl(pharmacy.profile_url, medicineId),
+    })), [mapPoints, medicineId]);
     const missingPins = (mapPoints?.length ?? 0) - pins.length;
-    const mapUnavailable = useCallback(() => setMapFailed(true), []);
+    const mapUnavailable = useCallback(() => setMapDrawFailed(true), []);
+    const emptyStockSearch = !profile && !loading && filters.inStock && medicineId && results?.meta.total === 0;
+    const unavailablePack = emptyStockSearch && String(preferredPack?.id) === String(medicineId) ? preferredPack : null;
+    const nationwideStockSearch = filters.radius === 'all' && !filters.governorate && !filters.city && !filters.open;
 
     useEffect(() => {
+        if (!emptyStockSearch || unavailablePack) return;
         const controller = new AbortController();
-        listPublicInsurers(controller.signal)
-            .then(({ data }) => setInsurers(data))
-            .catch(() => { if (!controller.signal.aborted) setInsurersError(true); });
+        request('/medicines/catalog/' + medicineId, { signal: controller.signal }).then(({ data }) => {
+            if (controller.signal.aborted) return;
+            const pack = data.packs.find(item => String(item.id) === String(medicineId));
+            if (pack) setPreferredPack({ ...pack, name_ar: data.name_ar, name_en: data.name_en });
+        }).catch(() => { /* Keep the regular results message if pack details cannot be loaded. */ });
         return () => controller.abort();
-    }, []);
+    }, [emptyStockSearch, medicineId, unavailablePack]);
 
     useEffect(() => {
-        if (mapOpen && mobileLayout.matches) mobileMapBack.current?.focus({ preventScroll: true });
+        if (!profile && window.location.hash === '#medicine-query') searchInput.current?.focus({ preventScroll: true });
+    }, [profile]);
+
+    useLayoutEffect(() => {
+        if (profile) window.scrollTo({ top: 0, behavior: 'instant' });
+    }, [profile]);
+
+    useLayoutEffect(() => {
+        const saved = resultsReturn.current;
+        if (!saved) return;
+        if (mapOpen) {
+            mapTrigger.current?.focus({ preventScroll: true });
+            mapTrigger.current?.scrollIntoView({ behavior: 'instant', block: 'start' });
+            return;
+        }
+        resultsReturn.current = null;
+        const selector = saved.pharmacyId === null ? null
+            : `[data-map-pharmacy="${CSS.escape(String(saved.pharmacyId))}"][data-map-part="${saved.part}"]`;
+        const trigger = selector ? resultsListRef.current?.querySelector(selector) : null;
+        (trigger ?? mapTrigger.current)?.focus({ preventScroll: true });
+        window.scrollTo({ top: saved.top, behavior: 'instant' });
     }, [mapOpen]);
 
     useEffect(() => {
+        if (!controlsRef.current || profile) return;
+        const resize = new ResizeObserver(([entry]) => setControlHeight(Math.round(entry.target.getBoundingClientRect().height)));
+        resize.observe(controlsRef.current);
+        return () => resize.disconnect();
+    }, [profile]);
+
+    useEffect(() => {
+        const body = resultsBodyRef.current;
+        const list = resultsListRef.current;
+        if (!besideResults || !body || !list) return;
+        const resize = new ResizeObserver(() => body.style.setProperty('--reference-list-height', Math.max(160, list.offsetHeight) + 'px'));
+        resize.observe(list);
+        return () => {
+            resize.disconnect();
+            body.style.removeProperty('--reference-list-height');
+        };
+    }, [besideResults, profile]);
+
+    useEffect(() => {
+        const viewport = matchMedia('(min-width: 731px)');
+        const resize = () => { setDesktop(viewport.matches); if (viewport.matches) setMapOpen(false); };
+        viewport.addEventListener('change', resize);
+        return () => viewport.removeEventListener('change', resize);
+    }, []);
+
+    useEffect(() => {
+        if (profile || directory || !mapVisible || (!awaitingSearch && !resultsAvailable)) return;
+        loadSearchMap().catch(() => {});
+        import('../../../src/components/auth/customerTourPainter').then(({ loadTourGeometry }) => loadTourGeometry()).catch(() => {});
+    }, [profile, directory, awaitingSearch, resultsAvailable, mapVisible]);
+
+    useEffect(() => {
+        setMapDrawFailed(false);
+    }, [mapKey, mapVisible]);
+
+    useEffect(() => {
+        if (profile || directory || !mapVisible || !resultsAvailable || noMapMatches || mapData?.key === mapKey) return;
         const controller = new AbortController();
-        const query = new URLSearchParams({ group_by: 'pharmacy', page, per_page: perPage, radius: filters.radius,
-            in_stock: filters.inStock ? '1' : '0', open_now: filters.open ? '1' : '0' });
-        if (search) query.set('search', search);
-        if (medicineId) query.set('medicine_id', medicineId);
-        if (browsePharmacies) query.set('browse_pharmacies', '1');
-        if (filters.governorate) query.set('governorate', filters.governorate);
-        if (filters.city) query.set('city', filters.city);
-        if (filters.insurer && filters.insurer !== 'none') query.set('insurer_id', filters.insurer);
-        else query.set('no_insurance', filters.insurer === 'none' ? '1' : '0');
-        if (mapOpen) query.set('include_map', '1');
-        if (ignoreSavedLocation) query.set('ignore_saved_location', '1');
-        if (searchPin) {
-            query.set('latitude', searchPin.latitude);
-            query.set('longitude', searchPin.longitude);
+        const query = new URLSearchParams(mapKey);
+        query.set('map_only', '1');
+        request('/medicines/search', { query, signal: controller.signal }).then(({ map_points }) => {
+            if (!controller.signal.aborted) setMapData({ key: mapKey, points: map_points });
+        }).catch(() => {
+            if (!controller.signal.aborted) setMapData({ key: mapKey, failed: true });
+        });
+        return () => controller.abort();
+    }, [profile, directory, mapVisible, resultsAvailable, noMapMatches, mapKey, mapData]);
+
+    useEffect(() => {
+        if (profile || directory) return;
+        if (awaitingSearch) {
+            setResults(null);
+            setResultsKey(null);
+            setLoading(false);
+            setError('');
+            return;
         }
+        const controller = new AbortController();
+        const query = new URLSearchParams(mapKey);
+        query.set('page', page);
+        query.set('per_page', perPage);
+        if (shouldIncludeMap()) query.set('include_map', '1');
+        if (needsMatches()) query.set('matches', 'include');
         const url = new URL(window.location.href);
-        for (const name of ['search', 'medicine_id', 'radius', 'governorate', 'city', 'insurer_id', 'no_insurance', 'in_stock', 'open_now']) {
+        for (const name of ['search', 'medicine_id', 'radius', 'governorate', 'city', 'insurer_id', 'no_insurance', 'in_stock', 'open_now', 'sort']) {
             const value = query.get(name);
             if (value === null) url.searchParams.delete(name);
             else url.searchParams.set(name, value);
@@ -302,44 +245,39 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
         else url.searchParams.delete('location');
         if (corrected) url.searchParams.set('smart_correction', '1');
         else url.searchParams.delete('smart_correction');
-        url.searchParams.set('catalog_view', view);
+        url.searchParams.delete('catalog_view');
         url.searchParams.set('per_page', perPage);
         window.history.replaceState(window.history.state, '', url);
-        const languageLink = document.querySelector('[data-customer-language]');
-        if (languageLink) {
-            url.searchParams.set('lang', arabic ? 'en' : 'ar');
-            languageLink.href = url.href;
-        }
         setLoading(true);
         setError('');
-        setMapFailed(false);
-        const requestResults = () => request('/medicines/search', { query, signal: controller.signal });
-        requestResults().catch(async exception => {
-            if (!mapOpen || controller.signal.aborted) throw exception;
+        request('/medicines/search', { query, signal: controller.signal }).catch(error => {
+            if (controller.signal.aborted || !query.has('include_map') || !(error.status >= 500)) throw error;
+            // A map error should still leave the list usable.
             query.delete('include_map');
-            const response = await requestResults();
-            if (!controller.signal.aborted) setMapFailed(true);
-            return response;
+            return request('/medicines/search', { query, signal: controller.signal });
         }).then(response => {
             if (controller.signal.aborted) return;
-            if (filters.governorate && !matchingGovernorates(response).includes(filters.governorate)) {
-                updateFilters({ governorate: '', city: '' });
-                return;
-            }
-            if (!mapOpen && page > response.meta.last_page) {
+
+            if (page > response.meta.last_page) {
                 setPage(response.meta.last_page);
                 return;
             }
+            if (Array.isArray(response.map_points)) {
+                setMapData({ key: mapKey, points: response.map_points });
+            }
+            if (response.matches) setMatchPage({ key: matchKey, value: response.matches });
             setResults(response);
+            setResultsKey(mapKey);
         }).catch(exception => {
             if (controller.signal.aborted) return;
             setResults(null);
+            setResultsKey(null);
             setError(exception.message);
         }).finally(() => {
             if (!controller.signal.aborted) setLoading(false);
         });
         return () => controller.abort();
-    }, [search, medicineId, filters, page, view, perPage, mapOpen, searchPin, ignoreSavedLocation, browsePharmacies, corrected]);
+    }, [profile, directory, awaitingSearch, search, medicineId, matchKey, mapKey, page, perPage, ignoreSavedLocation, corrected]);
 
     function updateFilters(change) {
         setPage(1);
@@ -348,28 +286,35 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
 
     function changePageSize(size) {
         setPage(1);
-        setSizes(current => ({ ...current, [view]: size }));
+        setPerPage(size);
     }
 
     function submitSearch(event) {
         event.preventDefault();
-        showSearch(input.trim());
+        const term = input.trim();
+        if (term && browseMode) updateFilters({ inStock: true });
+        showSearch(term);
+    }
+
+    function submitSmartSearch(term) {
+        if (browseMode) updateFilters({ inStock: true });
+        showSearch(term, null, true);
     }
 
     function showSearch(term, id = null, wasCorrected = false) {
+        setReturnProfile(null);
         setCorrected(wasCorrected);
+        if (term !== search) setMatchPage(null);
+        setPicking(false);
+        setPreferredPack(null);
+        setHighlight(null);
+        setMapPharmacyId(null);
+        resultsReturn.current = null;
         setMapOpen(false);
         setInput(term);
         setPage(1);
         setSearch(term);
         setMedicineId(id);
-    }
-
-    function openFilters(event) {
-        openedBy.current = event.currentTarget;
-        setDraft(filters);
-        setDraftSize(perPage);
-        dialog.current.showModal();
     }
 
     function changeSearchLocation(mode, pin = null) {
@@ -381,122 +326,182 @@ export default function MedicineResults({ startingSearch, busy, cart, onAdd }) {
         }
     }
 
-    function closeMap() {
-        setMapOpen(false);
-        requestAnimationFrame(() => mapTrigger.current?.focus({ preventScroll: true }));
+    function resetFilters() {
+        updateFilters({ ...defaultFilters, inStock: !browseMode });
+        changePageSize(defaultPageSize);
+        setSearchPin(null);
+        setIgnoreSavedLocation(true);
     }
 
-    const browsing = results?.meta.view === 'catalog';
+    function openMobileMap(pharmacyId = null, part = 'image') {
+        if (mapData?.failed) setMapData(null);
+        resultsReturn.current = { top: window.scrollY, pharmacyId, part };
+        setMapPharmacyId(pharmacyId);
+        setMapOpen(true);
+    }
+
+    function closeMap() {
+        setPicking(false);
+        setMapPharmacyId(null);
+        setMapOpen(false);
+    }
+
+    function pickLocation() {
+        setPicking(true);
+        setMapPharmacyId(null);
+        if (!desktop && !mapOpen) openMobileMap();
+    }
+
+    function chooseMapCenter(pin) {
+        changeSearchLocation('temporary', pin);
+        closeMap();
+    }
+
     const scope = results?.meta.scope;
 
-    const showPharmacyList = !mapOpen || mapFailed;
-    const layoutLabel = view === 'cards' ? words.switchToList : words.switchToCards;
+    const showPharmacyList = !mapOpen || !mapVisible;
+    function showProfile(id, pharmacyId = null, choosePack = false) {
+        const url = new URL(location.href);
+        if (id) {
+            profileScroll.current = window.scrollY;
+            url.searchParams.set('catalog_item', id);
+        } else url.searchParams.delete('catalog_item');
+        if (pharmacyId) url.searchParams.set('from_pharmacy', pharmacyId);
+        else url.searchParams.delete('from_pharmacy');
+        history.replaceState(history.state, '', url);
+        setProfile(id);
+        setProfilePharmacy(pharmacyId);
+        setChooseAnotherPack(choosePack);
+    }
 
-    return <section className={'medicine-results' + (mapOpen ? ' medicine-map-open' : '')} aria-labelledby="medicine-results-title"
-        onKeyDown={event => { if (mapOpen && event.key === 'Escape' && !dialog.current?.open) closeMap(); }}>
-        <div className="medicine-search-layout">
-            <div className="medicine-search-intro">
-                <h1 className="sr-only" id="medicine-results-title">{words.title}</h1>
-                <div className="medicine-search-controls">
-                    <form className="medicine-search-field" role="search" onSubmit={submitSearch}>
-                        <button type="button" className="medicine-filter-trigger" ref={sheetTrigger} aria-haspopup="dialog"
-                            title={words.filters} aria-label={words.filters} onClick={openFilters}><Icon name="adjust" /></button>
-                        <PrescriptionSearchField href={prescriptionUrl}>
-                            <input ref={searchInput} type="search" aria-label={words.name} placeholder={words.name} dir="auto" maxLength={150}
-                                value={input} onChange={event => setInput(event.target.value)} />
-                        </PrescriptionSearchField>
-                        <button className="button primary medicine-search-submit" type="submit" aria-label={words.search}
-                            title={words.search}><Icon name="search" /></button>
-                    </form>
-                    <SmartMedicineSearch getInput={() => searchInput.current} onSearch={(term, changed) => showSearch(term, null, changed)} />
-                </div>
-                <CustomerSearchAddress searchPin={searchPin} location={results?.meta.location}
-                    onPinChange={pin => changeSearchLocation(pin ? 'temporary' : 'clear', pin)}
-                    onUseSaved={() => changeSearchLocation('saved')} />
-                {!mapOpen && <Notice error>{error}</Notice>}
-            </div>
-            <MedicineSearchSidebar {...{ words, arabic, filters, results, insurers, browseMode, perPage, insurersError }}
-                onChange={updateFilters} onPageSizeChange={changePageSize}
-                onReset={() => { updateFilters(defaultFilters); changePageSize(defaultPageSizes[view]); }} />
-            <div className="medicine-result-list" aria-busy={loading}>
-                {mapOpen && <div className="medicine-mobile-map-toolbar">
-                    <button type="button" className="medicine-icon medicine-map-back" ref={mobileMapBack} aria-label={words.backToResults}
-                        title={words.backToResults} onClick={closeMap}><Icon name="arrow" /></button>
-                    <h2>{words.mapLabel}</h2>
-                    <button type="button" className="medicine-icon" aria-haspopup="dialog" aria-label={words.filters}
-                        title={words.filters} onClick={openFilters}><Icon name="adjust" /></button>
-                </div>}
-                <div className="medicine-catalog-toolbar">
-                    <h2 className="medicine-catalog-title" id="medicine-catalog-title">{browseMode && !browsePharmacies ? words.catalog : words.pharmacyResults}</h2>
-                    <div className="medicine-result-actions">
-                        {(!browseMode || browsePharmacies) && !mapOpen && <button type="button" className="medicine-icon"
-                            aria-label={words.backToCatalog} title={words.backToCatalog}
-                            onClick={() => {
-                                updateFilters(defaultFilters);
-                                showSearch('');
-                            }}><Icon name="medicines" /></button>}
-                        <button type="button" className={'medicine-icon' + (mapOpen ? ' medicine-map-back' : '')}
-                            ref={mapTrigger} aria-label={mapOpen ? words.backToResults : words.showMap}
-                            title={mapOpen ? words.backToResults : words.showMap} onClick={mapOpen ? closeMap : () => setMapOpen(true)}>
-                            {mapOpen ? <Icon name="arrow" /> : <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"
-                                fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15" />
-                            </svg>}
-                        </button>
-                        {!mapOpen && <button type="button" className="medicine-icon" aria-label={layoutLabel} title={layoutLabel}
-                            onClick={() => { setPage(1); setView(view === 'cards' ? 'list' : 'cards'); }}>
-                            <Icon name={view === 'cards' ? 'menu' : 'overview'} />
-                        </button>}
-                    </div>
-                </div>
-                {mapOpen && <Notice error>{error}</Notice>}
-                {!mapOpen && corrected && <p role="status" className="medicine-smart-correction">
+    function showPackAvailability(pack, term) {
+        showProfile(null);
+        setFilters({ ...defaultFilters, radius: 'all', inStock: true });
+        setResults(null);
+        showSearch(term, String(pack.id));
+        setPreferredPack(pack);
+        setReturnProfile({ id: pack.id, pharmacy: profilePharmacy });
+        window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+    function pickMatch(pack) {
+        setPreferredPack(pack);
+        setMedicineId(pack ? String(pack.id) : null);
+        setPage(1);
+        setHighlight(null);
+        setMapPharmacyId(null);
+    }
+
+    const refreshing = dedicatedSearch && !resultsAvailable && !error;
+    const medicines = new Map();
+    if (preferredPack) medicines.set(String(preferredPack.id), preferredPack);
+    const visiblePharmacies = refreshing ? [] : (results?.data ?? []);
+    for (const pharmacy of visiblePharmacies) {
+        for (const listing of pharmacy.listings ?? []) medicines.set(String(listing.medicine.id), listing.medicine);
+    }
+    if (profile) return <>
+        <div className="medicine-profile-page">
+            <MedicineProfilePanel key={profile} id={profile} language={arabic ? 'ar' : 'en'} choosePack={chooseAnotherPack}
+                pharmacyUrl={profilePharmacy ? `/pharmacies/${profilePharmacy}?lang=${arabic ? 'ar' : 'en'}` : null}
+                onBack={() => {
+                    showProfile(null);
+                    if (browseMode && !browsePharmacies) {
+                        requestAnimationFrame(() => window.scrollTo({ top: profileScroll.current, behavior: 'instant' }));
+                        return;
+                    }
+                    setFilters(defaultFilters);
+                    setResults(null);
+                    showSearch('');
+                }} onSelect={showPackAvailability} />
+        </div>
+        <CustomerHomeFooter language={arabic ? 'ar' : 'en'} searchTarget={'/search?lang=' + (arabic ? 'ar' : 'en') + '#medicine-query'} />
+    </>;
+    if (directory) return <Suspense fallback={<p role="status">{words.loading}</p>}>
+        <MedicineDirectory language={arabic ? 'ar' : 'en'} prescriptionUrl={prescriptionUrl}
+            onOpenMedicine={id => showProfile(id)} />
+    </Suspense>;
+    const resultsMap = mapFailed || error ? <Notice error>{words.mapUnavailable}</Notice> : <>
+        <SearchMapSkeleton label={words.mapLoading} />
+        {(mapPoints || noMapMatches) && <Suspense fallback={null}>
+            <MedicineSearchMap referenceMode pharmacies={pins} words={words} localizedName={localizedName}
+                onUnavailable={mapUnavailable} highlight={highlight}
+                focusedPharmacyId={mapOpen ? mapPharmacyId : null}
+                preferNearest={mapPharmacyId === null && Boolean(results?.meta.location?.source) && ['recommended', 'distance'].includes(filters.sort)}
+                governorate={filters.governorate} city={filters.city}
+                {...{ picking, searchPin }} onChoosePoint={chooseMapCenter} onCancelPoint={closeMap} />
+            {!pins.length && !picking && <p className="reference-search-map-message" role="status">{missingPins ? words.unmapped(missingPins) : words.noMapPoints}</p>}
+        </Suspense>}
+    </>;
+
+    return <><section className="medicine-results reference-search-results" aria-labelledby="medicine-results-title"
+        data-dedicated-search={dedicatedSearch || undefined}
+        data-empty={dedicatedSearch && !mapVisible && (awaitingSearch || noResults)}
+        style={{ '--reference-search-height': controlHeight + 'px' }}
+        onKeyDown={event => { if ((mapOpen || picking) && event.key === 'Escape' && !event.target.closest('dialog')) closeMap(); }}>
+        <div className="reference-search-band" ref={controlsRef}>
+            <h1 className="sr-only" id="medicine-results-title">{words.title}</h1>
+            <MedicineSearchControls {...{ words, arabic, input, setInput, submitSearch, submitSmartSearch, searchInput, prescriptionUrl, filters, results,
+                updateFilters, searchPin, changeSearchLocation }} canSort={!browseMode} reset={resetFilters}
+                onPickOnMap={mapFailed ? undefined : pickLocation} />
+            {error && <Notice error>{error}</Notice>}
+        </div>
+        <div ref={resultsBodyRef} className={`reference-search-body${besideResults ? ' has-map' : ''}`}>
+            {!desktop && (mapVisible || (!noMapMatches && (!browseMode || browsePharmacies))) && <button type="button" className="reference-mobile-map-toggle"
+                ref={mapTrigger} aria-expanded={mapOpen} onClick={mapOpen ? closeMap : () => openMobileMap()}>
+                {mapOpen ? words.backToResults : words.showMap}
+            </button>}
+            {awaitingSearch && showPharmacyList && <div className="reference-search-empty">
+                <h2>{arabic ? 'ابحث عن دوائك' : 'Find your medicine'}</h2>
+                <p>{arabic ? 'أدخل اسم الدواء أو المادة الفعّالة للعثور على الصيدليات.' : 'Enter a medicine or active ingredient to find pharmacies.'}</p>
+            </div>}
+            {!awaitingSearch && showPharmacyList && <div ref={resultsListRef} className="medicine-result-list reference-search-list" aria-busy={loading}>
+                {returnProfile && !unavailablePack && <button type="button" className="reference-mobile-map-toggle" onClick={() => showProfile(returnProfile.id, returnProfile.pharmacy)}>
+                    {arabic ? 'العودة إلى تفاصيل الدواء' : 'Back to medicine details'}
+                </button>}
+                {corrected && <p role="status" className="medicine-smart-correction">
                     {words.didYouMean} <strong><bdi>{search}</bdi></strong>{words.questionMark}
                 </p>}
-                {loading ? <p role="status">{words.loading}</p> : results && <>
-                    <p role="status">
-                        {scope === 'area' ? (results.data.length > 0 ? words.area(filters.city || filters.governorate) : null)
-                            : browsing && scope === 'local' ? null : words[scope]}
-                        {results.data.length === 0 && <span className="medicine-empty-message">
-                            {browsePharmacies ? words.noPharmacies : browsing ? words.catalogEmpty : words.empty}
-                        </span>}
-                    </p>
-                    {mapOpen && mapFailed && <Notice error>{words.mapUnavailable}</Notice>}
-                    {browsing && showPharmacyList ? <section aria-labelledby="medicine-catalog-title">
-                        <p className="medicine-meta">{words.catalogCount(results.meta.total)}</p>
-                        <div className={'medicine-catalog-grid' + (view === 'list' ? ' medicine-catalog-list' : '')}>
-                            {results.data.map(medicine => <CatalogCard key={medicine.id} medicine={medicine} words={words} listView={view === 'list'}
-                                onSelect={(id, name) => showSearch(name, String(id))} />)}
-                        </div>
-                    </section> : showPharmacyList ? <>
-                        {results.data.map(pharmacy => <PharmacyCard key={pharmacy.id} pharmacy={pharmacy} busy={busy}
-                            cart={cart} onAdd={onAdd} compact={!mapOpen && view === 'list'} mapFallback={mapOpen} />)}
-                    </> : <>
-                        {missingPins > 0 && <p role="status" className="medicine-map-notice">{words.unmapped(missingPins)}</p>}
-                        {!pins.length ? <p role="status" className="medicine-map-notice">{words.noMapPoints}</p>
-                            : <Suspense fallback={<p role="status">{words.mapLoading}</p>}>
-                                <MedicineSearchMap pharmacies={pins} words={words} localizedName={localizedName}
-                                    onUnavailable={mapUnavailable} fitAll={scope !== 'local' && scope !== 'expanded'} />
-                            </Suspense>}
-                    </>}
+                {matches?.total > 1 ? <SearchMedicineMatches key={matchKey} queryKey={matchKey} matches={matches}
+                    arabic={arabic} selectedId={medicineId} onPick={pickMatch}
+                    onPage={value => setMatchPage({ key: matchKey, value })} />
+                    : !browseMode && <SearchResultSummary {...{ medicines, arabic }} selectedId={medicineId}
+                        onPick={id => pickMatch(medicines.get(String(id)) ?? null)}
+                        onReset={dedicatedSearch && medicineId && search ? () => pickMatch(null) : null} />}
+                <div className="reference-results-title">
+                    <h2 id="medicine-catalog-title">{arabic ? 'الصيدليات' : 'Pharmacies'}</h2>
+                    {results && !refreshing && <span className="reference-result-count" role="status">{new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO').format(results.meta.total)} {arabic ? 'نتيجة' : (results.meta.total === 1 ? 'result' : 'results')}</span>}
+                </div>
+                {refreshing || (loading && !results) ? <p role="status" className={refreshing ? 'search-list-loading' : undefined}>{words.loading}</p> : results && <>
+                    {['expanded', 'country'].includes(scope) && <p className="medicine-meta" role="status">{words[scope]}</p>}
+                    {unavailablePack && <div className="reference-pack-empty">
+                        <p role="status">{arabic ? 'لا توجد صيدليات توفّر هذه العبوة ' : 'No pharmacies have this pack '}
+                            {nationwideStockSearch ? (arabic ? 'حاليًا.' : 'in stock right now.')
+                                : (arabic ? 'ضمن الفلاتر الحالية.' : 'in stock with the current filters.')}
+                            <strong><bdi>{localizedName(unavailablePack)}</bdi> · <bdi>{strengthFor(unavailablePack) || '—'}</bdi>
+                                {' · '}<bdi>{sizeFor(unavailablePack) || '—'}</bdi></strong></p>
+                        <button type="button" className="reference-mobile-map-toggle"
+                            onClick={() => showProfile(medicineId, returnProfile?.pharmacy, true)}>
+                            {arabic ? 'اختيار عبوة أخرى' : 'Choose another pack'}
+                        </button>
+                    </div>}
+                    {!results.data.length && !unavailablePack && <div className="reference-search-empty" role="status">
+                        <h3>{words.emptyTitle}</h3>
+                        <p>{browsePharmacies ? words.noPharmacies : words.empty}</p>
+                        {search && !corrected && <p>{words.emptyHelp}</p>}
+                        <a href={'/medicine-directory?lang=' + (arabic ? 'ar' : 'en')}>{words.catalog}</a>
+                    </div>}
+                    <div className="reference-pharmacy-grid">
+                        {visiblePharmacies.map(pharmacy => <PharmacyCard dedicatedSearch={dedicatedSearch} key={pharmacy.id} pharmacy={pharmacy} {...{ busy, quantityFor, onAdd }}
+                            onOpenMap={!desktop && !mapFailed && hasMapCoordinates(pharmacy) ? openMobileMap : undefined}
+                            onHighlight={id => { if (desktop && matchMedia('(hover: hover)').matches) setHighlight(id); }} />)}
+                    </div>
                 </>}
-                {showPharmacyList && results?.meta.last_page > 1 && <ResultsPagination key={results.meta.current_page + ':' + results.meta.last_page}
-                    current={results.meta.current_page} last={results.meta.last_page} loading={loading} onPage={setPage} />}
-            </div>
+                {!refreshing && results?.meta.total > perPage && <ResultsPagination key={results.meta.current_page + ':' + results.meta.last_page}
+                    current={results.meta.current_page} last={results.meta.last_page} loading={loading} onPage={setPage}
+                    perPage={perPage} onPageSize={changePageSize} />}
+            </div>}
+            {mapVisible && <aside className="reference-search-map-frame" aria-label={words.mapLabel}>
+                {resultsMap}
+            </aside>}
         </div>
-        <dialog ref={dialog} className="medicine-filter-sheet" aria-labelledby="medicine-mobile-filters"
-            onClose={() => (openedBy.current ?? sheetTrigger.current)?.focus()}>
-            <div className="medicine-filter-heading"><h2 id="medicine-mobile-filters">{words.filters}</h2>
-                <button type="button" onClick={() => { setDraft(defaultFilters); setDraftSize(defaultPageSizes[view]); }}>{words.clear}</button>
-                <button type="button" className="medicine-icon" aria-label={words.close} onClick={() => dialog.current.close()}><Icon name="close" /></button></div>
-            <FilterFields filters={draft} results={results} insurers={insurers} browseMode={browseMode} words={words} arabic={arabic}
-                onChange={change => setDraft(current => ({ ...current, ...change }))} />
-            <PageSizeField value={draftSize ?? perPage} onChange={setDraftSize} label={words.perPage} />
-            <button type="button" className="button primary" onClick={() => {
-                updateFilters(draft);
-                if (draftSize !== null) changePageSize(draftSize);
-                dialog.current.close();
-            }}>{words.apply}</button>
-        </dialog>
-    </section>;
+    </section><CustomerHomeFooter language={arabic ? 'ar' : 'en'} searchTarget="#medicine-query" /></>;
 }

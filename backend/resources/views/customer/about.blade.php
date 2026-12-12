@@ -16,7 +16,6 @@
         </div>
         <div class="information-preview">
             <div class="information-panel">
-                <img class="information-map-image" src="{{ asset('images/customer/map-preview.png') }}" alt="">
                 <h2>{{ $arabic ? 'خطّط لزيارة الصيدلية' : 'Plan your pharmacy visit' }}</h2>
                 <p>{{ $arabic ? 'تحقّق من الموقع وساعات العمل والتوفر قبل أن تذهب.' : 'Check the location, opening hours, and reported availability before you go.' }}</p>
             </div>

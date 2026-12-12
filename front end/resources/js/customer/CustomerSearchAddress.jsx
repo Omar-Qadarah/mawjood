@@ -50,7 +50,7 @@ const placesCopy = arabic ? {
     source: 'Photon looks up search text and selected pins in OpenStreetMap.',
 };
 
-export default function CustomerSearchAddress({ onSaved, manage = false, searchPin, onPinChange, location, onUseSaved, savedAddress }) {
+export default function CustomerSearchAddress({ onSaved, manage = false, compact = false, onPickOnMap, searchPin, onPinChange, location, onUseSaved, savedAddress }) {
     const dialog = useRef(null);
     const titleId = useId();
     const resultsId = useId();
@@ -237,7 +237,7 @@ export default function CustomerSearchAddress({ onSaved, manage = false, searchP
         }
     }
 
-    function locate() {
+    function locate(commit = false) {
         if (!window.isSecureContext || !navigator.geolocation) {
             setError(copy.locationUnavailable);
             return;
@@ -247,6 +247,16 @@ export default function CustomerSearchAddress({ onSaved, manage = false, searchP
         setError('');
         navigator.geolocation.getCurrentPosition(({ coords }) => {
             if (requestId !== locationRequest.current) return;
+            if (commit) {
+                setLocating(false);
+                const { latitude, longitude } = coords;
+                if (latitude < 29 || latitude > 33.5 || longitude < 34.9 || longitude > 39.4) {
+                    setError(copy.locationUnavailable);
+                    return;
+                }
+                onPinChange({ latitude, longitude });
+                return;
+            }
             placePin({ latitude: coords.latitude, longitude: coords.longitude });
             setCenter([coords.latitude, coords.longitude]);
         }, () => {
@@ -270,10 +280,14 @@ export default function CustomerSearchAddress({ onSaved, manage = false, searchP
                 <button type="button" className="customer-profile-danger" disabled={busy} aria-haspopup="dialog"
                     onClick={() => { close(); open(true); }}><Icon name="delete" />{copy.removeSaved}</button>
             </>}
-        </TablePopover> : <button ref={trigger} type="button" className="button secondary" disabled={busy} aria-haspopup="dialog"
-            onClick={() => open()}><Icon name="location" />{searchLocation ? copy.searchLocation : temporary ? placesCopy.title
+        </TablePopover> : <button ref={trigger} type="button" className="button secondary" disabled={busy} aria-haspopup={onPickOnMap ? undefined : 'dialog'}
+            onClick={onPickOnMap ?? (() => open())}><Icon name="location" />{compact ? (arabic ? 'حدّد موقعك على الخريطة' : 'Set location on map') : searchLocation ? copy.searchLocation : temporary ? placesCopy.title
                 : manage ? copy.addSaved : copy.trigger}</button>}
-        {searchLocation && <span className="medicine-location-status" role="status" dir="auto">
+        {compact && <button type="button" className="button secondary" disabled={locating} onClick={() => locate(true)}>
+            {locating ? copy.locating : copy.device}
+        </button>}
+        {compact && error && !active && <span role="status" className="reference-search-location-error">{error}</span>}
+        {searchLocation && !compact && <span className="medicine-location-status" role="status" dir="auto">
             {searchPin ? copy.temporaryLocation : usingSaved ? location.saved_city : copy.nationwide}
         </span>}
         {searchLocation && canRestore && <button type="button" className="button secondary" onClick={onUseSaved}>
@@ -348,7 +362,7 @@ export default function CustomerSearchAddress({ onSaved, manage = false, searchP
                 {!temporary && ['city', 'street', 'building'].map(field => <Field key={field} label={copy[field]}>
                     <input name={field} maxLength={field === 'street' ? 150 : 100} defaultValue={address?.[field]} required />
                 </Field>)}
-                <button type="button" className="button secondary" disabled={locating} onClick={locate}>
+                <button type="button" className="button secondary" disabled={locating} onClick={() => locate()}>
                     <Icon name="location" />{locating ? copy.locating : copy.device}
                 </button>
                 <Suspense fallback={<p role="status">{copy.loading}</p>}>
