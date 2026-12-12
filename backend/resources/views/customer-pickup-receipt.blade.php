@@ -61,9 +61,9 @@
     @endif
     <p class="payment"><strong>Payment</strong>
         @if ($stripeTestAmountUsd !== null)
-            Paid in Stripe test mode · USD {{ $stripeTestAmountUsd }}
+            Paid via Stripe (simulation) · USD {{ $stripeTestAmountUsd }}
         @else
-            Pay at pickup
+            Paid in cash at pickup
         @endif
     </p>
 </body>

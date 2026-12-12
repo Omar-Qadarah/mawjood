@@ -20,7 +20,7 @@ class ReservationResource extends JsonResource
 
         $this->resource->loadMissing([
             'items.inventoryItem.medicine:id,name_ar', 'pharmacy:id,name_en,name_ar,status,phone,city,address,license_no',
-            'sandboxPayment:id,reservation_id,usd_cents,expires_at,paid_at,stripe_session_id',
+            'sandboxPayment:id,reservation_id,usd_cents,expires_at,paid_at,stripe_session_id,expiry_refund_status',
         ]);
         $refund = $this->sandboxPayment?->paid_at
             ? ReservationNotification::where('reservation_id', $this->id)->where('event', 'refunded')->first(['occurred_at']) : null;
@@ -55,6 +55,7 @@ class ReservationResource extends JsonResource
             'reusable_pickup_documents' => ! empty($remaining['items']) && $history->reusablePickupDocuments($chain) !== null,
             'prescription_remainder' => ! empty($remaining['items']) ? array_diff_key($remaining, ['accounted_failed_ids' => true]) : null,
             'status' => $this->status->value,
+            'payment_status' => $this->resource->paymentStatus(),
             'pharmacy_score' => $this->pharmacy_score,
             'pharmacy_review_comment' => $this->pharmacy_review_comment,
             'status_changed_at' => $this->status_changed_at,

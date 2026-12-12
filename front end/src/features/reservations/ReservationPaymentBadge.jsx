@@ -1,4 +1,5 @@
 const labels = {
+    cash_paid: ['مدفوع', 'Paid', 'completed'],
     card_paid: ['مدفوع', 'Paid', 'completed'],
     card_pending: ['بانتظار الدفع', 'Awaiting payment', 'pending'],
     card_unpaid: ['غير مدفوع', 'Unpaid', 'expired'],

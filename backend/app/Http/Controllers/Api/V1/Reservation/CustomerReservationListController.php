@@ -28,7 +28,7 @@ class CustomerReservationListController extends Controller
         $rows = Reservation::query()->where('user_id', $user->id)
             ->orderBy('id')->get(['id', 'user_id', 'continued_from_reservation_id', 'status', 'pharmacy_id',
                 'code', 'created_at', 'prescription_remainder', 'response_deadline', 'pickup_deadline', 'decline_reason_code',
-                'subtotal', 'service_fee', 'pricing_currency']);
+                'subtotal', 'service_fee', 'pricing_currency', 'pickup_payment_method']);
 
         foreach ($rows as $reservation) {
             $root = $rootById[$reservation->continued_from_reservation_id] ?? $reservation->id;
@@ -49,7 +49,7 @@ class CustomerReservationListController extends Controller
             'pharmacy:id,name_en,name_ar,status,phone,license_no',
             'items:id,reservation_id,inventory_item_id,medicine_name_snapshot,quantity',
             'items.inventoryItem.medicine:id,name_ar',
-            'sandboxPayment:id,reservation_id,expires_at,paid_at,usd_cents,stripe_session_id',
+            'sandboxPayment:id,reservation_id,expires_at,paid_at,usd_cents,stripe_session_id,expiry_refund_status',
         ]);
         $pageReservations->where('status', ReservationStatus::Cancelled)
             ->load('cancellationAudit:id,subject_id,new_values');
@@ -86,6 +86,7 @@ class CustomerReservationListController extends Controller
             'id' => $reservation->id,
             'code' => $reservation->code,
             'status' => $reservation->status,
+            'payment_status' => $reservation->paymentStatus(),
             'pharmacy' => $reservation->pharmacy?->name_en,
             'pharmacy_ar' => $reservation->pharmacy?->name_ar,
             'pharmacy_contact_url' => $reservation->pharmacy?->contactPhone() !== null

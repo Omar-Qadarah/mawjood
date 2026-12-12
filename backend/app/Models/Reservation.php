@@ -95,6 +95,26 @@ class Reservation extends Model
                 ->where('pickup_deadline', '>', $now)->where('pickup_deadline', '<=', $cutoff)));
     }
 
+    public function paymentStatus(): ?string
+    {
+        $payment = $this->sandboxPayment;
+        if ($payment?->paid_at) {
+            return match ($payment->expiry_refund_status) {
+                'succeeded' => 'card_refunded',
+                'partial' => 'card_partially_refunded',
+                default => 'card_paid',
+            };
+        }
+
+        if ($this->pickup_payment_method === 'card') {
+            return $this->status === ReservationStatus::Confirmed && $this->pickup_deadline?->isFuture()
+                ? 'card_pending' : 'card_unpaid';
+        }
+
+        // Older cash pickups have no explicit payment method.
+        return $this->status === ReservationStatus::Completed ? 'cash_paid' : null;
+    }
+
     public function pricing(): ?array
     {
         if ($this->subtotal === null) {

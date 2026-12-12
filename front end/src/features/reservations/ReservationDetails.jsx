@@ -43,6 +43,7 @@ export default function ReservationDetails({
     const awaitingDocuments = missing.length
         ? t('في انتظار أن يرفع العميل ', 'Waiting for the customer to upload: ') + missing.map(documentName).join(t(' و', ' and ')) + '.' : '';
     const reviewed = item.documents ? kinds.filter(kind => item.documents[kind] === 'reviewed').length : 0;
+    const activeHold = item.state === 'pending' || item.state === 'confirmed';
     const approvalProblem = [
         item.medicines.some(medicine => medicine.held < medicine.wanted)
             ? t('التأكيد متوقف لوجود كمية ناقصة.', 'Confirmation is blocked by a stock shortage.') : '',
@@ -120,16 +121,16 @@ export default function ReservationDetails({
                     <div className="owner-today-medicine" key={medicine.name.en + medicine.pack.en}>
                         <div><strong>{medicine.name[language]}</strong><small>{medicine.pack[language]}</small>
                             {medicine.requiresPrescription && <span className="owner-today-med-badge">{t('يحتاج وصفة', 'Prescription required')}</span>}
-                            {medicine.held < medicine.wanted && <span className="owner-today-med-badge" data-short>{t('كمية ناقصة', 'Quantity short')}</span>}
+                            {activeHold && medicine.held < medicine.wanted && <span className="owner-today-med-badge" data-short>{t('كمية ناقصة', 'Quantity short')}</span>}
                         </div>
                         <dl><div><dt>{t('المطلوب', 'Requested')}</dt><dd>{packs(medicine.wanted)}</dd></div>
-                            <div><dt>{t('المحجوز', 'Held')}</dt><dd>{packs(medicine.held)}</dd></div></dl>
+                            {activeHold && <div><dt>{t('المحجوز', 'Held')}</dt><dd>{packs(medicine.held)}</dd></div>}</dl>
                     </div>
                 ))}</div>
                 <div className="owner-today-between"><span>{t('إجمالي الحجز', 'Reservation total')}</span>
                     <strong><bdi>{item.total}</bdi> {t('د.أ', 'JOD')}</strong></div>
                 {item.paymentStatus && <div className="owner-today-between">
-                    <span>{t('الدفع عبر Stripe', 'Stripe payment')}</span>
+                    <span>{item.paymentStatus === 'cash_paid' ? t('نقدًا عند الاستلام', 'Cash at pickup') : t('الدفع عبر Stripe', 'Stripe payment')}</span>
                     <ReservationPaymentBadge status={item.paymentStatus} language={language} />
                 </div>}
             </section>
@@ -202,7 +203,7 @@ export default function ReservationDetails({
                 <input id={id + '-code'} className="owner-today-code" dir="ltr" inputMode="numeric" autoComplete="off" value={pickup.code}
                     disabled={locked} aria-invalid={Boolean(pickup.error || locked)} onChange={event => setPickup({ ...pickup, error: '',
                         code: event.target.value.replace(/[٠-٩]/g, digit => '٠١٢٣٤٥٦٧٨٩'.indexOf(digit)).replace(/\D/g, '').slice(0, 6) })} />
-                {!live && <small>{t('رمز التجربة', 'Demo code')} <bdi>{demoCode}</bdi></small>}
+                {!live && <small>{t('رمز المعاينة', 'Preview code')} <bdi>{demoCode}</bdi></small>}
                 {(locked || pickup.error) && <p className="owner-today-warning" role="alert">{errors[locked ? 'locked' : pickup.error]}</p>}
                 <div className="owner-today-actions"><button className="owner-today-primary" type="submit" disabled={locked}>{t('تأكيد الاستلام', 'Confirm pickup')}</button></div>
             </form>)}

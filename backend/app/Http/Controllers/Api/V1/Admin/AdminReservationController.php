@@ -16,7 +16,6 @@ use App\Http\Resources\Api\V1\Admin\ReservationBookerResource;
 use App\Http\Resources\Api\V1\Admin\ReservationResource;
 use App\Models\AuditLog;
 use App\Models\Reservation;
-use App\Models\ReservationSandboxPayment;
 use App\Support\AdminPageSize;
 use App\Support\AdminTableSort;
 use App\Support\AmmanDates;
@@ -155,17 +154,20 @@ class AdminReservationController extends Controller
                 'reservation' => 'id',
                 'booked_at' => $byCompletion ? 'status_changed_at' : 'created_at',
                 'pharmacy_ar' => DB::raw('(SELECT name_ar FROM pharmacies WHERE pharmacies.id = reservations.pharmacy_id)'),
-                'payment' => ReservationSandboxPayment::query()
-                    ->whereColumn('reservation_id', 'reservations.id')
-                    ->selectRaw("CASE
-                        WHEN paid_at IS NOT NULL THEN CASE expiry_refund_status
-                            WHEN 'succeeded' THEN 'card_refunded'
-                            WHEN 'partial' THEN 'card_partially_refunded'
-                            ELSE 'card_paid' END
+                'payment' => DB::query()->selectRaw("COALESCE(
+                    (SELECT CASE expiry_refund_status
+                        WHEN 'succeeded' THEN 'card_refunded'
+                        WHEN 'partial' THEN 'card_partially_refunded'
+                        ELSE 'card_paid' END
+                     FROM reservation_sandbox_payments
+                     WHERE reservation_id = reservations.id AND paid_at IS NOT NULL),
+                    CASE
                         WHEN reservations.pickup_payment_method = 'card' THEN CASE
                             WHEN reservations.status = ? AND reservations.pickup_deadline > ? THEN 'card_pending'
                             ELSE 'card_unpaid' END
-                        ELSE NULL END", [ReservationStatus::Confirmed->value, now()]),
+                        WHEN reservations.status = ? THEN 'cash_paid'
+                    END
+                )", [ReservationStatus::Confirmed->value, now(), ReservationStatus::Completed->value]),
             ]),
             'pharmacy' => \Illuminate\Support\Facades\DB::raw('(SELECT name_en FROM pharmacies WHERE pharmacies.id = reservations.pharmacy_id)'),
             'status' => 'status',
@@ -232,7 +234,7 @@ class AdminReservationController extends Controller
 
     public function showForAdmin(Reservation $reservation, Request $request): ReservationResource
     {
-        $reservation->load(['user:id,name,anonymized_at', 'sandboxPayment:id,reservation_id,paid_at']);
+        $reservation->load(['user:id,name,anonymized_at', 'sandboxPayment:id,reservation_id,paid_at,expiry_refund_status']);
         $reservation->setAttribute('admin_status_history', $this->statusHistory($reservation));
 
         return $this->show($reservation, $request);

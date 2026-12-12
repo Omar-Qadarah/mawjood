@@ -35,7 +35,6 @@ class ReservationResource extends JsonResource
                 'customer_note' => $this->customer_note,
                 'pricing' => $this->pricing(),
                 'governorate' => $this->pharmacy->governorate,
-                'payment_status' => $this->paymentStatus(),
                 'status_history' => $this->whenHas('owner_status_history'),
                 'stock_blocked' => $this->attention_reason === \App\Models\Reservation::INSUFFICIENT_ELIGIBLE_STOCK,
                 'packages' => $this->whenLoaded('items', fn () => $this->items->map(fn ($item) => [
@@ -52,11 +51,11 @@ class ReservationResource extends JsonResource
                 'status_history' => $this->whenHas('admin_status_history'),
                 'payment_method' => $this->sandboxPayment?->paid_at ? 'card' : 'pickup',
             ]),
+            'payment_status' => $this->resource->paymentStatus(),
             'status' => $this->status->value,
             'status_changed_at' => $this->status_changed_at,
             $this->mergeWhen($request->routeIs('api.v1.admin.reservations.index'), fn () => [
                 'created_at' => $this->created_at,
-                'payment_status' => $this->paymentStatus(),
                 'service_fee' => $this->service_fee,
                 'pricing_currency' => $this->pricing_currency,
             ]),
@@ -103,25 +102,6 @@ class ReservationResource extends JsonResource
                 ]),
             ])),
         ];
-    }
-
-    private function paymentStatus(): ?string
-    {
-        $payment = $this->sandboxPayment;
-        if ($payment?->paid_at) {
-            return match ($payment->expiry_refund_status) {
-                'succeeded' => 'card_refunded',
-                'partial' => 'card_partially_refunded',
-                default => 'card_paid',
-            };
-        }
-
-        if ($this->pickup_payment_method === 'card') {
-            return $this->status === ReservationStatus::Confirmed && $this->pickup_deadline?->isFuture()
-                ? 'card_pending' : 'card_unpaid';
-        }
-
-        return null;
     }
 
     private function priorityDocuments(): ?array

@@ -418,6 +418,41 @@ class CreateReservationTest extends TestCase
         ];
     }
 
+    public function test_multi_item_cash_pickup_is_consistent_across_all_three_portals(): void
+    {
+        [$customer, $tablets, $liquid] = $this->stock();
+        $owner = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
+        $owner->pharmacies()->attach($tablets->pharmacy_id, ['role' => 'owner', 'is_active' => true]);
+        $admin = User::where('platform_role', PlatformRole::Admin->value)->sole();
+        $payload = $this->payload($tablets, 2);
+        $payload['items'][] = ['inventory_item_id' => $liquid->id, 'quantity' => 1];
+        $id = $this->actingAs($customer, 'web')->postJson(self::ENDPOINT, $payload)
+            ->assertCreated()->assertJsonPath('data.status', 'pending')->assertJsonCount(2, 'data.items')->json('data.id');
+        $detail = self::ENDPOINT.'/'.$id;
+        $operation = '/api/v1/pharmacy-operations/reservations/'.$id;
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($owner, 'web')->patchJson($operation, ['status' => 'confirmed'])->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($customer, 'web')->getJson('/api/v1/customer/notifications')->assertOk()
+            ->assertJsonFragment(['event' => 'confirmed', 'reservation_id' => $id]);
+        $code = $this->postJson($detail.'/pickup-code', ['payment_method' => 'cash'])->assertCreated()->json('data.pickup_code');
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($owner, 'web')->postJson($operation.'/complete', ['pickup_code' => $code])
+            ->assertOk()->assertJsonPath('data.status', 'completed')->assertJsonPath('data.payment_status', 'cash_paid');
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($admin, 'web')->getJson('/api/v1/admin/reservations/'.$id)->assertOk()
+            ->assertJsonPath('data.status', 'completed')->assertJsonPath('data.payment_status', 'cash_paid');
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($customer, 'web')->getJson($detail)->assertOk()
+            ->assertJsonPath('data.payment_status', 'cash_paid')->assertJsonMissingPath('data.pickup_code');
+        $this->get($detail.'/receipt')->assertOk()->assertHeader('content-type', 'application/pdf');
+        $this->postJson($detail.'/rating', ['score' => 5, 'comment' => 'استلام سريع'])->assertOk()
+            ->assertJsonPath('data.pharmacy_score', 5);
+        $this->assertDatabaseMissing('reservation_sandbox_payments', ['reservation_id' => $id]);
+    }
+
     private function stock(): array
     {
         User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);

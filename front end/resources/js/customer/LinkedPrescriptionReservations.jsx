@@ -58,7 +58,7 @@ export default function LinkedPrescriptionReservations({ reservations, remaining
                     <h3><bdi>{pharmacyName(reservation)}</bdi></h3>
                     <span className={'status status-' + reservation.status}>{reservationStatuses[reservation.status] ?? reservation.status}</span>
                 </header>
-                <PickupPayment payment={reservation.payment} />
+                <PickupPayment payment={reservation.payment} paymentStatus={reservation.payment_status} />
                 <PickupCheckout reservation={reservation} {...checkoutProps} />
                 {reservation.decline_message && <small className="table-secondary">{declineMessage(reservation)}</small>}
                 <ul className="reservation-lines">

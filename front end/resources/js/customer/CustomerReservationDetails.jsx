@@ -48,7 +48,7 @@ export default function CustomerReservationDetails({ id, checkoutOutcome }) {
         setFailure('');
         const reconcile = revision === 0 && ['returned', 'cancelled'].includes(checkoutOutcome)
             ? refreshCheckout(id, controller.signal).catch(() => {
-                if (!controller.signal.aborted) setCheckoutError(t('تعذّر التحقق من الدفع التجريبي بعد.', 'Unable to verify the test payment yet.'));
+                if (!controller.signal.aborted) setCheckoutError(t('تعذّر التحقق من الدفع بعد.', 'Unable to verify the payment yet.'));
             })
             : Promise.resolve();
         if (checkoutOutcome) clearHistoryCheckout(id);
@@ -149,8 +149,11 @@ export default function CustomerReservationDetails({ id, checkoutOutcome }) {
                     <div><dt>{t('تاريخ الطلب', 'Requested on')}</dt><dd><time dateTime={reservation.created_at}>
                         {reservationDateTime.format(new Date(reservation.created_at))}
                     </time></dd></div>
-                    <div className="customer-booking-payment"><div><dt>{t('طريقة الدفع', 'Payment method')}</dt><dd>{reservation.stripe_sandbox?.paid
-                        ? t('دُفع عبر Stripe التجريبي', 'Paid with Stripe test checkout')
+                    <div className="customer-booking-payment"><div><dt>{t('طريقة الدفع', 'Payment method')}</dt><dd>{reservation.payment_status === 'cash_paid' ? t('مدفوع نقدًا عند الاستلام', 'Paid in cash at pickup')
+                        : reservation.payment_refund || reservation.payment_status === 'card_refunded'
+                        ? t('مستردّ عبر Stripe', 'Refunded via Stripe')
+                        : reservation.stripe_sandbox?.paid || reservation.payment_status === 'card_paid'
+                        ? t('مدفوع عبر Stripe (محاكاة)', 'Paid via Stripe (simulation)')
                         : reservation.pickup_code_state === 'awaiting_payment' ? t('بانتظار الدفع بالبطاقة', 'Awaiting card payment')
                         : reservation.pickup_code_state === 'choose' && status === 'confirmed' ? t('اختر طريقة الدفع', 'Choose how to pay')
                         : t('نقدًا عند الاستلام', 'Cash at pickup')}

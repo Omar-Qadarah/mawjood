@@ -6,7 +6,7 @@ import { arabic, pharmacyName } from './reservationLocale';
 const copy = arabic ? {
     reason: 'سبب الإلغاء', select: 'اختر سببًا', keep: 'الاحتفاظ بالحجز', cancel: 'إلغاء الحجز',
     confirm: 'تأكيد الإلغاء', busy: 'جارٍ الإلغاء…', error: 'تعذّر إلغاء الحجز. حدّث الصفحة وحاول مجددًا.',
-    contact: 'تواصل مع الصيدلية لإلغاء الحجز بعد بدء الدفع التجريبي عبر Stripe.',
+    contact: 'تواصل مع الصيدلية لإلغاء الحجز بعد بدء الدفع عبر Stripe.',
     reasons: {
         no_longer_needed: 'لم أعد بحاجة إليه', found_elsewhere: 'وجدته في مكان آخر',
         ordered_by_mistake: 'حجزته بالخطأ', unable_to_pick_up: 'لا أستطيع الاستلام', other: 'سبب آخر',
@@ -14,7 +14,7 @@ const copy = arabic ? {
 } : {
     reason: 'Cancellation reason', select: 'Select a reason', keep: 'Keep reservation', cancel: 'Cancel reservation',
     confirm: 'Confirm cancellation', busy: 'Cancelling…',
-    contact: 'Contact the pharmacy to cancel after starting Stripe test checkout.',
+    contact: 'Contact the pharmacy to cancel after starting Stripe checkout.',
     reasons: {},
 };
 

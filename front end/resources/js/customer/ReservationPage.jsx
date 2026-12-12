@@ -48,7 +48,9 @@ function newReservationKey() {
 function ReservationPage() {
     const { user } = useAuth();
     useEffect(() => {
-        if (!medicineSearchPage && user !== undefined && user?.portal !== 'customer') window.location.replace('/login');
+        // The logout form owns the redirect if the session check finishes during sign-out.
+        if (medicineSearchPage || user === undefined || user?.portal === 'customer') return;
+        if (!document.querySelector('form[data-signing-out]')) window.location.replace('/login');
     }, [user]);
     const [results, setResults] = useState(null);
     const [localSearchPage, setLocalSearchPage] = useState(null);
@@ -336,9 +338,9 @@ function ReservationPage() {
                         <span>{item.quantity} × <bdi>{medicineName(item)}</bdi></span>
                         <strong><bdi>{reservation.pricing?.currency ?? ''} {displayPrice(item.unit_price)}</bdi> {draftsCopy.each}</strong>
                     </li>)}</ul>
-                    {reservation.stripe_sandbox?.paid && <p role="status">{arabic ? 'تم التحقق من الدفع التجريبي عبر Stripe. لم تُحوّل أي أموال.' : 'Stripe sandbox payment verified. No money moved.'}</p>}
+                    {reservation.stripe_sandbox?.paid && <p role="status">{arabic ? 'تمت محاكاة الدفع عبر Stripe. لم تُحوّل أي أموال.' : 'Stripe payment simulated. No money moved.'}</p>}
                     {reservation.stripe_sandbox?.can_start && <div className="reservation-sandbox">
-                        <p>{arabic ? 'ادفع عند الاستلام أو جرّب Stripe ببطاقة اختبار. تُحاكى المدفوعات بالدولار الأمريكي.' : 'Pay at pickup or try Stripe with test card details. Sandbox charges are simulated in USD.'}</p>
+                        <p>{arabic ? 'ادفع عند الاستلام أو استخدم محاكاة Stripe بالدولار الأمريكي دون خصم فعلي.' : 'Pay at pickup or simulate a Stripe payment in USD. No money will be charged.'}</p>
                         <StripePaymentButton amount={reservation.stripe_sandbox.amount_usd} code={reservation.code} busy={busy}
                             onClick={() => run(async () => {
                                 clearHistoryCheckout(reservation.id);
@@ -351,7 +353,7 @@ function ReservationPage() {
                         onClick={() => run(async () => {
                             const { data } = await refreshCheckout(reservation.id);
                             setReservation({ ...reservation, stripe_sandbox: data });
-                        })}>{arabic ? 'تحقّق من حالة الدفع التجريبي' : 'Check sandbox payment status'}</button>}
+                        })}>{arabic ? 'تحقّق من حالة الدفع' : 'Check payment status'}</button>}
                     {['pending', 'confirmed'].includes(reservation.status) && reservation.pickup_documents_required && (
                         reservation.pickup_documents_uploaded
                             ? <p>{arabic ? 'أحضر أصل هوية المستلم والوصفة الطبية عند استلام الدواء.' : 'Bring the original pickup person’s ID and prescription when collecting your medicine.'}</p>

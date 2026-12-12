@@ -26,7 +26,7 @@ export function historyCheckoutReturn(query) {
 
 export function StripePaymentButton({ amount, code, busy, paid = false, onClick }) {
     const label = paid ? (arabic ? 'تم الدفع عبر Stripe' : 'Stripe payment complete')
-        : (arabic ? 'الدفع عبر Stripe (تجريبي)' : 'Pay with Stripe (test)');
+        : (arabic ? 'محاكاة الدفع عبر Stripe' : 'Simulate payment with Stripe');
     const title = busy ? (arabic ? 'جارٍ فتح Stripe…' : 'Opening Stripe…') : `${label} · USD ${amount}`;
 
     return <button className="button secondary stripe-payment-button" type="button" disabled={busy || paid} title={title} aria-busy={busy}
@@ -130,7 +130,7 @@ export default function PickupCheckout({ reservation, page, onUpdated, checkoutR
             }
         } catch (exception) {
             tab?.close();
-            setError(arabic ? 'تعذّر بدء الدفع التجريبي. حاول مجددًا.' : exception.message);
+            setError(arabic ? 'تعذّر بدء الدفع. حاول مجددًا.' : exception.message);
         } finally {
             setBusy(false);
         }

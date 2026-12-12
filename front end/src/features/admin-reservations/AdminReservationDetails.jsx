@@ -1,3 +1,4 @@
+import ReservationPaymentBadge from '../reservations/ReservationPaymentBadge.jsx';
 import { useEffect, useRef } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import { nameFor, regionLabel } from '../pharmacies/pharmacyData.js';
@@ -51,8 +52,11 @@ export default function AdminReservationDetails({ id, row, result, language, exp
                     <div><dt>{t('المحافظة', 'Governorate')}</dt><dd>{regionLabel(booking.pharmacy?.governorate, language)}</dd></div>
                     <div><dt>{t('تاريخ الحجز', 'Reservation date')}</dt><dd><bdi>{reservationDate(booking.created_at, language, true)}</bdi></dd></div>
                     {booking.code && <div><dt>{t('رمز الحجز', 'Reservation code')}</dt><dd><bdi>{booking.code}</bdi></dd></div>}
+                    {booking.payment_status && <div><dt>{t('الدفع', 'Payment')}</dt><dd>
+                        <ReservationPaymentBadge status={booking.payment_status} language={language} />
+                    </dd></div>}
                     {booking.payment_method && <div><dt>{t('طريقة الدفع', 'Payment method')}</dt><dd>{booking.payment_method === 'card'
-                        ? t('بالبطاقة', 'Card') : t('الدفع عند الاستلام', 'Pay at pickup')}</dd></div>}
+                        ? t('بالبطاقة', 'Card') : t('نقدًا عند الاستلام', 'Cash at pickup')}</dd></div>}
                     {booking.status === 'pending' && booking.response_deadline && <div><dt>{t('مهلة الرد', 'Response deadline')}</dt>
                         <dd><bdi>{reservationDate(booking.response_deadline, language, true)}</bdi></dd></div>}
                     {booking.status === 'confirmed' && booking.pickup_deadline && <div><dt>{t('مهلة الاستلام', 'Pickup deadline')}</dt>

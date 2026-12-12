@@ -44,10 +44,10 @@ function ReservationList({ checkoutReturn }) {
         const controller = new AbortController();
         refreshCheckout(checkoutReturn.id, controller.signal)
             .then(({ data }) => {
-                if (!data?.paid) setCheckoutError(t('لم يؤكد Stripe الدفعة التجريبية بعد.', 'Stripe has not confirmed the test payment yet.'));
+                if (!data?.paid) setCheckoutError(t('لم يؤكد Stripe الدفعة بعد.', 'Stripe has not confirmed the payment yet.'));
             })
             .catch(() => {
-                if (!controller.signal.aborted) setCheckoutError(t('تعذّر التحقق من الدفع التجريبي.', 'Could not check the test payment.'));
+                if (!controller.signal.aborted) setCheckoutError(t('تعذّر التحقق من الدفع.', 'Could not check the payment.'));
             })
             .finally(() => { if (!controller.signal.aborted) setCheckingPayment(false); });
         return () => controller.abort();
@@ -109,6 +109,8 @@ function ReservationList({ checkoutReturn }) {
                             </span>
                             <span className="customer-booking-status" data-status={reservation.status}>
                                 {customerReservationStatuses[reservation.status] ?? reservation.status}
+                                {reservation.status === 'completed' && ['cash_paid', 'card_paid'].includes(reservation.payment_status)
+                                    && t(' · مدفوع', ' · Paid')}
                             </span>
                             <span className="customer-booking-medicines">{names.map(name => <bdi key={name}>{name}</bdi>)}</span>
                             <strong className="customer-booking-amount"><bdi>{reservationPrice(reservation.pricing?.currency, reservation.pricing?.total)}</bdi>

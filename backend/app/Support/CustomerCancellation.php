@@ -14,7 +14,7 @@ final class CustomerCancellation
         'other' => 'Other',
     ];
 
-    public const CONTACT_PHARMACY = 'Contact the pharmacy to cancel this reservation because a Stripe test checkout was started.';
+    public const CONTACT_PHARMACY = 'Contact the pharmacy to cancel this reservation because a Stripe checkout was started.';
 
     public static function availability(Reservation $reservation): ?string
     {

@@ -493,6 +493,29 @@ class ReservationStripeSandboxTest extends TestCase
         $this->postJson($url, ['reason' => 'other'])->assertOk()->assertJsonPath('data.status', 'cancelled');
     }
 
+    public function test_completed_cash_pickups_are_paid_without_creating_stripe_payments(): void
+    {
+        [$customer, $reservation] = $this->fixture();
+        $owner = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
+        $owner->pharmacies()->attach($reservation->pharmacy_id, ['role' => 'owner', 'is_active' => true]);
+        $admin = User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);
+
+        foreach ([null, 'cash'] as $method) {
+            $reservation->forceFill(['status' => ReservationStatus::Completed, 'pickup_payment_method' => $method])->save();
+            foreach (['admin' => $admin, 'pharmacy-operations' => $owner] as $portal => $user) {
+                $this->app['auth']->forgetGuards();
+                $base = "/api/v1/{$portal}/reservations";
+                $params = $portal === 'admin' ? '?sort=payment' : '?pharmacy_id='.$reservation->pharmacy_id;
+                $this->actingAs($user, 'web')->getJson($base.$params)->assertOk()->assertJsonPath('data.0.payment_status', 'cash_paid');
+                $this->getJson($base.'/'.$reservation->id)->assertOk()->assertJsonPath('data.payment_status', 'cash_paid');
+            }
+            $this->app['auth']->forgetGuards();
+            $this->actingAs($customer, 'web')->getJson('/api/v1/reservations?status=past')
+                ->assertOk()->assertJsonPath('data.0.payment_status', 'cash_paid');
+            $this->assertFalse($reservation->sandboxPayment()->exists());
+        }
+    }
+
     public function test_owner_sees_verified_payment_and_refund_status_without_stripe_identifiers(): void
     {
         [$customer, $reservation] = $this->fixture();

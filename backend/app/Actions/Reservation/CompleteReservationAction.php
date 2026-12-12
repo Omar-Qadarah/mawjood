@@ -74,6 +74,7 @@ class CompleteReservationAction
             BatchAllocation::query()->whereKey($held->modelKeys())->update(['status' => BatchAllocationStatus::Fulfilled->value]);
             $reservation->forceFill([
                 'status' => ReservationStatus::Completed,
+                'pickup_payment_method' => $reservation->sandboxPayment?->paid_at ? 'card' : 'cash',
                 'status_changed_at' => now(),
                 'handled_by' => $admin->id,
                 'cost_of_goods' => $costOfGoods === null ? null : (string) $costOfGoods->toScale(3),

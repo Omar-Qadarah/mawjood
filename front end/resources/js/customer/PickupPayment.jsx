@@ -1,11 +1,12 @@
 import { arabic, displayPrice } from './reservationLocale';
 
-export default function PickupPayment({ payment }) {
+export default function PickupPayment({ payment, paymentStatus }) {
     if (!payment) return null;
 
     return <p className="pickup-payment">
         <strong>{payment.method === 'stripe_test'
-            ? <>{arabic ? 'تم الدفع عبر Stripe في الوضع التجريبي' : 'Paid in Stripe test mode'} · <bdi>USD {payment.stripe_amount_usd}</bdi></>
+            ? <>{arabic ? 'مدفوع عبر Stripe (محاكاة)' : 'Paid via Stripe (simulation)'} · <bdi>USD {payment.stripe_amount_usd}</bdi></>
+            : paymentStatus === 'cash_paid' ? (arabic ? 'مدفوع نقدًا عند الاستلام' : 'Paid in cash at pickup')
             : (arabic ? 'الدفع عند الاستلام' : 'Pay at pickup')}</strong>
         <span>{payment.reservation_total === null
             ? (arabic ? 'السعر غير متاح' : 'Pricing unavailable')

@@ -25,11 +25,11 @@ class StripeReservationCheckout
     {
         abort_unless(StripeReservationSandbox::allows($reservation, $customer), 404);
         $cents = StripeReservationSandbox::usdCents($reservation);
-        abort_if($cents === null, 422, 'This total cannot be used in the Stripe demo.');
+        abort_if($cents === null, 422, 'This total cannot be used in Stripe checkout.');
 
         $payment = DB::transaction(function () use ($reservation, $cents): ReservationSandboxPayment {
             $reservation = Reservation::query()->lockForUpdate()->findOrFail($reservation->id);
-            abort_unless(StripeReservationSandbox::canStart($reservation), 409, 'Stripe demo checkout requires a confirmed reservation with at least 31 minutes left.');
+            abort_unless(StripeReservationSandbox::canStart($reservation), 409, 'Stripe checkout requires a confirmed reservation with at least 31 minutes left.');
             if ($reservation->pickup_payment_method !== 'card') {
                 $reservation->forceFill(['pickup_payment_method' => 'card',
                     'pickup_code_hash' => null, 'pickup_code_secret' => null, 'pickup_attempts' => 0])->save();
@@ -270,7 +270,7 @@ class StripeReservationCheckout
                     'price_data' => [
                         'currency' => 'usd',
                         'unit_amount' => $payment->usd_cents,
-                        'product_data' => ['name' => 'Mawjood fictional reservation demo (includes 5% service fee)'],
+                        'product_data' => ['name' => 'Mawjood reservation · Simulated payment (includes 5% service fee)'],
                     ],
                 ]],
                 'metadata' => ['mawjood_checkout_key' => $payment->checkout_key],
