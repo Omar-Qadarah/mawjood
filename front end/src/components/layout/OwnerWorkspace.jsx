@@ -475,7 +475,7 @@ export default function OwnerWorkspace({
             accountAvatar={account?.user?.avatar_url}
             onPharmacyChange={changePharmacy} mobileOpen={mobileOpen} onMobileOpenChange={setMobileOpen}
             footer={live || myPharmacies || accountProfile ? null : <footer className="owner-today-demo">
-                <span>{t('بيانات تجريبية', 'Sample data')}</span>
+                <span>{t('بيانات للمعاينة', 'Sample data')}</span>
                 <div>
                     {!live && !inventory && current && ['pending', 'confirmed'].includes(current.state) &&
                         <button type="button" onClick={() => decide(current.state === 'pending' ? 'expired' : 'pickupExpired')}>

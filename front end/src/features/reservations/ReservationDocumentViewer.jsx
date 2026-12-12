@@ -90,13 +90,13 @@ export default function ReservationDocumentViewer({ name, kind, language, reserv
     const silhouette = '<g transform="translate(' + (rtl ? '40' : '398') +
         ' 105)" fill="#acacac"><rect width="120" height="113" rx="8" fill="#e4e4e4"/><circle cx="60" cy="40" r="19"/><path d="M22 96a38 38 0 0 1 76 0Z"/></g>';
     const lines = identity
-        ? silhouette + label(t('المستلم التجريبي', 'Demo recipient'), 158, 23) +
+        ? silhouette + label(t('نموذج للمستلم', 'Sample recipient'), 158, 23) +
             label(t('رقم الهوية •••• ٢٤٧١', 'ID ending 2471'), 192, 17, '#515151')
         : medicines.map((medicine, index) => label(medicine.name[language] + ' · ' + medicine.pack[language], 190 + index * 28, 18)).join('');
     const sample = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 ' + height +
         '" font-family="Arial,sans-serif"><rect width="560" height="' + height +
         '" rx="12" fill="#f8f8f6"/><path d="M36 112h488" stroke="#c2c2c2"/>' +
-        label(t('مستند تجريبي', 'Sample document'), 46, 16, '#515151') + label(name, 88, 30) + lines + '</svg>';
+        label(t('نموذج توضيحي', 'Sample document'), 46, 16, '#515151') + label(name, 88, 30) + lines + '</svg>';
 
     return (
         <dialog className="owner-today-document" ref={dialog} aria-label={name} onCancel={event => { event.preventDefault(); onClose(); }}
@@ -106,7 +106,7 @@ export default function ReservationDocumentViewer({ name, kind, language, reserv
                 if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onClose();
             }}>
             <header className="owner-today-between"><h2>{name}</h2><button type="button" onClick={onClose}>{t('إغلاق', 'Close')}</button></header>
-            <div className="owner-today-between owner-today-document-tools"><p className="owner-today-banner"><strong>{live || source ? name : t('مستند تجريبي', 'Sample document')}</strong><bdi>#{reservationId}</bdi></p>
+            <div className="owner-today-between owner-today-document-tools"><p className="owner-today-banner"><strong>{live || source ? name : t('نموذج توضيحي', 'Sample document')}</strong><bdi>#{reservationId}</bdi></p>
                 <div className="owner-today-document-controls">
                     <button type="button" disabled={view.zoom <= 1} aria-label={t('تصغير الصورة', 'Zoom out')} onClick={() => changeZoom(1 / 1.25)}>−</button>
                     <bdi>{Math.round(view.zoom * 100)}%</bdi>

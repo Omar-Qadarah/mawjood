@@ -12,6 +12,8 @@ use App\Models\User;
 use Database\Seeders\DemoInventorySeeder;
 use Database\Seeders\DemoMedicineSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AdminInventoryTest extends TestCase
@@ -327,6 +329,31 @@ class AdminInventoryTest extends TestCase
     {
         $this->getJson(self::ENDPOINT)->assertUnauthorized();
         $this->getJson('/api/v1/pharmacy-operations/inventory-batches/expiring')->assertUnauthorized();
+    }
+
+    public function test_private_inventory_photo_upload_read_and_removal_are_scoped_to_the_owner(): void
+    {
+        Storage::fake('local');
+        $owner = $this->seedInventory();
+        $item = InventoryItem::where('pharmacy_id', $this->pharmacyId)->firstOrFail();
+        $url = self::ENDPOINT.'/'.$item->id.'/photo';
+        $bytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aH1sAAAAASUVORK5CYII=');
+        $image = fn () => UploadedFile::fake()->createWithContent('medicine.png', $bytes);
+
+        $this->actingAs($owner, 'web')->getJson($url)->assertNotFound();
+        $this->postJson($url, ['image' => 'invalid'])->assertUnprocessable();
+        $this->postJson($url, ['image' => $image()])->assertNoContent();
+        $this->assertSame($bytes, $this->get($url)->assertOk()->streamedContent());
+
+        $other = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($other, 'web')->getJson($url)->assertForbidden();
+        $this->postJson($url, ['image' => $image()])->assertForbidden();
+        $this->deleteJson($url)->assertForbidden();
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($owner, 'web')->deleteJson($url)->assertNoContent();
+        $this->getJson($url)->assertNotFound();
     }
 
     private function seedInventory(): User

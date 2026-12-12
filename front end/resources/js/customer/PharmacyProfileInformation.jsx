@@ -31,7 +31,7 @@ export default function PharmacyProfileInformation({ profile, language }) {
             </section>
             <section>
                 <h3>{t('ساعات العمل', 'Opening hours')} <small>{t('بتوقيت عمّان', 'Amman time')}</small></h3>
-                {profile.sampleOpeningHours && <small>{t('ساعات عمل تجريبية', 'Sample hours')}</small>}
+                {profile.sampleOpeningHours && <small>{t('ساعات عمل تقديرية', 'Estimated hours')}</small>}
                 {grouped.size ? <dl>{[...grouped].map(([time, days]) => <div key={time}>
                     <dt>{days.length === 7 ? t('كل أيام الأسبوع', 'Every day') : weekdays.format(days)}</dt><dd><bdi>{time}</bdi></dd>
                 </div>)}</dl> : <p>{t('ساعات العمل غير متوفرة.', 'Hours are unavailable.')}</p>}

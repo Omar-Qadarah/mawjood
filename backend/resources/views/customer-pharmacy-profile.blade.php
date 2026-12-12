@@ -20,7 +20,7 @@
         data-directory-url="{{ route('customer.pharmacies', ['lang' => $language], absolute: false) }}"></div>
     @if ($photoCredit['generated'] ?? false)
         <p class="pharmacy-profile-credit">
-            <small>{{ $language === 'ar' ? 'صورة توضيحية للواجهة مولّدة بالذكاء الاصطناعي · للعرض التجريبي فقط' : 'AI-generated storefront illustration · Demo only' }}</small>
+            <small>{{ $language === 'ar' ? 'صورة توضيحية للواجهة مولّدة بالذكاء الاصطناعي' : 'AI-generated storefront illustration' }}</small>
         </p>
     @elseif ($photoCredit)
         <p class="pharmacy-profile-credit">
@@ -32,7 +32,7 @@
                     {{ $photoCredit['credit'] ?? '© Grab and KartaView Contributors' }}
                 @endif
                 @if ($photoCredit['demo_only'] ?? false)
-                    · Demo image
+                    · {{ $language === 'ar' ? 'صورة توضيحية' : 'Illustrative image' }}
                 @else
                     · <a href="{{ $photoCredit['license'] ?? 'https://creativecommons.org/licenses/by-sa/4.0/' }}">CC BY-SA 4.0</a>
                 @endif

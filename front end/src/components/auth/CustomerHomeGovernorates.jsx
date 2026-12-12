@@ -79,7 +79,7 @@ export default function CustomerHomeGovernorates({ language, governorates, activ
             <ul>{credits.filter(item => item.photo_credit.source).map(({ id, photo_credit: credit }) => <li key={id}>
                 <a href={credit.source}>{ar ? credit.place_ar : credit.place_en}</a>{' · '}
                 <bdi>{credit.author_url ? <a href={credit.author_url}>{credit.author}</a> : credit.author}</bdi>{' · '}
-                {credit.demo_only ? t('صورة للعرض التجريبي', 'Demo photo')
+                {credit.demo_only ? t('صورة توضيحية', 'Illustrative photo')
                     : <a href={credit.license_url}>{credit.license}</a>}{' · '}
                 {t('قد تُقصّ الصورة لملاءمة البطاقة', 'The photo may be cropped to fit the card')}
             </li>)}</ul>

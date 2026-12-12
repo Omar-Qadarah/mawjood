@@ -258,6 +258,36 @@ class PharmacyOwnerPortalTest extends TestCase
         $this->getJson($path.'?sort=members')->assertUnprocessable()->assertJsonValidationErrors('sort');
     }
 
+    public function test_quick_search_respects_memberships_and_supports_arabic_reservation_numbers(): void
+    {
+        $owner = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
+        $customer = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
+        $admin = User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);
+        $owned = $this->pharmacy('North');
+        $other = $this->pharmacy('South');
+        $owner->pharmacies()->attach($owned->id, ['role' => 'owner', 'is_active' => true]);
+        $mine = $this->reservation($customer, $owned, 'BOOK123');
+        $theirs = $this->reservation($customer, $other, 'BOOK456');
+        $ownerSearch = self::API.'/quick-search?q=';
+        $adminSearch = '/api/v1/admin/quick-search?q=';
+
+        $this->getJson($ownerSearch.'BOOK')->assertUnauthorized();
+        $this->actingAs($customer, 'web')->getJson($ownerSearch.'BOOK')->assertForbidden();
+        $this->getJson($adminSearch.'BOOK')->assertForbidden();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($owner, 'web')->getJson($ownerSearch.'BOOK')->assertOk()
+            ->assertJsonCount(1, 'data.reservations')->assertJsonPath('data.reservations.0.id', $mine->id)
+            ->assertJsonMissingPath('data.customers');
+        $this->getJson($ownerSearch.rawurlencode('BOOK١٢٣'))->assertOk()->assertJsonPath('data.reservations.0.id', $mine->id);
+        $this->getJson($ownerSearch.'South')->assertOk()->assertJsonCount(0, 'data.pharmacies');
+        $this->getJson($adminSearch.'BOOK')->assertForbidden();
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($admin, 'web')->getJson($adminSearch.'BOOK')->assertOk()->assertJsonCount(2, 'data.reservations');
+        $this->getJson($adminSearch.'South')->assertOk()->assertJsonPath('data.pharmacies.0.id', $other->id);
+        $this->getJson($adminSearch.'BOOK456')->assertOk()->assertJsonPath('data.reservations.0.id', $theirs->id);
+    }
+
     private function pharmacy(string $name): Pharmacy
     {
         return Pharmacy::create([
