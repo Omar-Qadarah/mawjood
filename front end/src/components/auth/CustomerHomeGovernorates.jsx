@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import PublicImage from '../../customer/PublicImage.jsx';
 import { directoryImage } from '../../customer/directoryImage';
 
 const compactViewport = '(max-width: 809px)';
@@ -24,16 +25,17 @@ export default function CustomerHomeGovernorates({ language, governorates, activ
         return () => viewport.removeEventListener('change', resize);
     }, []);
     useEffect(() => {
+        if (!gallery.current || loadPhotos) return;
         const observer = new IntersectionObserver(([entry]) => {
             if (!entry.isIntersecting) return;
             setLoadPhotos(true);
             observer.disconnect();
-        }, { rootMargin: '180px' });
+        });
         observer.observe(gallery.current);
         return () => observer.disconnect();
-    }, []);
+    }, [loadPhotos, visible.length]);
 
-    return <section ref={gallery} className="reference-landing-cards" aria-labelledby="home-city-title">
+    return <section className="reference-landing-cards" aria-labelledby="home-city-title">
         <div className="reference-landing-heading"><div><h2 id="home-city-title">{hasRatings
             ? t('الصيدليات الأعلى تقييمًا', 'Top-rated pharmacies') : t('صيدليات المحافظات', 'Pharmacies by governorate')}</h2>
             <p>{t('صيدلية من كل محافظة. تُقدّم الصيدلية الأعلى تقييمًا عند توفّر تقييمات.', 'One pharmacy per governorate. The highest-rated pharmacy is shown when ratings are available.')}</p>
@@ -46,7 +48,7 @@ export default function CustomerHomeGovernorates({ language, governorates, activ
             <button type="button" className="reference-landing-action" disabled={start + cardsPerPage >= governorates.length}
                 onClick={() => setPage(page + 1)}>{t('التالي', 'Next')}</button>
         </div>}
-        {visible.length > 0 && <div className="reference-city-deck">
+        {visible.length > 0 && <div ref={gallery} className="reference-city-deck">
             {visible.map(governorate => {
                 const name = ar ? governorate.name_ar : governorate.name_en;
                 const credit = governorate.photo_credit;
@@ -56,7 +58,7 @@ export default function CustomerHomeGovernorates({ language, governorates, activ
                 const action = pharmacy ? { href: pharmacy.url + '?lang=' + language }
                     : { type: 'button', 'aria-pressed': active === governorate.id, onClick: () => onSelect(governorate.id) };
                 return <Card className="reference-city-card" key={governorate.id} {...action}>
-                    {loadPhotos && governorate.photo_url && <img src={directoryImage(governorate.photo_url)} alt="" loading="lazy" decoding="async" fetchPriority="low" />}
+                    {loadPhotos && governorate.photo_url && <PublicImage maxWidth={480} src={directoryImage(governorate.photo_url)} alt="" loading="lazy" decoding="async" fetchPriority="low" />}
                     {credit?.generated && <small className="reference-city-illustration">{t('صورة توضيحية', 'Illustration')}</small>}
                     <span className="reference-city-detail">
                         <small>{name}</small>
@@ -86,4 +88,3 @@ export default function CustomerHomeGovernorates({ language, governorates, activ
         </details>}
     </section>;
 }
-

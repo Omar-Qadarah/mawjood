@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import PublicImage from './PublicImage.jsx';
 import { cityLabel } from '../features/pharmacies/pharmacyData.js';
 
 export default function PharmacyProfileHero({ profile, language }) {
@@ -14,7 +15,7 @@ export default function PharmacyProfileHero({ profile, language }) {
             </span>}
         </div>
         <div className="pharmacy-profile-cover">
-            {cover ? <img src={cover} alt="" onError={() => setCover(null)} />
+            {cover ? <PublicImage maxWidth={1440} src={cover} alt="" onError={() => setCover(null)} />
                 : <span className="reference-mark" aria-hidden="true" />}
         </div>
     </header>;

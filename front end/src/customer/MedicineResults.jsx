@@ -8,7 +8,6 @@ import PharmacyCard, { pharmacyProfileUrl } from './PharmacyCard.jsx';
 import ResultsPagination from './ResultsPagination.jsx';
 import SearchResultSummary from './SearchResultSummary';
 import SearchMedicineMatches from './SearchMedicineMatches';
-import MedicineProfilePanel from './MedicineProfilePanel.jsx';
 import { request } from '../services/laravel';
 import { distances, pageSizes } from './MedicineSearchSidebar';
 import { hasMapCoordinates } from './medicine-map-location';
@@ -18,6 +17,7 @@ import './medicine-results.css';
 import './reference-search.css';
 
 const mobileLayout = window.matchMedia('(max-width: 730px)');
+const MedicineProfilePanel = lazy(() => import('./MedicineProfilePanel.jsx'));
 const MedicineDirectory = lazy(() => import('./MedicineDirectory.jsx'));
 const { strengthFor, sizeFor } = medicinePackFormatters(arabic ? 'ar' : 'en');
 
@@ -397,7 +397,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     for (const pharmacy of visiblePharmacies) {
         for (const listing of pharmacy.listings ?? []) medicines.set(String(listing.medicine.id), listing.medicine);
     }
-    if (profile) return <>
+    if (profile) return <Suspense fallback={<p role="status">{words.loading}</p>}>
         <div className="medicine-profile-page">
             <MedicineProfilePanel key={profile} id={profile} language={arabic ? 'ar' : 'en'} choosePack={chooseAnotherPack}
                 pharmacyUrl={profilePharmacy ? `/pharmacies/${profilePharmacy}?lang=${arabic ? 'ar' : 'en'}` : null}
@@ -413,7 +413,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                 }} onSelect={showPackAvailability} />
         </div>
         <CustomerHomeFooter language={arabic ? 'ar' : 'en'} searchTarget={'/search?lang=' + (arabic ? 'ar' : 'en') + '#medicine-query'} />
-    </>;
+    </Suspense>;
     if (directory) return <Suspense fallback={<p role="status">{words.loading}</p>}>
         <MedicineDirectory language={arabic ? 'ar' : 'en'} prescriptionUrl={prescriptionUrl}
             onOpenMedicine={id => showProfile(id)} />

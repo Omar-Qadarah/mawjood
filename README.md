@@ -4,6 +4,16 @@ Mawjood helps people in Jordan find a medicine before making a trip to the pharm
 
 Mawjood is an Orange Coding Academy Masterpiece project. The site supports Arabic and English, with light and dark themes.
 
+## Optional public image delivery
+
+Images use local storage by default. To serve selected public images via Cloudinary, upload approved public assets first. In `backend/.env`, set `CLOUDINARY_CLOUD_NAME` and map each local path to its public ID without the file extension. For example:
+
+```dotenv
+CLOUDINARY_PUBLIC_IMAGES='{"/api/v1/customer/governorates/Amman/photo":"mawjood/governorates/Amman"}'
+```
+
+Keep any `?v=` version in the path and omit `preview`. Enable `CLOUDINARY_PUBLIC_IMAGES_ENABLED=true` after verifying the mapping and refresh Laravel's configuration cache if in use. These values are visible to browsers. Never include secrets or private documents. Unmapped images and failed CDN loads use the original source.
+
 ## How it works
 
 - **Customers** can search by medicine or active ingredient, use Smart Search for misspellings, and find nearby pharmacies on the map. They can also upload a prescription, track a reservation, and review the pharmacy after pickup.

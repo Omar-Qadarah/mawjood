@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
+import PublicImage from '../../customer/PublicImage.jsx';
 import { directoryImage } from '../../customer/directoryImage';
 import { homeMedicineHref, homeMedicineName, homeMedicineSpec } from './customerHomeMedicine';
 
 // Only expand a wide photo when both outer quarters are blank.
 function fitWidePhoto({ currentTarget: image }) {
-    if (image.naturalWidth < 1.5 * image.naturalHeight || new URL(image.src).origin !== location.origin) return;
+    if (image.naturalWidth < 1.5 * image.naturalHeight || (!image.crossOrigin && new URL(image.src).origin !== location.origin)) return;
     const sample = document.createElement('canvas');
     sample.width = 64;
     sample.height = 32;
@@ -83,7 +84,7 @@ export default function CustomerHomeMedicineShelf({ language, medicines }) {
             return <a key={medicine.id} className="reference-shelf-card" href={homeMedicineHref(medicine, language)}>
                 <span className="reference-shelf-media">
                     {medicine.photo_url && !failedPhotos.includes(medicine.id)
-                        ? <img src={directoryImage(medicine.photo_url)} alt="" onLoad={fitWidePhoto} loading="lazy" decoding="async" fetchPriority="low"
+                        ? <PublicImage maxWidth={480} src={directoryImage(medicine.photo_url)} alt="" onLoad={fitWidePhoto} loading="lazy" decoding="async" fetchPriority="low"
                             onError={() => setFailedPhotos(failed => [...failed, medicine.id])} />
                         : <span className="reference-shelf-no-photo">{t('لا تتوفر صورة للعبوة', 'No package photo available')}</span>}
                 </span>
@@ -95,4 +96,3 @@ export default function CustomerHomeMedicineShelf({ language, medicines }) {
         })}</div>}
     </section>;
 }
-

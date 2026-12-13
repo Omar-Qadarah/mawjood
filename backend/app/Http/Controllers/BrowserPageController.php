@@ -72,6 +72,7 @@ class BrowserPageController extends Controller
             'logoutUrl' => route('api.v1.auth.logout'),
             'places' => config('jordan'),
             'googleMapsKey' => config('services.google_maps.browser_key'),
+            'publicImages' => config('services.public_images'),
             'packageImage' => asset('images/customer/medicine-package.svg'),
             'photo' => asset('images/customer/pharmacy-partner-pickup.jpg'),
         ];

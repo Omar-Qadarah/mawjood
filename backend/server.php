@@ -3,30 +3,43 @@
 $uri = rawurldecode(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '');
 
 if (in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)
-    && preg_match('~^/build/assets/[a-zA-Z0-9_.-]+-[a-zA-Z0-9_-]{8}\.(js|css)$~D', $uri, $asset)) {
+    && preg_match('~^/build/assets/[a-zA-Z0-9_.-]+-[a-zA-Z0-9_-]{8}\.(js|css|woff2|png|webp|jpg|svg|avif)$~D', $uri, $asset)) {
     $path = __DIR__.'/public'.$uri;
 
     if (is_file($path)) {
+        $types = [
+            'css' => 'text/css', 'js' => 'text/javascript', 'woff2' => 'font/woff2',
+            'png' => 'image/png', 'webp' => 'image/webp', 'jpg' => 'image/jpeg',
+            'svg' => 'image/svg+xml', 'avif' => 'image/avif',
+        ];
         header('Cache-Control: public, max-age=31536000, immutable');
-        header('Vary: Accept-Encoding');
-        header('Content-Type: '.($asset[1] === 'css' ? 'text/css' : 'text/javascript'));
+        header('Content-Type: '.$types[$asset[1]]);
 
-        $body = file_get_contents($path);
-        foreach (explode(',', $_SERVER['HTTP_ACCEPT_ENCODING'] ?? '') as $encoding) {
-            [$type, $quality] = array_pad(explode(';', trim($encoding), 2), 2, null);
-            if (strcasecmp(trim($type), 'gzip') === 0 && ($quality === null || (float) substr(trim($quality), 2) > 0)) {
-                $compressed = gzencode($body, 6);
-                if ($compressed !== false && strlen($compressed) < strlen($body)) {
-                    $body = $compressed;
-                    header('Content-Encoding: gzip');
+        if (in_array($asset[1], ['js', 'css'], true)) {
+            header('Vary: Accept-Encoding');
+            $weights = [];
+            foreach (explode(',', $_SERVER['HTTP_ACCEPT_ENCODING'] ?? '') as $entry) {
+                if (preg_match('/^\s*(br|gzip)\s*(?:;\s*q=([01](?:\.\d{1,3})?))?\s*$/i', $entry, $match)) {
+                    $weights[strtolower($match[1])] = (float) ($match[2] ?? 1);
                 }
-                break;
+            }
+            $best = 0;
+            foreach (['br' => '.br', 'gzip' => '.gz'] as $type => $suffix) {
+                if (($weights[$type] ?? 0) > $best && is_file($path.$suffix)) {
+                    $best = $weights[$type];
+                    $encoding = $type;
+                    $compressed = $path.$suffix;
+                }
+            }
+            if ($best > 0) {
+                header('Content-Encoding: '.$encoding);
+                $path = $compressed;
             }
         }
 
-        header('Content-Length: '.strlen($body));
+        header('Content-Length: '.filesize($path));
         if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-            echo $body;
+            readfile($path);
         }
 
         return true;

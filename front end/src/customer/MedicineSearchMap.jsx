@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import PublicImage from './PublicImage.jsx';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { Icon } from '../admin/ui';
@@ -15,7 +16,7 @@ function PharmacyPhoto({ pharmacy, name }) {
     const [failed, setFailed] = useState(false);
     const initials = name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase();
     return <span className="medicine-pharmacy-photo" aria-hidden="true">
-        {pharmacy.photo_url && !failed ? <img src={directoryImage(pharmacy.photo_url)} alt="" decoding="async" onError={() => setFailed(true)} /> : initials}
+        {pharmacy.photo_url && !failed ? <PublicImage maxWidth={192} src={directoryImage(pharmacy.photo_url)} alt="" decoding="async" onError={() => setFailed(true)} /> : initials}
     </span>;
 }
 

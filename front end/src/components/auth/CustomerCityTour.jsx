@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import PublicImage from '../../customer/PublicImage.jsx';
 import { directoryImage } from '../../customer/directoryImage';
 
 export default function CustomerCityTour({ language, city, pharmacy, playing, progressing, next, reduced, unavailable, selected, onSelect, onToggle, onAdvance }) {
@@ -26,7 +27,7 @@ export default function CustomerCityTour({ language, city, pharmacy, playing, pr
         </div>
         <PharmacyRow className="reference-tour-pharmacy" {...action}>
             <span className="reference-tour-photo" aria-hidden="true">
-                {pharmacy?.photo_url && <img src={directoryImage(pharmacy.photo_url)} alt="" decoding="async" key={pharmacy.photo_url} onError={event => { event.currentTarget.hidden = true; }} />}
+                {pharmacy?.photo_url && <PublicImage maxWidth={192} src={directoryImage(pharmacy.photo_url)} alt="" decoding="async" key={pharmacy.photo_url} onError={event => { event.currentTarget.hidden = true; }} />}
             </span>
             <span className="reference-tour-pharmacy-text"><strong>{pharmacyName || city.names[index]}</strong>
                 <small>{pharmacy?.displayArea ?? city.names[index]}</small></span>
@@ -40,4 +41,3 @@ export default function CustomerCityTour({ language, city, pharmacy, playing, pr
             style={{ animationPlayState: progressing ? 'running' : 'paused' }} /></div>
     </aside>;
 }
-

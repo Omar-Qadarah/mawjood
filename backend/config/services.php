@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'public_images' => env('CLOUDINARY_PUBLIC_IMAGES_ENABLED', false) ? [
+        'cloud' => env('CLOUDINARY_CLOUD_NAME'),
+        'images' => json_decode((string) env('CLOUDINARY_PUBLIC_IMAGES', '{}'), true),
+    ] : null,
+
     'google_maps' => ['browser_key' => env('GOOGLE_MAPS_BROWSER_KEY')],
 
     /*

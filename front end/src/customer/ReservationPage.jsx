@@ -11,18 +11,20 @@ import './reservation.css';
 import './prescription-scan.css';
 import { searchPrescriptionPharmacies, uploadPickupDocuments } from '../services/prescriptions';
 import Totals from './ReservationTotals.jsx';
-import MyReservations from './MyReservations';
+
 import { clearHistoryCheckout, historyCheckoutReturn, StripePaymentButton } from './PickupCheckout';
 import PickupDocumentFields from './PickupDocumentFields';
 import { readReservationSelection } from './reservationSelection';
 import { readReservationDrafts, saveReservationDraft } from './reservationDraft';
 import ReservationDraftFeedback, { useReservationDraft } from './ReservationDraftFeedback';
 import ReservationPharmacyRating from './ReservationPharmacyRating';
-import CustomerProfile from './CustomerProfile';
+
 import MedicineResults from './MedicineResults';
 import PharmacyAvatar from './PharmacyAvatar';
 import { arabic, draftsCopy, declineMessage, displayPrice, language, medicineName, reservationStatuses } from './reservationLocale';
 
+const MyReservations = lazy(() => import('./MyReservations'));
+const CustomerProfile = lazy(() => import('./CustomerProfile'));
 const PrescriptionReview = lazy(() => import('./PrescriptionReview'));
 const ReservationDraftDialog = lazy(() => import('./ReservationDraftDialog'));
 const PrescriptionPharmacyResults = lazy(() => import('./PrescriptionPharmacyResults'));
@@ -584,6 +586,8 @@ export default function Reservation({ mode }) {
     const historyReturn = mode === 'customer-booking-shell' && historyCheckoutReturn(new URLSearchParams(location.search));
     if (historyReturn) return <Navigate replace to={historyReturn} />;
     return <AuthProvider checkSession={mode !== 'customer-search-shell'}>
-        <ReservationApp mode={mode} />
+        <Suspense fallback={<p role="status">{draftsCopy.loading}</p>}>
+            <ReservationApp mode={mode} />
+        </Suspense>
     </AuthProvider>;
 }

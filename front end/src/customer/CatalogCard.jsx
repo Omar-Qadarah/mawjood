@@ -1,4 +1,5 @@
 import { laravelSettings } from '../services/laravel.js';
+import PublicImage from './PublicImage.jsx';
 import { useId, useState } from 'react';
 import { Icon } from '../admin/ui';
 
@@ -11,7 +12,7 @@ export function MedicinePackageImage({ photo, ...attributes }) {
         if (image.getAttribute('src') !== packageImage) image.src = packageImage;
     }
 
-    return <img src={photo || packageImage} onError={usePlaceholder} loading="lazy" alt="" {...attributes} />;
+    return <PublicImage maxWidth={960} src={photo || packageImage} onError={usePlaceholder} loading="lazy" alt="" {...attributes} />;
 }
 
 export default function CatalogCard({ medicine, words, onSelect, listView, actionLabel = words.findPharmacies, href, customAction, extraDetails = [] }) {

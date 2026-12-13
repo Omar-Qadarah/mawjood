@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import PublicImage from './PublicImage.jsx';
 import CustomerHomeFooter from '../components/auth/CustomerHomeFooter.jsx';
 import { cityLabel, regionLabel } from '../features/pharmacies/pharmacyData.js';
 import { searchPharmacies } from '../services/pharmacyDirectory';
@@ -81,7 +82,7 @@ export default function PharmacyDirectory({ language, governorate }) {
                 <div className="directory-collage" aria-hidden="true">
                     {photoRegions.map(group => <div className="directory-hero-side" key={group[0]}>
                         {group.map(region => <div className="directory-hero-tile" key={region}>
-                            {heroPhotos[region] && !failedPhotos.includes(region) && <img src={directoryImage(heroPhotos[region])} alt="" decoding="async"
+                            {heroPhotos[region] && !failedPhotos.includes(region) && <PublicImage maxWidth={480} src={directoryImage(heroPhotos[region])} alt="" decoding="async"
                                 onError={() => setFailedPhotos(current => [...current, region])} />}
                         </div>)}
                     </div>)}
