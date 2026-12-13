@@ -62,11 +62,11 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 Open [Mawjood](http://127.0.0.1:8000) and search for `Demo Paracetamol Tablets`. You can [create a customer account](http://127.0.0.1:8000/signup), [register a pharmacy](http://127.0.0.1:8000/for-pharmacies), or [sign in as an admin](http://127.0.0.1:8000/admin).
 
-For reservation expiry, pickup reminders, and automatic refunds, run `php artisan schedule:work` in a second terminal from `backend/`. For frontend development, run `npm run dev` from the project root and keep using the Laravel URL.
+With the local Stripe sandbox configured, `php artisan serve` starts webhook forwarding and checks for expired reservations and refunds once a minute. To run the full scheduler including pickup reminders, use `php artisan serve --without-payments` with `php artisan schedule:work` and forward webhooks separately. For frontend development, run `npm run dev` from the project root and keep using the Laravel URL.
 
 ## Optional integrations
 
-- **Stripe** runs in test mode. Set `STRIPE_RESERVATION_SANDBOX=true`, `STRIPE_RESERVATION_TEST_SECRET`, and `STRIPE_RESERVATION_TEST_WEBHOOK_SECRET` in `backend/.env`. Forward test events to `/api/v1/stripe/reservation-webhook`.
+- **Stripe** runs in test mode. For automatic forwarding, install Stripe CLI on PATH, set `APP_ENV=local`, `STRIPE_RESERVATION_SANDBOX=true` and `STRIPE_RESERVATION_TEST_SECRET` in `backend/.env`, and clear any cached configuration. Run `php artisan serve` on `127.0.0.1:8000` and wait for the webhook readiness message. The command uses the CLI signing secret for this session. Restart after editing the environment. For manual forwarding, set `STRIPE_RESERVATION_TEST_WEBHOOK_SECRET` and forward events to `/api/v1/stripe/reservation-webhook`.
 - **Prescription scanning** works with Gemini or a local Ollama model. Set `GEMINI_API_KEY` for Gemini or `OLLAMA_PRESCRIPTION_MODEL` for Ollama. Customers can review and correct the results before searching.
 
 ## Tests
