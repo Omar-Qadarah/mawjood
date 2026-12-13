@@ -50,3 +50,22 @@ test('search draws the bundled map when external tiles are unavailable', async (
     await map.getByLabel('Zoom out').click();
     await map.getByLabel('Zoom in').click();
 });
+
+test('lazy pages use document data once and refresh on subsequent visits', async ({ page }) => {
+    const loads = [];
+    page.on('request', request => {
+        if (request.headers()['x-mawjood-page'] === '1') loads.push(new URL(request.url()).pathname);
+    });
+
+    await page.goto('/about?lang=en#contact');
+    await expect(page.locator('#contact')).toBeInViewport();
+    expect(loads).toEqual([]);
+
+    await page.locator('#contact a').click();
+    await expect(page.locator('.pharmacy-directory-shell main')).toBeVisible();
+    expect(loads).toEqual(['/pharmacy-directory']);
+
+    await page.goBack();
+    await expect(page.locator('#contact')).toBeInViewport();
+    expect(loads).toEqual(['/pharmacy-directory', '/about']);
+});

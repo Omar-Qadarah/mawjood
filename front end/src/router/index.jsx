@@ -24,13 +24,22 @@ const routes = [
     page('/about', () => import('../pages/AboutPage.jsx')),
 ];
 
-const initial = window.mawjood.page;
+const documentUrl = window.location.pathname + window.location.search;
+let initial = window.mawjood.page;
 window.mawjood.settings.language = initial.language;
 window.mawjood.settings.accountId = initial.accountId;
 delete window.mawjood.page;
 const { language: initialLanguage, accountId, role } = initial;
 
 async function loadPage({ request }) {
+    // Lazy routes run their loader on startup. Consume Laravel's document data only once.
+    if (initial) {
+        const page = initial;
+        initial = null;
+        const url = new URL(request.url);
+        if (url.pathname + url.search === documentUrl) return page;
+    }
+
     const response = await fetch(request.url, {
         headers: { 'X-Mawjood-Page': '1' },
         signal: request.signal,
