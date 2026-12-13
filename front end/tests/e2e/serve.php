@@ -68,6 +68,7 @@ DB::transaction(function (): void {
 
     app(DemoMedicineSeeder::class)->run();
     app(DemoInventorySeeder::class)->run();
+    app(\Database\Seeders\HomeContentSeeder::class)->run();
 
     $owner = User::where('email', 'playwright-owner@example.test')->sole();
     $pharmacy = Pharmacy::where('license_no', 'MAWJOOD-DEMO-STOCK')->sole();
