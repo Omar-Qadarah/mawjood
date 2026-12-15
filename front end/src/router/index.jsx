@@ -1,3 +1,4 @@
+import usePageTransition from './usePageTransition.js';
 import PageError from '../pages/ErrorPage.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import { useLayoutEffect } from 'react';
@@ -90,6 +91,7 @@ function Page({ Screen }) {
 }
 
 function Navigation() {
+    usePageTransition();
     const navigation = useNavigation();
     const navigate = useNavigate();
     useLayoutEffect(() => {
