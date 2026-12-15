@@ -3,7 +3,7 @@ import PublicImage from './PublicImage.jsx';
 import { cityLabel } from '../features/pharmacies/pharmacyData.js';
 import { directoryImage } from './directoryImage';
 
-export default function PharmacyDirectoryCard({ pharmacy, language, number }) {
+export default function PharmacyDirectoryCard({ pharmacy, language, number, priority }) {
     const [failed, setFailed] = useState([]);
     const ar = language === 'ar';
     const name = pharmacy['name_' + language] || pharmacy.name_en || pharmacy.name_ar;
@@ -16,7 +16,7 @@ export default function PharmacyDirectoryCard({ pharmacy, language, number }) {
         <a className="pharmacy-directory-open" href={pharmacy.profile_url}
             aria-label={(ar ? 'عرض تفاصيل الصيدلية' : 'View pharmacy details') + ' · ' + name} />
         <div className="directory-photo">
-            {photo ? <PublicImage maxWidth={640} src={directoryImage(photo)} alt="" loading="lazy" decoding="async"
+            {photo ? <PublicImage maxWidth={480} src={directoryImage(photo)} alt="" loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'auto' : 'low'} decoding="async"
                 onError={() => setFailed(previous => [...previous, photo])} />
                 : <span className="reference-mark" aria-hidden="true" />}
             {pharmacy.open_now !== null && <span className="pharmacy-directory-hours" data-open={pharmacy.open_now || undefined}>

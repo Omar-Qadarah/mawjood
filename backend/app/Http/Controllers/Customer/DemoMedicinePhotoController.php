@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Customer;
 
 use App\Models\Medicine;
 use App\Support\DemoMedicinePhotos;
+use App\Support\BundledDirectoryImage;
 use App\Support\DirectoryImagePreview;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -17,7 +18,10 @@ class DemoMedicinePhotoController
 
         $path = DemoMedicinePhotos::path($medicine, $photo);
         $disk = Storage::disk('local');
-        abort_unless($path !== null && $disk->exists($path), 404);
+        abort_unless($path, 404);
+        if (! $disk->exists($path)) {
+            return BundledDirectoryImage::response($path);
+        }
         if ($request->boolean('preview') && ($preview = $previews->forFile($disk->path($path)))) {
             return $previews->response($request, $preview);
         }

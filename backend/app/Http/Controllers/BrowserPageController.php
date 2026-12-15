@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\PageAssets;
+use App\Support\LocalDirectoryImages;
 use App\Support\PortalAccess;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -73,6 +74,7 @@ class BrowserPageController extends Controller
             'places' => config('jordan'),
             'googleMapsKey' => config('services.google_maps.browser_key'),
             'publicImages' => config('services.public_images'),
+            'directoryImages' => LocalDirectoryImages::settings($request),
             'packageImage' => asset('images/customer/medicine-package.svg'),
             'photo' => asset('images/customer/pharmacy-partner-pickup.jpg'),
         ];

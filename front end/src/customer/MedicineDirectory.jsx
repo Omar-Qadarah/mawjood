@@ -126,7 +126,7 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
                         <p>{t('تعذّر تحميل دليل الأدوية.', 'The medicine directory could not be loaded.')}</p>
                         <button className="directory-secondary" type="button" onClick={() => setRetry(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button>
                     </div>
-                    : response?.data.length ? response.data.map(medicine => <MedicineDirectoryCard key={medicine.id} {...{ medicine, language, onOpenMedicine }} />)
+                    : response?.data.length ? response.data.map((medicine, index) => <MedicineDirectoryCard priority={index < 2} key={medicine.id} {...{ medicine, language, onOpenMedicine }} />)
                     : <p className="directory-status">{t('لا توجد أدوية تطابق البحث والفلاتر.', 'No medicines match your search and filters.')}</p>}
             </div>
             {response && <div className="directory-pagination">

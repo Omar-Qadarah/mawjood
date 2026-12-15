@@ -6,6 +6,7 @@ use App\Enums\PharmacyStatus;
 use App\Http\Controllers\BrowserPageController;
 use App\Http\Controllers\Controller;
 use App\Models\Pharmacy;
+use App\Support\BundledDirectoryImage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
@@ -21,7 +22,7 @@ class PublicPharmacyProfileController extends Controller
             $photoPath = $pharmacy->photoPath('profile');
         }
         $photoCredit = str_starts_with($photoPath ?? '', 'directory-pharmacy-photos/')
-            ? Storage::disk('local')->json($photoPath.'.json')
+            ? (Storage::disk('local')->json($photoPath.'.json') ?? BundledDirectoryImage::credit($photoPath))
             : null;
 
         $openingHours = $pharmacy->opening_hours;

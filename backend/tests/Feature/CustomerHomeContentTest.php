@@ -25,7 +25,8 @@ class CustomerHomeContentTest extends TestCase
     {
         $this->seed([DemoMedicineSeeder::class, HomeContentSeeder::class]);
         $this->assertDatabaseCount('governorates', 12);
-        $this->assertSame(12, Governorate::whereNotNull('photo_data')->whereNotNull('photo_credit')->whereNotNull('home_order')->count());
+        $this->assertSame(0, Governorate::whereNotNull('photo_data')->count());
+        $this->assertSame(12, Governorate::whereNotNull('photo_path')->whereNotNull('photo_credit')->whereNotNull('home_order')->count());
 
         $public = Medicine::where('name_en', 'Demo Paracetamol Tablets')->sole();
         $public->forceFill(['home_featured_order' => 1])->save();
@@ -38,6 +39,7 @@ class CustomerHomeContentTest extends TestCase
             ->assertJsonPath('data.medicines.0.id', $public->id)
             ->assertJsonPath('data.medicines.0.photo_url', null);
         $this->assertNotContains($hidden->id, array_column($response->json('data.medicines'), 'id'));
+        $this->assertArrayNotHasKey('photo_path', $response->json('data.governorates.0'));
         $this->assertArrayNotHasKey('photo_data', $response->json('data.governorates.0'));
         $this->assertArrayNotHasKey('previous_sha256', $response->json('data.governorates.0.photo_credit'));
     }
@@ -90,21 +92,21 @@ class CustomerHomeContentTest extends TestCase
         $this->postJson($pharmacies, ['per_page' => 13])->assertUnprocessable();
     }
 
-    public function test_governorate_photos_are_served_from_the_database_and_revalidate(): void
+    public function test_governorate_photos_are_served_from_disk_and_revalidate(): void
     {
         $this->seed(HomeContentSeeder::class);
         $url = '/api/v1/customer/governorates/Amman/photo';
         $seeded = $this->get($url)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
-        $this->assertSame(Governorate::findOrFail('Amman')->photo_data, $seeded->getContent());
+        $this->assertSame(Storage::disk('local')->get(Governorate::findOrFail('Amman')->photo_path), file_get_contents($seeded->getFile()->getPathname()));
         $this->get($url, ['If-None-Match' => $seeded->headers->get('ETag')])->assertNotModified();
         $this->get('/api/v1/customer/governorates/Ajloun/photo')->assertOk()->assertHeader('Content-Type', 'image/jpeg');
         $this->get('/api/v1/customer/governorates/Unknown/photo')->assertNotFound();
 
-        $replacement = Governorate::findOrFail('Aqaba')->photo_data;
-        Governorate::whereKey('Amman')->update(['photo_data' => $replacement]);
+        $replacement = Governorate::findOrFail('Aqaba')->photo_path;
+        Governorate::whereKey('Amman')->update(['photo_path' => $replacement]);
         $this->seed(HomeContentSeeder::class);
         $updated = $this->get($url, ['If-None-Match' => $seeded->headers->get('ETag')])->assertOk();
-        $this->assertSame($replacement, $updated->getContent());
+        $this->assertSame(Storage::disk('local')->get($replacement), file_get_contents($updated->getFile()->getPathname()));
         $record = Governorate::findOrFail('Amman');
         $record->forceFill(['photo_credit' => ['demo_only' => true]])->save();
         $this->get($url)->assertNotFound();
@@ -236,9 +238,10 @@ class CustomerHomeContentTest extends TestCase
         $this->assertTrue($amman['photo_credit']['generated']);
         $this->assertSame('/api/v1/customer/governorates/Amman/photo?illustration=1', $amman['photo_url']);
 
+        $photoBytes = Storage::disk('local')->get($ammanGovernorate->photo_path);
         Storage::fake('local');
         $approvedPath = 'pharmacy-review-photos/second-cover.jpg';
-        Storage::disk('local')->put($approvedPath, $ammanGovernorate->photo_data);
+        Storage::disk('local')->put($approvedPath, $photoBytes);
         $pharmacies['Second']->forceFill(['cover_photo_path' => $approvedPath])->save();
         $this->assertSame($pharmacies['Second']->photoUrl('cover'), $currentAmman()['photo_url']);
         $this->get($pharmacies['Second']->photoUrl('cover'))->assertOk();

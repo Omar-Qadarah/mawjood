@@ -4,7 +4,7 @@ import { directoryImage } from './directoryImage';
 import { medicinePackFormatters } from './medicine-pack-format';
 import { medicineForm } from '../features/admin-medicines/medicineDisplay.js';
 
-export default function MedicineDirectoryCard({ medicine, language, onOpenMedicine }) {
+export default function MedicineDirectoryCard({ medicine, language, onOpenMedicine, priority }) {
     const [selectedId, setSelectedId] = useState('');
     const packField = useId();
     const arabic = language === 'ar';
@@ -17,7 +17,7 @@ export default function MedicineDirectoryCard({ medicine, language, onOpenMedici
     if (medicine.dosage_form) summary.push(medicineForm(medicine.dosage_form, language));
 
     return <article className="directory-card">
-        <div className="directory-photo"><MedicinePackageImage photo={directoryImage(pack.photo_url)} decoding="async" /></div>
+        <div className="directory-photo"><MedicinePackageImage maxWidth={480} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'low'} photo={directoryImage(pack.photo_url)} decoding="async" /></div>
         <div className="directory-card-body">
             <h3><button className="directory-medicine-name" type="button" onClick={() => onOpenMedicine(pack.id)}><bdi>{name}</bdi></button></h3>
             {summary.length > 0 && <p>{summary.map((line, index) => <span key={line}>{index > 0 && ' · '}<bdi>{line}</bdi></span>)}</p>}

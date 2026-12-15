@@ -5,14 +5,16 @@ namespace App\Console\Commands;
 use App\Models\Governorate;
 use App\Models\Medicine;
 use App\Models\Pharmacy;
+use App\Support\BundledDirectoryImage;
 use App\Support\DemoMedicinePhotos;
 use App\Support\DirectoryImagePreview;
+use App\Support\GovernoratePhoto;
+use App\Support\LocalDirectoryImages;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Storage;
 
 class WarmDirectoryImages extends Command
 {
-    protected $signature = 'directory:warm-images';
+    protected $signature = 'directory:warm-images {--apache-root= : Local demo Apache document root}';
 
     protected $description = 'Prepare lightweight images for the medicine and pharmacy directories';
 
@@ -24,17 +26,24 @@ class WarmDirectoryImages extends Command
             return self::FAILURE;
         }
 
-        $disk = Storage::disk('local');
+        $root = $this->option('apache-root');
+        $static = $root && is_dir($root)
+            ? new LocalDirectoryImages(realpath($root).'/mawjood-directory', $previews) : null;
         $prepared = 0;
-        $prepareFile = function (?string $path) use ($disk, $previews, &$prepared): void {
-            if ($path && $previews->forFile($disk->path($path))) {
+        $prepareFile = function (?string $path) use ($previews, &$prepared): void {
+            if ($path && $previews->forFile(BundledDirectoryImage::source($path))) {
                 $prepared++;
             }
         };
 
         foreach (Pharmacy::query()->searchable()->cursor() as $pharmacy) {
-            $prepareFile($pharmacy->photoPath('cover'));
-            $prepareFile($pharmacy->photoPath('profile'));
+            foreach (['cover', 'profile'] as $kind) {
+                $path = $pharmacy->photoPath($kind);
+                $prepareFile($path);
+                if ($static && preg_match('~\Adirectory-pharmacy-photos/(demo/)?(generated-)?[a-f0-9]{64}\.(jpg|png|webp)\z~', $path ?? '')) {
+                    $static->add($pharmacy->photoUrl($kind), BundledDirectoryImage::source($path));
+                }
+            }
         }
 
         foreach (Medicine::query()->publicCatalog()->cursor() as $medicine) {
@@ -43,21 +52,34 @@ class WarmDirectoryImages extends Command
             }
             $prepareFile($medicine->package_photo_path);
             if (! $medicine->package_photo_path && DemoMedicinePhotos::enabled()) {
-                $prepareFile(DemoMedicinePhotos::path($medicine, 'package'));
-                $prepareFile(DemoMedicinePhotos::path($medicine, 'combined'));
+                foreach (['package', 'combined'] as $kind) {
+                    $path = DemoMedicinePhotos::path($medicine, $kind);
+                    $prepareFile($path);
+                    $url = route('demo.medicines.photo', [$medicine, $kind], absolute: false);
+                    if ($path && $medicine->publicPackagePhotoUrl() === $url) {
+                        $static?->add($url, BundledDirectoryImage::source($path));
+                    }
+                }
             }
         }
 
         foreach (Governorate::query()->cursor() as $region) {
-            if ($previews->forFile(database_path('seeders/data/governorate-pharmacies/'.$region->code.'.jpg'))) {
+            if (! preg_match('/\A[a-zA-Z0-9]+\z/', $region->code)) {
+                continue;
+            }
+            $url = '/api/v1/customer/governorates/'.$region->code.'/photo';
+            $illustration = database_path('seeders/data/governorate-pharmacies/'.$region->code.'.jpg');
+            if ($previews->forFile($illustration)) {
                 $prepared++;
             }
-            if ($region->photo_data && (empty($region->photo_credit['demo_only']) || app()->isLocal())
-                && $previews->forBytes($region->photo_data)) {
-                $prepared++;
+            $static?->add($url.'?illustration=1', $illustration);
+            if (GovernoratePhoto::valid($region->photo_path) && (empty($region->photo_credit['demo_only']) || app()->isLocal())) {
+                $prepareFile($region->photo_path);
+                $static?->add($url, BundledDirectoryImage::source($region->photo_path));
             }
         }
 
+        $static?->save();
         $this->info("Directory previews ready: {$prepared}.");
 
         return self::SUCCESS;

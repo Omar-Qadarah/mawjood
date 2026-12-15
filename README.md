@@ -4,6 +4,20 @@ Mawjood helps people in Jordan find a medicine before making a trip to the pharm
 
 Mawjood is an Orange Coding Academy Masterpiece project. The site supports Arabic and English, with light and dark themes.
 
+## Local directory images
+
+Run migrations before opening an existing installation. The governorate photo migration writes verified originals under `backend/storage/app/private/governorate-photos`. Back up the private storage directory together with the database. A SQL export alone does not contain the images.
+
+With PHP GD and WebP enabled, run `php artisan directory:warm-images` from `backend` to prepare private previews. For the local XAMPP demo at `http://127.0.0.1:8000`, start Apache on port 80 and run the following command after importing or changing the demo images.
+
+```powershell
+php artisan directory:warm-images --apache-root=C:/xampp/htdocs
+```
+
+The dedicated `mawjood-directory` folder contains only derived directory images and requires Apache to honor its local access rules. Keep it on the demo machine. The application falls back to the original routes when Apache is offline. Never expose private storage as a web directory.
+
+A local installation using the matching verified demo database can also load bundled WebP copies of the public directory photos if the original files are absent. These sample images are for local demonstrations. Their credits are in `backend/database/seeders/data/local-directory/manifest.json`. Git does not include the database, user uploads, identity documents or prescriptions.
+
 ## Optional public image delivery
 
 Images use local storage by default. To serve selected public images via Cloudinary, upload approved public assets first. In `backend/.env`, set `CLOUDINARY_CLOUD_NAME` and map each local path to its public ID without the file extension. For example:
@@ -50,13 +64,14 @@ In `backend/.env`, set `APP_URL=http://127.0.0.1:8000` and `DB_CONNECTION=mysql`
 
 ### 3. Start the app
 
-Run the following from `backend/`. The last two seeders add sample medicines and pharmacy stock.
+Run the following from `backend/`. The sample data includes fictional packs with a generic package illustration, a demo pharmacy and twelve governorate images. The image seeder is for a fresh local database. It needs neither Apache nor GD.
 
 ```powershell
 php artisan migrate
 php artisan db:seed --class=AdminUserSeeder
 php artisan db:seed --class=DemoMedicineSeeder
 php artisan db:seed --class=DemoInventorySeeder
+php artisan db:seed --class=DemoDirectoryImageSeeder
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 

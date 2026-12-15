@@ -15,7 +15,7 @@ class Governorate extends Model
 
     protected $fillable = ['code', 'name_ar', 'name_en', 'latitude', 'longitude', 'home_order', 'tour_order', 'map_bounds', 'photo_type'];
 
-    protected $hidden = ['photo_data', 'photo_type'];
+    protected $hidden = ['photo_path', 'photo_data', 'photo_type'];
 
     protected function casts(): array
     {

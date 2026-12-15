@@ -8,16 +8,16 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 final class DirectoryImagePreview
 {
     private const MAX_EDGE = 640;
-    private const QUALITY = 78;
+    private const QUALITY = 88;
 
-    public function forFile(string $source): ?string
+    public function forFile(string $source, int $edge = self::MAX_EDGE): ?string
     {
         $size = is_file($source) ? filesize($source) : false;
-        if ($size === false || $size <= 24000 || $size > 12000000) {
+        if ($size === false || $size <= 0 || $size > 12000000) {
             return null;
         }
 
-        $key = $source.'|'.filemtime($source).'|'.$size;
+        $key = hash_file('sha256', $source).'|'.$edge.'|'.self::QUALITY;
 
         return $this->cached($key, static function () use ($source): string|false {
             if (function_exists('exif_read_data') && preg_match('/\.jpe?g$/i', $source)) {
@@ -28,16 +28,7 @@ final class DirectoryImagePreview
             }
 
             return @file_get_contents($source);
-        });
-    }
-
-    public function forBytes(string $bytes): ?string
-    {
-        if (strlen($bytes) <= 24000 || strlen($bytes) > 12000000) {
-            return null;
-        }
-
-        return $this->cached(hash('sha256', $bytes), static fn () => $bytes);
+        }, $edge);
     }
 
     public function response(Request $request, string $path, string $cacheControl = 'private, no-cache'): BinaryFileResponse
@@ -55,7 +46,7 @@ final class DirectoryImagePreview
         return $response;
     }
 
-    private function cached(string $key, callable $source): ?string
+    private function cached(string $key, callable $source, int $edge): ?string
     {
         $folder = storage_path('app/private/directory-previews');
         $path = $folder.'/'.hash('sha256', 'v1|'.$key).'.webp';
@@ -77,7 +68,7 @@ final class DirectoryImagePreview
             return null;
         }
 
-        $scale = min(1, self::MAX_EDGE / max($size[0], $size[1]));
+        $scale = min(1, $edge / max($size[0], $size[1]));
         $width = max(1, (int) round($size[0] * $scale));
         $height = max(1, (int) round($size[1] * $scale));
         $preview = imagecreatetruecolor($width, $height);

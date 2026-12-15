@@ -1,6 +1,21 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { localPreview } from '../src/customer/directoryImage.js';
 import { publicImageUrl } from '../src/customer/publicImageUrl.js';
+
+test('local directory thumbnails respect density, source version and origin', () => {
+    const host = 'http://127.0.0.1:8000';
+    const src = '/pharmacies/2/photos/cover?v=123456abcdef';
+    const variants = { 480: 'a'.repeat(32), 960: 'b'.repeat(32) };
+    const images = { [src]: variants, '/prescriptions/1': variants };
+    assert.equal(localPreview(src + '&preview=1', 480, images, host, 1), 'http://127.0.0.1/mawjood-directory/' + variants[480] + '.webp');
+    assert.equal(localPreview(src, 480, images, host, 2), 'http://127.0.0.1/mawjood-directory/' + variants[960] + '.webp');
+    for (const other of ['/prescriptions/1', src + '0', 'https://other.test' + src]) {
+        assert.equal(localPreview(other, 480, images, host, 1), null);
+    }
+    assert.equal(localPreview(src, 480, images, 'https://mawjood.test', 1), null);
+    assert.equal(localPreview(src, 480, null, host, 1), null);
+});
 
 const origin = 'https://mawjood.test';
 const photo = '/api/v1/customer/governorates/Amman/photo';

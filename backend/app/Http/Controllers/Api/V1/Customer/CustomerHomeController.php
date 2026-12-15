@@ -18,7 +18,7 @@ class CustomerHomeController
         $request->validate(['shelf' => ['sometimes', 'boolean']]);
         $governorateRows = Governorate::query()
             ->select(['code', 'name_ar', 'name_en', 'latitude', 'longitude', 'home_order', 'tour_order', 'map_bounds', 'photo_credit', 'photo_pharmacy_id'])
-            ->selectRaw('photo_data IS NOT NULL AS has_photo')->orderBy('name_en')->get();
+            ->selectRaw('photo_path IS NOT NULL AS has_photo')->orderBy('name_en')->get();
         $pharmacies = Pharmacy::query()->select(['id', 'governorate', 'name_ar', 'name_en', 'cover_photo_path', 'profile_photo_path'])
             ->searchable()->whereIn('governorate', $governorateRows->modelKeys())
             ->withCustomerRating()->orderByDesc('average_score')->orderByDesc('rating_count')->orderBy('id')->get()->groupBy('governorate');

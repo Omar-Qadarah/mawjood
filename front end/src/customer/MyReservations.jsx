@@ -26,7 +26,7 @@ function PharmacyThumbnail({ src }) {
     const [failed, setFailed] = useState(null);
     return <span className="booking-store">
         {src && src !== failed
-            ? <PublicImage src={directoryImage(src)} maxWidth={128} alt="" loading="lazy" onError={() => setFailed(src)} />
+            ? <PublicImage src={directoryImage(src)} maxWidth={96} alt="" loading="lazy" onError={() => setFailed(src)} />
             : <CustomerIcon name="pharmacy" />}
     </span>;
 }

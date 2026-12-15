@@ -82,7 +82,7 @@ export default function PharmacyDirectory({ language, governorate }) {
                 <div className="directory-collage" aria-hidden="true">
                     {photoRegions.map(group => <div className="directory-hero-side" key={group[0]}>
                         {group.map(region => <div className="directory-hero-tile" key={region}>
-                            {heroPhotos[region] && !failedPhotos.includes(region) && <PublicImage maxWidth={480} src={directoryImage(heroPhotos[region])} alt="" decoding="async"
+                            {heroPhotos[region] && !failedPhotos.includes(region) && <PublicImage maxWidth={480} fetchPriority="high" src={directoryImage(heroPhotos[region])} alt="" decoding="async"
                                 onError={() => setFailedPhotos(current => [...current, region])} />}
                         </div>)}
                     </div>)}
@@ -146,8 +146,8 @@ export default function PharmacyDirectory({ language, governorate }) {
                         <button type="button" className="directory-secondary" onClick={() => setRetry(current => current + 1)}>
                             {t('إعادة المحاولة', 'Try again')}
                         </button>
-                    </div> : pharmacies?.data.length ? pharmacies.data.map(pharmacy =>
-                        <PharmacyDirectoryCard key={pharmacy.id} {...{ pharmacy, language, number }} />)
+                    </div> : pharmacies?.data.length ? pharmacies.data.map((pharmacy, index) =>
+                        <PharmacyDirectoryCard priority={index < 2} key={pharmacy.id} {...{ pharmacy, language, number }} />)
                     : <p className="directory-status">{t('لا توجد نتائج مطابقة.', 'No matching results.')}</p>}
             </div>
             {pharmacies && <PharmacyDirectoryPagination key={pharmacies.current_page} {...{ busy, number, t }}

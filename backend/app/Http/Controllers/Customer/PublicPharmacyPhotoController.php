@@ -7,6 +7,7 @@ use App\Enums\PharmacyStatus;
 use App\Enums\PlatformRole;
 use App\Http\Controllers\Controller;
 use App\Models\Pharmacy;
+use App\Support\BundledDirectoryImage;
 use App\Support\DirectoryImagePreview;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -26,7 +27,10 @@ class PublicPharmacyPhotoController extends Controller
 
         $path = $pharmacy->photoPath($photo);
         $disk = Storage::disk('local');
-        abort_unless($path && $disk->exists($path), 404);
+        abort_unless($path, 404);
+        if (! $disk->exists($path)) {
+            return BundledDirectoryImage::response($path);
+        }
         if ($request->boolean('preview') && ($preview = $previews->forFile($disk->path($path)))) {
             $policy = $pharmacy->status === PharmacyStatus::Active ? 'private, no-cache' : 'private, no-store';
 

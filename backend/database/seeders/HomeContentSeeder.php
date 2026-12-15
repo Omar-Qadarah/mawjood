@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Governorate;
+use App\Support\GovernoratePhoto;
 use App\Models\Medicine;
 use App\Models\Pharmacy;
 use Illuminate\Database\Seeder;
@@ -66,10 +67,10 @@ class HomeContentSeeder extends Seeder
 
                 $fallbackPath = $directory.'/'.$code.'.jpg';
                 $previousHashes = [self::SUPERSEDED_PHOTOS[$code] ?? null, ...$gallery[$code]['previous_sha256'], hash_file('sha256', $fallbackPath)];
-                $isSuperseded = $governorate->photo_data !== null
-                    && in_array(hash('sha256', $governorate->photo_data), $previousHashes, true);
+                $isSuperseded = $governorate->photo_path !== null
+                    && in_array(pathinfo($governorate->photo_path, PATHINFO_FILENAME), $previousHashes, true);
                 $isPreviousDirectoryPhoto = ($governorate->photo_credit['source'] ?? null) === $gallery[$code]['pharmacy_photo']['source'];
-                if ($governorate->photo_data === null || $isSuperseded || $isPreviousDirectoryPhoto) {
+                if (! GovernoratePhoto::valid($governorate->photo_path) || ! Storage::disk('local')->exists($governorate->photo_path) || $isSuperseded || $isPreviousDirectoryPhoto) {
                     $selection = $gallery[$code];
                     $pharmacy = Pharmacy::query()->searchable()->where('governorate', $code)
                         ->where('name_en', $selection['pharmacy_photo']['name_en'])->first();
@@ -81,7 +82,7 @@ class HomeContentSeeder extends Seeder
                             throw new RuntimeException("Unable to read governorate photo for $code.");
                         }
                         unset($selection['previous_sha256'], $selection['pharmacy_photo']);
-                        $chosen = ['photo_type' => 'image/jpeg', 'photo_data' => $photo, 'photo_credit' => $selection];
+                        $chosen = ['photo_type' => 'image/jpeg', 'photo_path' => GovernoratePhoto::store($photo), 'photo_credit' => $selection];
                     }
                     $governorate->forceFill($chosen + ['photo_pharmacy_id' => $pharmacy?->id]);
                 }
@@ -124,7 +125,7 @@ class HomeContentSeeder extends Seeder
                 continue;
             }
             $demoOnly = (bool) ($credit['demo_only'] ?? false);
-            return ['photo_type' => $type, 'photo_data' => $photo, 'photo_credit' => [
+            return ['photo_type' => $type, 'photo_path' => GovernoratePhoto::store($photo), 'photo_credit' => [
                 'place_ar' => $pharmacy->name_ar,
                 'place_en' => $pharmacy->name_en,
                 'source' => $credit['source'],
