@@ -1,7 +1,7 @@
 import { laravelSettings } from '../services/laravel.js';
 import { displayEmail } from '../displayEmail.js';
 import { useEffect, useRef, useState } from 'react';
-import { Icon, Modal, Notice, TablePopover } from '../admin/ui';
+import { Field, Icon, Modal, Notice, TablePopover } from '../admin/ui';
 import { ProfilePhotoCrop } from '../admin/ProfilePhotoCrop';
 import CustomerAccountSettings from './CustomerAccountSettings';
 import { useAuth } from '../context/AuthContext';
@@ -17,7 +17,9 @@ const copy = arabic ? {
     settings: 'الإعدادات', menu: 'قائمة الحساب', crop: 'قص الصورة', remove: 'إزالة الصورة',
     confirm: 'إزالة صورة الملف الشخصي؟', removeHelp: 'ستظهر الأحرف الأولى من اسمك في قائمة الحساب.', removed: 'تمت إزالة الصورة.',
     title: 'ملفي الشخصي', details: 'بيانات الحساب', photo: 'صورة الملف الشخصي',
-    choose: 'اختر صورة', change: 'تغيير الصورة', photoOptions: 'خيارات الصورة', save: 'حفظ الصورة', cancel: 'إلغاء',
+    editName: 'تعديل الاسم', name: 'الاسم', saveName: 'حفظ الاسم', nameSaved: 'تم تحديث الاسم.',
+    invalidName: 'أدخل اسمًا من ١ إلى ١٥٠ حرفًا.', nameError: 'تعذّر حفظ الاسم. حاول مرة أخرى.',
+    choose: 'اختر صورة', change: 'تغيير الصورة', options: 'خيارات الحساب', save: 'حفظ الصورة', cancel: 'إلغاء',
     invalid: 'اختر صورة JPG أو PNG أو WebP لا تتجاوز 2 ميغابايت.',
     saving: 'جارٍ حفظ الصورة…', saved: 'تم تحديث صورة الملف الشخصي.',
     saveError: 'تعذّر حفظ الصورة. جرّب صورة أخرى أو أعد المحاولة.',
@@ -27,7 +29,9 @@ const copy = arabic ? {
     settings: 'Settings', menu: 'Account menu', crop: 'Crop photo', remove: 'Remove photo',
     confirm: 'Remove profile picture?', removeHelp: 'Your initials will appear in the account menu.', removed: 'Profile picture removed.',
     title: 'My profile', details: 'Account details', photo: 'Profile picture',
-    choose: 'Choose photo', change: 'Change photo', photoOptions: 'Photo options', save: 'Save photo', cancel: 'Cancel',
+    editName: 'Edit name', name: 'Name', saveName: 'Save name', nameSaved: 'Name updated.',
+    invalidName: 'Enter a name of 1 to 150 characters.', nameError: 'Could not save your name. Try again.',
+    choose: 'Choose photo', change: 'Change photo', options: 'Account options', save: 'Save photo', cancel: 'Cancel',
     invalid: 'Choose a JPG, PNG or WebP image up to 2 MB.',
     saving: 'Saving photo…', saved: 'Profile picture updated.',
     saveError: 'Could not save the photo. Try another image or try again.',
@@ -45,8 +49,9 @@ export default function CustomerProfile({ user }) {
     const [dialog, setDialog] = useState(null);
     const settings = new URLSearchParams(window.location.search).get('section') === 'settings';
     const [saving, setSaving] = useState(false);
+    const [nameError, setNameError] = useState('');
     const [photoError, setPhotoError] = useState('');
-    const [photoStatus, setPhotoStatus] = useState('');
+    const [profileStatus, setProfileStatus] = useState('');
     const [failedImage, setFailedImage] = useState(null);
     const preview = selectedPhoto?.preview;
     const image = crop?.preview || preview || user.avatar_url;
@@ -71,9 +76,28 @@ export default function CustomerProfile({ user }) {
         if (crop) URL.revokeObjectURL(crop.preview);
     }, [crop]);
 
-    function renderSavedPhoto(data) {
+    function renderSavedProfile(data) {
         setUser(data);
         window.dispatchEvent(new CustomEvent('mawjood:customer-profile-updated', { detail: data }));
+    }
+
+    async function saveName(event) {
+        event.preventDefault();
+        if (saving) return;
+        const name = new FormData(event.currentTarget).get('name').trim();
+        if (!name) return setNameError(copy.invalidName);
+        setSaving(true);
+        setNameError('');
+        try {
+            const { data } = await request('/customer/profile/name', { method: 'PATCH', body: { name } });
+            renderSavedProfile(data);
+            setProfileStatus(copy.nameSaved);
+            setDialog(null);
+        } catch (error) {
+            setNameError(error.status === 422 ? copy.invalidName : copy.nameError);
+        } finally {
+            setSaving(false);
+        }
     }
 
     function selectPhoto(event) {
@@ -81,7 +105,7 @@ export default function CustomerProfile({ user }) {
         event.currentTarget.value = '';
         if (!file) return;
 
-        setPhotoStatus('');
+        setProfileStatus('');
         setCrop(null);
         if (!imageTypes.includes(file.type) || file.size === 0 || file.size > 2 * 1024 * 1024) {
             setSelectedPhoto(null);
@@ -110,10 +134,10 @@ export default function CustomerProfile({ user }) {
         }
         try {
             const { data } = await request('/customer/profile/avatar', { method: 'POST', body: form });
-            renderSavedPhoto(data);
+            renderSavedProfile(data);
             setSelectedPhoto(null);
             setCrop(null);
-            setPhotoStatus(copy.saved);
+            setProfileStatus(copy.saved);
         } catch {
             setPhotoError(copy.saveError);
         } finally {
@@ -126,8 +150,8 @@ export default function CustomerProfile({ user }) {
         setPhotoError('');
         try {
             const { data } = await request('/customer/profile/avatar', { method: 'DELETE' });
-            renderSavedPhoto(data);
-            setPhotoStatus(copy.removed);
+            renderSavedProfile(data);
+            setProfileStatus(copy.removed);
             setDialog(null);
         } catch {
             setPhotoError(copy.saveError);
@@ -165,21 +189,24 @@ export default function CustomerProfile({ user }) {
                                 <p><bdi>{displayEmail(user.email)}</bdi></p>
                             </div>
                             <input ref={input} type="file" accept={imageTypes.join(',')} onChange={selectPhoto} hidden />
-                            {original ? <TablePopover icon="more" label={copy.photoOptions} variant="customer-profile-options">
+                            <TablePopover icon="more" label={copy.options} variant="customer-profile-options">
                                 {close => <>
-                                    <button type="button" disabled={saving} onClick={() => { close(); input.current.click(); }}>
-                                        <Icon name="edit" />{copy.change}
+                                    <button type="button" disabled={saving} aria-haspopup="dialog"
+                                        onClick={() => { close(); setNameError(''); setProfileStatus(''); setDialog('name'); }}>
+                                        <Icon name="customers" />{copy.editName}
                                     </button>
-                                    <button type="button" disabled={saving} aria-haspopup="dialog" onClick={() => { close(); setDialog('crop'); }}>
+                                    <button type="button" className="file-action" disabled={saving} onClick={() => { close(); input.current.click(); }}>
+                                        <Icon name="edit" />{original ? copy.change : copy.choose}
+                                    </button>
+                                    {original && <button type="button" disabled={saving} aria-haspopup="dialog" onClick={() => { close(); setDialog('crop'); }}>
                                         <Icon name="crop" />{copy.crop}
-                                    </button>
+                                    </button>}
                                     {user.avatar_url && !selectedPhoto && !crop && <button type="button" className="customer-profile-danger"
                                         disabled={saving} aria-haspopup="dialog" onClick={() => { close(); setPhotoError(''); setDialog('remove'); }}>
                                         <Icon name="delete" />{copy.remove}
                                     </button>}
                                 </>}
-                            </TablePopover> : <button type="button" className="button secondary" disabled={saving}
-                                onClick={() => input.current.click()}><Icon name="edit" />{copy.choose}</button>}
+                            </TablePopover>
                         </div>
                         {(selectedPhoto || crop) && <div className="customer-profile-actions customer-profile-photo-draft">
                             <button type="submit" className="button primary" disabled={saving}>
@@ -190,7 +217,7 @@ export default function CustomerProfile({ user }) {
                         </div>}
                     </form>
                     <Notice error>{photoError}</Notice>
-                    <Notice>{photoStatus}</Notice>
+                    <Notice>{profileStatus}</Notice>
                 </section>
                 <section className="customer-profile-card customer-profile-address" aria-labelledby="customer-profile-address">
                     <div>
@@ -204,6 +231,18 @@ export default function CustomerProfile({ user }) {
                 </section>
             </div>}
         </div>
+        {dialog === 'name' && <Modal title={copy.editName} onClose={() => { if (!saving) setDialog(null); }}>
+            <form className="customer-account-form" onSubmit={saveName}>
+                <Field label={copy.name}>
+                    <input name="name" defaultValue={user.name} dir="auto" autoComplete="name" required maxLength={150} disabled={saving} />
+                </Field>
+                <Notice error>{nameError}</Notice>
+                <footer className="form-actions">
+                    <button type="button" className="button secondary" disabled={saving} onClick={() => setDialog(null)}>{copy.cancel}</button>
+                    <button className="button primary" type="submit" disabled={saving}><Icon name="check" />{copy.saveName}</button>
+                </footer>
+            </form>
+        </Modal>}
         {dialog === 'menu' && <Modal title={copy.menu} onClose={() => setDialog(null)}>
             <div className="customer-account-mobile-nav">{accountNav}</div>
         </Modal>}

@@ -1,3 +1,4 @@
+import FilePicker from '../../components/fields/FilePicker.jsx';
 import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import ReservationDateFilter from '../../components/fields/ReservationDateFilter.jsx';
@@ -160,7 +161,7 @@ export default function InventoryEditor({ live, pharmacies, edit, items, photos,
             </div>}
             {kind === 'photo' && <>
                 {photo ? <img className="owner-stock-view" src={photo} alt={medicine.name[language]} /> : <div className="owner-stock-photo">{t('بدون صورة', 'No photo')}</div>}
-                <label className="owner-stock-upload">{t('اختر صورة', 'Choose photo')}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={choosePhoto} /></label>
+                <FilePicker arabic={language === 'ar'} aria-label={t('اختيار صورة', 'Choose photo')} accept="image/png,image/jpeg,image/webp" onChange={choosePhoto} />
             </>}
             {kind === 'delete-photo' && <p>{t('تحذف صورة الدواء؟', 'Delete this medicine photo?')}</p>}
             {error && <p role="alert">{error}</p>}

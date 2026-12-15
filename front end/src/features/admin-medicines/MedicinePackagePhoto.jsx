@@ -60,7 +60,7 @@ export default function MedicinePackagePhoto({ language, current, photo, onChang
         {image ? <div className="admin-medicine-photo"><img src={image} alt={t('صورة عبوة الدواء', 'Medicine package image')} /></div>
             : <div className="admin-medicine-no-photo"><AdminIcon name="image" />{t('لا توجد صورة للعبوة.', 'No package image.')}</div>}
         <div className="admin-medicine-photo-actions">
-            <button type="button" className="admin-outline" disabled={processing} onClick={() => input.current.click()}>
+            <button type="button" className="file-action" disabled={processing} onClick={() => input.current.click()}>
                 <AdminIcon name="upload" />{image ? t('استبدال الصورة', 'Replace photo') : t('اختيار صورة', 'Choose photo')}
             </button>
             <input type="file" name="package_photo" accept={types.join(',')} hidden ref={input} onChange={choose} />

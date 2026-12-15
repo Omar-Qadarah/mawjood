@@ -29,6 +29,18 @@ test('customer links retain the document, history, language and focus anchors', 
     expect(errors).toEqual([]);
 });
 
+test('header search keeps the first result in view and lets filters scroll away', async ({ page }) => {
+    await page.goto('/?lang=ar');
+    await page.locator('.reference-search-trigger').click();
+    await expect(page).toHaveURL(/#medicine-query$/);
+    const field = page.locator('#medicine-query');
+    await field.fill('Demo Paracetamol Tablets');
+    await field.press('Enter');
+    await expect(page.locator('.medicine-pharmacy').first()).toBeVisible();
+    await expect(page.locator('.reference-search-band')).toHaveCSS('position', 'relative');
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+});
+
 test('reset links update when only the fragment changes', async ({ page }) => {
     const url = '/reset-password?lang=en';
     await page.goto(url);

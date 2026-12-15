@@ -17,10 +17,10 @@ export function historyCheckoutReturn(query) {
 
     const saved = sessionStorage.getItem(historyCheckoutKey(id));
     if (!saved) return null;
-    const [page, checkoutLanguage] = saved.split(':');
+    const [page, checkoutLanguage, sort, perPage] = saved.split(':');
 
     return '/my-reservations?' + new URLSearchParams({
-        reservation: id, checkout: outcome, page, lang: checkoutLanguage || query.get('lang') || language,
+        reservation: id, checkout: outcome, page, ...(sort && { sort }), ...(perPage && { per_page: perPage }), lang: checkoutLanguage || query.get('lang') || language,
     });
 }
 
@@ -35,7 +35,7 @@ export function StripePaymentButton({ amount, code, busy, paid = false, onClick 
     </button>;
 }
 
-export default function PickupCheckout({ reservation, page, onUpdated, checkoutReturn, details = false }) {
+export default function PickupCheckout({ reservation, page, sort, perPage, onUpdated, checkoutReturn, details = false }) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [interrupted, setInterrupted] = useState(false);
@@ -109,7 +109,7 @@ export default function PickupCheckout({ reservation, page, onUpdated, checkoutR
         try {
             const { data } = await startCheckout(reservation.id);
             if (data.url) {
-                const value = `${details ? 'details' : page}:${language}`;
+                const value = [details ? 'details' : page, language, sort, perPage].filter(Boolean).join(':');
                 if (tab && !tab.closed) {
                     tab.sessionStorage.setItem(historyCheckoutKey(reservation.id), value);
                     tab.opener = null;

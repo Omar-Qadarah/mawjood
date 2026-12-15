@@ -3,7 +3,7 @@
 }
 .customer-search-shell .medicine-search-page:has(.directory-page) > :not(.medicine-search-content) { display: none; }
 .directory-page {
-    box-sizing: border-box; width: 100%; max-width: 1440px; margin-inline: auto; padding: 20px clamp(14px, 3.2vw, 44px) 36px;
+    box-sizing: border-box; width: 100%; max-width: 1440px; margin-inline: auto; padding: var(--customer-content-gap) clamp(14px, 3.2vw, 44px) 36px;
     color: var(--reference-text); font: 14px/1.5 Geist, "IBM Plex Sans Arabic", system-ui, sans-serif;
 }
 .directory-page :is(h1, h2, h3, p) { margin: 0; }

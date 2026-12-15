@@ -26,6 +26,9 @@ export default function CustomerSearchField({ language, scan = false, header = f
             {scan && <a className="reference-query-scan" href={scanHref || '/read-prescription?lang=' + language}
                 aria-label={ar ? 'اقرأ وصفة طبية' : 'Read a prescription'}><CustomerIcon name="scan" /></a>}
         </div>
-        <button type="submit">{ar ? 'بحث' : 'Search'}</button>
+        <button type="submit" aria-label={ar ? 'بحث' : 'Search'}>
+            <span>{ar ? 'بحث' : 'Search'}</span>
+            {heroStyle && <CustomerIcon name="search" />}
+        </button>
     </form>;
 }

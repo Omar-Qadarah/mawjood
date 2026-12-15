@@ -1,4 +1,6 @@
 const paths = {
+    pharmacy: 'M4 10v11h16V10M3 7l2-4h14l2 4v1a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM12 13v5m-2.5-2.5h5',
+    chevron: 'm9 6 6 6-6 6',
     search: 'M21 21l-4-4M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z',
     menu: 'M4 6h16M4 12h16M4 18h16',
     close: 'm6 6 12 12M18 6 6 18',

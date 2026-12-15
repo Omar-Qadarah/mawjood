@@ -1,8 +1,6 @@
 import { lazy, Suspense, useEffect, useId, useState } from 'react';
 import { requestAdminPasswordReset, requestPasswordReset, resetAdminPassword, resetPassword, signIn, signUp } from '../../services/auth.js';
 import { useNewPassword } from '../../admin/NewPasswordFields.jsx';
-import usePortalPreferences from '../../hooks/usePortalPreferences.js';
-import AuthHeader from './AuthHeader.jsx';
 import AuthPasswordField from './AuthPasswordField.jsx';
 import './auth.css';
 
@@ -12,15 +10,10 @@ const passwordCopy = [
 ];
 const allowedModes = ['login', 'register', 'recover', 'reset'];
 
-export default function AuthPage({ mode: requestedMode, language: initialLanguage, sessionRole }) {
+export default function AuthPage({ mode: requestedMode, language, theme, sessionRole }) {
     const query = new URLSearchParams(window.location.search);
     const resetLink = new URLSearchParams(window.location.hash.slice(1));
     const mode = allowedModes.includes(requestedMode) ? requestedMode : 'login';
-    const { language, setLanguage, theme, setTheme } = usePortalPreferences({
-        defaultLanguage: initialLanguage === 'ar' ? 'ar' : 'en',
-        defaultTheme: 'light',
-        legacyThemeKey: 'mawjood.auth.theme',
-    });
     const [role, setRole] = useState(query.get('from') === 'owner' ? 'owner' : 'customer');
     const [email, setEmail] = useState(() => mode === 'reset' ? resetLink.get('email') || '' : '');
     const [busy, setBusy] = useState(false);
@@ -146,10 +139,7 @@ export default function AuthPage({ mode: requestedMode, language: initialLanguag
         created: t('أُنشئ حسابك. سجّل الدخول للمتابعة.', 'Your account was created. Sign in to continue.'),
     }[invalidLink ? 'invalidLink' : error];
 
-    return <div className="account-shell" data-theme={theme}>
-        <AuthHeader language={language} theme={theme} onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            onLanguage={() => setLanguage(value => value === 'ar' ? 'en' : 'ar')} />
-        {applying ? <Suspense fallback={<p className="account-loading" role="status">{t('جارٍ التحميل…', 'Loading…')}</p>}>
+    return applying ? <Suspense fallback={<p className="account-loading" role="status">{t('جارٍ التحميل…', 'Loading…')}</p>}>
             <PharmacyApplication language={language} theme={theme} />
         </Suspense> : <main className="account-panel">
             <aside className="account-banner">
@@ -180,7 +170,7 @@ export default function AuthPage({ mode: requestedMode, language: initialLanguag
                             </label>
                         </>}
                         <label>{t('البريد الإلكتروني', 'Email address')}
-                            <input name="email" type="email" dir="ltr" autoComplete="username" maxLength={190}
+                            <input id={login ? 'login-email' : undefined} name="email" type="email" dir="ltr" autoComplete="username" maxLength={190}
                                 value={email} onChange={event => setEmail(event.target.value)} readOnly={reset} required />
                         </label>
                         {!recover && <div className="account-passwords" onFocus={() => setCheckFocus(true)}
@@ -216,6 +206,5 @@ export default function AuthPage({ mode: requestedMode, language: initialLanguag
                 {!login && !signupNeedsLogin && <p className="account-switch"><a className="account-link" href={link('/login')}>
                     {t('العودة إلى تسجيل الدخول', 'Back to sign in')}</a></p>}
             </section>
-        </main>}
-    </div>;
+        </main>;
 }

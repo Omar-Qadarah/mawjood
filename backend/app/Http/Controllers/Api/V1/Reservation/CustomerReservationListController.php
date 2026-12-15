@@ -21,7 +21,11 @@ class CustomerReservationListController extends Controller
     {
         $user = $request->user();
         abort_unless($user->is_active && $user->platform_role === PlatformRole::Customer, 403);
-        $filter = $request->validate(['status' => ['sometimes', 'in:all,active,past']]);
+        $filter = $request->validate([
+            'status' => ['sometimes', 'in:all,active,past'],
+            'sort' => ['sometimes', 'string', 'in:newest,oldest,amount_asc,amount_desc'],
+            'per_page' => ['sometimes', 'integer', 'between:1,50'],
+        ]);
         $active = [ReservationStatus::Pending, ReservationStatus::Confirmed];
         $groups = [];
         $rootById = [];
@@ -39,14 +43,31 @@ class CustomerReservationListController extends Controller
         $status = $filter['status'] ?? 'active';
         $matches = collect($groups)->map(fn (array $group) => collect($group))
             ->filter(fn ($group) => $status === 'all' || $group->contains(fn (Reservation $reservation) =>
-                in_array($reservation->status, $active, true)) === ($status === 'active'))
-            ->sortByDesc(fn ($group) => $group->last()->id)->values();
+                in_array($reservation->status, $active, true)) === ($status === 'active'));
+
+        $sort = $filter['sort'] ?? null;
+        $matches = $matches->sortBy(function ($group) use ($sort): array {
+            $latest = $group->last();
+            if ($sort === null) {
+                return [-$latest->id];
+            }
+            if ($sort === 'oldest' || $sort === 'newest') {
+                $direction = $sort === 'oldest' ? 1 : -1;
+
+                return [$direction * $latest->created_at->getTimestamp(), $direction * $latest->id];
+            }
+
+            $total = $group->sum(fn (Reservation $entry) => $entry->pricing()['total'] ?? 0);
+            $unpriced = $group->contains(fn (Reservation $entry) => $entry->subtotal === null);
+
+            return [$unpriced, $sort === 'amount_asc' ? $total : -$total, -$latest->id];
+        })->values();
         $page = LengthAwarePaginator::resolveCurrentPage();
-        $perPage = 10;
+        $perPage = (int) ($filter['per_page'] ?? 10);
         $pageGroups = $matches->forPage($page, $perPage)->values();
         $pageReservations = new EloquentCollection($pageGroups->collapse()->all());
         $pageReservations->load([
-            'pharmacy:id,name_en,name_ar,status,phone,license_no',
+            'pharmacy:id,name_en,name_ar,status,phone,license_no,profile_photo_path,cover_photo_path',
             'items:id,reservation_id,inventory_item_id,medicine_name_snapshot,quantity',
             'items.inventoryItem.medicine:id,name_ar',
             'sandboxPayment:id,reservation_id,expires_at,paid_at,usd_cents,stripe_session_id,expiry_refund_status',
@@ -89,6 +110,7 @@ class CustomerReservationListController extends Controller
             'payment_status' => $reservation->paymentStatus(),
             'pharmacy' => $reservation->pharmacy?->name_en,
             'pharmacy_ar' => $reservation->pharmacy?->name_ar,
+            'pharmacy_photo_url' => $reservation->pharmacy?->photoUrl('profile') ?? $reservation->pharmacy?->photoUrl('cover'),
             'pharmacy_contact_url' => $reservation->pharmacy?->contactPhone() !== null
                 ? route('customer.pharmacies.profile', $reservation->pharmacy, absolute: false)
                 : null,

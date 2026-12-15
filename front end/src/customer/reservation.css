@@ -1,6 +1,6 @@
 .reservation-page {
     width: min(100% - 2rem, 52rem);
-    margin: 2rem auto;
+    margin: var(--customer-content-gap) auto 2rem;
     display: grid;
     gap: 1rem;
 }
@@ -66,7 +66,7 @@
 
 .reservation-page.reservation-booking-page {
     width: min(100% - 2rem, 74rem);
-    margin-block: clamp(1rem, 4vw, 3rem);
+    margin-block: var(--customer-content-gap) clamp(1rem, 4vw, 3rem);
     gap: 1.25rem;
 }
 .reservation-draft-notifications {
@@ -568,25 +568,6 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
     gap: .75rem;
 }
-.pickup-document-files .field,
-.pickup-documents input { min-width: 0; }
-.pickup-documents input {
-    width: 100%;
-    padding: .25rem;
-    color: var(--muted);
-    text-overflow: ellipsis;
-}
-.pickup-documents input::file-selector-button {
-    margin-inline-end: .5rem;
-    padding: .45rem .7rem;
-    border: 1px solid var(--line);
-    border-radius: .5rem;
-    background: var(--accent-soft);
-    color: var(--accent);
-    font: inherit;
-    font-weight: 700;
-    cursor: pointer;
-}
-.pickup-documents input::file-selector-button:hover { border-color: var(--accent); }
+.pickup-document-files .field { min-width: 0; }
 
 .medicine-address-dialog .customer-reservation-links { margin-top: .75rem; }

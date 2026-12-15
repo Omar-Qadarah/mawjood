@@ -3,7 +3,7 @@
 }
 .reference-medicine-profile {
     box-sizing: border-box; width: min(100%,1100px); margin-inline: auto;
-    padding: 20px clamp(14px,4vw,44px) 38px; color: var(--reference-text);
+    padding: var(--customer-content-gap) clamp(14px,4vw,44px) 38px; color: var(--reference-text);
     font: 14px/1.5 Geist,"IBM Plex Sans Arabic",system-ui,sans-serif;
 }
 .medicine-profile-page { background: var(--reference-tray); }

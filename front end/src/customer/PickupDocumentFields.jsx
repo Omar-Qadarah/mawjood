@@ -1,3 +1,4 @@
+import FilePicker from '../components/fields/FilePicker.jsx';
 import { Field } from '../admin/ui';
 
 export default function PickupDocumentFields({ busy }) {
@@ -11,10 +12,10 @@ export default function PickupDocumentFields({ busy }) {
             : 'Upload the pickup person’s ID and the prescription. Bring both originals to the pharmacy.'}</p>
         <div className="pickup-document-files">
             <Field label={arabic ? 'هوية المستلم' : 'Pickup person’s ID'}>
-                <input type="file" name="picker_id" accept={formats} required disabled={busy} />
+                <FilePicker arabic={arabic} name="picker_id" accept={formats} required disabled={busy} />
             </Field>
             <Field label={arabic ? 'الوصفة الطبية' : 'Prescription'}>
-                <input type="file" name="image" accept={formats} required disabled={busy} />
+                <FilePicker arabic={arabic} name="image" accept={formats} required disabled={busy} />
             </Field>
         </div>
     </fieldset>;

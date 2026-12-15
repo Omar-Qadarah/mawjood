@@ -7,7 +7,8 @@
     --danger-fill-hover: #941b29;
 }
 
-[data-theme="dark"] {
+[data-theme="dark"],
+:root[data-customer-theme="dark"] .customer-profile-shell {
     --danger-text: #ffb6bc;
     --danger-border: #a85963;
     --danger-surface: #30191e;

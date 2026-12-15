@@ -10,7 +10,7 @@
     box-sizing: border-box;
     max-inline-size: 1200px;
     margin-inline: auto;
-    padding: clamp(22px, 4cqi, 48px) var(--partner-gutter) clamp(30px, 5cqi, 60px);
+    padding: var(--customer-content-gap) var(--partner-gutter) clamp(30px, 5cqi, 60px);
     display: grid;
     gap: clamp(26px, 5cqi, 56px);
 }
@@ -97,7 +97,7 @@
     color: var(--reference-green);
 }
 .partner-benefit-icon svg { inline-size: 18px; block-size: 18px; }
-.partner-benefits-actions { grid-column: 1 / -1; padding-block-start: 12px; border-block-start: 1px solid var(--reference-edge); }
+.partner-benefits-intro .partner-button { margin-block-start: 12px; }
 .partner-steps h2 { font-size: clamp(23px, 3.3cqi, 35px); font-weight: 700; margin-block-end: 16px; }
 .partner-steps ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; counter-reset: partner-step; }
 .partner-steps li {

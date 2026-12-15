@@ -254,6 +254,22 @@ class ReviewReservationTest extends TestCase
         $this->postJson($detail.'/pickup-code')->assertCreated()->assertJsonPath('data.pickup_code', $code);
     }
 
+    public function test_customer_history_sorts_before_pagination_and_validates_options(): void
+    {
+        $first = $this->reserve(2, 'history-first');
+        $second = $this->reserve(1, 'history-second');
+        $this->actingAs($this->customer, 'web');
+        $url = '/api/v1/reservations?status=all&per_page=1';
+        foreach (['oldest' => $first, 'newest' => $second, 'amount_asc' => $second, 'amount_desc' => $first] as $sort => $top) {
+            $this->getJson($url.'&sort='.$sort)->assertOk()->assertJsonPath('last_page', 2)
+                ->assertJsonPath('data.0.id', $top->id);
+            $this->getJson($url.'&sort='.$sort.'&page=2')->assertOk()
+                ->assertJsonPath('data.0.id', $top === $first ? $second->id : $first->id);
+        }
+        $this->getJson('/api/v1/reservations?sort=unknown&per_page=0')
+            ->assertUnprocessable()->assertJsonValidationErrors(['sort', 'per_page']);
+    }
+
     private function reserve(int $quantity, string $key): Reservation
     {
         return app(CreateReservationAction::class)->execute($this->customer, [

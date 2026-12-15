@@ -9,6 +9,7 @@ export default function PharmacyPartnerBenefits({ text, signup }) {
         <div className="partner-benefits-intro">
             <h2 id="partner-benefits-title">{text.benefitsTitle}</h2>
             <p>{text.benefitsLead}</p>
+            <a className="partner-button" href={signup}>{text.registerYourPharmacy}</a>
         </div>
         <ul>{text.benefits.map(([title, detail], index) => <li key={title}>
             <span className="partner-benefit-icon" aria-hidden="true">
@@ -18,8 +19,5 @@ export default function PharmacyPartnerBenefits({ text, signup }) {
             </span>
             <div><h3>{title}</h3><p>{detail}</p></div>
         </li>)}</ul>
-        <div className="partner-benefits-actions">
-            <a className="partner-button" href={signup}>{text.registerYourPharmacy}</a>
-        </div>
     </section>;
 }

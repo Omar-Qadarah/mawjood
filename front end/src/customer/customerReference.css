@@ -1,4 +1,5 @@
 :root {
+    --customer-content-gap: 5px;
     --reference-page: #fff;
     --reference-text: #0f1211;
     --reference-muted: #545d57;
@@ -40,15 +41,13 @@ body:has([data-reference-customer-header]) :is(.medicine-results,.reservation-pa
     box-sizing: border-box; position: relative; display: grid; grid-template-columns: auto minmax(0,1fr) auto;
     align-items: center; gap: clamp(8px,1.6vw,22px); min-block-size: 64px;
     padding-inline: clamp(12px,3vw,44px); border-block-end: 1px solid var(--reference-edge);
-    color: var(--reference-text); background: var(--reference-page);
+    color: var(--reference-text);
     font: 14px/1.5 Geist,"IBM Plex Sans Arabic",system-ui,sans-serif;
-}
-.reference-header[data-home] {
     isolation: isolate;
     background: transparent;
     border-block-end-color: color-mix(in srgb,var(--reference-edge) 78%,transparent);
 }
-.reference-header[data-home]::before {
+.reference-header::before {
     content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
     background: color-mix(in srgb,var(--reference-page) 67%,transparent);
     backdrop-filter: blur(20px) saturate(1.24);
@@ -84,7 +83,7 @@ body:has([data-reference-customer-header]) :is(.medicine-results,.reservation-pa
 .reference-navigation a:is(:hover,[aria-current]) { background: var(--reference-accent); }
 .reference-header-actions,.reference-desktop-preferences { display: flex; align-items: center; gap: 5px; }
 .reference-header-quick { display: flex; align-items: center; gap: 2px; }
-.reference-desktop-preferences { border-inline-start: 1px solid var(--reference-edge); padding-inline-start: 4px; }
+.reference-desktop-preferences { gap: 2px; border-inline-start: 1px solid var(--reference-edge); padding-inline-start: 4px; }
 .reference-header :is(.reference-header-actions button,.reference-search-trigger,.reference-account,.reference-menu,.reference-mobile-preferences button) {
     position: relative; display: grid; place-items: center; min-inline-size: 40px; min-block-size: 40px;
     padding: 0 7px; border-radius: 9px; border: 1px solid transparent; background: transparent; color: inherit; font: inherit;
@@ -149,8 +148,39 @@ header.reference-header .reference-desktop-preferences button:not(.reference-lan
     min-block-size: 44px; padding: 0 14px; border: 0; border-radius: 8px; color: var(--reference-page); background: var(--reference-text); font: inherit;
 }
 .reference-hero-search { padding: 5px; border-radius: 13px; background: var(--reference-page); box-shadow: 0 2px 12px #0f121114; }
-.reference-hero-search .reference-query { min-block-size: 44px; background: var(--reference-tray); border: 0; }
+.reference-hero-search .reference-query {
+    min-block-size: 44px; gap: 0; padding: 0; background: var(--reference-tray); border: 0;
+    box-shadow: inset 0 0 0 1px var(--reference-edge);
+}
 .reference-hero-search .reference-query > svg { display: none; }
+.reference-hero-search .reference-query input {
+    inline-size: 0; margin-inline: clamp(8px, 2vw, 14px); text-align: start; box-shadow: none;
+}
+.reference-hero-search .reference-query input:placeholder-shown { direction: inherit; }
+.reference-hero-search .reference-query input::placeholder { color: var(--reference-muted); opacity: 1; }
+.reference-hero-search .reference-query input:focus-visible { outline: none; }
+.reference-hero-search .reference-query:focus-within { box-shadow: inset 0 0 0 2px #15995d; }
+.reference-hero-search .reference-query :is(.smart-medicine-control > button, .reference-query-scan) {
+    position: relative; inline-size: 44px; border: 0; border-radius: 8px; cursor: pointer;
+}
+.reference-hero-search .reference-query :is(.smart-medicine-control > button, .reference-query-scan)::before {
+    content: ""; position: absolute; inset-inline-start: 0; block-size: 22px; inline-size: 1px;
+    background: var(--reference-edge);
+}
+.reference-hero-search .reference-query .reference-query-scan:hover { background: var(--reference-accent); }
+.reference-hero-search > button { font-weight: 600; cursor: pointer; }
+.reference-hero-search > button:hover { background: var(--reference-green); }
+.reference-hero-search > button svg { display: none; }
+@media (max-width: 410px) {
+    .reference-hero-search > button { display: grid; place-items: center; inline-size: 44px; padding: 0; }
+    .reference-hero-search > button span { display: none; }
+    .reference-hero-search > button svg { display: block; }
+    .reference-hero-search input:placeholder-shown::-webkit-search-cancel-button { display: none; }
+    .reference-hero-search .reference-query input::placeholder { font-size: 14px; }
+}
+@media (max-width: 365px) {
+    .reference-hero-copy .reference-hero-search { margin-inline: -10px; }
+}
 @media (641px <= width <= 809px) { .reference-hero-search { padding-block: 7px; } }
 .reference-search-panel .customer-reference-search {
     align-items: center; gap: 8px; padding: 4px 8px; border: 1px solid var(--reference-edge); border-radius: 10px; background: var(--reference-tray);

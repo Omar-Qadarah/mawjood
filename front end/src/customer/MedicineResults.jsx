@@ -301,6 +301,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     }
 
     function showSearch(term, id = null, wasCorrected = false) {
+        if (dedicatedSearch) window.scrollTo({ top: 0, behavior: 'instant' });
         setReturnProfile(null);
         setCorrected(wasCorrected);
         if (term !== search) setMatchPage(null);

@@ -8,7 +8,7 @@ import './customerReference.css';
 const Notifications = lazy(() => import('./CustomerNotifications.jsx'));
 const preferenceKey = 'mawjood.portal.preferences.v1';
 
-export default function CustomerHeader({ language, role, accountId, name, initials, avatar, csrf, logout, theme: selectedTheme, onLanguage, onTheme }) {
+export default function CustomerHeader({ language, mode, role, accountId, name, initials, avatar, csrf, logout, theme: selectedTheme, onLanguage, onTheme }) {
     const ar = language === 'ar';
     const t = (a, b) => ar ? a : b;
     const [panel, setPanel] = useState('');
@@ -77,12 +77,15 @@ export default function CustomerHeader({ language, role, accountId, name, initia
         setPanel(previous => previous === next ? '' : next);
     }
 
+    const displayedInitials = updatedProfile?.name
+        ? updatedProfile.name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase()
+        : initials;
     const photo = updatedProfile ? updatedProfile.avatar_url : avatar;
     const preferences = <><button type="button" className="reference-language" lang={ar ? 'en' : 'ar'} onClick={switchLanguage}>{t('English', 'العربية')}</button>
         <button type="button" aria-label={t('تبديل المظهر', 'Toggle theme')} aria-pressed={displayedTheme === 'dark'}
             onClick={switchTheme}><span className="reference-theme-icon" aria-hidden="true">{displayedTheme === 'dark' ? '☼' : '☾'}</span></button></>;
-    const home = location.pathname === '/';
-    return <header ref={header} className="reference-header" data-home={home || undefined} lang={language} dir={ar ? 'rtl' : 'ltr'}>
+    const login = mode === 'login';
+    return <header ref={header} className="reference-header" lang={language} dir={ar ? 'rtl' : 'ltr'}>
         <button type="button" className="reference-menu" aria-label={t('القائمة الرئيسية', 'Main menu')}
             aria-controls="mawjood-main-nav" aria-expanded={panel === 'menu'}
             onClick={event => toggle(event, 'menu')}><span className="reference-menu-icon" aria-hidden="true" /></button>
@@ -107,9 +110,14 @@ export default function CustomerHeader({ language, role, accountId, name, initia
             {role ? <button type="button" className="reference-account reference-account-avatar" aria-label={t('الحساب', 'Account')} aria-expanded={panel === 'account'}
                 onClick={event => toggle(event, 'account')}>
                 <img src={photo || undefined} hidden={!photo || failedAvatar === photo} alt="" onError={() => setFailedAvatar(photo)} />
-                <span hidden={Boolean(photo && failedAvatar !== photo)}>{initials || <CustomerIcon name="account" />}</span>
-            </button> : <button type="button" className="reference-account reference-account-login" aria-haspopup="dialog"
-                aria-label={t('تسجيل الدخول', 'Sign in')} onClick={() => { setPanel(''); setSignInOpen(true); }}>
+                <span hidden={Boolean(photo && failedAvatar !== photo)}>{displayedInitials || <CustomerIcon name="account" />}</span>
+            </button> : <button type="button" className="reference-account reference-account-login" aria-haspopup={login ? undefined : 'dialog'}
+                aria-label={login ? t('انتقل إلى نموذج الدخول', 'Go to sign-in form') : t('تسجيل الدخول', 'Sign in')}
+                onClick={() => {
+                    setPanel('');
+                    if (login) document.getElementById('login-email')?.focus();
+                    else setSignInOpen(true);
+                }}>
                 <CustomerIcon name="signIn" />
             </button>}
         </div>

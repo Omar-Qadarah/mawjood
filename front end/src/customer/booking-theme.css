@@ -52,6 +52,3 @@ body:has(#reservation-content) .reservation-history-header {
     border:1px solid #dddfda;
 }
 body:has(#reservation-content) .reservation-history-header p { color:#545d57; }
-:where(body:not(.customer-prescription-page)) .customer-footer { background:#0f1211; color:#b7c1ba; }
-:where(body:not(.customer-prescription-page)) .customer-footer-notice { background:#1b211d; color:#e4ede7; }
-:where(body:not(.customer-prescription-page)) .customer-footer-copyright { border-color:#343c36; color:#b7c1ba; }

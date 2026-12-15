@@ -1,5 +1,5 @@
 .reservation-draft-page { min-height: calc(100dvh - 64px); background: var(--reference-tray); }
-.draft-background { max-width: 1060px; margin-inline: auto; padding: 30px clamp(14px, 4vw, 44px); color: var(--reference-text); }
+.draft-background { max-width: 1060px; margin-inline: auto; padding: var(--customer-content-gap) clamp(14px, 4vw, 44px) 30px; color: var(--reference-text); }
 .draft-background h1 { font-size: clamp(28px, 4vw, 46px); }
 .draft-dialog, .draft-viewer-shell .owner-today-document {
     position: fixed; inset: 0; margin: auto; box-sizing: border-box; width: min(640px, calc(100% - 24px));

@@ -17,6 +17,23 @@ class CustomerProfileTest extends TestCase
 
     private const PASSWORD = 'Customer-password1!';
 
+    public function test_customer_can_only_rename_their_own_profile(): void
+    {
+        $url = self::PROFILE.'/name';
+        $this->patchJson($url, ['name' => 'Guest'])->assertUnauthorized();
+        $customer = $this->customer();
+        $other = $this->customer();
+        $this->actingAs($customer, 'web');
+        foreach (['   ', str_repeat('a', 151)] as $invalid) {
+            $this->patchJson($url, ['name' => $invalid])->assertUnprocessable()->assertJsonValidationErrors('name');
+        }
+        $this->patchJson($url, ['name' => '  عمر أحمد  ', 'user_id' => $other->id, 'email' => $other->email])
+            ->assertOk()->assertJsonPath('data.name', 'عمر أحمد');
+        $this->assertSame('عمر أحمد', $customer->fresh()->name);
+        $this->assertSame($customer->email, $customer->fresh()->email);
+        $this->assertSame($other->name, $other->fresh()->name);
+    }
+
     public function test_customer_avatar_rejects_non_images_and_removed_photos_are_unavailable(): void
     {
         $disk = Storage::fake('local');

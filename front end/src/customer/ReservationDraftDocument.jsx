@@ -49,7 +49,7 @@ export default function ReservationDraftDocument({ kind, label, file, onChange, 
     return <div className="draft-document" role="group" aria-label={label}>
         <strong>{label}</strong>
         <div className="draft-document-actions">
-            <button type="button" className="draft-secondary" disabled={busy} onClick={() => input.current.click()}>
+            <button type="button" className="file-action" disabled={busy} onClick={() => input.current.click()}>
                 {file ? t('تغيير الصورة', 'Change image') : t('اختيار صورة', 'Choose image')}
             </button>
             {file && <button type="button" className="draft-secondary" disabled={busy} onClick={() => {

@@ -242,6 +242,8 @@ Route::prefix('v1')
                 ->whereNumber('reservation')->name('reservations.prescription.image');
 
             Route::middleware(EnsurePortalAccess::class.':customer')->group(function () {
+                Route::patch('customer/profile/name', [AccountProfileController::class, 'updateCustomerName'])
+                    ->middleware('throttle:10,1,customer-name')->name('customer.profile.name');
                 Route::post('customer/profile/avatar', [AccountProfileController::class, 'updateCustomerAvatar'])
                     ->middleware('throttle:10,1,customer-avatar')->name('customer.profile.avatar.update');
                 Route::delete('customer/profile/avatar', [AccountProfileController::class, 'removeCustomerAvatar'])

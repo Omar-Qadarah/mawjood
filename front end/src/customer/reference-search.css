@@ -20,9 +20,10 @@
     --search-action: var(--reference-green);
 }
 .reference-search-band {
-    display: grid; gap: 22px; position: sticky; inset-block-start: var(--reference-search-header); z-index: 20;
-    padding: 12px var(--reference-search-pad); border-block-end: 1px solid var(--reference-edge); background: var(--reference-page);
+    display: grid; gap: 22px; position: relative; z-index: 20;
+    padding: var(--customer-content-gap) var(--reference-search-pad) 12px; border-block-end: 1px solid var(--reference-edge); background: var(--reference-page);
 }
+#medicine-query { scroll-margin-block-start: calc(var(--reference-search-header) + 24px); }
 .reference-search-results .reference-query-form { display: grid; grid-template-columns: minmax(0,1fr) repeat(2,minmax(100px,.23fr)); gap: 8px; }
 .reference-search-area {
     position: relative; display: grid; align-content: center; gap: 1px; min-width: 0; min-block-size: 48px;
@@ -80,9 +81,9 @@
 .reference-search-list.medicine-result-list { display: grid; gap: 10px; min-width: 0; grid-area: auto; padding: 0; container: search-pharmacies / inline-size; }
 .reference-search-map-frame {
     --reference-tile-filter: saturate(.28) hue-rotate(34deg);
-    position: sticky; inset-block-start: calc(var(--reference-search-header) + var(--reference-search-height) + 18px);
+    position: sticky; inset-block-start: calc(var(--reference-search-header) + 12px);
     min-width: 0; box-sizing: border-box; border: 1px solid var(--reference-edge); border-radius: 17px; overflow: hidden;
-    block-size: min(var(--reference-list-height, 100dvh), max(160px,calc(100dvh - var(--reference-search-header) - var(--reference-search-height) - 30px))); background: #e8ebe6;
+    block-size: min(var(--reference-list-height, 100dvh), max(160px,calc(100dvh - var(--reference-search-header) - 24px))); background: #e8ebe6;
 }
 :root[data-customer-theme=dark] .reference-search-map-frame { --reference-tile-filter: invert(1) grayscale(1) brightness(.74); background: #191919; }
 .reference-search-map-frame > p { margin: 16px; }
@@ -251,7 +252,6 @@
 .reference-search-results .medicine-result-list [role=status] { margin: 0; }
 .reference-search-results .medicine-result-list .reference-result-count { margin-inline-start: auto; }
 @media (max-width:1050px) { .medicine-results.reference-search-results { --reference-search-header: 60px; } }
-@media (max-width:800px) { .reference-search-band { position: relative; inset-block-start: auto; } .reference-search-map-frame { inset-block-start: calc(var(--reference-search-header) + 12px); } }
 @media (max-width:730px) {
     .reference-search-body { row-gap: 14px; }
     .reference-search-map-frame { position: relative; inset-block-start: auto; block-size: clamp(230px,calc(100dvh - var(--reference-search-header) - 70px),600px); }

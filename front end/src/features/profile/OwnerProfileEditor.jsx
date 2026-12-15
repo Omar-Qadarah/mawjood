@@ -111,7 +111,7 @@ export default function OwnerProfileEditor({ user, language, onClose, onSaved, o
                         onError={() => setError('image')} /> : <span className="owner-profile-avatar" aria-hidden="true">{name.trim().slice(0, 1).toUpperCase() || '•'}</span>}
                 </div>
                 <div className="owner-profile-photo-actions">
-                    <label className="owner-profile-primary owner-profile-upload">
+                    <label className="file-action owner-profile-upload">
                         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4" /></svg>{t('اختيار صورة', 'Choose photo')}
                         <input type="file" aria-label={t('اختيار صورة', 'Choose photo')} accept={acceptedTypes.join(',')} disabled={busy} onChange={pick} />
                     </label>

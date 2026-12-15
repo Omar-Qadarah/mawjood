@@ -42,6 +42,13 @@ class AccountProfileController extends Controller
         ];
     }
 
+    public function updateCustomerName(Request $request): UserResource
+    {
+        $data = $request->validate(['name' => ['required', 'string', 'max:150']]);
+
+        return $this->saveProfile($request, $data, 'customer-avatars');
+    }
+
     public function updateCustomerAvatar(Request $request): UserResource
     {
         $data = $request->validate([

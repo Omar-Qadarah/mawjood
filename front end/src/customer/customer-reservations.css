@@ -21,7 +21,7 @@
 .customer-bookings {
     --booking-glass: color-mix(in srgb, var(--reference-page) 77%, transparent);
     box-sizing: border-box; width: min(1060px, 100%); min-height: 360px; margin-inline: auto;
-    padding: 30px clamp(14px, 4vw, 44px) 44px; color: var(--reference-text);
+    padding: var(--customer-content-gap) clamp(14px, 4vw, 44px) 44px; color: var(--reference-text);
     background: radial-gradient(ellipse at 90% 2%, color-mix(in srgb, #19b566 9%, transparent), transparent 66%);
     font: 14px/1.5 Geist, "IBM Plex Sans Arabic", system-ui, sans-serif;
 }
@@ -57,8 +57,79 @@
     display: block; margin-block-start: 2px; color: var(--reference-muted); font-size: 12px; font-weight: 400;
 }
 .customer-booking-medicines { color: var(--reference-muted); font-size: 13px; }
-.customer-booking-medicines bdi + bdi::before, .customer-bookings-heading p bdi + bdi::before { content: " · "; }
+.customer-bookings-heading p bdi + bdi::before { content: " · "; }
 .customer-booking-amount { text-align: end; }
+.customer-bookings.booking-history { width: min(1280px, 100%); background: none; }
+.booking-history .customer-bookings-heading { align-items: center; margin-block-end: 24px; }
+.booking-history .customer-bookings-heading h1 { font-size: clamp(28px, 3.2vw, 40px); }
+.booking-history:lang(en) h1 { letter-spacing: -.045em; }
+.booking-history .booking-search {
+    gap: 8px; min-height: 44px; padding-inline: 16px; box-sizing: border-box;
+    background: var(--reference-text); color: var(--reference-page); border: none; border-radius: 12px;
+}
+.booking-history .booking-search:hover:not(:disabled) { background: #087c45; color: white; }
+.booking-tools, .booking-tools label { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.booking-tools { justify-content: space-between; margin-block-end: 16px; color: var(--reference-muted); }
+.booking-tools > span { margin-inline-end: auto; }
+.booking-tools select {
+    padding: 9px 12px; min-height: 42px; border: 1px solid var(--reference-edge); border-radius: 10px;
+    background: var(--reference-page); color: var(--reference-text); font: inherit; cursor: pointer;
+}
+.booking-history > .customer-bookings-list { gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.booking-history .customer-bookings-empty { grid-column: 1 / -1; }
+.booking-entry { display: flex; flex-direction: column; }
+.booking-history .booking-summary {
+    grid-template-columns: 44px minmax(0, 1fr) 20px;
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-areas: "store pharmacy arrow" "status status status" "medicines medicines medicines" "amount amount amount";
+    align-items: center; gap: 14px 12px; padding: clamp(14px, 1.4vw, 20px); flex: 1;
+    background: var(--reference-page); backdrop-filter: none; box-shadow: 0 2px 4px rgb(15 18 17 / .025);
+    transition: background .16s, border-color .16s;
+}
+.booking-summary .booking-store {
+    grid-area: store; display: grid; place-items: center; width: 44px; height: 44px;
+    border-radius: 13px; background: var(--reference-accent); color: #087c45;
+}
+[data-customer-theme=dark] .booking-store { color: #67df9f; background: #103323; }
+.booking-store img { width: 44px; height: 44px; object-fit: cover; border-radius: inherit; }
+.booking-store svg { width: 24px; height: 24px; }
+.booking-pharmacy { grid-area: pharmacy; font-size: 16px; line-height: 1.35; }
+.booking-summary .customer-booking-status {
+    grid-area: status; display: inline-flex; align-items: center; gap: 7px;
+    justify-self: start; max-width: 100%; box-sizing: border-box; text-align: start; border-radius: 20px; font-weight: 550; padding: 5px 11px;
+}
+.booking-summary .customer-booking-status::before {
+    content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor;
+}
+.booking-summary [data-status=pending] { background: light-dark(#fff3d9, #382b12); color: light-dark(#885104, #ffd17c); }
+.booking-summary [data-status=confirmed] { background: light-dark(#e5f7ec, #103323); color: light-dark(#066e3c, #67df9f); }
+.booking-summary [data-status=completed] { background: var(--reference-tray); color: var(--reference-muted); }
+.booking-summary .customer-booking-medicines { grid-area: medicines; align-self: start; font-size: 14px; line-height: 1.65; }
+.booking-summary .customer-booking-amount { grid-area: amount; font-size: 17px; font-variant-numeric: tabular-nums; }
+.booking-arrow { grid-area: arrow; display: grid; color: var(--reference-muted); }
+.booking-arrow:dir(rtl) { transform: scaleX(-1); }
+.booking-summary:hover .booking-arrow { color: var(--reference-green); }
+.booking-history :is(.booking-summary, .booking-search):focus-visible { outline: 2px solid #19b566; outline-offset: 3px; }
+.booking-summary .customer-booking-amount {
+    display: flex; flex-direction: row-reverse; justify-content: space-between; align-items: center; flex-wrap: wrap;
+    padding-block-start: 12px; border-block-start: 1px solid var(--reference-edge);
+}
+.booking-history .booking-pages { justify-content: center; margin-block-start: 28px; }
+.booking-pages button { min-width: 42px; }
+.booking-pages button[aria-current=page] { background: var(--reference-text); color: var(--reference-page); }
+@media (max-width: 999px) {
+    .booking-history > .customer-bookings-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 660px) {
+    .booking-history > .customer-bookings-list { grid-template-columns: minmax(0, 1fr); }
+    .booking-pages button:first-child { order: 1; }
+    .booking-pages button:last-child { order: 2; }
+    .booking-pages button:is(:first-child,:last-child) { width: 46%; }
+}
+@media (max-width: 480px) {
+    .booking-history .booking-search { width: 100%; }
+    .booking-tools label { width: 100%; justify-content: space-between; }
+}
 .customer-booking-drafts { margin-block-start: 24px; }
 .customer-booking-drafts h2 { margin-block-end: 9px; font-size: 19px; }
 .customer-booking-button {

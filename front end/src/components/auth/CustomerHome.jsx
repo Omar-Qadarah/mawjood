@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { request } from '../../services/laravel';
-import CustomerHeader from '../../customer/CustomerHeader.jsx';
 import CustomerHomeHero from './CustomerHomeHero.jsx';
 import CustomerHomeSections from './CustomerHomeSections.jsx';
 import CustomerHomeFooter from './CustomerHomeFooter.jsx';
@@ -8,7 +7,7 @@ import './customerHome.css';
 
 const emptyHome = { governorates: [], medicines: [] };
 
-export default function CustomerHome({ language, sessionRole, accountId, name, avatar, csrf, theme, onLanguage, onTheme }) {
+export default function CustomerHome({ language, theme }) {
     const [home, setHome] = useState(emptyHome);
     const [contentError, setContentError] = useState(false);
     const [city, setCity] = useState(null);
@@ -92,8 +91,7 @@ export default function CustomerHome({ language, sessionRole, accountId, name, a
         .filter(item => item.coordinates?.every(Number.isFinite))
         .sort((a, b) => Math.hypot(a.coordinates[0] - active.point[0], a.coordinates[1] - active.point[1])
             - Math.hypot(b.coordinates[0] - active.point[0], b.coordinates[1] - active.point[1])).slice(0, 3) : [];
-    return <div className="customer-reference-home" id="home-top">
-        <CustomerHeader language={language} role={sessionRole} {...{ accountId, name, avatar, csrf }} theme={theme} onLanguage={onLanguage} onTheme={onTheme} />
+    return <>
         <main>
             <CustomerHomeHero language={language} city={active} nextCity={nextCity}
                 pharmacy={pharmacies.find(item => item.id === selection) ?? pharmacies[0]}
@@ -109,5 +107,5 @@ export default function CustomerHome({ language, sessionRole, accountId, name, a
             <CustomerHomeSections language={language} governorates={gallery} medicines={home.medicines} active={activeId} onSelect={chooseCity} />
         </main>
         <CustomerHomeFooter language={language} />
-    </div>;
+    </>;
 }

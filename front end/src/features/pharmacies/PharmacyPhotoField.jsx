@@ -63,7 +63,7 @@ export default function PharmacyPhotoField({ language, kind, current, onChange }
                     : <span className="managed-photo-placeholder">{kind === 'profile' && <PharmacyIcon name="store" />}{t('لم يتم اختيار صورة','No photo selected')}</span>}
         </div>
         <div className="managed-photo-tools">
-            <label className="today-outline managed-upload"><PharmacyIcon name="upload" />{t('اختيار صورة','Choose photo')}
+            <label className="file-action managed-upload"><PharmacyIcon name="upload" />{t('اختيار صورة','Choose photo')}
                 <input type="file" accept="image/jpeg,image/png,image/webp" aria-label={label} onChange={choose} /></label>
             {image && <button type="button" className="today-outline" onClick={() => { setReplacement(null); setRemoved(true); onChange(null, Boolean(current)); }}>
                 <PharmacyIcon name="trash" />{t('إزالة الصورة','Remove photo')}</button>}

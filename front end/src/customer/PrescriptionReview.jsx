@@ -1,3 +1,4 @@
+import FilePicker from '../components/fields/FilePicker.jsx';
 import { laravelSettings } from '../services/laravel.js';
 import SmartMedicineButton from './SmartMedicineButton.jsx';
 import { useEffect, useRef, useState } from 'react';
@@ -147,7 +148,7 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
                 <p>{words.uploadHelp}</p>
                 <form className="prescription-upload" onSubmit={read}>
                     <Field label={words.photo}>
-                        <input type="file" accept="image/jpeg,image/png,image/webp" required disabled={reading}
+                        <FilePicker arabic={arabic} accept="image/jpeg,image/png,image/webp" required disabled={reading}
                             onChange={event => { setImage(event.target.files[0] ?? null); setConsent(false); }} />
                     </Field>
                     <Field label={words.reader}>

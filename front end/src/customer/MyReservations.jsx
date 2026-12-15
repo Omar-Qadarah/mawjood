@@ -1,4 +1,8 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { Fragment, lazy, Suspense, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router';
+import PublicImage from './PublicImage.jsx';
+import { directoryImage } from './directoryImage.js';
+import CustomerIcon from './CustomerIcon.jsx';
 import CustomerHomeFooter from '../components/auth/CustomerHomeFooter.jsx';
 import { refreshCheckout } from '../services/checkout';
 import { listCustomerReservations } from '../services/reservations';
@@ -16,9 +20,42 @@ const title = t('حجوزاتي', 'My reservations');
 const loading = t('جارٍ تحميل الحجوزات…', 'Loading reservations…');
 const searchUrl = '/search?lang=' + language + '#medicine-query';
 
+const pageSizes = [3, 6, 9, 12, 18, 24];
+
+function PharmacyThumbnail({ src }) {
+    const [failed, setFailed] = useState(null);
+    return <span className="booking-store">
+        {src && src !== failed
+            ? <PublicImage src={directoryImage(src)} maxWidth={128} alt="" loading="lazy" onError={() => setFailed(src)} />
+            : <CustomerIcon name="pharmacy" />}
+    </span>;
+}
+
 function ReservationList({ checkoutReturn }) {
     const [drafts, setDrafts] = useState(() => Object.entries(readReservationDrafts()));
-    const [page, setPage] = useState(checkoutReturn?.page ?? 1);
+    const navigate = useNavigate();
+    const query = new URLSearchParams(location.search);
+    const options = {
+        newest: t('الأحدث أولًا', 'Newest first'),
+        oldest: t('الأقدم أولًا', 'Oldest first'),
+        amount_desc: t('المبلغ من الأعلى', 'Highest total'),
+        amount_asc: t('المبلغ من الأقل', 'Lowest total'),
+    };
+    const sort = Object.hasOwn(options, query.get('sort')) ? query.get('sort') : 'newest';
+    const legacyReturn = Boolean(checkoutReturn && !query.has('sort'));
+    const size = Number(query.get('per_page'));
+    const perPage = legacyReturn ? 10 : pageSizes.includes(size) ? size : 9;
+    const requested = Number(query.get('page'));
+    const page = Number.isSafeInteger(requested) && requested > 0 && requested <= 2147483647 ? requested : 1;
+    function showPage(next, order = sort, limit = legacyReturn ? 9 : perPage) {
+        const params = new URLSearchParams(location.search);
+        params.delete('reservation');
+        params.delete('checkout');
+        params.set('sort', order);
+        params.set('per_page', limit);
+        params.set('page', next);
+        navigate('?' + params);
+    }
     const [checkingPayment, setCheckingPayment] = useState(checkoutReturn?.outcome === 'returned');
     const [checkoutError, setCheckoutError] = useState('');
     const [result, setResult] = useState(null);
@@ -58,10 +95,10 @@ function ReservationList({ checkoutReturn }) {
         const controller = new AbortController();
         setBusy(true);
         setError(false);
-        listCustomerReservations({ status: 'all', page }, controller.signal)
+        listCustomerReservations({ status: 'all', page, ...(!legacyReturn && { sort, per_page: perPage }) }, controller.signal)
             .then(data => {
                 if (controller.signal.aborted) return;
-                if (page > data.last_page) setPage(data.last_page);
+                if (page > data.last_page) navigate('?lang=' + language + '&sort=' + sort + '&per_page=' + perPage + '&page=' + data.last_page, { replace: true });
                 else setResult(data);
             })
             .catch(() => {
@@ -69,20 +106,34 @@ function ReservationList({ checkoutReturn }) {
             })
             .finally(() => { if (!controller.signal.aborted) setBusy(false); });
         return () => controller.abort();
-    }, [page, revision, checkingPayment]);
+    }, [page, revision, checkingPayment, sort, perPage, legacyReturn, navigate]);
 
     useEffect(() => {
         if (result && checkoutReturn) document.getElementById('pickup-' + checkoutReturn.id)?.scrollIntoView({ block: 'nearest' });
     }, [result, checkoutReturn]);
 
     const refresh = () => setRevision(current => current + 1);
-    const checkoutProps = { page, onUpdated: refresh, checkoutReturn: checkoutReturn && { ...checkoutReturn, error: checkoutError } };
+    const checkoutProps = { page, sort: legacyReturn ? undefined : sort, perPage: legacyReturn ? undefined : perPage, onUpdated: refresh, checkoutReturn: checkoutReturn && { ...checkoutReturn, error: checkoutError } };
 
-    return <main className="customer-bookings" aria-labelledby="my-bookings-title">
+    return <main className="customer-bookings booking-history" aria-labelledby="my-bookings-title">
         <header className="customer-bookings-heading">
             <h1 id="my-bookings-title">{title}</h1>
-            <a className="customer-booking-button" href={searchUrl}>{t('البحث عن دواء', 'Find medicine')}</a>
+            <a className="customer-booking-button booking-search" href={searchUrl}><CustomerIcon name="search" />{t('البحث عن دواء', 'Find medicine')}</a>
         </header>
+        <div className="booking-tools">
+            <span aria-live="polite">{!busy && result && t('عدد الحجوزات', 'Reservations') + ' · ' + number.format(result.total)}</span>
+            <label>{t('الحجوزات في الصفحة', 'Reservations per page')}
+                <select name="per_page" value={perPage} onChange={event => showPage(1, sort, Number(event.target.value))}>
+                    {legacyReturn && <option value={10} disabled>{number.format(10)}</option>}
+                    {pageSizes.map(count => <option key={count} value={count}>{number.format(count)}</option>)}
+                </select>
+            </label>
+            <label>{t('ترتيب حسب', 'Sort by')}
+                <select value={sort} onChange={event => showPage(1, event.target.value)}>
+                    {Object.entries(options).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+            </label>
+        </div>
         {confirmation && <p role="status">{confirmation}</p>}
         <section className="customer-bookings-list" aria-label={title} aria-busy={busy}>
             {busy ? <p className="customer-bookings-empty" role="status">{loading}</p>
@@ -102,9 +153,10 @@ function ReservationList({ checkoutReturn }) {
 
                     const names = [...new Set(reservation.items.map(item => medicineName(item).split(' · ')[0]))];
                     const quantity = reservation.items.reduce((total, item) => total + Number(item.quantity), 0);
-                    return <div key={reservation.id} id={'pickup-' + reservation.id}>
-                        <a className="customer-booking-card" href={reservationDetailsUrl(reservation.id)}>
-                            <span><strong><bdi>{pharmacyName(reservation)}</bdi></strong>
+                    return <div className="booking-entry" key={reservation.id} id={'pickup-' + reservation.id}>
+                        <a className="customer-booking-card booking-summary" href={reservationDetailsUrl(reservation.id)}>
+                            <PharmacyThumbnail src={reservation.pharmacy_photo_url} />
+                            <span className="booking-pharmacy"><strong><bdi>{pharmacyName(reservation)}</bdi></strong>
                                 <small><time dateTime={reservation.created_at}>{reservationDateTime.format(new Date(reservation.created_at))}</time></small>
                             </span>
                             <span className="customer-booking-status" data-status={reservation.status}>
@@ -112,21 +164,28 @@ function ReservationList({ checkoutReturn }) {
                                 {reservation.status === 'completed' && ['cash_paid', 'card_paid'].includes(reservation.payment_status)
                                     && t(' · مدفوع', ' · Paid')}
                             </span>
-                            <span className="customer-booking-medicines">{names.map(name => <bdi key={name}>{name}</bdi>)}</span>
+                            <span className="customer-booking-medicines">{names.map((name, index) =>
+                                <Fragment key={name}>{index > 0 && ' · '}<bdi>{name}</bdi></Fragment>)}</span>
                             <strong className="customer-booking-amount"><bdi>{reservationPrice(reservation.pricing?.currency, reservation.pricing?.total)}</bdi>
                                 <small>{t('الكمية', 'Quantity')} · {number.format(quantity)}</small>
                             </strong>
+                            <span className="booking-arrow"><CustomerIcon name="chevron" /></span>
                         </a>
                         {checkoutReturn?.id === String(reservation.id) && <PickupCheckout reservation={reservation} {...checkoutProps} />}
                     </div>;
                 })}
         </section>
-        {result?.last_page > 1 && <nav className="customer-booking-actions" aria-label={t('صفحات الحجوزات', 'Reservation pages')}>
+        {result && <nav className="customer-booking-actions booking-pages" aria-label={t('صفحات الحجوزات', 'Reservation pages')}>
             <button className="customer-booking-button" type="button" disabled={busy || page === 1}
-                onClick={() => setPage(page - 1)}>{t('السابق', 'Previous')}</button>
-            <span>{number.format(page)} / {number.format(result.last_page)}</span>
+                onClick={() => showPage(page - 1)}>{t('السابق', 'Previous')}</button>
+            {Array.from({ length: Math.min(5, result.last_page) }, (_, index) => {
+                const target = Math.max(1, Math.min(page - 2, result.last_page - 4)) + index;
+                return <button type="button" key={target} className="customer-booking-button"
+                    aria-current={target === page ? 'page' : undefined} disabled={busy}
+                    onClick={() => target !== page && showPage(target)}>{number.format(target)}</button>;
+            })}
             <button className="customer-booking-button" type="button" disabled={busy || page >= result.last_page}
-                onClick={() => setPage(page + 1)}>{t('التالي', 'Next')}</button>
+                onClick={() => showPage(page + 1)}>{t('التالي', 'Next')}</button>
         </nav>}
         {drafts.length > 0 && <section className="customer-booking-drafts" aria-labelledby="reservation-drafts">
             <h2 id="reservation-drafts">{t('مسوّدات الحجز', 'Reservation drafts')}</h2>
@@ -147,7 +206,7 @@ export default function MyReservations() {
         const outcome = query.get('checkout');
         if (query.get('page') === 'details') return { id, outcome };
         return ['returned', 'cancelled'].includes(outcome)
-            ? { checkout: { id, outcome, page: Math.max(1, parseInt(query.get('page'), 10) || 1) } }
+            ? { checkout: { id, outcome } }
             : { id };
     });
 

@@ -15,7 +15,6 @@ export default function CustomerHomeGovernorates({ language, governorates, activ
     const start = page * cardsPerPage;
     const visible = compact ? governorates : governorates.slice(start, start + cardsPerPage);
     const format = new Intl.NumberFormat(ar ? 'ar-JO' : 'en');
-    const credits = governorates.filter(item => item.photo_credit);
     const hasRatings = governorates.some(item => item.pharmacy?.rating_count > 0);
 
     useEffect(() => {
@@ -73,18 +72,5 @@ export default function CustomerHomeGovernorates({ language, governorates, activ
                 </Card>;
             })}
         </div>}
-        {credits.some(item => item.photo_credit.generated) && <p className="reference-city-photo-note">
-            {t('تظهر صورة توضيحية مولّدة عند عدم توفر صورة لواجهة الصيدلية.', 'An AI-generated illustration is shown when a storefront photo is unavailable.')}
-        </p>}
-        {credits.some(item => item.photo_credit.source) && <details className="reference-city-credits">
-            <summary>{t('مصادر الصور', 'Photo credits')}</summary>
-            <ul>{credits.filter(item => item.photo_credit.source).map(({ id, photo_credit: credit }) => <li key={id}>
-                <a href={credit.source}>{ar ? credit.place_ar : credit.place_en}</a>{' · '}
-                <bdi>{credit.author_url ? <a href={credit.author_url}>{credit.author}</a> : credit.author}</bdi>{' · '}
-                {credit.demo_only ? t('صورة توضيحية', 'Illustrative photo')
-                    : <a href={credit.license_url}>{credit.license}</a>}{' · '}
-                {t('قد تُقصّ الصورة لملاءمة البطاقة', 'The photo may be cropped to fit the card')}
-            </li>)}</ul>
-        </details>}
     </section>;
 }

@@ -6,7 +6,7 @@ body:has(#pharmacy-content) { background: var(--reference-tray); }
     box-sizing: border-box;
     width: min(100%, 1340px);
     margin-inline: auto;
-    padding: 26px clamp(16px, 4vw, 48px) 48px;
+    padding: var(--customer-content-gap) clamp(16px, 4vw, 48px) 48px;
     color: var(--reference-text);
     font: 14px/1.5 Geist, "IBM Plex Sans Arabic", system-ui, sans-serif;
 }

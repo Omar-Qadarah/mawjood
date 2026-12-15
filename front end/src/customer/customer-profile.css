@@ -9,7 +9,7 @@
 
 .customer-profile-page {
     width: min(calc(100% - 2rem), 56rem);
-    margin: clamp(1.5rem, 5vw, 3.5rem) auto;
+    margin: var(--customer-content-gap) auto clamp(1.5rem, 5vw, 3.5rem);
     color: #143656;
 }
 
@@ -65,12 +65,12 @@
 }
 .customer-profile-options-trigger svg { stroke-width: 2.65; }
 .customer-profile-options-menu:popover-open { display: grid; }
-.customer-profile-options-menu button {
+.customer-profile-options-menu button:not(.file-action) {
     display: flex; align-items: center; gap: .55rem; text-align: start;
     min-height: 44px; padding: .45rem .65rem; border: 0; border-radius: .35rem;
     color: var(--ink, #143656); background: transparent; font: inherit; cursor: pointer;
 }
-.customer-profile-options-menu button:hover:not(.customer-profile-danger) { background: #eef7f6; }
+.customer-profile-options-menu button:hover:not(.customer-profile-danger, .file-action) { background: #eef7f6; }
 .customer-profile-options-menu button.customer-profile-danger { color: var(--danger-text); }
 .customer-profile-options-menu button.customer-profile-danger:hover:enabled { background: var(--danger-hover); }
 
@@ -111,6 +111,57 @@
 .customer-profile-page .modal .button { display:inline-flex; align-items:center; gap:.4rem; }
 .customer-profile-crop .profile-crop-controls input { direction:ltr; }
 .customer-profile-crop .profile-crop canvas { width:min(100%,255px); }
+
+:root[data-customer-theme=dark] body.customer-profile-shell:has(#reservation-content) {
+    --ink: var(--reference-text);
+    --muted: var(--reference-muted);
+    --surface: var(--reference-tray);
+    --line: var(--reference-edge);
+    --accent: #69dfab;
+    --accent-soft: #103328;
+    --green: var(--accent);
+    --search-ink: var(--ink);
+    --search-muted: var(--muted);
+    --search-line: var(--line);
+    --search-action: var(--accent);
+    background: var(--reference-page);
+    color: var(--ink);
+}
+
+[data-customer-theme=dark] .customer-profile-page {
+    color: var(--ink);
+
+    & :is(.customer-profile-card, .customer-account-sidebar, .modal, .medicine-address-dialog, .medicine-place-results) {
+        background: var(--surface);
+        border-color: var(--line);
+        color: var(--ink);
+    }
+    & :is(.customer-profile-card p:not(.notice), .field) { color: var(--muted); }
+    & :is(.field input, .customer-profile-options-trigger, .button.secondary, .medicine-icon) {
+        background: var(--reference-page);
+        border-color: var(--line);
+        color: var(--ink);
+    }
+    & .customer-account-sidebar a { color: var(--ink); }
+    & :is(.customer-account-sidebar a[aria-current], .customer-profile-avatar, .medicine-place-result-pin) {
+        background: var(--accent-soft);
+        color: var(--accent);
+        border-color: var(--line);
+    }
+    & :is(.customer-profile-options-trigger, .button.secondary,
+        .customer-profile-options-menu button:not(.file-action), .medicine-icon):enabled:hover,
+    & .customer-account-sidebar a:not([aria-current]):hover,
+    & .medicine-place-results :is([role=option]:hover, [aria-selected=true]) { background: var(--reference-accent); }
+    & .medicine-place-results [role=option] + [role=option] { border-color: var(--line); }
+    & .button.primary { background: #19b566; border-color: #19b566; color: #082116; }
+    & .button.primary:hover:enabled { background: #2ac979; }
+    & .customer-profile-danger:not(.danger) {
+        color: var(--danger-text);
+        border-color: var(--danger-border);
+    }
+    & button.customer-profile-danger:hover:enabled { background: var(--danger-hover); }
+    & :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+}
 
 @media (max-width: 760px) {
     .customer-account-layout { grid-template-columns:minmax(0,1fr); }
