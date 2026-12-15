@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 import ReservationPaymentBadge from '../reservations/ReservationPaymentBadge.jsx';
 import { useEffect, useRef } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
@@ -37,7 +38,7 @@ export default function AdminReservationDetails({ id, row, result, language, exp
             </div>
         </header>
         <div className="admin-review-detail-body" aria-busy={result.loading || undefined}>
-            {result.loading && <p role="status">{t('جارٍ تحميل تفاصيل الحجز…', 'Loading reservation details…')}</p>}
+            {result.loading && <Skeleton variant="detail" label={t('جارٍ تحميل تفاصيل الحجز…', 'Loading reservation details…')} />}
             {result.error && <div className="admin-reservation-error" role="alert">
                 <p>{result.error.status === 404 ? t('الحجز غير متاح.', 'This reservation is unavailable.')
                     : t('تعذّر تحميل تفاصيل الحجز.', 'Could not load reservation details.')}</p>

@@ -19,10 +19,6 @@
 .admin-profile-password-mask { letter-spacing: .16em; }
 .admin-profile-content .admin-profile-feedback, .admin-profile-error { margin-block: 12px; }
 .admin-profile-error { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.admin-profile-loading span { min-block-size: 140px; border-radius: 16px; background: var(--selection); }
-@media (prefers-reduced-motion: no-preference) {
-    .admin-profile-loading span { animation: owner-profile-pulse .8s ease-in-out infinite alternate; }
-}
 .admin-profile-panel .owner-account-dialog {
     --profile-surface: var(--surface); --profile-ink: var(--text); --profile-soft: var(--muted);
     --profile-line: var(--line); --profile-outline: var(--edge); --profile-tray: var(--selection);

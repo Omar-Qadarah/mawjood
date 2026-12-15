@@ -1,3 +1,4 @@
+import Skeleton from '../Skeleton.jsx';
 import { useLocation, useNavigate } from 'react-router';
 import { lazy, Suspense, useEffect, useId, useMemo, useState } from 'react';
 import usePortalPreferences from '../../hooks/usePortalPreferences.js';
@@ -126,7 +127,9 @@ export default function AdminLayout({ accountName, accountAvatar, loginUrl, logo
                     <AdminNavigation {...navigation} />
                     <AdminAccount {...account} />
                 </aside>
-                <Suspense fallback={<main className="admin-panel" aria-busy="true" aria-labelledby="admin-page-title"><header className="admin-header">{header()}</header></main>}>
+                <Suspense fallback={<main className="admin-panel" aria-busy="true" aria-labelledby="admin-page-title"><header className="admin-header">{header()}</header>
+                    <Skeleton variant={section === 'dashboard' ? 'chart' : 'table'} />
+                </main>}>
                     {section === 'dashboard' ? (
                         <Dashboard header={header} language={language} filters={filters} navigate={navigate}
                                 sidebarId={menuId} updateFilters={values => navigate('dashboard', values, true)} />

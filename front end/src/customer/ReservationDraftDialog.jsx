@@ -1,3 +1,4 @@
+import Skeleton from '../components/Skeleton.jsx';
 import { useLiveStock } from '../hooks/useLiveRead.js';
 import { useLocation, useNavigate } from 'react-router';
 import { useEffect, useRef, useState } from 'react';
@@ -220,7 +221,7 @@ export default function ReservationDraftDialog({ pharmacyId, cart, unavailable, 
                         disabled={sending} onClick={close}>×</button>
                 </header>
                 <div className="draft-body" aria-busy={loadingSelection || sending}>
-                    {loadingSelection && <p role="status">{t('جارٍ التحقّق من التوفر…', 'Checking availability…')}</p>}
+                    {loadingSelection && <Skeleton variant="compact" label={t('جارٍ التحقّق من التوفر…', 'Checking availability…')} />}
                     {selectionUnavailable && <p className="draft-error" role="alert">{t('تعذّر تحميل المسوّدة. أعد تحميل الصفحة للمحاولة.', 'Could not load the draft. Reload the page to try again.')}</p>}
                     {!!currentCart.length && <div>{currentCart.map(({ listing, quantity }) =>
                         <ReservationDraftLine key={listing.id} {...{ listing, quantity }} busy={sending}

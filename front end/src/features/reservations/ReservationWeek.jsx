@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 import { useId } from 'react';
 import './reservationWeek.css';
 
@@ -27,7 +28,7 @@ export default function ReservationWeek({ language, result, onDay, onRetry, chil
         {result.error ? <div className="agenda-message" role="alert">
             <p>{t('تعذّر تحميل الأسبوع.', 'Unable to load this week.')}</p>
             <button type="button" onClick={onRetry}>{t('العودة لليوم وإعادة المحاولة', 'Retry from today')}</button>
-        </div> : !day ? <p className="agenda-message" role="status">{t('جارٍ تحميل الأسبوع…', 'Loading week…')}</p> : <>
+        </div> : !day ? <Skeleton variant="table" label={t('جارٍ تحميل الأسبوع…', 'Loading week…')} /> : <>
             <div className="agenda-days" role="group" aria-labelledby={title}>
                 {week.days.map((entry, index) => {
                     const active = entry.date === week.selected;

@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 import { Suspense, useEffect, useRef, useState } from 'react';
 
 export default function DashboardLazyCard({ children, label }) {
@@ -12,6 +13,6 @@ export default function DashboardLazyCard({ children, label }) {
         observer.observe(root.current);
         return () => observer.disconnect();
     }, []);
-    const placeholder = <div className="dashboard-loading" role="status" aria-label={label}><span /><span /><span /></div>;
+    const placeholder = <Skeleton variant="chart" label={label} />;
     return <div className="dashboard-lazy" ref={root}>{visible ? <Suspense fallback={placeholder}>{children}</Suspense> : placeholder}</div>;
 }

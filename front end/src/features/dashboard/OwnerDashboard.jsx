@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 import DashboardCardEditor from './DashboardCardEditor.jsx';
 import { lazy, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { FinanceChart, MoneyCard } from './DashboardFinance.jsx';
@@ -82,7 +83,7 @@ export default function OwnerDashboard({
 
     function cardContent(key) {
         const title = translate(cards[key]);
-        if (key === 'salesTotal' || key === 'grossProfit') return <MoneyCard name={key} title={title} language={language}
+        if (key === 'salesTotal' || key === 'grossProfit') return <MoneyCard loading={loading} name={key} title={title} language={language}
             value={loading || error ? null : finance[key]} caption={periodLabel} partial={key === 'grossProfit' && finance.excluded > 0} />;
         if (key === 'financial') return <FinanceChart title={title} language={language} board={board} summary={finance}
             periodControl={periodControl} loading={loading} error={error} />;
@@ -91,7 +92,7 @@ export default function OwnerDashboard({
             const Tag = tab ? 'button' : 'div';
             return <Tag className="overview-metric" data-card={key} type={tab ? 'button' : undefined}
                 onClick={tab ? () => onToday(tab, undefined, region) : undefined} disabled={tab ? editing : undefined}>
-                <DashboardIcon name={key} /><span>{title}</span><strong>{loading || error ? '—' : number.format(data.counts[key])}</strong>
+                <DashboardIcon name={key} /><span>{title}</span><strong>{loading ? <Skeleton variant="compact" label={loadingLabel} /> : error ? '—' : number.format(data.counts[key])}</strong>
             </Tag>;
         }
         if (key === 'jordanMap') return <section className="overview-panel overview-map" data-card={key} ref={map} aria-label={title}>
@@ -104,7 +105,7 @@ export default function OwnerDashboard({
                 <span><strong><bdi>{item.code || '#' + item.id}</bdi>{item.medicine?.[language] && ' ' + item.medicine[language]}</strong>
                     <small>{item.status === 'pending' ? t('بانتظار الرد', 'Awaiting response') : t('مؤكد', 'Confirmed')}</small></span>
                 <span>{item.stock_blocked ? t('مشكلة مخزون', 'Stock issue') : dateTime.format(new Date(item.deadline))}</span>
-            </button>) : <p className="overview-empty">{loading ? loadingLabel : error ? t('تعذّر تحميل الحجوزات.', 'Reservations could not load.') : t('لا توجد حجوزات قادمة.', 'No upcoming reservations.')}</p>}
+            </button>) : <p className="overview-empty">{loading ? <Skeleton variant="notification" count={2} label={loadingLabel} /> : error ? t('تعذّر تحميل الحجوزات.', 'Reservations could not load.') : t('لا توجد حجوزات قادمة.', 'No upcoming reservations.')}</p>}
         </section>;
 
         const activity = key === 'activity';
@@ -126,7 +127,7 @@ export default function OwnerDashboard({
             {!activity && <p className="overview-extra-chart">{key === 'pharmacyCount' ? t('العدد الحالي', 'Current count') : periodLabel}{monetary && t(' · د.أ', ' · JOD')}</p>}
             <DashboardLazyCard label={loadingLabel}>
                 {error ? <p className="overview-empty">{t('بيانات الرسم غير متاحة حاليًا.', 'Chart data is currently unavailable.')}</p>
-                    : loading ? <div className="dashboard-loading" aria-label={loadingLabel}><span /><span /><span /></div>
+                    : loading ? <Skeleton variant="chart" label={loadingLabel} />
                     : <Chart key={layout.type[key] + region + period + activePharmacy} type={layout.type[key]} language={language} activity={activity} monetary={monetary} series={series} rows={plot} slices={slices} dashboardPalette />}
             </DashboardLazyCard>
             {key === 'profits' && finance.excluded > 0 && <p className="dashboard-note">{t('تُستبعد الحجوزات التي لم تُسجّل تكلفتها من حساب الربح.', 'Reservations with missing costs are excluded from profit.')}</p>}
@@ -188,7 +189,7 @@ export default function OwnerDashboard({
             })}
             {board.drag?.inline?.line != null && <span className="overview-snap-guide" data-guide="inline" style={{ insetInlineStart: board.drag.inline.line, height: board.height }} />}
             {board.drag?.block?.line != null && <span className="overview-snap-guide" data-guide="block" style={{ top: board.drag.block.line }} />}
-            {!board.measured.width && <div className="dashboard-loading" role="status" aria-label={loadingLabel}><span /><span /><span /></div>}
+            {!board.measured.width && <Skeleton variant="chart" label={loadingLabel} />}
         </div>
         {layout.hidden.length === layout.order.length && <p className="overview-empty">{t('يمكنك إظهار البطاقات من وضع التعديل.', 'Choose Edit cards, then Show card.')}</p>}
     </div>;

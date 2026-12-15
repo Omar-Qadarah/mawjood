@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 import { FinanceChart, MoneyCard } from '../dashboard/DashboardFinance.jsx';
 import { financialSummary } from '../dashboard/dashboardData.js';
 import DashboardCardEditor from '../dashboard/DashboardCardEditor.jsx';
@@ -44,7 +45,7 @@ export default function AdminDashboard({ header, language, filters, navigate, up
     const picker = useRef(null);
     const pickerId = useId();
     const name = region ? local(governorates[region]) : t('جميع المحافظات', 'All governorates');
-    const loadingCard = <div className="dashboard-loading" role="status" aria-label={pending}><span /><span /><span /></div>;
+    const loadingCard = <Skeleton variant="chart" label={pending} />;
     const chartRows = data?.series.map(row => ({
         date: row.date, reservations: row.created_reservations, pickups: row.completed_reservations, revenue: Number(row.service_fee_revenue),
     })) ?? [];
@@ -92,7 +93,7 @@ export default function AdminDashboard({ header, language, filters, navigate, up
 
     function cardContent(key) {
         const title = local(cards[key]);
-        if (key === 'salesTotal' || key === 'grossProfit' || key === 'fees') return <MoneyCard name={key} title={title} language={language}
+        if (key === 'salesTotal' || key === 'grossProfit' || key === 'fees') return <MoneyCard loading={result.loading} name={key} title={title} language={language}
             value={data ? (key === 'fees' ? data.metrics.service_fee_revenue : finance[key]) : null} caption={periodLabel}
             partial={key === 'grossProfit' && finance.excluded > 0} />;
         if (key === 'financial') return <FinanceChart title={title} language={language} board={board} summary={finance}
@@ -103,7 +104,7 @@ export default function AdminDashboard({ header, language, filters, navigate, up
             const props = destination ? { type: 'button', disabled: editing || !data, onClick: () => go(key) } : {};
             return <Tag className="overview-metric" data-card={key} {...props}>
                 <AdminIcon name={metricIcons[key]} /><span>{title}</span>
-                <strong><bdi>{data ? number.format(data.metrics[field]) : '—'}</bdi></strong>
+                <strong>{result.loading ? <Skeleton variant="compact" label={pending} /> : <bdi>{data ? number.format(data.metrics[field]) : '—'}</bdi>}</strong>
                 {key === 'nearDeadlines' && <small>{t('خلال ٦٠ دقيقة', 'Within 60 minutes')}</small>}
             </Tag>;
         }
@@ -116,7 +117,7 @@ export default function AdminDashboard({ header, language, filters, navigate, up
             <header className="overview-panel-head"><h3>{title}</h3>
                 <button type="button" className="admin-outline" disabled={editing || !data} onClick={() => go('pending')}>{t('عرض كل الطلبات', 'View all requests')}</button>
             </header>
-            {result.loading ? loadingCard : data && <AdminDashboardReviewQueue rows={data.review_queue} language={language}
+            {result.loading ? <Skeleton variant="notification" count={3} label={pending} /> : data && <AdminDashboardReviewQueue rows={data.review_queue} language={language}
                 formatDate={submitted.format} disabled={editing} onSelect={id => go('pending', id)} />}
         </section>;
         return chartCard(key, title);

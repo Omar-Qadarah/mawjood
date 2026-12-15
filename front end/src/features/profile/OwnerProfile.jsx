@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 import { displayEmail } from '../../displayEmail.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Icon } from '../../admin/ui.jsx';
@@ -44,7 +45,7 @@ export default function OwnerProfile({ language, theme, shortcut, session, onRel
             </div>
         </header>
 
-        {!session && <div className="owner-profile-loading" role="status" aria-label={t('جارٍ تحميل الملف الشخصي…', 'Loading profile…')}><span /><span /></div>}
+        {!session && <div className="owner-profile-loading"><Skeleton variant="booking" count={2} label={t('جارٍ تحميل الملف الشخصي…', 'Loading profile…')} /></div>}
         {session?.error && <div className="owner-profile-request-error" role="alert">
             <p>{t('تعذّر تحميل ملفك.', 'Could not load your profile.')}</p>
             <button type="button" className="owner-profile-outline" onClick={onReload}>

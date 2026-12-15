@@ -1,6 +1,7 @@
+import Skeleton from '../components/Skeleton.jsx';
 import { useLayoutEffect } from 'react';
 import client from '../services/api.js';
-import { createBrowserRouter, matchRoutes, Outlet, redirectDocument, ScrollRestoration, useLoaderData, useLocation, useNavigate, useRouteError } from 'react-router';
+import { createBrowserRouter, matchRoutes, Outlet, redirectDocument, ScrollRestoration, useLoaderData, useLocation, useNavigate, useNavigation, useRouteError } from 'react-router';
 
 const routes = [
     page('/admin', () => import('../pages/AdminPage.jsx')),
@@ -88,6 +89,7 @@ function Page({ Screen }) {
 }
 
 function Navigation() {
+    const navigation = useNavigation();
     const navigate = useNavigate();
     useLayoutEffect(() => {
         function follow(event) {
@@ -120,13 +122,16 @@ function Navigation() {
     }, [navigate]);
 
     return <>
+        {navigation.state === 'loading' && <div className="mw-route-progress" role="status">
+            <span className="mw-loading-label">{document.documentElement.lang === 'ar' ? 'جارٍ التحميل…' : 'Loading…'}</span>
+        </div>}
         <Outlet />
         <ScrollRestoration />
     </>;
 }
 
 function Loading() {
-    return <p role="status">{document.documentElement.lang === 'ar' ? 'جارٍ التحميل…' : 'Loading…'}</p>;
+    return <Skeleton variant="page" />;
 }
 
 function PageError() {

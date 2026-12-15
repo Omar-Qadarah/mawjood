@@ -1,3 +1,4 @@
+import Skeleton from '../components/Skeleton.jsx';
 import useLiveRead from '../hooks/useLiveRead.js';
 import { Fragment, lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -141,7 +142,7 @@ function ReservationList({ checkoutReturn }) {
         </div>
         {confirmation && <p role="status">{confirmation}</p>}
         <section className="customer-bookings-list" aria-label={title} aria-busy={busy}>
-            {busy ? <p className="customer-bookings-empty" role="status">{loading}</p>
+            {busy ? <Skeleton variant="booking" count={6} label={loading} />
                 : error ? <div className="customer-bookings-empty" role="alert">
                     <p>{t('تعذّر تحميل الحجوزات.', 'Could not load reservations.')}</p>
                     <button className="customer-booking-button" type="button" onClick={refresh}>{t('إعادة المحاولة', 'Try again')}</button>
@@ -216,7 +217,7 @@ export default function MyReservations() {
     });
 
     return <>
-        {route.id ? <Suspense fallback={<main className="customer-bookings"><p role="status">{loading}</p></main>}>
+        {route.id ? <Suspense fallback={<main className="customer-bookings"><Skeleton variant="detail" label={loading} /></main>}>
             <Details id={route.id} checkoutOutcome={route.outcome} />
         </Suspense> : <ReservationList checkoutReturn={route.checkout} />}
         <CustomerHomeFooter language={language} searchTarget={searchUrl} />

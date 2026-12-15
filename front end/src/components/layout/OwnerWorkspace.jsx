@@ -1,3 +1,4 @@
+import Skeleton from '../Skeleton.jsx';
 import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
 import '../../styles/owner.css';
 import { getSession } from '../../services/auth.js';
@@ -462,7 +463,7 @@ export default function OwnerWorkspace({
     const listFeedback = apiError ? <div className="owner-today-empty">
         <p role="alert">{t('تعذّر تحميل البيانات.', 'Could not load the data.')}</p>
         <button type="button" onClick={retryRecords}>{t('إعادة المحاولة', 'Try again')}</button>
-    </div> : busy ? <p className="owner-today-empty" role="status">{t('جارٍ التحميل…', 'Loading…')}</p> : null;
+    </div> : busy ? <Skeleton variant="table" label={t('جارٍ التحميل…', 'Loading…')} /> : null;
 
     return (
         <OwnerLayout language={language} theme={theme} activePage={screen} pharmacies={pharmacyOptions} activePharmacyId={activePharmacy}
@@ -526,17 +527,17 @@ export default function OwnerWorkspace({
                 updateList({ query: '#' + item.id, page: 1 });
                 select(item.id);
             }}>
-            {accountProfile ? <Suspense fallback={<div aria-busy="true" style={{ minHeight:360 }} />}><OwnerProfile
+            {accountProfile ? <Suspense fallback={<Skeleton variant="detail" />}><OwnerProfile
                 language={language} theme={theme} shortcut={profileShortcut} session={account ?? (live ? null : { error: true })}
                 onReload={() => { setAccount(null); setAccountRevision(value => value + 1); }} onProfileSaved={user => setAccount({ user })}
                 onLanguage={() => setLanguage(t('en', 'ar'))} onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} /></Suspense> :
             myPharmacies ? <OwnerPharmaciesLoadBoundary language={language}>
-                <Suspense fallback={<p className="owner-today-empty" role="status">{t('جارٍ تحميل الصيدليات…', 'Loading pharmacies…')}</p>}><OwnerPharmacies
+                <Suspense fallback={<Skeleton variant="table" label={t('جارٍ تحميل الصيدليات…', 'Loading pharmacies…')} />}><OwnerPharmacies
                 language={language} theme={theme} pharmacyId={pharmacyId} shortcut={pharmacyShortcut}
                 onOpen={id => onNavigate?.('my-pharmacies', { pharmacyId:id })} onRegistered={() => reloadSites(value => value + 1)}
                 onLanguage={() => setLanguage(t('en', 'ar'))} onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} /></Suspense>
             </OwnerPharmaciesLoadBoundary> :
-            dashboard ? <Suspense fallback={<div className="owner-dashboard-boot" aria-busy="true" />}><OwnerDashboard
+            dashboard ? <Suspense fallback={<Skeleton variant="chart" />}><OwnerDashboard
                 language={language} theme={theme} live={live} pharmacies={pharmacyOptions} activePharmacy={activePharmacy}
                 sitesLoading={sites.loading} sitesError={sites.error} revision={revision} onPharmacyChange={changePharmacy}
                 onRetrySites={() => reloadSites(value => value + 1)} onOpenPharmacies={() => onNavigate?.('my-pharmacies')}
@@ -545,7 +546,6 @@ export default function OwnerWorkspace({
             <div className="owner-today" data-screen={screen} data-record-layout={layout}
                 data-show-detail={detailOpen} data-period={screen === 'today' ? period : undefined}
                 aria-busy={busy || undefined} onClickCapture={showGlassFeedback}>
-                {busy && <div className="owner-today-skeleton" aria-hidden="true"><span /><span /><span /><span /><span /></div>}
                 <label className="owner-today-mobile-scope">
                     <span>{t('الصيدلية النشطة', 'Active pharmacy')}</span>
                     <select value={activePharmacy} onChange={event => changePharmacy(event.target.value)}>
@@ -644,7 +644,7 @@ export default function OwnerWorkspace({
                             items={scoped.filter(matchesTodayRegion)} scope={activePharmacy ? pharmacyName(activePharmacy) : t('كل صيدلياتي', 'All my pharmacies')}
                             pharmacyName={activePharmacy ? undefined : pharmacyName} loading={busy}
                             onOpen={openPriority} onEvent={select} />}
-                    </div> : movements ? <Suspense fallback={listFeedback ?? <p className="owner-today-empty">{t('جارٍ التحميل…', 'Loading…')}</p>}><OwnerStockMovements language={language} items={scopedStock} scopedItem={movementItem} empty={listFeedback}
+                    </div> : movements ? <Suspense fallback={listFeedback ?? <Skeleton variant="detail" label={t('جارٍ التحميل…', 'Loading…')} />}><OwnerStockMovements language={language} items={scopedStock} scopedItem={movementItem} empty={listFeedback}
                         query={movementQuery} pharmacyName={pharmacyName} rowsRef={rows} onClearQuery={() => setMovementQuery('')}
                         onShowAll={() => onNavigate?.('stock-history')}
                         onOpenInventory={() => onNavigate?.(pharmacyOptions.length ? 'inventory' : 'my-pharmacies')} hasPharmacies={pharmacyOptions.length > 0} /></Suspense> : <OwnerTable language={language} state={state} columns={columns} onChange={updateList} rowsRef={rows}
@@ -681,12 +681,12 @@ export default function OwnerWorkspace({
                         } />}
                 </section>
                 <section className="owner-today-detail" hidden={movements} ref={detailPanel} inert={!detailOpen || undefined} aria-label={inventory ? t('تفاصيل الدواء', 'Medicine details') : t('تفاصيل الحجز', 'Reservation details')}>
-                    <Suspense fallback={<p className="owner-today-blank">{t('جارٍ التحميل…', 'Loading…')}</p>}>
+                    <Suspense fallback={<Skeleton variant="detail" label={t('جارٍ التحميل…', 'Loading…')} />}>
                     {live && selected && selection.error ? <div className="owner-today-empty">
                         <p role="alert">{t('تعذّر تحميل التفاصيل.', 'Could not load details.')}</p>
                         <button type="button" onClick={reloadSelectedDetails}>{t('إعادة المحاولة', 'Try again')}</button>
                         <button type="button" onClick={() => select(null)}>{t('العودة إلى القائمة', 'Back to list')}</button>
-                    </div> : live && selected && selection.loading ? <p className="owner-today-blank" role="status">{t('جارٍ التحميل…', 'Loading…')}</p>
+                    </div> : live && selected && selection.loading ? <Skeleton variant="detail" label={t('جارٍ التحميل…', 'Loading…')} />
                     : !current ? null : inventory ? <OwnerInventoryDetails live={live} item={current} pharmacy={current && pharmacyName(current.pharmacyId)}
                         photo={current && (live ? current.photo : stock.photos[current.medicineId])} language={language} expanded={expanded}
                         onExpand={() => setExpanded(value => !value)} onClose={() => select(null)} onEdit={openStockEditor} onHistory={openStockHistory} />

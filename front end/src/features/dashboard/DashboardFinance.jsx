@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 import { lazy } from 'react';
 import DashboardIcon from './DashboardIcon.jsx';
 import DashboardLazyCard from './DashboardLazyCard.jsx';
@@ -5,14 +6,14 @@ import { kinds } from './dashboardData.js';
 
 const Chart = lazy(() => import('./DashboardChart.jsx'));
 
-export function MoneyCard({ name, title, value, language, caption, partial }) {
+export function MoneyCard({ name, title, value, language, caption, partial, loading }) {
     const rtl = language === 'ar';
     const amount = value == null ? '—' : new Intl.NumberFormat(rtl ? 'ar-JO' : 'en-JO', {
         minimumFractionDigits: 2, maximumFractionDigits: 3,
     }).format(value);
     return <div className="overview-metric dashboard-money" data-card={name}>
         <DashboardIcon name={name} /><span>{title}</span>
-        <strong data-long={amount.length > 9 || undefined}><bdi>{amount}</bdi><em>{rtl ? 'د.أ' : 'JOD'}</em></strong>
+        <strong data-long={amount.length > 9 || undefined}>{loading ? <Skeleton variant="compact" /> : <bdi>{amount}</bdi>}<em>{rtl ? 'د.أ' : 'JOD'}</em></strong>
         <small>{partial ? (rtl ? 'بيانات التكلفة غير مكتملة' : 'Incomplete cost data') : caption}</small>
     </div>;
 }
@@ -40,7 +41,7 @@ export function FinanceChart({ title, language, summary, board, periodControl, m
         </div>
         <DashboardLazyCard label={pending}>
             {error ? <p className="overview-empty">{t('بيانات الرسم غير متاحة حاليًا.', 'Chart data is currently unavailable.')}</p>
-                : loading ? <div className="dashboard-loading" aria-label={pending}><span /><span /><span /></div>
+                : loading ? <Skeleton variant="chart" label={pending} />
                 : <Chart type={type} language={language} rows={summary.points} series={series} monetary monthly={monthly} dashboardPalette />}
         </DashboardLazyCard>
         {summary.excluded > 0 && <p className="dashboard-note">

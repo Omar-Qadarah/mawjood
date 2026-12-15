@@ -1,3 +1,4 @@
+import Skeleton from '../components/Skeleton.jsx';
 import SmartMedicineButton from './SmartMedicineButton.jsx';
 import { useEffect, useRef, useState } from 'react';
 import CustomerHomeFooter from '../components/auth/CustomerHomeFooter.jsx';
@@ -121,7 +122,7 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
             </div>
             {suggestion && <p role="status" className="directory-status">{t('نتائج البحث عن', 'Showing results for')} <bdi>{suggestion}</bdi></p>}
             <div className="directory-grid" aria-busy={loading}>
-                {loading ? <p className="directory-status" role="status">{t('جارٍ تحميل الأدوية…', 'Loading medicines…')}</p>
+                {loading ? <Skeleton variant="product" count={8} label={t('جارٍ تحميل الأدوية…', 'Loading medicines…')} />
                     : error ? <div className="directory-status" role="alert">
                         <p>{t('تعذّر تحميل دليل الأدوية.', 'The medicine directory could not be loaded.')}</p>
                         <button className="directory-secondary" type="button" onClick={() => setRetry(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button>

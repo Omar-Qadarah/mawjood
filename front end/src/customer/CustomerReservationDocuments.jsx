@@ -1,3 +1,4 @@
+import Skeleton from '../components/Skeleton.jsx';
 import { lazy, Suspense, useState } from 'react';
 import { arabic, language } from './reservationLocale';
 import './reservation-draft.css';
@@ -20,7 +21,7 @@ export default function CustomerReservationDocuments({ urls, reference }) {
             </button>)}
         </div>
         {source && <div className="draft-viewer-shell">
-            <Suspense fallback={<p role="status">{arabic ? 'جارٍ تحميل الصورة…' : 'Loading image…'}</p>}>
+            <Suspense fallback={<Skeleton variant="detail" label={arabic ? 'جارٍ تحميل الصورة…' : 'Loading image…'} />}>
                 <Viewer kind={selected} name={names[selected]} source={source} language={language} reservationId={reference}
                     medicines={[]} live onClose={() => setSelected(null)} />
             </Suspense>

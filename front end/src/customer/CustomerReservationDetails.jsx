@@ -1,3 +1,4 @@
+import Skeleton from '../components/Skeleton.jsx';
 import useLiveRead from '../hooks/useLiveRead.js';
 import { useEffect, useState } from 'react';
 import { cityLabel } from '../features/pharmacies/pharmacyData.js';
@@ -119,7 +120,7 @@ export default function CustomerReservationDetails({ id, checkoutOutcome }) {
             </div>
             {status && <span className="customer-booking-status" data-status={status}>{customerReservationStatuses[status] ?? status}</span>}
         </header>
-        {!reservation && loading && <p className="customer-bookings-empty" role="status">{t('جارٍ تحميل تفاصيل الحجز…', 'Loading reservation details…')}</p>}
+        {!reservation && loading && <Skeleton variant="detail" label={t('جارٍ تحميل تفاصيل الحجز…', 'Loading reservation details…')} />}
         {failure && <div className="customer-bookings-empty" role="alert"><p>{failure}</p>
             <button type="button" className="customer-booking-button" onClick={refresh}>{t('إعادة المحاولة', 'Try again')}</button>
         </div>}

@@ -1,3 +1,4 @@
+import Skeleton from '../components/Skeleton.jsx';
 import { laravelSettings } from '../services/laravel.js';
 import { displayEmail } from '../displayEmail.js';
 import { useEffect, useRef, useState } from 'react';
@@ -223,7 +224,7 @@ export default function CustomerProfile({ user }) {
                     <div>
                         <h2 id="customer-profile-address"><Icon name="location" />{copy.address}</h2>
                         <Notice error>{addressError && copy.addressError}</Notice>
-                        {address === undefined && !addressError && <p role="status">{copy.loading}</p>}
+                        {address === undefined && !addressError && <Skeleton variant="compact" label={copy.loading} />}
                         {address === null && <p>{copy.empty}</p>}
                         {address && <address><bdi>{[address.city, address.street, address.building].filter(Boolean).join(arabic ? '، ' : ', ')}</bdi></address>}
                     </div>

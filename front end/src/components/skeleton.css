@@ -1,0 +1,125 @@
+.mw-loading-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.mw-placeholder {
+    --mw-fill: color-mix(in srgb, currentColor 10%, transparent);
+    --mw-glint: color-mix(in srgb, #20b971 15%, var(--mw-fill));
+    display: block;
+    box-sizing: border-box;
+    position: relative;
+    min-inline-size: 0;
+    inline-size: 100%;
+    pointer-events: none;
+    overflow: hidden;
+}
+.mw-placeholder .mw-placeholder-shapes {
+    display: grid;
+    gap: 12px;
+    align-content: center;
+    padding: 18px;
+    box-sizing: border-box;
+    height: 100%;
+}
+.mw-placeholder :where(i, .mw-placeholder-line, .mw-placeholder-photo) {
+    display: block;
+    height: 11px;
+    border-radius: 8px;
+    background: var(--mw-fill);
+}
+.mw-placeholder .mw-placeholder-heading {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    margin-block-end: 6px;
+}
+.mw-placeholder-heading > i { width: 46px; height: 46px; border-radius: 13px; }
+.mw-placeholder-heading > span { flex: 1; display: grid; gap: 9px; }
+.mw-placeholder-heading > span i:first-child { width: 72%; height: 16px; }
+.mw-placeholder-heading > span i:last-child { width: 44%; }
+.mw-placeholder-line + .mw-placeholder-line { width: 62%; }
+.mw-placeholder .mw-placeholder-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-block-start: 10px;
+    padding-block-start: 16px;
+    border-block-start: 1px solid var(--mw-fill);
+}
+.mw-placeholder-footer i { width: 28%; }
+.mw-placeholder-footer i:last-child { width: 34%; height: 20px; }
+.mw-placeholder:is(.mw-placeholder--booking, .mw-placeholder--product, .mw-placeholder--result) {
+    border: 1px solid var(--mw-fill);
+    border-radius: 16px;
+    background: var(--reference-page, transparent);
+}
+.mw-placeholder--booking { min-height: 216px; }
+.mw-placeholder--product { aspect-ratio: 3 / 4; min-height: 334px; }
+@media (max-width: 415px) {
+    .mw-placeholder--product { aspect-ratio: auto; }
+}
+.mw-placeholder--product .mw-placeholder-shapes { grid-template-rows: 1fr auto auto auto auto; }
+.mw-placeholder .mw-placeholder-photo { height: 100%; min-height: 110px; }
+.mw-placeholder--result + .mw-placeholder--result { margin-block-start: 12px; }
+.mw-placeholder--compact .mw-placeholder-shapes { padding: 10px 0; }
+.mw-placeholder--compact .mw-placeholder-line { width: min(70%, 220px); }
+.mw-placeholder--notification .mw-placeholder-shapes { padding: 12px; }
+.mw-placeholder--notification .mw-placeholder-heading > i { width: 32px; height: 32px; border-radius: 50%; }
+.mw-placeholder .mw-placeholder-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr .7fr;
+    gap: 6%;
+    align-items: center;
+    min-height: 44px;
+    border-block-end: 1px solid var(--mw-fill);
+}
+.mw-placeholder-row i:last-child { height: 22px; border-radius: 20px; }
+.mw-placeholder--chart { height: 100%; min-height: 80px; }
+.mw-placeholder .mw-placeholder-chart {
+    display: flex;
+    gap: 5%;
+    align-items: end;
+    height: clamp(56px, 14vh, 130px);
+}
+.mw-placeholder-chart i { flex: 1; border-radius: 6px 6px 0 0; }
+.mw-placeholder--page {
+    width: min(92%, 1160px);
+    margin: 6vh auto;
+    color: #788e84;
+}
+.mw-placeholder--page .mw-placeholder-heading { margin-block-end: 32px; }
+.mw-placeholder--page .mw-placeholder-line { height: clamp(46px, 9vh, 90px); }
+.mw-placeholder--page .mw-placeholder-line + .mw-placeholder-line { width: 88%; }
+
+.reference-home-sections .mw-loading-shelf { overflow: hidden; }
+.reference-city-deck.mw-loading-shelf .mw-placeholder { flex: 1; aspect-ratio: auto; min-height: 0; }
+.mw-route-progress {
+    position: fixed;
+    z-index: 2000;
+    inset: 0 0 auto;
+    height: 3px;
+    background: #16b568;
+    pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .mw-placeholder :is(i, .mw-placeholder-line, .mw-placeholder-photo) {
+        background-image: linear-gradient(105deg, transparent 32%, var(--mw-glint) 50%, transparent 68%);
+        background-size: 250% 100%;
+        animation: mw-loading-sweep 1.65s ease-in-out infinite;
+    }
+    .mw-placeholder:dir(rtl) :is(i, .mw-placeholder-line, .mw-placeholder-photo) { animation-direction: reverse; }
+    .mw-route-progress {
+        background: linear-gradient(90deg, transparent 30%, #16b568 50%, transparent 70%) 0 0 / 250% 100%;
+        animation: mw-loading-sweep 1.3s ease-in-out 150ms infinite backwards;
+    }
+    .mw-route-progress:dir(rtl) { animation-direction: reverse; }
+}
+@keyframes mw-loading-sweep {
+    from { background-position: 100% 0; }
+    to { background-position: 0 0; }
+}

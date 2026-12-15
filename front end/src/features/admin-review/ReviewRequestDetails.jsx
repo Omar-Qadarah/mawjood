@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 import { displayEmail } from '../../displayEmail.js';
 import { useEffect, useRef } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
@@ -61,7 +62,7 @@ export default function ReviewRequestDetails({ row, detail, loading, error, acti
                 </div>
             </header>
             <div className="admin-review-detail-body" aria-busy={loading}>
-                {loading && <p role="status">{labels.loading}</p>}
+                {loading && <Skeleton variant="detail" label={labels.loading} />}
                 {error && <div role="alert">
                     <p>{error}</p>
                     <button type="button" className="admin-outline" onClick={onRetry}>{labels.retry}</button>

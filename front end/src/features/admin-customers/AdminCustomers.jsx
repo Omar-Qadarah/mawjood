@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 import { displayEmail } from '../../displayEmail.js';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
@@ -162,7 +163,7 @@ export default function AdminCustomers({ language, header, filters, updateFilter
                     <span className="admin-review-badge" data-status={customerStatus(row)}>{customerStatusText(customerStatus(row), language)}</span>
                 </button>}
                 empty={<div className="admin-review-empty">{list.loading
-                    ? <p role="status">{t('جارٍ تحميل حسابات العملاء…', 'Loading customer accounts…')}</p>
+                    ? <Skeleton variant="table" label={t('جارٍ تحميل حسابات العملاء…', 'Loading customer accounts…')} />
                     : list.error
                         ? <><p role="alert">{t('تعذّر تحميل حسابات العملاء.', 'Could not load customer accounts.')}</p>
                             <button className="admin-outline" type="button" onClick={() => setListRevision(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></>

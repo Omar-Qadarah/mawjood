@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 import { displayEmail, isPlaceholderEmail } from '../../displayEmail.js';
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { citiesByRegion, cityLabel, days, regionLabel, weeklySlots } from './pharmacyData.js';
@@ -127,7 +128,7 @@ export default function PharmacyEditor({ language, theme, site, review, companie
                         onChange={(file, deleted) => { setFiles(value => ({ ...value, [kind]: file })); setRemove(value => ({ ...value, [kind]: deleted })); }} />)}
                 </div></fieldset>
                 <fieldset><legend>{t('الموقع','Location')}</legend>
-                    <Suspense fallback={<div className="managed-location-map managed-skeleton" aria-busy="true" />}><Map language={language} theme={theme} value={form} onLocation={set} /></Suspense>
+                    <Suspense fallback={<div className="managed-location-map"><Skeleton variant="detail" /></div>}><Map language={language} theme={theme} value={form} onLocation={set} /></Suspense>
                     <div className="managed-field-grid">
                         <label><span>{t('المحافظة','Governorate')}</span><select name="governorate" required value={form.governorate || ''} onChange={event => set({ governorate:event.target.value, city:'' })}>
                             <option value="">{t('اختر محافظة','Choose a governorate')}</option>
@@ -158,7 +159,7 @@ export default function PharmacyEditor({ language, theme, site, review, companie
                     </div>)}
                 </fieldset>
                 <fieldset><legend>{t('شركات التأمين','Insurance companies')}</legend>
-                    {companiesLoading ? <p role="status">{t('جارٍ تحميل شركات التأمين…','Loading insurance companies…')}</p>
+                    {companiesLoading ? <Skeleton variant="compact" label={t('جارٍ تحميل شركات التأمين…','Loading insurance companies…')} />
                     : companiesError ? <div role="alert"><p>{t('تعذّر تحميل شركات التأمين.','Could not load insurance companies.')}</p>
                         <button type="button" className="today-outline" onClick={onRetryCompanies}>{t('إعادة المحاولة','Try again')}</button></div>
                     : companies.length ? <div className="managed-insurers">{companies.map(company => <label key={company.id}>

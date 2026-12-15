@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import ReservationDateFilter from '../../components/fields/ReservationDateFilter.jsx';
@@ -143,7 +144,7 @@ export default function AdminActivity({ language, header, filters, updateFilters
                     <span><bdi>{dateText(row.created_at, language, true)}</bdi></span>
                 </button>}
                 empty={<div className="admin-review-empty">{list.loading
-                    ? <p role="status">{t('جارٍ تحميل سجل النشاط…', 'Loading activity…')}</p>
+                    ? <Skeleton variant="table" label={t('جارٍ تحميل سجل النشاط…', 'Loading activity…')} />
                     : list.error
                         ? <><p role="alert">{t('تعذّر تحميل سجل النشاط.', 'Could not load activity.')}</p>
                             <button className="admin-outline" type="button" onClick={() => setListRevision(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></>

@@ -1,3 +1,4 @@
+import Skeleton from '../components/Skeleton.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { request } from '../services/laravel';
 import { MedicinePackageImage } from './CatalogCard';
@@ -38,7 +39,7 @@ export default function MedicineProfilePanel({ id, language, onBack, onSelect, p
     return <section className="reference-medicine-profile" aria-label={t('تفاصيل الدواء', 'Medicine details')}>
         {pharmacyUrl ? <a className="medicine-profile-control" href={pharmacyUrl}>{back}</a>
             : <button type="button" className="medicine-profile-control" onClick={onBack}>{back}</button>}
-        {!result && <p role="status">{t('جارٍ تحميل الدواء…', 'Loading medicine…')}</p>}
+        {!result && <Skeleton variant="detail" label={t('جارٍ تحميل الدواء…', 'Loading medicine…')} />}
         {result?.error && <div role="alert"><p>{t('تعذّر تحميل تفاصيل الدواء.', 'Could not load medicine details.')}</p>
             <button type="button" className="medicine-profile-control" onClick={() => { setResult(null); retry(value => value + 1); }}>{t('إعادة المحاولة', 'Try again')}</button></div>}
         {item && <>

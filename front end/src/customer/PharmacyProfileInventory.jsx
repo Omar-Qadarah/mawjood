@@ -1,3 +1,4 @@
+import Skeleton from '../components/Skeleton.jsx';
 import { useLiveStock } from '../hooks/useLiveRead.js';
 import SmartMedicineButton from './SmartMedicineButton.jsx';
 import { useEffect, useState } from 'react';
@@ -127,8 +128,12 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
                 <button type="button" className="pharmacy-profile-secondary" onClick={() => setFilters(current => ({ ...current }))}>
                     {t('إعادة المحاولة', 'Retry')}
                 </button></p> : <>
-                <p className="pharmacy-inventory-count" role="status">{busy && !result ? t('جارٍ تحميل الأدوية…', 'Loading medicines…')
-                    : result ? (number.format(result.meta.total) + ' ' + t('عبوة دواء', 'medicine packs')) : ''}</p>
+                {busy && !result && <div className="pharmacy-inventory-grid">
+                    <Skeleton variant="booking" count={6} label={t('جارٍ تحميل الأدوية…', 'Loading medicines…')} />
+                </div>}
+                {result && <p className="pharmacy-inventory-count" role="status">
+                    {number.format(result.meta.total) + ' ' + t('عبوة دواء', 'medicine packs')}
+                </p>}
                 {result && (result.data.length ? <div className="pharmacy-inventory-grid">
                     {result.data.map(medicine => <PharmacyInventoryCard key={medicine.id} {...{ medicine, language, profile, draft, searchUrl }} />)}
                 </div> : <p className="pharmacy-profile-panel">{t('لا توجد أدوية مطابقة.', 'No matching medicines.')}</p>)}

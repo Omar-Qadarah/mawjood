@@ -1,3 +1,4 @@
+import Skeleton from '../Skeleton.jsx';
 import { displayEmail } from '../../displayEmail.js';
 import toolbarStyles from '../../styles/OwnerFloatingToolbar.css?raw';
 import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
@@ -372,7 +373,7 @@ export default function OwnerFloatingToolbar({
                             </button>)}
                         </section>;
                     })}
-                    {busy && <p role="status">{ui.loading}</p>}
+                    {busy && <Skeleton variant="notification" count={2} label={ui.loading} />}
                     {currentResults?.error && <p role="status"><button type="button" onClick={() => setRevision(value => value + 1)}>{ui.failed}</button></p>}
                     {term && !busy && !currentResults?.error && !results.length && !Object.values(currentResults?.data || {}).some(hits => hits.length) && <p>{ui.empty}</p>}
                 </div>

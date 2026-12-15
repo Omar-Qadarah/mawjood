@@ -1,3 +1,4 @@
+import Skeleton from '../components/Skeleton.jsx';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import CustomerAccountMenu from './CustomerAccountMenu.jsx';
 import CustomerDialog from './CustomerDialog.jsx';
@@ -129,7 +130,7 @@ export default function CustomerHeader({ language, mode, role, accountId, name, 
                 <a href={'/login?lang=' + language}>{t('متابعة إلى تسجيل الدخول', 'Continue to sign in')}</a>
             </div>
         </CustomerDialog>}
-        {requestedAlerts && <div id="customer-notifications-panel" hidden={panel !== 'alerts'}><Suspense fallback={<p className="reference-notifications" role="status">{t('جارٍ التحميل…', 'Loading…')}</p>}>
+        {requestedAlerts && <div id="customer-notifications-panel" hidden={panel !== 'alerts'}><Suspense fallback={<div className="reference-notifications"><Skeleton variant="notification" count={3} label={t('جارٍ التحميل…', 'Loading…')} /></div>}>
             <Notifications key={accountId ?? 'guest'} language={language} accountId={role === 'customer' ? accountId : null}
                 open={panel === 'alerts'} onCount={setCount} onFocusTrigger={() => opener.current?.focus({ preventScroll: true })} />
         </Suspense></div>}

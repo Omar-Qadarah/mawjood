@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 import { displayEmail } from '../../displayEmail.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
@@ -39,7 +40,7 @@ export default function AdminCustomerDetails({ id, row, result, language, expand
             </div>
         </header>
         <div className="admin-review-detail-body" aria-busy={result.loading || undefined}>
-            {result.loading && <p role="status">{t('جارٍ تحميل تفاصيل العميل…', 'Loading customer details…')}</p>}
+            {result.loading && <Skeleton variant="detail" label={t('جارٍ تحميل تفاصيل العميل…', 'Loading customer details…')} />}
             {result.error && <div className="admin-customer-error" role="alert">
                 <p>{result.error.status === 404 ? t('حساب العميل غير متاح.', 'This customer account is unavailable.')
                     : t('تعذّر تحميل تفاصيل العميل.', 'Could not load customer details.')}</p>
@@ -63,7 +64,7 @@ export default function AdminCustomerDetails({ id, row, result, language, expand
                 </section>
                 <section className="admin-customer-bookings" aria-busy={pageResult.loading || undefined}>
                     <h3>{t('الحجوزات', 'Reservations')}</h3>
-                    {pageResult.loading && <p className="admin-customer-note" role="status">{t('جارٍ تحميل الحجوزات…', 'Loading reservations…')}</p>}
+                    {pageResult.loading && <Skeleton variant="detail" label={t('جارٍ تحميل الحجوزات…', 'Loading reservations…')} />}
                     {pageResult.error && <div className="admin-customer-error" role="alert">
                         <p>{t('تعذّر تحميل الحجوزات.', 'Could not load reservations.')}</p>
                         <button type="button" className="admin-outline" onClick={() => retryPage(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button>

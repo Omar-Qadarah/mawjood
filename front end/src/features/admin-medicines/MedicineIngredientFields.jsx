@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 import { useEffect, useId, useMemo, useState } from 'react';
 import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
 import { useAdminResource } from '../../api/useAdminResource.js';
@@ -55,7 +56,7 @@ export default function MedicineIngredientFields({ language, row, index, onChang
                 </label>;
             })}
         </div>
-        {result.loading && <p role="status">{t('جارٍ تحميل المواد الفعالة…', 'Loading active ingredients…')}</p>}
+        {result.loading && <Skeleton variant="compact" label={t('جارٍ تحميل المواد الفعالة…', 'Loading active ingredients…')} />}
         {result.error && <p role="alert">{t('تعذّر تحميل المواد الفعالة.', 'Could not load active ingredients.')} <button type="button"
             className="admin-outline" onClick={() => setRetry(n => n + 1)}>{t('إعادة المحاولة', 'Try again')}</button></p>}
         {!result.loading && !result.error && term && !matches.length && <p role="status">{t('لا توجد مواد فعالة مطابقة.', 'No active ingredients match.')}</p>}

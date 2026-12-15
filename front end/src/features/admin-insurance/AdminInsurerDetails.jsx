@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 import { useEffect, useRef } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import { insurerDisplayName, insurerNames } from './insurerNames.js';
@@ -28,7 +29,7 @@ export default function AdminInsurerDetails({ id, row, result, language, expande
             </div>
         </header>
         <div className="admin-review-detail-body" aria-busy={result.loading || undefined}>
-            {result.loading && <p role="status">{t('جارٍ تحميل تفاصيل الشركة…', 'Loading company details…')}</p>}
+            {result.loading && <Skeleton variant="detail" label={t('جارٍ تحميل تفاصيل الشركة…', 'Loading company details…')} />}
             {result.error && <div className="admin-insurance-error" role="alert">
                 <p>{result.error.status === 404 ? t('شركة التأمين غير متاحة.', 'This insurance company is unavailable.')
                     : t('تعذّر تحميل تفاصيل الشركة.', 'Could not load company details.')}</p>

@@ -1,3 +1,4 @@
+import Skeleton from '../Skeleton.jsx';
 import { lazy, Suspense, useEffect, useId, useState } from 'react';
 import { requestAdminPasswordReset, requestPasswordReset, resetAdminPassword, resetPassword, signIn, signInAdmin, signUp } from '../../services/auth.js';
 import { useNewPassword } from '../../admin/NewPasswordFields.jsx';
@@ -139,7 +140,7 @@ export default function AuthPage({ mode: requestedMode, language, theme, session
         created: t('أُنشئ حسابك. سجّل الدخول للمتابعة.', 'Your account was created. Sign in to continue.'),
     }[invalidLink ? 'invalidLink' : error];
 
-    return applying ? <Suspense fallback={<p className="account-loading" role="status">{t('جارٍ التحميل…', 'Loading…')}</p>}>
+    return applying ? <Suspense fallback={<Skeleton variant="detail" label={t('جارٍ التحميل…', 'Loading…')} />}>
             <PharmacyApplication language={language} theme={theme} />
         </Suspense> : <main className="account-panel">
             {!admin && <aside className="account-banner">

@@ -1,3 +1,4 @@
+import Skeleton from '../components/Skeleton.jsx';
 import SmartMedicineButton from './SmartMedicineButton.jsx';
 import useLiveRead from '../hooks/useLiveRead.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -281,8 +282,8 @@ function ReservationPage({ prescriptionPage }) {
     const pharmacyName = (arabic ? pharmacy?.name_ar || pharmacy?.name_en : pharmacy?.name_en) ?? '';
 
     if (persistedDraft && !reservation) return <main className="reservation-draft-page">
-        {user === undefined ? <p role="status">{draftsCopy.loading}</p> : user?.portal === 'customer' &&
-            <Suspense fallback={<p role="status">{draftsCopy.loading}</p>}>
+        {user === undefined ? <Skeleton variant="detail" label={draftsCopy.loading} /> : user?.portal === 'customer' &&
+            <Suspense fallback={<Skeleton variant="detail" label={draftsCopy.loading} />}>
                 <ReservationDraftDialog pharmacyId={cardSelection.pharmacy} {...{ cart, unavailable, updateCart, loadingSelection, selectionUnavailable, error }}
                     onSent={data => {
                         try { saveReservationDraft(cardSelection.pharmacy, '', []); }
@@ -314,7 +315,7 @@ function ReservationPage({ prescriptionPage }) {
                 : 'Reserve medicine'}</h1>
         </header>}
         <Notice error>{error}</Notice>
-        {user === undefined && !medicineSearchPage ? <p role="status">{arabic ? 'جارٍ التحميل…' : 'Loading…'}</p>
+        {user === undefined && !medicineSearchPage ? <Skeleton variant="detail" label={arabic ? 'جارٍ التحميل…' : 'Loading…'} />
             : medicineSearchPage ? <div className="medicine-search-content">
                 <MedicineResults startingSearch={startingSearch} busy={false} quantityFor={searchDraft.quantityFor} onAdd={searchDraft.add} />
                 <ReservationDraftFeedback feedback={searchDraft.feedback} onDismiss={searchDraft.dismiss} />
@@ -395,9 +396,9 @@ function ReservationPage({ prescriptionPage }) {
                     </aside>}
             </div>
             : <>
-                {prescriptionPage && loadingResume && <p role="status">Loading your saved medicine search…</p>}
+                {prescriptionPage && loadingResume && <Skeleton variant="detail" />}
                 {prescriptionPage && !loadingResume && <div className="prescription-workflow" hidden={Boolean(review)}>
-                    <Suspense fallback={<p role="status">Loading prescription reader…</p>}>
+                    <Suspense fallback={<Skeleton variant="detail" />}>
                         <PrescriptionReview busy={busy} initialMedicines={prescriptionDraft}
                             onSearch={searchReviewedPrescription} onClearResults={clearPrescriptionResults}
                             onReadAnotherPhoto={readAnotherPrescription} />
@@ -406,7 +407,7 @@ function ReservationPage({ prescriptionPage }) {
                             onPage={page => searchReviewedPrescription(confirmedSearch, page)} onChoose={updateCart} />}
                     </Suspense>
                 </div>}
-                {loadingSelection && <p role="status">{draftsCopy.loading}</p>}
+                {loadingSelection && <Skeleton variant="detail" label={draftsCopy.loading} />}
                 {unavailable.length > 0 && <section className="panel reservation-panel reservation-booking-card reservation-draft-unavailable"
                     aria-labelledby="draft-unavailable">
                     <h2 id="draft-unavailable">{draftsCopy.unavailable}</h2>
@@ -571,17 +572,17 @@ function ReservationApp({ mode }) {
     }, [mode, user]);
 
     if (profilePage) return <main className="customer-profile-page">
-        {user === undefined ? <p role="status">{arabic ? 'جارٍ تحميل الملف الشخصي…' : 'Loading profile…'}</p>
+        {user === undefined ? <Skeleton variant="detail" label={arabic ? 'جارٍ تحميل الملف الشخصي…' : 'Loading profile…'} />
             : user?.portal === 'customer' && <CustomerProfile user={user} />}
     </main>;
 
     if (historyPage) return <div className="customer-reservations-root">
-        {user === undefined ? <p role="status">{arabic ? 'جارٍ تحميل الحجوزات…' : 'Loading reservations…'}</p>
+        {user === undefined ? <Skeleton variant="detail" label={arabic ? 'جارٍ تحميل الحجوزات…' : 'Loading reservations…'} />
             : user?.portal === 'customer' && <MyReservations />}
     </div>;
 
     if (mode !== 'customer-search-shell' && user?.portal !== 'customer') {
-        return <p role="status">{draftsCopy.loading}</p>;
+        return <Skeleton variant="detail" label={draftsCopy.loading} />;
     }
     return <ReservationPage prescriptionPage={mode === 'customer-prescription-page'} />;
 }
@@ -590,7 +591,7 @@ export default function Reservation({ mode }) {
     const historyReturn = mode === 'customer-booking-shell' && historyCheckoutReturn(new URLSearchParams(location.search));
     if (historyReturn) return <Navigate replace to={historyReturn} />;
     return <AuthProvider checkSession={mode !== 'customer-search-shell'}>
-        <Suspense fallback={<p role="status">{draftsCopy.loading}</p>}>
+        <Suspense fallback={<Skeleton variant="detail" label={draftsCopy.loading} />}>
             <ReservationApp mode={mode} />
         </Suspense>
     </AuthProvider>;

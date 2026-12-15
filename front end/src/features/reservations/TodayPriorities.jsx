@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 import { useId, useState } from 'react';
 import { ammanDate } from '../../api/ownerApi.js';
 import './todayPriorities.css';
@@ -48,7 +49,7 @@ export default function TodayPriorities({ items, language, live, scope, pharmacy
             <span>{scope}{!unavailable && !loading && ' · ' + digits.format(rows.length)}</span>
         </header>
         {unavailable ? <p role="status">{t('جرّب إعادة تحميل الحجوزات لعرض الأولويات.', 'Retry loading reservations to see priorities.')}</p>
-            : loading ? <p role="status">{t('جارٍ تحميل الأولويات…', 'Loading priorities…')}</p>
+            : loading ? <Skeleton variant="notification" count={2} label={t('جارٍ تحميل الأولويات…', 'Loading priorities…')} />
                 : !rows.length ? <p role="status">{t('لا توجد حجوزات تحتاج إلى رد أو استلامات مجدولة اليوم.', 'No reservations need a response and no pickups are scheduled today.')}</p>
                     : <>
                         <ol id={listId}>

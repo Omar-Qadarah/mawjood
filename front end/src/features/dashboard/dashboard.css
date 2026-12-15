@@ -188,10 +188,6 @@
 :is(.owner-dashboard,.admin-dashboard) .overview-entry small { display:block; font-size:12px; color:var(--soft); }
 :is(.owner-dashboard,.admin-dashboard) .dashboard-note { padding:0 14px 8px; color:var(--soft); font-size:12px; }
 :is(.owner-dashboard,.admin-dashboard) .dashboard-notice { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-block-end:12px; padding:10px 12px; background:var(--tray); border-radius:10px; }
-:is(.owner-dashboard,.admin-dashboard) .dashboard-loading { display:grid; align-content:center; gap:9px; height:100%; min-height:85px; padding:15px; }
-:is(.owner-dashboard,.admin-dashboard) .dashboard-loading > span { width:75%; height:10px; background:var(--tray); border-radius:6px; animation:dashboard-pulse 1.25s ease-in-out infinite alternate; }
-:is(.owner-dashboard,.admin-dashboard) .dashboard-loading > span:nth-child(2) { width:92%; }
-:is(.owner-dashboard,.admin-dashboard) .dashboard-loading > span:nth-child(3) { width:62%; }
 @media (hover:hover) {
     :is(.owner-dashboard,.admin-dashboard) :is(.overview-metric,.overview-panel,.today-outline,.overview-entry,.overview-period):not(:disabled):hover {
         background-image:linear-gradient(155deg,rgb(var(--glass-rgb) / .12),rgb(var(--glass-rgb) / .035) 60%,transparent);
@@ -205,11 +201,9 @@
 .owner-layout[data-theme=dark] :is(.owner-dashboard,.admin-dashboard) .overview-entry:not(:hover) { background:#121212; }
 .owner-layout[data-theme=dark] :is(.owner-dashboard,.admin-dashboard) .overview-map-layer [data-map-region]:not([data-map-active]):not([data-map-hover]) { fill:#444; }
 .owner-layout[data-theme=dark] :is(.owner-dashboard,.admin-dashboard) .overview-map-layer [data-map-region]:nth-child(3n):not([data-map-active]):not([data-map-hover]) { fill:#515151; }
-@keyframes dashboard-pulse { from { opacity:.5; } to { opacity:1; } }
 @keyframes mawjood-card-shake { 15% { transform:rotate(-.35deg); } 45% { transform:rotate(.35deg); } 75% { transform:rotate(-.17deg); } }
 @media (prefers-reduced-motion:reduce) {
     :is(.owner-dashboard,.admin-dashboard) .overview-card-shell { transition:none!important; }
-    :is(.owner-dashboard,.admin-dashboard) .dashboard-loading > span { animation:none; }
 }
 @container owner-layout (width <= 1024px) {
     :is(.owner-dashboard,.admin-dashboard) .dashboard-mobile-scope { display:flex; align-items:center; gap:6px; margin:-16px -16px 16px; padding:8px 16px; border-block-end:1px solid var(--line); font-size:12px; }

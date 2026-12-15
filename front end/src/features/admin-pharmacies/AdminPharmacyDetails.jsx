@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 import { displayEmail } from '../../displayEmail.js';
 import { useEffect, useState } from 'react';
 import AdminPharmacyReviewSummary from './AdminPharmacyReviewSummary.jsx';
@@ -82,7 +83,7 @@ export default function AdminPharmacyDetails({ id, row, result, language, expand
             </div>
         </header>
         <div className="admin-review-detail-body" aria-busy={result.loading || undefined}>
-            {result.loading && <p role="status">{t('جارٍ تحميل تفاصيل الصيدلية…', 'Loading pharmacy details…')}</p>}
+            {result.loading && <Skeleton variant="detail" label={t('جارٍ تحميل تفاصيل الصيدلية…', 'Loading pharmacy details…')} />}
             {result.error && <div role="alert">
                 <p>{result.error.status === 404 ? t('هذه الصيدلية غير متاحة.', 'This pharmacy is unavailable.') : t('تعذّر تحميل التفاصيل.', 'Could not load pharmacy details.')}</p>
                 {result.error.status !== 404 && <button type="button" className="admin-outline" onClick={onRetry}>{t('إعادة المحاولة', 'Try again')}</button>}

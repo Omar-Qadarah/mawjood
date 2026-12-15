@@ -1,3 +1,4 @@
+import Skeleton from '../components/Skeleton.jsx';
 import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLiveStock } from '../hooks/useLiveRead.js';
 import { Notice } from '../admin/ui';
@@ -414,7 +415,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     for (const pharmacy of visiblePharmacies) {
         for (const listing of pharmacy.listings ?? []) medicines.set(String(listing.medicine.id), listing.medicine);
     }
-    if (profile) return <Suspense fallback={<p role="status">{words.loading}</p>}>
+    if (profile) return <Suspense fallback={<Skeleton variant="detail" label={words.loading} />}>
         <div className="medicine-profile-page">
             <MedicineProfilePanel key={profile} id={profile} language={arabic ? 'ar' : 'en'} choosePack={chooseAnotherPack}
                 pharmacyUrl={profilePharmacy ? `/pharmacies/${profilePharmacy}?lang=${arabic ? 'ar' : 'en'}` : null}
@@ -431,7 +432,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         </div>
         <CustomerHomeFooter language={arabic ? 'ar' : 'en'} searchTarget={'/search?lang=' + (arabic ? 'ar' : 'en') + '#medicine-query'} />
     </Suspense>;
-    if (directory) return <Suspense fallback={<p role="status">{words.loading}</p>}>
+    if (directory) return <Suspense fallback={<Skeleton variant="detail" label={words.loading} />}>
         <MedicineDirectory language={arabic ? 'ar' : 'en'} prescriptionUrl={prescriptionUrl}
             onOpenMedicine={id => showProfile(id)} />
     </Suspense>;
@@ -486,7 +487,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                     <h2 id="medicine-catalog-title">{arabic ? 'الصيدليات' : 'Pharmacies'}</h2>
                     {results && !refreshing && <span className="reference-result-count" role="status">{new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO').format(results.meta.total)} {arabic ? 'نتيجة' : (results.meta.total === 1 ? 'result' : 'results')}</span>}
                 </div>
-                {refreshing || (loading && !results) ? <p role="status" className={refreshing ? 'search-list-loading' : undefined}>{words.loading}</p> : results && <>
+                {refreshing || (loading && !results) ? <div className={refreshing ? 'search-list-loading' : undefined}><Skeleton variant="result" count={3} label={words.loading} /></div> : results && <>
                     {['expanded', 'country'].includes(scope) && <p className="medicine-meta" role="status">{words[scope]}</p>}
                     {unavailablePack && <div className="reference-pack-empty">
                         <p role="status">{arabic ? 'لا توجد صيدليات توفّر هذه العبوة ' : 'No pharmacies have this pack '}

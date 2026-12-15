@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import OwnerTable from '../../components/table/OwnerTable.jsx';
@@ -161,7 +162,7 @@ export default function AdminInsurance({ language, header, filters, updateFilter
                     <span className="admin-review-badge" data-status={row.is_active ? 'active' : 'inactive'}>{statusLabel(row)}</span>
                 </button>}
                 empty={<div className="admin-review-empty">{list.loading
-                    ? <p role="status">{t('جارٍ تحميل شركات التأمين…', 'Loading insurance companies…')}</p>
+                    ? <Skeleton variant="table" label={t('جارٍ تحميل شركات التأمين…', 'Loading insurance companies…')} />
                     : list.error
                         ? <><p role="alert">{t('تعذّر تحميل شركات التأمين.', 'Could not load insurance companies.')}</p>
                             <button className="admin-outline" type="button" onClick={() => setListRevision(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></>

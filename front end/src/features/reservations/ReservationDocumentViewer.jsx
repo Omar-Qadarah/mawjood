@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 
 import { useEffect, useRef, useState } from 'react';
 
@@ -130,7 +131,7 @@ export default function ReservationDocumentViewer({ name, kind, language, reserv
                     src={source || 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(sample)}
                     onLoad={() => setImageState('ready')} onError={() => setImageState('error')}
                     style={{ transform: 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.zoom + ')' }} />}
-                {imageState === 'loading' && <div className="owner-document-state"><p role="status">{t('جارٍ تحميل صورة المستند…', 'Loading the document image…')}</p></div>}
+                {imageState === 'loading' && <div className="owner-document-state"><Skeleton variant="detail" label={t('جارٍ تحميل صورة المستند…', 'Loading the document image…')} /></div>}
                 {imageState === 'error' && <div className="owner-document-state">
                     <p role="alert">{t('تعذّر تحميل صورة المستند.', 'Could not load the document image.')}</p>
                     {source ? <button type="button" onClick={() => {

@@ -1,3 +1,4 @@
+import Skeleton from '../components/Skeleton.jsx';
 import { useEffect, useState } from 'react';
 import { getPickupCode } from '../services/reservations';
 import { arabic, reservationDateTime } from './reservationLocale';
@@ -51,7 +52,7 @@ export default function CustomerReservationPickup({ reservation, expired, onUpda
             </> : error ? <div role="alert">
                 <p>{t('تعذّر تحميل رمز الاستلام.', 'Could not load the pickup code.')}</p>
                 <button type="button" className="customer-booking-button" onClick={() => setAttempt(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button>
-            </div> : <p role="status">{t('جارٍ تحميل رمز الاستلام…', 'Loading pickup code…')}</p>}
+            </div> : <Skeleton variant="compact" label={t('جارٍ تحميل رمز الاستلام…', 'Loading pickup code…')} />}
         </div>}
         <div><h2>{deadlineLabel}</h2>
             <time dateTime={deadline}>{reservationDateTime.format(new Date(deadline))}</time>

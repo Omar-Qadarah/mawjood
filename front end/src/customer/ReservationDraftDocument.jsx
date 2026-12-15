@@ -1,3 +1,4 @@
+import Skeleton from '../components/Skeleton.jsx';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { language } from './reservationLocale';
 
@@ -63,7 +64,7 @@ export default function ReservationDraftDocument({ kind, label, file, onChange, 
         {file && preview && <button type="button" className="draft-thumbnail" aria-label={t('معاينة ', 'Preview ') + label}
             onClick={() => setViewing(true)}><img src={preview} alt="" /></button>}
         {viewing && preview && <div className="draft-viewer-shell">
-            <Suspense fallback={<p role="status">{t('جارٍ تحميل الصورة…', 'Loading image…')}</p>}>
+            <Suspense fallback={<Skeleton variant="detail" label={t('جارٍ تحميل الصورة…', 'Loading image…')} />}>
                 <Viewer kind={kind} name={label} source={preview} language={language} medicines={[]} live onClose={() => setViewing(false)} />
             </Suspense>
         </div>}

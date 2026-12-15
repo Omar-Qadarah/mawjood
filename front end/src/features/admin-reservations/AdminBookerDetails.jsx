@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import { useAdminResource } from '../../api/useAdminResource.js';
@@ -31,7 +32,7 @@ export default function AdminBookerDetails({ id, row, scope, language, expanded,
         </header>
         <div className="admin-review-detail-body" aria-busy={result.loading || undefined}>
             <section><h3>{t('الحجوزات ضمن النطاق المحدّد', 'Reservations within the selected scope')}</h3>
-                {result.loading && <p className="admin-reservation-note" role="status">{t('جارٍ تحميل الحجوزات…', 'Loading reservations…')}</p>}
+                {result.loading && <Skeleton variant="table" label={t('جارٍ تحميل الحجوزات…', 'Loading reservations…')} />}
                 {result.error && <div className="admin-reservation-error" role="alert">
                     <p>{t('تعذّر تحميل الحجوزات.', 'Could not load reservations.')}</p>
                     <button type="button" className="admin-outline" onClick={() => retry(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button>

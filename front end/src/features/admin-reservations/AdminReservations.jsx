@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ReservationWeek, { AgendaRows } from '../reservations/ReservationWeek.jsx';
 import SchedulePeriod from '../reservations/SchedulePeriod.jsx';
@@ -225,7 +226,7 @@ export default function AdminReservations({ language, header, filters, updateFil
                     </>}
                 </button>}
                 empty={<div className="admin-review-empty">{list.loading
-                    ? <p role="status">{t('جارٍ تحميل النتائج…', 'Loading results…')}</p>
+                    ? <Skeleton variant="table" label={t('جارٍ تحميل النتائج…', 'Loading results…')} />
                     : list.error
                         ? <><p role="alert">{t('تعذّر تحميل الحجوزات.', 'Could not load reservations.')}</p>
                             <button className="admin-outline" type="button" onClick={() => setListRevision(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></>

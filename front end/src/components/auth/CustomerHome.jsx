@@ -104,7 +104,7 @@ export default function CustomerHome({ language, theme }) {
             {contentError && <p role="status" className="reference-home-sections">
                 {language === 'ar' ? 'تعذّر تحميل المحافظات والأدوية. يمكنك استخدام البحث.' : 'Could not load governorates and medicines. Search is still available.'}
             </p>}
-            <CustomerHomeSections language={language} governorates={gallery} medicines={home.medicines} active={activeId} onSelect={chooseCity} />
+            <CustomerHomeSections loading={home === emptyHome && !contentError} language={language} governorates={gallery} medicines={home.medicines} active={activeId} onSelect={chooseCity} />
         </main>
         <CustomerHomeFooter language={language} />
     </>;

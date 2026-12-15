@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import OwnerTable from '../../components/table/OwnerTable.jsx';
@@ -204,7 +205,7 @@ export default function AdminPharmacies({ language, theme, header, filters, upda
                     <span><span className="admin-review-badge" data-status={pharmacyDisplayStatus(row)}>{labels[pharmacyDisplayStatus(row)]}</span></span>
                 </button>}
                 empty={<div className="admin-review-empty">
-                    {list.loading ? <p role="status">{t('جارٍ تحميل الصيدليات…', 'Loading pharmacies…')}</p> : list.error
+                    {list.loading ? <Skeleton variant="table" label={t('جارٍ تحميل الصيدليات…', 'Loading pharmacies…')} /> : list.error
                         ? <><p role="alert">{errorLabel}</p><button type="button" className="admin-outline" onClick={() => setListRevision(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></>
                         : <><p role="status">{t('لا توجد صيدليات مطابقة.', 'No pharmacies match.')}</p>
                             {(savedSearch || governorate || status || city || from || to) && <button type="button" className="admin-outline"

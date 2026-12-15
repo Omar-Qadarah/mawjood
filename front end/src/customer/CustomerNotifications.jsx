@@ -1,3 +1,4 @@
+import Skeleton from '../components/Skeleton.jsx';
 import { createPortal } from 'react-dom';
 import './LiveNotice.css';
 import LiveNotice from './LiveNotice.jsx';
@@ -172,7 +173,7 @@ export default function CustomerNotifications({ language, accountId, open, onCou
             : t('تعذّر تحديث الإشعار.', 'Could not update the notification.')}</p>
             <button type="button" onClick={() => retry(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></div>}
         {!accountId ? <p>{t('سجّل الدخول لعرض إشعارات حجوزاتك.', 'Sign in to see reservation notifications.')}</p>
-            : !result && !error ? <p role="status">{t('جارٍ التحميل…', 'Loading…')}</p>
+            : !result && !error ? <Skeleton variant="notification" count={3} label={t('جارٍ التحميل…', 'Loading…')} />
                 : result && !items.length && <p>{unreadOnly ? t('لا توجد إشعارات غير مقروءة.', 'No unread notifications.')
                     : t('لا توجد إشعارات بعد.', 'No notifications yet.')}</p>}
         <div className="reference-alert-list">

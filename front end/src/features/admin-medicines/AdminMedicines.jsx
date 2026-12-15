@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
@@ -177,7 +178,7 @@ export default function AdminMedicines({ language, header, filters, updateFilter
                     </button>;
                 }}
                 empty={<div className="admin-review-empty">{list.loading
-                    ? <p role="status">{t('جارٍ تحميل الأدوية…', 'Loading medicines…')}</p>
+                    ? <Skeleton variant="table" label={t('جارٍ تحميل الأدوية…', 'Loading medicines…')} />
                     : list.error
                         ? <><p role="alert">{t('تعذّر تحميل الأدوية.', 'Could not load medicines.')}</p><button type="button" className="admin-outline"
                             onClick={() => setListRevision(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></>

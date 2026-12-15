@@ -1,3 +1,4 @@
+import Skeleton from '../Skeleton.jsx';
 import { useEffect, useRef, useState } from 'react';
 import PublicImage from '../../customer/PublicImage.jsx';
 import { directoryImage } from '../../customer/directoryImage';
@@ -5,7 +6,7 @@ import { directoryImage } from '../../customer/directoryImage';
 const compactViewport = '(max-width: 809px)';
 const cardsPerPage = 6;
 
-export default function CustomerHomeGovernorates({ language, governorates, active, onSelect }) {
+export default function CustomerHomeGovernorates({ language, governorates, active, onSelect, loading }) {
     const ar = language === 'ar';
     const t = (a, b) => ar ? a : b;
     const [page, setPage] = useState(0);
@@ -46,6 +47,9 @@ export default function CustomerHomeGovernorates({ language, governorates, activ
                 {t('من', 'of')} {format.format(governorates.length)}</span>
             <button type="button" className="reference-landing-action" disabled={start + cardsPerPage >= governorates.length}
                 onClick={() => setPage(page + 1)}>{t('التالي', 'Next')}</button>
+        </div>}
+        {loading && <div className="reference-city-deck mw-loading-shelf">
+            <Skeleton variant="product" count={compact ? 2 : cardsPerPage} />
         </div>}
         {visible.length > 0 && <div ref={gallery} className="reference-city-deck">
             {visible.map(governorate => {

@@ -1,3 +1,4 @@
+import Skeleton from '../components/Skeleton.jsx';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { hasMapCoordinates, pharmacyDirectionsUrl } from './medicine-map-location';
 
@@ -42,7 +43,7 @@ export default function PharmacyProfileLocation({ profile, language, mobile = fa
         <h2>{t('الموقع', 'Location')}</h2>
         <div className="reference-search-map-frame">
             {unavailable || !points.length ? <p role="status">{t('الخريطة غير متاحة حاليًا.', 'The map is currently unavailable.')}</p>
-                : <Suspense fallback={<p role="status">{words.mapLoading}</p>}>
+                : <Suspense fallback={<Skeleton variant="detail" label={words.mapLoading} />}>
                     <Map referenceMode profileMode pharmacies={points} words={words} localizedName={mapName} onUnavailable={markUnavailable} />
                 </Suspense>}
         </div>

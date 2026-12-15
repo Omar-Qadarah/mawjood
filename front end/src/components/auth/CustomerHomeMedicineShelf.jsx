@@ -1,3 +1,4 @@
+import Skeleton from '../Skeleton.jsx';
 import { useEffect, useRef, useState } from 'react';
 import PublicImage from '../../customer/PublicImage.jsx';
 import { directoryImage } from '../../customer/directoryImage';
@@ -23,7 +24,7 @@ function fitWidePhoto({ currentTarget: image }) {
     }
 }
 
-export default function CustomerHomeMedicineShelf({ language, medicines }) {
+export default function CustomerHomeMedicineShelf({ language, medicines, loading }) {
     const ar = language === 'ar';
     const t = (a, b) => ar ? a : b;
     const [failedPhotos, setFailedPhotos] = useState([]);
@@ -76,6 +77,9 @@ export default function CustomerHomeMedicineShelf({ language, medicines }) {
                 </>}
             </div>
         </div>
+        {loading && <div className="reference-pack-shelf mw-loading-shelf">
+            <Skeleton variant="product" count={6} />
+        </div>}
         {medicines.length > 0 && <div ref={shelf} id="home-medicines" className="reference-pack-shelf">{medicines.map(medicine => {
             const name = homeMedicineName(medicine, language);
             const spec = homeMedicineSpec(medicine, language);

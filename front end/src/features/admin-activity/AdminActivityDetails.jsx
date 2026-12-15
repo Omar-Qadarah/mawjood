@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 import { useEffect, useRef } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import { days, regionLabel } from '../pharmacies/pharmacyData.js';
@@ -35,7 +36,7 @@ export default function AdminActivityDetails({ id, row, result, language, expand
             </div>
         </header>
         <div className="admin-review-detail-body" aria-busy={result.loading || undefined}>
-            {result.loading && <p role="status">{t('جارٍ تحميل تفاصيل الإجراء…', 'Loading activity details…')}</p>}
+            {result.loading && <Skeleton variant="detail" label={t('جارٍ تحميل تفاصيل الإجراء…', 'Loading activity details…')} />}
             {result.error && <div className="admin-activity-error" role="alert">
                 <p>{result.error.status === 404 ? t('هذا الحدث غير متاح.', 'This event is unavailable.') : t('تعذّر تحميل تفاصيل الإجراء.', 'Could not load activity details.')}</p>
                 {result.error.status !== 404 && <button className="admin-outline" type="button" onClick={onRetry}>{t('إعادة المحاولة', 'Try again')}</button>}

@@ -1,3 +1,4 @@
+import Skeleton from '../components/Skeleton.jsx';
 import { laravelSettings } from '../services/laravel.js';
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { Field, Icon, Notice, TablePopover } from '../admin/ui';
@@ -318,7 +319,7 @@ export default function CustomerSearchAddress({ onSaved, manage = false, compact
             {searchLocation && location?.saved_city && <button type="button" className="button secondary"
                 onClick={() => { onUseSaved(); dialog.current.close(); }}><Icon name="location" />{copy.useSaved}</button>}
             <Notice error>{error}</Notice>
-            {busy && !active && <p role="status">{copy.loading}</p>}
+            {busy && !active && <Skeleton variant="compact" label={copy.loading} />}
             {active && !removing && <>
                 <div className="medicine-place-search">
                     <Field label={placesCopy.search}>
@@ -366,7 +367,7 @@ export default function CustomerSearchAddress({ onSaved, manage = false, compact
                 <button type="button" className="button secondary" disabled={locating} onClick={() => locate()}>
                     <Icon name="location" />{locating ? copy.locating : copy.device}
                 </button>
-                <Suspense fallback={<p role="status">{copy.loading}</p>}>
+                <Suspense fallback={<Skeleton variant="compact" label={copy.loading} />}>
                     <LocationPicker coordinates={coordinates} center={center} onChange={placePin} labels={copy} />
                 </Suspense>
                 {pinAddress && <p role="status" dir="auto">{pinAddress}</p>}

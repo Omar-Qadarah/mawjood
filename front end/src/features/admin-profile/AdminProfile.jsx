@@ -1,3 +1,4 @@
+import Skeleton from '../../components/Skeleton.jsx';
 import { displayEmail } from '../../displayEmail.js';
 import { lazy, Suspense, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
@@ -37,8 +38,7 @@ export default function AdminProfile({ language, header, onProfileSaved }) {
             {header}
         </header>
         <div className="admin-profile-content" aria-busy={profile.loading || undefined}>
-            {profile.loading && <div className="admin-profile-grid admin-profile-loading" role="status"
-                aria-label={t('جارٍ تحميل الملف الشخصي…', 'Loading profile…')}><span /><span /></div>}
+            {profile.loading && <div className="admin-profile-grid"><Skeleton variant="booking" count={2} label={t('جارٍ تحميل الملف الشخصي…', 'Loading profile…')} /></div>}
             {profile.error && <div className="admin-profile-error" role="alert">
                 <p>{profile.error.status === 401
                     ? t('انتهت الجلسة. سجّل الدخول مجددًا.', 'Your session expired. Sign in again.')
