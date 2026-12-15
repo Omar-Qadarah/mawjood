@@ -125,7 +125,7 @@ class FindCompletePrescriptionStockAction
         }
 
         try {
-            $term = $this->interpret->execute($name, config('services.ollama.smart_search_model'), timeout: 2)['term'];
+            $term = $this->interpret->execute($name, config('services.ollama.prescription_name_model'), timeout: 2)['term'];
         } catch (HttpClientException|RuntimeException) {
             return $nearby;
         }

@@ -8,7 +8,7 @@ use Illuminate\Support\LazyCollection;
 
 final class ResolveMedicineSearchName
 {
-    private const FORM = 'tablets?|tabs?|capsules?|caps?|suspension|syrup|cream|gel|drops?|أقراص|اقراص|قرص|كبسولات?|كبسولة|شراب|كريم|معلق';
+    private const FORM = 'tablets?|tabs?|capsules?|caps?|suspension|syrup|cream|gel|drops?|[اأإآ]قراص|قرص|كبسولات?|كبسول[ةه]|شراب|كريم|معلق';
 
     private const VOWELS = 'aeiou';
 
@@ -18,6 +18,8 @@ final class ResolveMedicineSearchName
         $clauses = preg_split('/\s+(?:and|or|و|أو|او)\s+|[,،&]/iu', $search);
         $clauses = array_filter(array_map(fn (string $clause) => $this->normalize($clause), $clauses));
         $search = $this->normalize($search);
+        // A translated model hint should not hide an explicit Arabic catalog name.
+        $search = preg_replace('/\Aعندكم (?=\p{Arabic})/u', '', $search);
         if ($search === '') {
             return null;
         }
