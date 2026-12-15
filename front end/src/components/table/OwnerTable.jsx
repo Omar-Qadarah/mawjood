@@ -50,14 +50,14 @@ export default function OwnerTable({ language, columns, state, items, renderRow,
                 </select>
             </label>
             <div>
-                <button type="button" disabled={page === 1} onClick={() => goTo(page - 1)}>{t('السابق', 'Previous')}</button>
+                <button type="button" disabled={page === 1} onClick={() => goTo(page - 1)}><span>{t('السابق', 'Previous')}</span></button>
                 <span dir="ltr"><input ref={field} defaultValue={digits(page)} type="text" inputMode="numeric" maxLength={5}
                     autoComplete="off" aria-label={t('رقم الصفحة', 'Page number')} aria-describedby={pageCountId}
                     onBlur={event => { event.target.value = digits(page); }} onChange={event => {
                         const value = Number(normalizeTableText(event.target.value));
                         if (Number.isInteger(value) && value >= 1 && value <= pages) onChange({ page: value });
                     }} /><span id={pageCountId}>/ {digits(pages)}</span></span>
-                <button type="button" disabled={page === pages} onClick={() => goTo(page + 1)}>{t('التالي', 'Next')}</button>
+                <button type="button" disabled={page === pages} onClick={() => goTo(page + 1)}><span>{t('التالي', 'Next')}</span></button>
             </div>
         </nav>
     </>;

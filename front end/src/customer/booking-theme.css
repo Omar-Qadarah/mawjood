@@ -52,3 +52,35 @@ body:has(#reservation-content) .reservation-history-header {
     border:1px solid #dddfda;
 }
 body:has(#reservation-content) .reservation-history-header p { color:#545d57; }
+
+[data-customer-theme=dark] body.customer-booking-shell:has(#reservation-content) {
+    --ink: var(--reference-text);
+    --muted: var(--reference-muted);
+    --surface: var(--reference-tray);
+    --line: var(--reference-edge);
+    --accent: #67df9f;
+    --accent-soft: #103328;
+    --danger-text: #ffaca6;
+    --danger-border: #ae514b;
+    background: var(--reference-page);
+    color: var(--ink);
+}
+[data-customer-theme=dark] .customer-booking-shell #reservation-content {
+    .reservation-booking-header { background: linear-gradient(115deg, #102436, #103328); }
+    .reservation-booking-card { border-color: var(--line); }
+    .reservation-booking-steps [aria-current=step] span { color: #061e11; }
+    .reservation-draft-notice {
+        background: var(--surface);
+        border-color: var(--line);
+        color: var(--ink);
+    }
+    :is(.reservation-draft-notice.is-error, .reservation-draft-unavailable h2) { color: var(--danger-text); }
+    :is(.button.secondary, .reservation-line-quantity, .reservation-search .smart-medicine-inline) {
+        color: var(--ink);
+        border-color: var(--line);
+        background: var(--reference-page);
+    }
+    .reservation-search input { background: transparent; color: inherit; }
+    .button.secondary:hover:enabled { background: var(--reference-accent); }
+    .button.destructive-action { color: var(--danger-text); border-color: var(--danger-border); }
+}

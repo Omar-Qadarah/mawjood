@@ -1,0 +1,138 @@
+/* Keep mobile controls readable without disabling pinch zoom. */
+@media (max-width: 767px) {
+    #app :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[type=file],[type=color]), select, textarea) {
+        font-size: 16px;
+        scroll-margin-block: 80px 24px;
+    }
+    #app dialog[open] {
+        max-inline-size: calc(100vw - 20px);
+        max-block-size: calc(100dvh - 24px);
+        box-sizing: border-box;
+        overscroll-behavior: contain;
+    }
+    #app :is(.reference-navigation, .reference-account-menu, .reference-notifications) {
+        max-block-size: min(460px, calc(100dvh - 80px - env(safe-area-inset-bottom)));
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scroll-padding-block: 8px;
+    }
+    #app .reference-account-menu { inline-size: min(260px, calc(100% - 24px)); }
+    #app :is(.reference-account-menu, .reference-mobile-preferences, .reference-dialog-actions, .reference-notifications) :is(a, button) {
+        min-block-size: 44px;
+    }
+    #app :is(.reference-alert-controls, .reference-dialog-actions, .reference-notifications header) { flex-wrap: wrap; }
+    #app .reference-notifications button { white-space: normal; }
+    #app .reference-mobile-preferences button { min-inline-size: 44px; }
+    #app :is(.reference-tour-actions button, .reference-tour-pharmacy, .reference-offer-packages summary,
+        .account-options label, .prescription-consent) { min-block-size: 44px; }
+    #app :is(.reference-home-footer nav a, .reference-foot-end a, .account-link, .information-crumb a,
+        .information-link, .reservation-booking-nav a, .prescription-scan-controls .text-button) {
+        display: inline-flex;
+        align-items: center;
+        min-block-size: 44px;
+    }
+    #app .account-content .account-switch { margin-block-start: 6px; }
+    #app .account-options { row-gap: 0; }
+    #app :is(.account-options, .directory-check, .prescription-consent, .reference-search-check) input[type=checkbox] {
+        width: 18px;
+        height: 18px;
+        flex: none;
+        margin: 0;
+    }
+}
+
+/* Keep all location, stock and sorting options within reach without a horizontal scroll. */
+@media (max-width: 730px) {
+    #app .reference-search-band { gap: 10px; }
+    #app .reference-explore-options, #app .reference-explore-options .medicine-address {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        overflow: visible;
+    }
+    #app .reference-explore-options .medicine-address,
+    #app .reference-explore-options .reference-search-location-error { grid-column: 1 / -1; }
+    #app .reference-explore-options :is(.medicine-address > button, .reference-search-check, .reference-search-sort, .reference-search-reset) {
+        min-inline-size: 0;
+        min-block-size: 44px;
+        white-space: normal;
+        justify-content: center;
+        text-align: center;
+        padding-inline: 6px;
+    }
+    #app .reference-explore-options .reference-search-reset { margin: 0; align-self: stretch; }
+    #app .reference-search-sort { display: grid; grid-template-columns: minmax(0,1fr); gap: 0; font-size: 12px; }
+    #app .reference-search-sort select { text-align: center; }
+    #app .reference-search-area { padding-inline: 7px; min-block-size: 52px; }
+}
+@media (max-width: 660px) {
+    #app .booking-history .booking-pages { gap: 6px; }
+    #app .booking-pages button:is(:first-child, :last-child) { width: calc(50% - 4px); }
+}
+@media (max-width: 650px) {
+    #app .directory-toolbar {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0,1fr));
+        align-items: end;
+        margin-block: 14px;
+    }
+    #app .directory-toolbar label { min-width: 0; }
+    #app .directory-toolbar .directory-check { white-space: normal; justify-content: center; text-align: center; }
+    #app .directory-toolbar > button { grid-column: 1 / -1; margin: 0; }
+    #app .directory-toolbar select { padding-inline: 5px; }
+    #app .directory-hero-search { margin-inline: auto; width: 100%; box-sizing: border-box; }
+    #app .directory-hero-search .medicine-prescription-link { display: grid; place-items: center; min-height: 44px; }
+}
+@media (max-width: 480px) {
+    #app .directory-head.medicine-directory-hero { min-height: 0; padding: 24px 10px; }
+    #app .directory-hero-search .directory-query-icon { display: none; }
+    #app .directory-hero-search input { padding-inline: 6px; }
+    #app .directory-head .directory-collage { height: 100px; }
+}
+
+@media (max-width: 767px) {
+    #app :is(.owner-today-mobile-scope select, .owner-today-list-header select, .overview-period,
+        .admin-review-filters select, .admin-review-tabs button, .admin-outline, .today-outline,
+        .managed-search-row select, .managed-search-row button, .owner-toolbar-results button,
+        .owner-today-pagination select, .owner-today-pagination input, .owner-today-pagination button) {
+        min-block-size: 44px;
+    }
+    #app :is(.owner-today-controls button, .owner-stock-add, .owner-reservation-date-trigger, .admin-pharmacy-add,
+        #reservation-content .smart-medicine-control > button) { min-inline-size: 44px; min-block-size: 44px; }
+    #app .owner-today-columns { min-block-size: 44px; padding-block: 0; }
+    #app .owner-today-columns > button { min-block-size: 42px; }
+    #app .owner-toolbar button { min-block-size: 44px; min-inline-size: 44px; }
+    #app .owner-toolbar-actions { min-inline-size: 0; overflow-x: auto; }
+    #app .owner-today-pagination { padding-block: 6px; gap: 6px; }
+    #app .owner-today-pagination select { min-inline-size: 60px; padding-inline: 4px; }
+    #app .owner-today-pagination input { width: 44px; padding-inline: 2px; }
+    #app .owner-today-pagination button { min-inline-size: 44px; }
+}
+@media (max-width: 420px) {
+    /* Keep pagination on one line below the floating shortcuts. */
+    #app .owner-today-pagination { padding-inline: 8px; }
+    #app .owner-today-pagination > label { flex: 1; min-width: 0; max-width: 145px; white-space: normal; }
+    #app .owner-today-pagination button {
+        display: grid;
+        place-items: center;
+        inline-size: 44px;
+        padding: 0;
+    }
+    #app .owner-today-pagination button span {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    #app .owner-today-pagination button::before {
+        content: "";
+        inline-size: 8px;
+        block-size: 14px;
+        background: currentColor;
+        clip-path: polygon(0 50%, 65% 0, 100% 0, 35% 50%, 100% 100%, 65% 100%);
+    }
+    #app .owner-today-pagination button:last-child::before,
+    #app .owner-today-pagination:dir(rtl) button:first-child::before { transform: scaleX(-1); }
+    #app .owner-today-pagination:dir(rtl) button:last-child::before { transform: none; }
+}

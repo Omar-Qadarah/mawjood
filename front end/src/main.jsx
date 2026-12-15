@@ -1,5 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import './components/fields/filePicker.css';
+import './styles/mobile.css';
 import App from './App.jsx';
 
 const root = document.getElementById('app');
