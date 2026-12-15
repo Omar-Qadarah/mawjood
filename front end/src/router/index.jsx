@@ -1,7 +1,8 @@
+import PageError from '../pages/ErrorPage.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import { useLayoutEffect } from 'react';
 import client from '../services/api.js';
-import { createBrowserRouter, matchRoutes, Outlet, redirectDocument, ScrollRestoration, useLoaderData, useLocation, useNavigate, useNavigation, useRouteError } from 'react-router';
+import { createBrowserRouter, matchRoutes, Outlet, redirectDocument, ScrollRestoration, useLoaderData, useLocation, useNavigate, useNavigation } from 'react-router';
 
 const routes = [
     page('/admin', () => import('../pages/AdminPage.jsx')),
@@ -134,17 +135,7 @@ function Loading() {
     return <Skeleton variant="page" />;
 }
 
-function PageError() {
-    const error = useRouteError();
-    const ar = document.documentElement.lang === 'ar';
-    return <main role="alert">
-        <h1>{error.status} {ar ? 'تعذر فتح الصفحة' : 'Could not open page'}</h1>
-        <button onClick={() => window.location.reload()}>{ar ? 'إعادة المحاولة' : 'Retry'}</button>
-        <a href="/">{ar ? 'الرئيسية' : 'Home'}</a>
-    </main>;
-}
-
 const current = matchRoutes(routes, window.location)?.[0];
-export default createBrowserRouter([{ Component: Navigation, children: routes, HydrateFallback: Loading }], {
+export default createBrowserRouter([{ Component: Navigation, ErrorBoundary: PageError, children: routes, HydrateFallback: Loading }], {
     hydrationData: current ? { loaderData: { [current.route.id]: initial } } : undefined,
 });

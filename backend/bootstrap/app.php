@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
-use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -13,7 +15,23 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->shouldRenderJsonWhen(function (\Illuminate\Http\Request $request, \Throwable $e) {
+        $exceptions->respond(function (Response $response, Throwable $error, Request $request): Response {
+            $code = (string) $response->getStatusCode();
+            if (! in_array($code, ['403', '404', '500'], true)
+                || $request->is('api/*') || $request->expectsJson()
+                || ! str_starts_with((string) $response->headers->get('Content-Type'), 'text/html')) {
+                return $response;
+            }
+
+            $language = $request->query('lang') === 'en' ? 'en' : 'ar';
+            $copy = config('error_pages.'.$language);
+            $response->setContent(view('error-page', compact('code', 'language', 'copy'))->render());
+            $response->headers->set('Cache-Control', 'private, no-store');
+
+            return $response;
+        });
+
+        $exceptions->shouldRenderJsonWhen(function (Request $request, Throwable $e) {
             return $request->is('api/*') || $request->expectsJson();
         });
     })

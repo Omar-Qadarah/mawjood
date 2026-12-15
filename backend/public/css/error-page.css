@@ -1,0 +1,136 @@
+.mw-error-body { margin: 0; }
+main.mw-error {
+    --paper: #f7f8f5;
+    --ink: #101512;
+    --muted: #505d56;
+    --edge: #d9e0db;
+    --accent: #19b566;
+    --glow: #dff5e7;
+    --pattern: #183c231a;
+    --surface: white;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100svh;
+    color: var(--ink);
+    background: var(--paper);
+    font: 400 16px/1.6 Geist, "IBM Plex Sans Arabic", system-ui, sans-serif;
+    isolation: isolate;
+}
+[data-customer-theme="dark"] .mw-error {
+    color-scheme: dark;
+    --paper: #0d100f;
+    --ink: #f6faf7;
+    --muted: #b9c7bf;
+    --edge: #323c36;
+    --accent: #35d487;
+    --glow: #103524;
+    --surface: #191f1c;
+    --pattern: #cbffe12b;
+}
+.mw-error .mw-error-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px clamp(18px, 4vw, 72px);
+    border-bottom: 1px solid var(--edge);
+    background: var(--surface);
+}
+.mw-error a, .mw-error button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 44px;
+    box-sizing: border-box;
+    font: inherit;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+}
+.mw-error a.mw-error-brand { gap: 6px; font-size: 25px; font-weight: 700; }
+.mw-error-brand:dir(ltr) { letter-spacing: -1px; }
+.mw-error a.mw-error-lang { padding-inline: 15px; border: 1px solid var(--edge); border-radius: 12px; font-size: 15px; }
+.mw-error .mw-error-content {
+    margin-block: auto;
+    text-align: center;
+    padding: 48px 18px clamp(48px, 12vh, 140px);
+    position: relative;
+}
+.mw-error-content::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(var(--pattern) 1px, transparent 1.3px) center / 19px 19px,
+        radial-gradient(ellipse closest-side, var(--glow), transparent);
+    mask-image: radial-gradient(ellipse 54% 50% at 50% 36%, black 20%, transparent 100%);
+}
+.mw-error .mw-error-art {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: .045em;
+    font: 800 clamp(108px, 17vw, 218px)/1 Arial, sans-serif;
+    letter-spacing: -.055em;
+    padding-inline-end: .055em;
+    font-variant-numeric: tabular-nums;
+}
+.mw-error-art::before {
+    content: "";
+    position: absolute;
+    width: min(92vw, 4.7em);
+    height: 1.35em;
+    background: url('../images/customer/error-trail.svg') center / contain no-repeat;
+    z-index: -1;
+}
+.mw-error-art > span {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: .64em;
+    height: .64em;
+    border-radius: 50% 50% 12% 50%;
+    background: var(--accent);
+    transform: translateY(-.045em) rotate(45deg);
+    box-shadow: .052em .052em 0 #07844624;
+}
+.mw-error-art > span::after {
+    content: "";
+    width: 58%;
+    height: 58%;
+    transform: rotate(-45deg);
+    background: center / contain no-repeat;
+}
+.mw-error[data-code="403"] .mw-error-art > span::after {
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%20fill%3D%22none%22%20stroke%3D%22%23092a1a%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%2210%22%20y%3D%2221%22%20width%3D%2228%22%20height%3D%2221%22%20rx%3D%225%22%2F%3E%3Cpath%20d%3D%22M15%2021v-6a9%209%200%201%201%2018%200v6M24%2030v4%22%2F%3E%3C%2Fsvg%3E");
+}
+.mw-error[data-code="404"] .mw-error-art > span::after {
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%20fill%3D%22none%22%20stroke%3D%22%23092a1a%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2221%22%20cy%3D%2221%22%20r%3D%2214%22%2F%3E%3Cpath%20d%3D%22m32%2032%2010%2010M17%2021h8%22%2F%3E%3C%2Fsvg%3E");
+}
+.mw-error[data-code="500"] .mw-error-art > span::after {
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%20fill%3D%22none%22%20stroke%3D%22%23092a1a%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2025h10l7-17%208%2032%207-15h10%22%2F%3E%3C%2Fsvg%3E");
+}
+.mw-error h1 {
+    margin: clamp(22px, 4vh, 44px) auto 10px;
+    color: inherit;
+    font: 700 clamp(28px, 4vw, 48px)/1.3 Geist, "IBM Plex Sans Arabic", system-ui, sans-serif;
+}
+.mw-error h1:dir(ltr) { letter-spacing: -.04em; }
+.mw-error p { margin: 0 auto; max-width: 490px; font: inherit; font-size: clamp(16px, 1.5vw, 19px); color: var(--muted); text-wrap: balance; }
+.mw-error .mw-error-actions { display: flex; justify-content: center; gap: 12px; margin-top: 30px; flex-wrap: wrap; }
+.mw-error-actions :is(a,button) {
+    background: var(--surface);
+    border: 1px solid var(--edge);
+    border-radius: 13px;
+    padding: 12px 24px;
+    font-weight: 600;
+}
+.mw-error-actions :first-child { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.mw-error :is(.mw-error-lang, .mw-error-actions > *):hover { background: var(--accent); color: #07180f; border-color: var(--accent); }
+.mw-error :focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+.mw-error-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 480px) {
+    .mw-error .mw-error-bar { padding-block: 10px; }
+    .mw-error .mw-error-actions { flex-direction: column; margin-inline: auto; max-width: 310px; }
+}

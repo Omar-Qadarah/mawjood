@@ -69,6 +69,7 @@ class BrowserPageController extends Controller
 
         $settings = [
             'apiBase' => url('/api/v1'),
+            'errorPages' => config('error_pages.'.$language),
             'csrfUrl' => url('/sanctum/csrf-cookie'),
             'loginUrl' => route('login'),
             'adminLoginUrl' => route('admin.login'),
