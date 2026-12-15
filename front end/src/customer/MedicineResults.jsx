@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLiveStock } from '../hooks/useLiveRead.js';
 import { Notice } from '../admin/ui';
 import { places } from '../places';
 import MedicineSearchControls from './MedicineSearchControls';
@@ -277,6 +278,21 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         });
         return () => controller.abort();
     }, [profile, directory, awaitingSearch, search, medicineId, matchKey, mapKey, page, perPage, ignoreSavedLocation, corrected]);
+
+    useLiveStock(!profile && !directory && !awaitingSearch && !loading && resultsAvailable && !!results,
+        JSON.stringify([mapKey, page, perPage, mapVisible]), signal => {
+            const query = new URLSearchParams(mapKey);
+            query.set('page', page);
+            query.set('per_page', perPage);
+            if (mapVisible) query.set('include_map', '1');
+            return request('/medicines/search', { query, signal });
+        }, response => {
+            if (page > response.meta.last_page) return setPage(response.meta.last_page);
+            if (Array.isArray(response.map_points) && JSON.stringify(response.map_points) !== JSON.stringify(currentMap?.points)) {
+                setMapData({ key: mapKey, points: response.map_points });
+            }
+            if (JSON.stringify(results) !== JSON.stringify(response)) setResults(response);
+        });
 
     function updateFilters(change) {
         setPage(1);

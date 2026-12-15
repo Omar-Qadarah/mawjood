@@ -1,4 +1,5 @@
 import SmartMedicineButton from './SmartMedicineButton.jsx';
+import useLiveRead from '../hooks/useLiveRead.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { laravelSettings } from '../services/laravel';
@@ -71,6 +72,9 @@ function ReservationPage({ prescriptionPage }) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [key, setKey] = useState(newReservationKey);
+
+    useLiveRead('reservations', user?.portal === 'customer' && !!reservation?.id && !busy, reservation?.id,
+        signal => getCustomerReservation(reservation.id, signal), ({ data }) => setReservation(data));
 
     useEffect(() => {
         if (user?.portal !== 'customer' || !/^\d+$/.test(startingReservation ?? '')) return;

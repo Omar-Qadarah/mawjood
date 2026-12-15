@@ -1,3 +1,4 @@
+import useLiveRead from '../../hooks/useLiveRead.js';
 import { useEffect, useMemo, useState } from 'react';
 import { request } from '../../services/laravel.js';
 import { dashboardQuery } from './dashboardConfig.js';
@@ -12,6 +13,9 @@ export default function useAdminDashboard(governorate, period, revision) {
             .catch(error => { if (!controller.signal.aborted) setResult({ query, error }); });
         return () => controller.abort();
     }, [query]);
+
+    useLiveRead('dashboard', result?.query === query, query,
+        signal => request('/admin/dashboard/summary', { query, signal }), data => setResult({ query, data }));
 
     return result?.query === query ? result : { loading: true };
 }

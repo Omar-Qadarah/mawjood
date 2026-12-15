@@ -1,0 +1,18 @@
+.booking-live-notice {
+    position: fixed;
+    inset-inline-end: 1rem;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    z-index: 1200;
+    max-width: calc(100vw - 2rem);
+    background: #10281e;
+    border: 1px solid #32bb78;
+    border-radius: 1rem;
+    box-shadow: 0 8px 32px #0002;
+}
+.booking-live-notice a {
+    display: block;
+    padding: 1rem 1.25rem;
+    color: white;
+    text-decoration: none;
+    font-weight: 600;
+}

@@ -1,0 +1,85 @@
+import { randomUUID } from 'node:crypto';
+import { expect, test } from 'playwright/test';
+
+async function api(page, path, method = 'GET', data) {
+    return page.evaluate(async ({ path, method, data }) => {
+        const token = document.cookie.split('; ').find(v => v.startsWith('XSRF-TOKEN='));
+        const result = await fetch('/api/v1' + path, {
+            method, body: JSON.stringify(data),
+            headers: { Accept: 'application/json', 'Content-Type': 'application/json',
+                'X-XSRF-TOKEN': decodeURIComponent(token?.slice(11) ?? '') },
+        });
+        const body = await result.json();
+        if (!result.ok) throw new Error(path + ' ' + result.status + ' ' + body.message);
+        return body;
+    }, { path, method, data });
+}
+
+test('customer, owner and admin see reservation changes without navigation', async ({ browser, baseURL }) => {
+    test.setTimeout(90000);
+    const contexts = [];
+    async function session(role, target) {
+        const context = await browser.newContext({ baseURL });
+        contexts.push(context);
+        await context.route('**/*', route => route.request().url().startsWith(baseURL + '/') ? route.continue() : route.abort());
+        if (role === 'admin') await context.addInitScript(() => {
+            localStorage.setItem('mawjood.admin.dashboard.v2', JSON.stringify({ order: ['bookingCustomers'], hidden: ['pending'] }));
+        });
+        const page = await context.newPage();
+        await page.goto(target);
+        await page.getByLabel('Email address', { exact: true }).fill('playwright-' + role + '@example.test');
+        await page.getByLabel('Password', { exact: true }).fill('Playwright-test1!');
+        await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+        await page.waitForURL(url => url.pathname === target);
+        await api(page, '/live-updates');
+        return page;
+    }
+    async function tab(page, path) {
+        const next = await page.context().newPage();
+        await next.goto(path);
+        return next;
+    }
+    try {
+        const customer = await session('customer', '/my-reservations');
+        const owner = await session('owner', '/owner');
+        const admin = await session('admin', '/admin');
+        const inventory = await tab(owner, '/owner?view=inventory&lang=en');
+        const dashboard = await tab(owner, '/owner?view=dashboard&lang=en');
+        const { data } = await api(owner, '/pharmacy-operations/inventory-items?all_owned=1');
+        const item = data.find(row => row.medicine.name_en === 'Demo Paracetamol Tablets');
+        const stock = inventory.getByText(String(item.available_quantity), { exact: true }).first();
+        await expect(stock).toBeVisible();
+        const pages = [owner, admin, dashboard, customer, inventory];
+        for (const page of pages) await page.evaluate(() => { window.stillHere = true; });
+        const metric = page => page.locator(page === admin ? '[data-card="bookingCustomers"] strong' : '[data-card="pending"] strong');
+        for (const page of [admin, dashboard]) await expect(metric(page)).toHaveText('0', { timeout: 12000 });
+        const { data: booking } = await api(customer, '/reservations', 'POST', {
+            pharmacy_id: item.pharmacy.id, idempotency_key: randomUUID(), items: [{ inventory_item_id: item.id, quantity: 1 }],
+        });
+        const entry = customer.locator('#pickup-' + booking.id);
+        await expect(entry).toContainText('Awaiting pharmacy confirmation', { timeout: 15000 });
+        await expect(owner.locator('body')).toContainText(booking.code, { timeout: 15000 });
+        for (const page of [admin, dashboard]) await expect(metric(page)).toHaveText('1', { timeout: 15000 });
+        const detail = await tab(customer, '/my-reservations?reservation=' + booking.id + '&lang=en');
+        await expect(detail.locator('body')).toContainText('Awaiting pharmacy confirmation');
+        await expect(customer.locator('.reference-alert-count')).toHaveText('1', { timeout: 15000 });
+        await customer.context().setOffline(true);
+        await expect.poll(() => customer.evaluate(() => navigator.onLine)).toBe(false);
+        await api(owner, '/pharmacy-operations/reservations/' + booking.id, 'PATCH', { status: 'confirmed' });
+        await expect(metric(dashboard)).toHaveText('0', { timeout: 15000 });
+        await expect(entry).toContainText('Awaiting pharmacy confirmation');
+        await customer.context().setOffline(false);
+        await expect(customer.locator('.booking-live-notice')).toContainText('Your reservation was confirmed', { timeout: 15000 });
+        await expect(entry).toContainText('Confirmed by pharmacy', { timeout: 15000 });
+        await expect(detail.locator('body')).toContainText('Confirmed by pharmacy', { timeout: 15000 });
+        await expect(customer.locator('.reference-alert-count')).toHaveText('2', { timeout: 12000 });
+        await customer.locator('.reference-alert-trigger').click();
+        await expect(customer.locator('.reference-alert-list')).toContainText('Your reservation was confirmed');
+        await expect(inventory.getByText(String(item.available_quantity - 1), { exact: true }).first()).toBeVisible({ timeout: 15000 });
+        await expect(metric(dashboard)).toHaveText('0', { timeout: 15000 });
+        await expect(metric(admin)).toHaveText('1');
+        for (const page of pages) expect(await page.evaluate(() => window.stillHere)).toBe(true);
+    } finally {
+        await Promise.all(contexts.map(context => context.close()));
+    }
+});

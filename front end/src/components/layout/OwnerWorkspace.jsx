@@ -161,12 +161,6 @@ export default function OwnerWorkspace({
         : detail || selectedRow;
     const detailOpen = Boolean(current || live && selected && (selection.loading || selection.error));
     const layout = expanded && detailOpen ? 'detail' : detailOpen ? 'split' : 'list';
-    useEffect(() => {
-        if (!live || !selected || !['today', 'reservations'].includes(screen)) return;
-        const refreshOnFocus = () => refreshDetail(value => value + 1);
-        window.addEventListener('focus', refreshOnFocus);
-        return () => window.removeEventListener('focus', refreshOnFocus);
-    }, [live, selected, screen]);
     const movementItem = movements ? scopedStock.find(item => item.id === medicineId) || (live ? movementReturn.current?.item?.id === medicineId ? movementReturn.current.item : null : null) : null;
     const updateList = changes => setList(previous => ({ ...previous, [listKey]: { ...previous[listKey], ...changes } }));
     const columns = inventory ? [

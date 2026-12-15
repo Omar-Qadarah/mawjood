@@ -1,3 +1,4 @@
+import useLiveRead from '../hooks/useLiveRead.js';
 import { Fragment, lazy, Suspense, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import PublicImage from './PublicImage.jsx';
@@ -110,7 +111,11 @@ function ReservationList({ checkoutReturn }) {
 
     useEffect(() => {
         if (result && checkoutReturn) document.getElementById('pickup-' + checkoutReturn.id)?.scrollIntoView({ block: 'nearest' });
-    }, [result, checkoutReturn]);
+    }, [Boolean(result), checkoutReturn]);
+
+    useLiveRead('reservations', !busy && !checkingPayment, JSON.stringify([page, revision, sort, perPage, legacyReturn]),
+        signal => listCustomerReservations({ status: 'all', page, ...(!legacyReturn && { sort, per_page: perPage }) }, signal),
+        data => { setResult(data); setError(false); });
 
     const refresh = () => setRevision(current => current + 1);
     const checkoutProps = { page, sort: legacyReturn ? undefined : sort, perPage: legacyReturn ? undefined : perPage, onUpdated: refresh, checkoutReturn: checkoutReturn && { ...checkoutReturn, error: checkoutError } };

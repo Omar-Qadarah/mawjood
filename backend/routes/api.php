@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Admin\ActiveIngredientController;
+use App\Http\Controllers\Api\V1\LiveUpdateController;
 use App\Http\Controllers\Api\V1\PortalSearchController;
 use App\Http\Controllers\Api\V1\Admin\InsuranceCompanyController;
 use App\Http\Controllers\Api\V1\Auth\CustomerAddressController;
@@ -130,6 +131,10 @@ Route::prefix('v1')
             Route::patch('profile/password', ChangePasswordController::class)
                 ->middleware('throttle:10,1')->name('profile.password');
         };
+
+        Route::get('live-updates', LiveUpdateController::class)
+            ->middleware(['auth:sanctum', RejectAnonymizedAccount::class, 'throttle:60,1,live-updates'])
+            ->name('live-updates');
 
         // Administrator routes
         Route::middleware(['auth:sanctum', RejectAnonymizedAccount::class, 'admin'])

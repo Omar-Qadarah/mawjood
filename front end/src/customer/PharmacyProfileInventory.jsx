@@ -1,3 +1,4 @@
+import { useLiveStock } from '../hooks/useLiveRead.js';
 import SmartMedicineButton from './SmartMedicineButton.jsx';
 import { useEffect, useState } from 'react';
 import { listPharmacyMedicines } from '../services/pharmacyDirectory';
@@ -55,6 +56,15 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
             .finally(() => { if (!controller.signal.aborted) setBusy(false); });
         return () => controller.abort();
     }, [medicineUrl, language, filters]);
+
+    useLiveStock(!busy && !error && !!result, JSON.stringify([medicineUrl, language, filters, selectedId]),
+        signal => Promise.all([
+            listPharmacyMedicines(medicineUrl, { ...filters, catalog: 1, lang: language }, signal),
+            selectedId && listPharmacyMedicines(medicineUrl, { catalog: 1, medicine_id: selectedId }, signal),
+        ]), ([page, item]) => {
+            setResult(page);
+            if (item) setSelected(item.data[0] ?? null);
+        });
 
     const lastPage = result?.meta.last_page ?? 1;
     useEffect(() => {

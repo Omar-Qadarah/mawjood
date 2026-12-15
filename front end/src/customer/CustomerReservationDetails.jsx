@@ -1,3 +1,4 @@
+import useLiveRead from '../hooks/useLiveRead.js';
 import { useEffect, useState } from 'react';
 import { cityLabel } from '../features/pharmacies/pharmacyData.js';
 import { getCustomerReservation, attachPickupDocuments } from '../services/reservations';
@@ -69,27 +70,21 @@ export default function CustomerReservationDetails({ id, checkoutOutcome }) {
     const deadlineTime = deadline ? Date.parse(deadline) : null;
     const expired = reservation?.status === 'expired' || (active && deadlineTime !== null && deadlineTime <= clock);
     const status = expired ? 'expired' : reservation?.status;
-    const awaitingRefund = expired && reservation?.stripe_sandbox?.paid && !reservation.payment_refund;
+    useLiveRead('reservations', !loading && !uploading, JSON.stringify([id, revision]),
+        signal => getCustomerReservation(id, signal), ({ data }) => {
+            setReservation(data);
+            setClock(Date.now());
+            setFailure('');
+        });
 
     useEffect(() => {
-        if ((!active || expired) && !awaitingRefund) return;
-        const timer = setInterval(() => {
-            if (document.visibilityState === 'visible') setRevision(current => current + 1);
-        }, 20000);
+        if (!active || expired) return;
         const deadlineTimer = expired || deadlineTime === null ? null : setTimeout(() => {
             setClock(Date.now());
             setRevision(current => current + 1);
         }, Math.min(2147483647, Math.max(0, deadlineTime - Date.now()) + 100));
-        function onVisible() {
-            if (document.visibilityState === 'visible') setRevision(current => current + 1);
-        }
-        document.addEventListener('visibilitychange', onVisible);
-        return () => {
-            clearInterval(timer);
-            clearTimeout(deadlineTimer);
-            document.removeEventListener('visibilitychange', onVisible);
-        };
-    }, [active, awaitingRefund, deadlineTime, expired]);
+        return () => clearTimeout(deadlineTimer);
+    }, [active, deadlineTime, expired]);
 
     async function sendDocuments(event) {
         event.preventDefault();

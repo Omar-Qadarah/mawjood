@@ -1,4 +1,8 @@
+import { createPortal } from 'react-dom';
+import './LiveNotice.css';
+import LiveNotice from './LiveNotice.jsx';
 import { useNavigate } from 'react-router';
+import useLiveRead from '../hooks/useLiveRead.js';
 import { useEffect, useRef, useState } from 'react';
 import { importLegacyNotificationState, listCustomerNotifications, updateCustomerNotifications } from '../services/customerNotifications';
 import CustomerNotificationRow from './CustomerNotificationRow.jsx';
@@ -55,24 +59,31 @@ export default function CustomerNotifications({ language, accountId, open, onCou
         return () => { controller.abort(); moreRequest.current?.abort(); };
     }, [accountId, open, onCount, unreadOnly, revision]);
 
-    useEffect(() => {
-        if (!accountId) return;
-        const refresh = () => {
-            if (document.visibilityState === 'visible' && !action.current && !moreRequest.current) retry(value => value + 1);
-        };
-        document.addEventListener('visibilitychange', refresh);
-        window.addEventListener('focus', refresh);
-        const interval = setInterval(refresh, 30000);
-        return () => {
-            clearInterval(interval);
-            document.removeEventListener('visibilitychange', refresh);
-            window.removeEventListener('focus', refresh);
-            action.current?.abort();
-        };
-    }, [accountId]);
+    const [notice, setNotice] = useState(null);
+    useEffect(() => () => action.current?.abort(), [accountId]);
+
+    useLiveRead('notifications', !!accountId && !busy && !loadingMore,
+        JSON.stringify([accountId, open, unreadOnly, revision]), async signal => {
+            let page = await listCustomerNotifications(unreadOnly, undefined, signal);
+            const rows = new Map(page.data.map(item => [item.id, item]));
+            const unread = page.unread_count;
+            while (open && page.next_cursor && rows.size < result?.data.length) {
+                page = await listCustomerNotifications(unreadOnly, page.next_cursor, signal);
+                for (const item of page.data) rows.set(item.id, item);
+            }
+            return { ...page, unread_count: unread, data: [...rows.values()] };
+        }, response => {
+            if (action.current || moreRequest.current) return;
+            const first = response.data[0];
+            if (result && first && !first.read && Number(first.id) > Number(result.data[0]?.id ?? 0)) setNotice(first);
+            setResult(response);
+            onCount(response.unread_count);
+            setError(previous => previous === 'load' ? '' : previous);
+        });
 
     useEffect(() => {
         if (!open) { focused.current = false; return; }
+        setNotice(null);
         if (!result || focused.current) return;
         focused.current = true;
         body.current?.querySelector('.reference-alert-row')?.focus({ preventScroll: true });
@@ -141,6 +152,8 @@ export default function CustomerNotifications({ language, accountId, open, onCou
     const items = result?.data ?? [];
     const count = result?.unread_count ?? 0;
     return <section ref={body} className="reference-notifications" aria-labelledby="customer-notifications-title">
+        {notice && !open && createPortal(<LiveNotice key={notice.id} title={t(...labels[notice.event])}
+            href={'/my-reservations?reservation=' + notice.reservation_id + '&lang=' + language} />, document.body)}
         <header><h2 id="customer-notifications-title">{t('إشعارات الحجوزات', 'Reservation notifications')}</h2>
             <button type="button" disabled={!count || busy} onClick={async () => {
                 if (await change('read')) onFocusTrigger();

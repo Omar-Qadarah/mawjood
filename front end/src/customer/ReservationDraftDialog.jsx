@@ -1,3 +1,4 @@
+import { useLiveStock } from '../hooks/useLiveRead.js';
 import { useLocation, useNavigate } from 'react-router';
 import { useEffect, useRef, useState } from 'react';
 import { createReservation, getPharmacyReservationStock, quoteReservation } from '../services/reservations';
@@ -83,6 +84,22 @@ export default function ReservationDraftDialog({ pharmacyId, cart, unavailable, 
         return () => controller.abort();
     }, [pharmacyId, refreshStock]);
 
+    const listingIds = cart.map(({ listing }) => listing.id);
+    useLiveStock(!!stock && !sending && !loadingSelection && listingIds.length > 0,
+        JSON.stringify([pharmacyId, listingIds, refreshStock]), async signal => {
+            const listings = new Map();
+            for (let index = 0; index < listingIds.length; index += 100) {
+                const query = { listing_ids: listingIds.slice(index, index + 100), lang: language };
+                const { data } = await getPharmacyReservationStock(pharmacyId, query, signal);
+                for (const row of data) listings.set(row.id, row);
+            }
+            return listings;
+        }, listings => {
+            if (submitting.current) return;
+            const selectedIds = new Set(listingIds);
+            setStock(previous => [...previous.filter(row => !selectedIds.has(row.id)), ...listings.values()]);
+        });
+
     const stockById = stock && new Map(stock.map(listing => [listing.id, listing]));
     const currentCart = cart.map(({ listing, quantity }) => ({
         listing: stockById ? stockById.get(listing.id) ?? { ...listing, available_quantity: 0 } : listing,
@@ -94,7 +111,8 @@ export default function ReservationDraftDialog({ pharmacyId, cart, unavailable, 
         pharmacy_id: Number(pharmacyId),
         items: cart.map(({ listing, quantity }) => ({ inventory_item_id: listing.id, quantity: Number(quantity) })),
     }) : '';
-    const quoteKey = payload + ':' + refreshPrice;
+    const prices = currentCart.map(({ listing }) => listing.selling_price);
+    const quoteKey = JSON.stringify([payload, prices, refreshPrice]);
     const pricing = payload && quote?.key === quoteKey ? quote.data : null;
     const quoteError = quote?.key === quoteKey ? quote.error : '';
     const requiresDocuments = Boolean(pricing?.pickup_documents_required || cart.some(({ listing }) => listing.medicine.dispensing_class === 'prescription'));

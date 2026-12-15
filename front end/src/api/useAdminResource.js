@@ -1,3 +1,4 @@
+import useLiveRead from '../hooks/useLiveRead.js';
 import { useEffect, useState } from 'react';
 import { request } from '../services/laravel.js';
 
@@ -14,6 +15,9 @@ export function useAdminResource(path, query, revision) {
             .catch(error => { if (!signal.aborted) setResult({ key, error }); });
         return () => controller.abort();
     }, [key, path, query]);
+
+    useLiveRead('reservations', path?.startsWith('/admin/reservations') && result?.key === key, key,
+        signal => request(path, { query, signal }), data => setResult({ key, data }));
 
     return !key ? {} : key === result?.key ? result : { loading: true };
 }

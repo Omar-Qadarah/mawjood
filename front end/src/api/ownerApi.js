@@ -1,3 +1,4 @@
+import useLiveRead from '../hooks/useLiveRead.js';
 import { useEffect, useState } from 'react';
 import { request } from '../services/laravel.js';
 
@@ -67,7 +68,7 @@ async function pages(path, query, signal) {
     }
 }
 
-function useRequest(enabled, key, load) {
+function useRequest(enabled, key, load, topic) {
     const [current, setCurrent] = useState(null);
 
     useEffect(() => {
@@ -81,13 +82,16 @@ function useRequest(enabled, key, load) {
         return () => controller.abort();
     }, [enabled, key]);
 
+    useLiveRead(topic, enabled && current?.key === key, key, load,
+        data => setCurrent({ key, data, error: null }));
+
     return enabled && current?.key === key ? current : { data: null, error: null, loading: enabled };
 }
 
 export function useOwnedPharmacies(enabled, revision = 0) {
     return useRequest(enabled, 'pharmacies:' + revision, async signal => (await api('/pharmacies', { signal })).data.map(row => ({
         id: row.id, name: label(row), city: localized(row.city, row.city), region: row.governorate,
-    })));
+    })), 'sites');
 }
 
 export function useOwnerRecords({ enabled, screen, pharmacies, activePharmacy, medicineId, revision }) {
@@ -117,13 +121,13 @@ export function useOwnerRecords({ enabled, screen, pharmacies, activePharmacy, m
             return [...rows.values()];
         }
         return data.map(reservation);
-    });
+    }, screen === 'inventory' || screen === 'stock-history' ? 'inventory' : 'reservations');
 }
 
 export function useOwnerWeek({ enabled, activePharmacy, region, day, page, revision }) {
     const query = { view: 'week', day: day || undefined, page, per_page: 5, governorate: region || undefined,
         ...(activePharmacy ? { pharmacy_id: activePharmacy } : { all_owned: 1 }) };
-    return useRequest(enabled, JSON.stringify([query, revision]), signal => api('/reservations', { query, signal }));
+    return useRequest(enabled, JSON.stringify([query, revision]), signal => api('/reservations', { query, signal }), 'reservations');
 }
 
 export function useOwnerDetail({ enabled, inventory, selected, revision }) {
@@ -132,7 +136,7 @@ export function useOwnerDetail({ enabled, inventory, selected, revision }) {
         const path = inventory ? '/inventory-items/' : '/reservations/';
         const { data } = await api(path + selected, { signal });
         return inventory ? listing(data) : reservation(data);
-    });
+    }, inventory ? 'inventory' : 'reservations');
 }
 
 export function useOwnerCatalog(enabled, pharmacyId, query) {
