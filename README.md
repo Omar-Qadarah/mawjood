@@ -75,7 +75,7 @@ php artisan db:seed --class=DemoDirectoryImageSeeder
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Open [Mawjood](http://127.0.0.1:8000) and search for `Demo Paracetamol Tablets`. You can [create a customer account](http://127.0.0.1:8000/signup), [register a pharmacy](http://127.0.0.1:8000/for-pharmacies), or [sign in as an admin](http://127.0.0.1:8000/admin).
+Open [Mawjood](http://127.0.0.1:8000) and search for `Demo Paracetamol Tablets`. You can [create a customer account](http://127.0.0.1:8000/signup), [register a pharmacy](http://127.0.0.1:8000/for-pharmacies), or [sign in as an admin](http://127.0.0.1:8000/admin/login). Customers and pharmacy owners use `/login`. The protected `/admin` link takes guests to the administrator sign-in page and returns them to the requested section.
 
 With the local Stripe sandbox configured, `php artisan serve` starts webhook forwarding and checks for expired reservations and refunds once a minute. To run the full scheduler including pickup reminders, use `php artisan serve --without-payments` with `php artisan schedule:work` and forward webhooks separately. For frontend development, run `npm run dev` from the project root and keep using the Laravel URL.
 

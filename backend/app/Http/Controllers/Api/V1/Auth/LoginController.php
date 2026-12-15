@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Api\V1\Auth;
 
+use App\Enums\PlatformRole;
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Resources\UserResource;
 use App\Support\PortalAccess;
@@ -21,8 +23,11 @@ class LoginController extends Controller
             fn ($query) => $query->whereNull('anonymized_at'),
         ];
 
-        if (! $request->hasSession() || ! Auth::guard('web')->attempt(
+        if (! $request->hasSession() || ! Auth::guard('web')->attemptWhen(
             $credentials,
+            fn (User $user): bool => $request->routeIs('api.v1.auth.admin.login')
+                ? $user->platform_role === PlatformRole::Admin
+                : $user->platform_role === PlatformRole::Customer,
             $request->boolean('remember')
         )) {
             throw ValidationException::withMessages([

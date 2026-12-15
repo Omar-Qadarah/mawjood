@@ -15,7 +15,7 @@ class BrowserPageController extends Controller
         $path = '/'.trim($request->getPathInfo(), '/');
         $mode = match ($path) {
             '/' => 'home',
-            '/login' => 'login',
+            '/login', '/admin/login' => 'login',
             '/signup' => 'register',
             '/forgot-password', '/admin/forgot-password' => 'recover',
             '/reset-password', '/admin/reset-password' => 'reset',
@@ -31,6 +31,7 @@ class BrowserPageController extends Controller
             '/for-pharmacies' => ['customer-partner', $arabic ? 'انضم بصيدليتك · موجود' : 'For pharmacies · Mawjood'],
             '/pharmacy-directory' => ['pharmacy-directory-shell', $arabic ? 'موجود · دليل الصيدليات' : 'Mawjood · Pharmacies'],
             '/owner' => ['portal', 'موجود · اليوم'],
+            '/admin/login' => ['', $arabic ? 'موجود · دخول الإدارة' : 'Mawjood · Admin sign in'],
             '/admin' => ['portal', 'موجود · لوحة الإدارة'],
             default => $mode ? ['', $arabic ? 'موجود · تسجيل الدخول' : 'Mawjood · Sign in']
                 : (isset($details['profile']) ? ['', $details['profile']['name'].' · Mawjood'] : $this->reservation($request)),
@@ -70,6 +71,7 @@ class BrowserPageController extends Controller
             'apiBase' => url('/api/v1'),
             'csrfUrl' => url('/sanctum/csrf-cookie'),
             'loginUrl' => route('login'),
+            'adminLoginUrl' => route('admin.login'),
             'logoutUrl' => route('api.v1.auth.logout'),
             'places' => config('jordan'),
             'googleMapsKey' => config('services.google_maps.browser_key'),

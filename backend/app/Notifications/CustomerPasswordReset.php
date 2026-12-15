@@ -6,7 +6,7 @@ class CustomerPasswordReset extends MawjoodPasswordReset
 {
     protected function resetUrl($notifiable): string
     {
-        $path = route('admin.password.reset', [
+        $path = route('customer.password.reset', [
             'flow' => 'customer',
             'lang' => $notifiable->locale === 'ar' ? 'ar' : 'en',
         ], absolute: false);

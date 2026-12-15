@@ -15,6 +15,7 @@ class PortalAuthenticationApiTest extends TestCase
     use RefreshDatabase;
 
     private const LOGIN = '/api/v1/auth/login';
+    private const ADMIN_LOGIN = '/api/v1/auth/admin/login';
     private const ME = '/api/v1/auth/me';
 
     public function test_login_issues_a_session_for_each_portal_and_other_portals_are_forbidden(): void
@@ -40,7 +41,14 @@ class PortalAuthenticationApiTest extends TestCase
         $this->getJson(self::ME)->assertUnauthorized();
         foreach ($portals as $role => [$user, $destination, $endpoint]) {
             $this->app['auth']->forgetGuards();
-            $this->postJson(self::LOGIN, [
+            $this->postJson($role === 'admin' ? self::LOGIN : self::ADMIN_LOGIN, [
+                'email' => $user->email,
+                'password' => 'password',
+                'remember' => true,
+            ])->assertUnprocessable()->assertJsonValidationErrors('email');
+            $this->assertGuest('web');
+            $this->assertSame($user->platform_role, $user->fresh()->platform_role);
+            $this->postJson($role === 'admin' ? self::ADMIN_LOGIN : self::LOGIN, [
                 'email' => strtoupper($user->email),
                 'password' => 'password',
                 'remember' => true,
@@ -58,6 +66,20 @@ class PortalAuthenticationApiTest extends TestCase
             $this->app['auth']->forgetGuards();
             $this->getJson(self::ME)->assertUnauthorized();
         }
+    }
+
+    public function test_admin_login_preserves_the_requested_section_and_rejects_inactive_admins(): void
+    {
+        config(['sanctum.stateful' => ['localhost']]);
+        $this->withHeader('Origin', 'http://localhost');
+        $admin = User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => false]);
+        $credentials = ['email' => $admin->email, 'password' => 'password'];
+        $this->postJson(self::ADMIN_LOGIN, $credentials)->assertUnprocessable();
+        $this->assertGuest('web');
+        $admin->forceFill(['is_active' => true])->save();
+        $path = '/admin?lang=en&section=medicines';
+        $this->get($path)->assertRedirect(route('admin.login', ['lang' => 'en']));
+        $this->postJson(self::ADMIN_LOGIN, $credentials)->assertOk()->assertJsonPath('redirect_url', $path);
     }
 
     public function test_login_rejects_invalid_inputs_credentials_and_inactive_accounts(): void

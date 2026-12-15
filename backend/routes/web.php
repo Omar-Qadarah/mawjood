@@ -34,13 +34,14 @@ Route::get('/pharmacies/{pharmacy}/photos/{photo}', PublicPharmacyPhotoControlle
 Route::get('/signup', BrowserPageController::class)->name('customer.signup');
 Route::get('/login', LoginPageController::class)->name('login');
 Route::post('/logout', [LogoutController::class, 'redirectHome'])->middleware('auth')->name('logout');
+Route::get('/admin/login', LoginPageController::class)->name('admin.login');
 Route::get('/admin', BrowserPageController::class)->middleware(EnsurePortalAccess::class.':admin')->name('admin.pharmacies');
 Route::get('/owner', BrowserPageController::class)->middleware(EnsurePortalAccess::class.':owner')->name('owner.portal');
-Route::get('/forgot-password', BrowserPageController::class)->name('admin.password.request');
-Route::get('/reset-password', BrowserPageController::class)->name('admin.password.reset');
+Route::get('/forgot-password', BrowserPageController::class)->name('customer.password.request');
+Route::get('/reset-password', BrowserPageController::class)->name('customer.password.reset');
 
-Route::get('/admin/forgot-password', BrowserPageController::class);
-Route::get('/admin/reset-password', BrowserPageController::class);
+Route::get('/admin/forgot-password', BrowserPageController::class)->name('admin.password.request');
+Route::get('/admin/reset-password', BrowserPageController::class)->name('admin.password.reset');
 
 if (app()->environment('local')) {
     Route::get('/demo/medicines/{medicine}/photos/{photo}', [DemoMedicinePhotoController::class, 'show'])

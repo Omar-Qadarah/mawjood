@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useId, useState } from 'react';
-import { requestAdminPasswordReset, requestPasswordReset, resetAdminPassword, resetPassword, signIn, signUp } from '../../services/auth.js';
+import { requestAdminPasswordReset, requestPasswordReset, resetAdminPassword, resetPassword, signIn, signInAdmin, signUp } from '../../services/auth.js';
 import { useNewPassword } from '../../admin/NewPasswordFields.jsx';
 import AuthPasswordField from './AuthPasswordField.jsx';
 import './auth.css';
@@ -10,7 +10,7 @@ const passwordCopy = [
 ];
 const allowedModes = ['login', 'register', 'recover', 'reset'];
 
-export default function AuthPage({ mode: requestedMode, language, theme, sessionRole }) {
+export default function AuthPage({ mode: requestedMode, language, theme, sessionRole, admin = false }) {
     const query = new URLSearchParams(window.location.search);
     const resetLink = new URLSearchParams(window.location.hash.slice(1));
     const mode = allowedModes.includes(requestedMode) ? requestedMode : 'login';
@@ -27,8 +27,8 @@ export default function AuthPage({ mode: requestedMode, language, theme, session
     const register = mode === 'register';
     const recover = mode === 'recover';
     const reset = mode === 'reset';
-    const adminRecovery = window.location.pathname.startsWith('/admin/') || (reset && query.get('flow') !== 'customer');
-    const recoverPath = adminRecovery ? '/admin/forgot-password' : '/forgot-password';
+    const loginPath = admin ? '/admin/login' : '/login';
+    const recoverPath = admin ? '/admin/forgot-password' : '/forgot-password';
     const login = mode === 'login';
     const applying = register && query.get('from') === 'owner' && ['customer', 'owner'].includes(sessionRole);
     const confirmsPassword = register || reset;
@@ -66,8 +66,8 @@ export default function AuthPage({ mode: requestedMode, language, theme, session
     }
 
     useEffect(() => {
-        document.title = 'موجود · ' + title;
-    }, [title]);
+        document.title = (language === 'ar' ? 'موجود · ' : 'Mawjood · ') + (admin && login ? t('دخول الإدارة', 'Admin sign in') : title);
+    }, [admin, language, login, title]);
 
     async function submit(event) {
         event.preventDefault();
@@ -89,13 +89,13 @@ export default function AuthPage({ mode: requestedMode, language, theme, session
         let created = false;
         try {
             if (recover) {
-                await (adminRecovery ? requestAdminPasswordReset : requestPasswordReset)(credentials.email);
+                await (admin ? requestAdminPasswordReset : requestPasswordReset)(credentials.email);
                 setNotice('emailSent');
             } else if (reset) {
-                await (adminRecovery ? resetAdminPassword : resetPassword)({
+                await (admin ? resetAdminPassword : resetPassword)({
                     ...credentials, token: resetLink.get('token'), password_confirmation: setup.confirmation,
                 });
-                window.location.replace(link('/login') + '&reset=1');
+                window.location.replace(link(loginPath) + '&reset=1');
             } else if (register) {
                 await signUp({ name, ...credentials, password_confirmation: setup.confirmation, locale: language });
                 created = true;
@@ -103,7 +103,7 @@ export default function AuthPage({ mode: requestedMode, language, theme, session
                 if (role === 'owner') window.location.assign(link('/signup', true));
                 else enterPortal(target);
             } else {
-                const { redirect_url: target } = await signIn({ ...credentials, remember: fields.has('remember') });
+                const { redirect_url: target } = await (admin ? signInAdmin : signIn)({ ...credentials, remember: fields.has('remember') });
                 enterPortal(target);
             }
         } catch (failure) {
@@ -142,21 +142,20 @@ export default function AuthPage({ mode: requestedMode, language, theme, session
     return applying ? <Suspense fallback={<p className="account-loading" role="status">{t('جارٍ التحميل…', 'Loading…')}</p>}>
             <PharmacyApplication language={language} theme={theme} />
         </Suspense> : <main className="account-panel">
-            <aside className="account-banner">
+            {!admin && <aside className="account-banner">
                 <div>
                     <h2>{t('أهلًا بك في موجود.', 'Welcome to Mawjood.')}</h2>
-                    <p>{t('سجّل الدخول للعثور على الدواء أو إدارة صيدليتك أو إدارة شبكة الصيدليات.', 'Sign in to find medicine, manage your pharmacy, or administer the network.')}</p>
+                    <p>{t('سجّل الدخول للعثور على الدواء أو إدارة صيدليتك.', 'Sign in to find medicine or manage your pharmacy.')}</p>
                 </div>
-            </aside>
+            </aside>}
             <section className="account-content" aria-labelledby="account-heading">
-                <h1 id="account-heading">{title}</h1>
-                {recover && <p className="account-note">{adminRecovery
+                <h1 id="account-heading">{admin && login ? t('دخول الإدارة', 'Admin sign in') : title}</h1>
+                {recover && <p className="account-note">{admin
                     ? t('أدخل بريد حساب الإدارة لإرسال رابط الاستعادة.', 'Enter your administrator account email to request a reset link.')
                     : t('أدخل بريد حسابك لإرسال رابط الاستعادة.', 'Enter your account email to request a reset link.')}</p>}
                 {notice === 'emailSent' && <p className="account-note" role="status">{t('إذا كان البريد مرتبطًا بحساب مؤهّل، فسيصلك رابط الاستعادة.', 'If the email is linked to an eligible account, you’ll receive a reset link.')}</p>}
                 {login && query.get('reset') === '1' && <p className="account-note" role="status">{t('تم تغيير كلمة المرور. يمكنك تسجيل الدخول الآن.', 'Your password was reset. You can sign in now.')}</p>}
                 {message && <p className="account-error" role="alert">{message}</p>}
-                {recover && !adminRecovery && <p className="account-note"><a className="account-link" href={link('/admin/forgot-password')}>{t('استعادة حساب الأدمن', 'Recover administrator account')}</a></p>}
                 {signupNeedsLogin ? <a className="account-link" href={link('/login', role === 'owner')}>{t('تسجيل الدخول', 'Sign in')}</a> :
                     (invalidLink || error === 'invalidLink') ? <a className="account-link" href={link(recoverPath)}>{t('اطلب رابطًا جديدًا', 'Request a new link')}</a> :
                     <form className="account-form" onSubmit={submit} noValidate>
@@ -193,7 +192,7 @@ export default function AuthPage({ mode: requestedMode, language, theme, session
                         </div>}
                         {login && <div className="account-options">
                             <label><input type="checkbox" name="remember" /> {t('تذكّرني', 'Remember me')}</label>
-                            <a className="account-link" href={link('/forgot-password')}>{t('نسيت كلمة المرور؟', 'Forgot password?')}</a>
+                            <a className="account-link" href={link(recoverPath)}>{t('نسيت كلمة المرور؟', 'Forgot password?')}</a>
                         </div>}
                         <button type="submit" className="account-primary" disabled={busy} onMouseDown={event => {
                             if (confirmsPassword && checkFocus) event.preventDefault();
@@ -201,9 +200,9 @@ export default function AuthPage({ mode: requestedMode, language, theme, session
                             : recover ? t('إرسال رابط الاستعادة', 'Send reset link')
                                 : reset ? t('حفظ كلمة المرور الجديدة', 'Save new password') : title}</button>
                     </form>}
-                {login && <p className="account-switch">{t('ليس لديك حساب؟', 'New to Mawjood?')} <a className="account-link"
+                {login && !admin && <p className="account-switch">{t('ليس لديك حساب؟', 'New to Mawjood?')} <a className="account-link"
                     href={link('/signup', query.get('from') === 'owner')}>{t('إنشاء حساب', 'Create account')}</a></p>}
-                {!login && !signupNeedsLogin && <p className="account-switch"><a className="account-link" href={link('/login')}>
+                {!login && !signupNeedsLogin && <p className="account-switch"><a className="account-link" href={link(loginPath)}>
                     {t('العودة إلى تسجيل الدخول', 'Back to sign in')}</a></p>}
             </section>
         </main>;

@@ -85,6 +85,10 @@ Route::prefix('v1')
             ->middleware('throttle:login')
             ->name('auth.login');
 
+        Route::post('auth/admin/login', LoginController::class)
+            ->middleware('throttle:login')
+            ->name('auth.admin.login');
+
         Route::post('auth/forgot-password', [CustomerPasswordRecoveryController::class, 'sendLink'])
             ->middleware('throttle:6,1,customer-reset-link')
             ->name('auth.forgot-password');

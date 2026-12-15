@@ -12,7 +12,7 @@ class LoginPageController extends Controller
     public function __invoke(Request $request, BrowserPageController $page): Response|RedirectResponse
     {
         $user = $request->user();
-        if ($request->query('from') === 'owner') {
+        if ($request->routeIs('login') && $request->query('from') === 'owner') {
             $request->session()->put('url.intended', route('customer.signup', [
                 'from' => 'owner', 'lang' => $request->query('lang') === 'ar' ? 'ar' : 'en',
             ], absolute: false));

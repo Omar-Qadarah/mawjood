@@ -15,6 +15,7 @@ const routes = [
     page('/pharmacy-directory', () => import('../pages/PharmacyDirectory.jsx')),
     page('/search', () => import('../pages/CustomerSearchPage.jsx')),
     page('/', () => import('../pages/HomePage.jsx')),
+    page('/admin/login', () => import('../layouts/AuthLayout.jsx')),
     page('/login', () => import('../layouts/AuthLayout.jsx')),
     page('/signup', () => import('../layouts/AuthLayout.jsx')),
     page('/forgot-password', () => import('../layouts/AuthLayout.jsx')),

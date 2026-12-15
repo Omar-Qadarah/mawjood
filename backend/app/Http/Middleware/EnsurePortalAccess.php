@@ -23,6 +23,12 @@ class EnsurePortalAccess
                 throw new AuthenticationException;
             }
 
+            if ($portal === 'admin') {
+                $lang = $request->query('lang');
+
+                return redirect()->guest(route('admin.login', in_array($lang, ['ar', 'en'], true) ? ['lang' => $lang] : []));
+            }
+
             return redirect()->guest(route('login'));
         }
 

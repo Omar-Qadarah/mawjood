@@ -14,10 +14,13 @@ class PortalAccessTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_guests_can_search_and_protected_pages_send_them_to_the_shared_login(): void
+    public function test_guests_can_search_and_protected_pages_use_the_correct_login(): void
     {
         $this->get('/reserve?search=demo')->assertOk();
-        foreach (['/admin', '/owner', '/my-profile', '/my-reservations', '/read-prescription', '/reserve?reservation=1'] as $path) {
+        $this->get('/admin')->assertRedirect(route('admin.login'));
+        $this->get('/admin?lang=ar&section=medicines')->assertRedirect(route('admin.login', ['lang' => 'ar']));
+        $this->get('/admin/login')->assertOk()->assertSee('data-login-page="true"', false);
+        foreach (['/owner', '/my-profile', '/my-reservations', '/read-prescription', '/reserve?reservation=1'] as $path) {
             $this->get($path)->assertRedirect(route('login'));
         }
 
@@ -56,6 +59,7 @@ class PortalAccessTest extends TestCase
             $this->actingAs($user, 'web')->get($allowedPage)->assertOk();
             $this->getJson($allowedApi)->assertOk();
             $this->get('/login')->assertRedirect($allowedPage);
+            $this->get('/admin/login')->assertRedirect($allowedPage);
             foreach (array_diff(['/admin', '/owner', '/my-reservations'], [$allowedPage]) as $page) {
                 $this->get($page)->assertForbidden();
             }

@@ -33,6 +33,8 @@ class AdminPasswordRecoveryTest extends TestCase
         Notification::assertSentTo($admin, AdminPasswordReset::class,
             fn (AdminPasswordReset $notification) => collect($notification->toMail($admin)->outroLines)
                 ->contains(fn (string $line) => str_contains($line, 'expire in 10 minutes')));
+        Notification::assertSentTo($admin, AdminPasswordReset::class,
+            fn (AdminPasswordReset $notification) => parse_url($notification->toMail($admin)->actionUrl, PHP_URL_PATH) === '/admin/reset-password');
         Notification::assertNotSentTo($inactive, AdminPasswordReset::class);
         Notification::assertNotSentTo($customer, AdminPasswordReset::class);
         $this->assertDatabaseCount('password_reset_tokens', 1);
