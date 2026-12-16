@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router';
 import Skeleton from '../components/Skeleton.jsx';
 import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLiveStock } from '../hooks/useLiveRead.js';
@@ -44,7 +45,8 @@ function SearchMapSkeleton({ label }) {
 export default function MedicineResults({ startingSearch, busy, quantityFor, onAdd }) {
     const defaultPageSize = mobileLayout.matches ? 6 : 9;
     const params = new URLSearchParams(window.location.search);
-    const dedicatedSearch = window.location.pathname === '/search';
+    const { pathname } = useLocation();
+    const dedicatedSearch = pathname === '/search';
     const initialGovernorate = params.get('governorate');
     const initialFilters = {
         governorate: Object.hasOwn(places, initialGovernorate) ? initialGovernorate : '',
@@ -97,7 +99,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     const mapTrigger = useRef(null);
     const resultsReturn = useRef(null);
     const browseMode = !search && !medicineId;
-    const browsePharmacies = browseMode && !dedicatedSearch && filters.radius === 'all' && location.pathname !== '/medicine-directory';
+    const browsePharmacies = browseMode && !dedicatedSearch && filters.radius === 'all' && pathname !== '/medicine-directory';
     const directory = browseMode && !dedicatedSearch && !browsePharmacies;
     const awaitingSearch = dedicatedSearch && browseMode;
     const baseQuery = new URLSearchParams({ group_by: 'pharmacy', radius: filters.radius,
@@ -222,7 +224,8 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     }, [profile, directory, mapVisible, resultsAvailable, noMapMatches, mapKey, mapData]);
 
     useEffect(() => {
-        if (profile || directory) return;
+        // Back can change the address before the next route finishes loading.
+        if (profile || directory || window.location.pathname !== pathname) return;
         if (awaitingSearch) {
             setResults(null);
             setResultsKey(null);
@@ -278,7 +281,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
             if (!controller.signal.aborted) setLoading(false);
         });
         return () => controller.abort();
-    }, [profile, directory, awaitingSearch, search, medicineId, matchKey, mapKey, page, perPage, ignoreSavedLocation, corrected]);
+    }, [pathname, profile, directory, awaitingSearch, search, medicineId, matchKey, mapKey, page, perPage, ignoreSavedLocation, corrected]);
 
     useLiveStock(!profile && !directory && !awaitingSearch && !loading && resultsAvailable && !!results,
         JSON.stringify([mapKey, page, perPage, mapVisible]), signal => {

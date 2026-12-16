@@ -2,6 +2,7 @@ import { expect, test } from 'playwright/test';
 
 for (const [directory, endpoint, language, theme, width, columns] of [
     ['medicine', '/api/v1/medicines/catalog', 'ar', 'dark', 390, 1],
+    ['medicine', '/api/v1/medicines/catalog', 'en', 'light', 430, 1],
     ['pharmacy', '/pharmacy-directory/search', 'en', 'light', 1440, 4],
     ['medicine', '/api/v1/medicines/catalog', 'en', 'dark', 768, 2],
 ]) {

@@ -1,3 +1,4 @@
+import { demoListing } from './demoListing.js';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from 'playwright/test';
 
@@ -290,7 +291,7 @@ test('ordinary checkout and legacy links open the same reservation details', asy
     await page.goto('/my-reservations?lang=en');
     await signIn(page, 'customer');
     await expect(page.locator('.customer-bookings')).toBeVisible();
-    await page.goto('/reserve?pharmacy=1&listing=1&lang=en');
+    await page.goto('/reserve?' + new URLSearchParams({ ...await demoListing(page), lang: 'en' }));
     await page.getByRole('button', { name: 'Review total' }).click();
     const order = await confirmAndOpenDetails(page, page.getByRole('button', { name: 'Confirm reservation' }));
     for (const path of ['/reserve', '/read-prescription']) {
@@ -298,6 +299,17 @@ test('ordinary checkout and legacy links open the same reservation details', asy
         await expect(page).toHaveURL('/my-reservations?reservation=' + order.id + '&lang=en');
         await expect(page.locator('.customer-booking-details')).toContainText(order.code);
     }
+
+    const details = page.locator('.customer-booking-details');
+    await details.locator('.destructive-action').click();
+    const form = details.locator('.customer-cancel-confirmation');
+    await form.locator('select[name=reason]').selectOption('ordered_by_mistake');
+    const cancelled = page.waitForResponse(response => response.request().method() === 'POST'
+        && response.url().endsWith('/reservations/' + order.id + '/cancel'));
+    await form.locator('button[type=submit]').click();
+    expect((await cancelled).ok()).toBe(true);
+    await expect(details.locator('.customer-booking-status')).toHaveText('Cancelled');
+    await expect(details.locator('.customer-pickup-code')).toHaveCount(0);
 });
 
 test('partial prescription keeps the remainder and excludes the first pharmacy after reload', async ({ page }) => {
@@ -319,7 +331,8 @@ test('partial prescription keeps the remainder and excludes the first pharmacy a
     await page.getByRole('link', { name: 'Find remaining medicines at another pharmacy' }).click();
     await expect(page).toHaveURL('/read-prescription?continue_from=' + order.id + '&lang=en');
     const payload = (await search).postDataJSON();
-    expect(payload.exclude_pharmacy_ids).toEqual([1]);
+    expect(order.pharmacy_id).toBe((await demoListing(page)).pharmacy);
+    expect(payload.exclude_pharmacy_ids).toEqual([order.pharmacy_id]);
     expect(payload.items.map(item => item.name)).toEqual(['Demo Missing Pack']);
     await expect(page.locator('.prescription-results')).toBeVisible();
 });
@@ -385,14 +398,15 @@ test('submitting a saved draft opens its details and clears the draft', async ({
     await page.goto('/my-reservations?lang=en');
     await signIn(page, 'customer');
     await expect(page.locator('.customer-bookings')).toBeVisible();
-    await page.evaluate(() => {
+    const stock = await demoListing(page);
+    await page.evaluate(({ pharmacy, listing }) => {
         const key = 'mawjood.reservation-drafts.' + window.mawjood.settings.accountId;
-        sessionStorage.setItem(key, JSON.stringify({ 1: { name: 'Demo', items: [{ id: 1, quantity: 1 }] } }));
-    });
-    await page.goto('/reserve?pharmacy=1&listing=1&draft=1&lang=en');
+        sessionStorage.setItem(key, JSON.stringify({ [pharmacy]: { name: 'Demo', items: [{ id: listing, quantity: 1 }] } }));
+    }, stock);
+    await page.goto('/reserve?' + new URLSearchParams({ ...stock, draft: 1, lang: 'en' }));
     await confirmAndOpenDetails(page, page.getByRole('button', { name: 'Send reservation request' }));
-    expect(await page.evaluate(() => {
+    expect(await page.evaluate(pharmacy => {
         const key = 'mawjood.reservation-drafts.' + window.mawjood.settings.accountId;
-        return JSON.parse(sessionStorage.getItem(key) || '{}')['1'];
-    })).toBeUndefined();
+        return JSON.parse(sessionStorage.getItem(key) || '{}')[pharmacy];
+    }, stock.pharmacy)).toBeUndefined();
 });

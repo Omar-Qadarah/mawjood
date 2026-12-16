@@ -128,9 +128,9 @@
     }
     .medicine-directory-hero .directory-intro { width: 100%; }
 }
-@media (max-width: 415px) {
+@media (max-width: 560px) {
     .directory-grid { grid-template-columns: minmax(0, 1fr); }
-    .directory-card { aspect-ratio: auto; }
+    .directory-card, .directory-grid .mw-placeholder--product { aspect-ratio: auto; }
     .directory-hero-search input { padding-inline: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {

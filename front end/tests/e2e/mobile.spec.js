@@ -1,3 +1,4 @@
+import { demoListing } from './demoListing.js';
 import { expect, test } from 'playwright/test';
 
 test.use({ isMobile: true, hasTouch: true, viewport: { width: 320, height: 640 } });
@@ -34,6 +35,9 @@ for (const lang of ['ar', 'en']) {
             await expectControlsToFit(toolbar);
             await expect(toolbar.locator('select').first()).toHaveCSS('font-size', '16px');
         }
+        await page.setViewportSize({ width: 430, height: 844 });
+        await expect(page.locator('.directory-card').first()).toBeVisible();
+        await expectControlsToFit(page.locator('.directory-grid'));
         await page.setViewportSize({ width: 640, height: 320 });
         await page.locator('.reference-menu').tap();
         const language = page.locator('.reference-mobile-preferences .reference-language');
@@ -83,7 +87,7 @@ for (const lang of ['ar', 'en']) {
         await page.addInitScript(language => {
             localStorage.setItem('mawjood.portal.preferences.v1', JSON.stringify({ language, theme: 'dark' }));
         }, lang);
-        await page.goto('/reserve?pharmacy=1&listing=1&lang=' + lang);
+        await page.goto('/reserve?' + new URLSearchParams({ ...await demoListing(page), lang }));
         const summary = page.locator('.reservation-booking-summary');
         const quantity = page.locator('.reservation-line-quantity');
         const menu = page.locator('.reference-menu');

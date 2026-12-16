@@ -81,3 +81,17 @@ test('lazy pages use document data once and refresh on subsequent visits', async
     await expect(page.locator('#contact')).toBeInViewport();
     expect(loads).toEqual(['/pharmacy-directory', '/about']);
 });
+
+for (const lang of ['ar', 'en']) {
+    test(`returning from search preserves the home URL in ${lang}`, async ({ page, baseURL }) => {
+        const home = '/?lang=' + lang;
+        await page.goto(home);
+        const field = page.locator('.reference-hero-search').getByRole('searchbox');
+        await field.fill('Demo Paracetamol Tablets');
+        await field.press('Enter');
+        await expect(page.locator('.medicine-pharmacy').first()).toBeVisible();
+        await page.goBack();
+        await expect(field).toBeVisible();
+        await expect(page).toHaveURL(baseURL + home);
+    });
+}

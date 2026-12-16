@@ -138,6 +138,8 @@ function Loading() {
 }
 
 const current = matchRoutes(routes, window.location)?.[0];
-export default createBrowserRouter([{ Component: Navigation, ErrorBoundary: PageError, children: routes, HydrateFallback: Loading }], {
+const router = createBrowserRouter([{ Component: Navigation, ErrorBoundary: PageError, children: routes, HydrateFallback: Loading }], {
     hydrationData: current ? { loaderData: { [current.route.id]: initial } } : undefined,
 });
+
+export default router;
