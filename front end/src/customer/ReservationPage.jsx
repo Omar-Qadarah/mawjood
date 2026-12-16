@@ -1,12 +1,10 @@
 import Skeleton from '../components/Skeleton.jsx';
 import SmartMedicineButton from './SmartMedicineButton.jsx';
-import useLiveRead from '../hooks/useLiveRead.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { laravelSettings } from '../services/laravel';
 import { AuthProvider, useAuth } from '../context/AuthContext';
-import { refreshCheckout, startCheckout } from '../services/checkout';
-import { attachPickupDocuments, createReservation, getCustomerReservation, getPharmacyReservationStock, getPickupCode, quoteReservation } from '../services/reservations';
+import { createReservation, getCustomerReservation, getPharmacyReservationStock, quoteReservation } from '../services/reservations';
 import { Icon, Notice } from '../admin/ui';
 import '../admin/admin.css';
 import './reservation.css';
@@ -14,16 +12,15 @@ import './prescription-scan.css';
 import { searchPrescriptionPharmacies, uploadPickupDocuments } from '../services/prescriptions';
 import Totals from './ReservationTotals.jsx';
 
-import { clearHistoryCheckout, historyCheckoutReturn, StripePaymentButton } from './PickupCheckout';
+import { historyCheckoutReturn } from './PickupCheckout';
 import PickupDocumentFields from './PickupDocumentFields';
-import { readReservationSelection } from './reservationSelection';
+import { isReservationId, readReservationSelection } from './reservationSelection';
 import { readReservationDrafts, saveReservationDraft } from './reservationDraft';
 import ReservationDraftFeedback, { useReservationDraft } from './ReservationDraftFeedback';
-import ReservationPharmacyRating from './ReservationPharmacyRating';
 
 import MedicineResults from './MedicineResults';
 import PharmacyAvatar from './PharmacyAvatar';
-import { arabic, draftsCopy, declineMessage, displayPrice, language, medicineName, reservationStatuses } from './reservationLocale';
+import { arabic, draftsCopy, displayPrice, language, reservationDetailsUrl } from './reservationLocale';
 
 const MyReservations = lazy(() => import('./MyReservations'));
 const CustomerProfile = lazy(() => import('./CustomerProfile'));
@@ -40,12 +37,11 @@ function newReservationKey() {
 function ReservationPage({ prescriptionPage }) {
     const navigate = useNavigate();
     const [startingQuery] = useState(() => new URLSearchParams(location.search));
-    const startingReservation = startingQuery.get('reservation');
     const resumeId = prescriptionPage ? startingQuery.get('continue_from') : null;
     const startingSearch = startingQuery.get('search')?.trim().slice(0, 150) ?? '';
 
-    const cardSelection = !prescriptionPage && !startingReservation ? readReservationSelection(startingQuery) : null;
-    const medicineSearchPage = !prescriptionPage && !startingReservation && !cardSelection;
+    const cardSelection = !prescriptionPage ? readReservationSelection(startingQuery) : null;
+    const medicineSearchPage = !prescriptionPage && !cardSelection;
 
     const persistedDraft = cardSelection && startingQuery.get('draft') === '1';
     const { user } = useAuth();
@@ -76,28 +72,9 @@ function ReservationPage({ prescriptionPage }) {
     const [pickupDocumentId, setPickupDocumentId] = useState(null);
     const [loadingResume, setLoadingResume] = useState(Boolean(resumeId));
     const [review, setReview] = useState(null);
-    const [reservation, setReservation] = useState(null);
-    const [pickupCode, setPickupCode] = useState(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [key, setKey] = useState(newReservationKey);
-
-    useLiveRead('reservations', user?.portal === 'customer' && !!reservation?.id && !busy, reservation?.id,
-        signal => getCustomerReservation(reservation.id, signal), ({ data }) => setReservation(data));
-
-    useEffect(() => {
-        if (user?.portal !== 'customer' || !/^\d+$/.test(startingReservation ?? '')) return;
-        let current = true;
-        getCustomerReservation(startingReservation).then(async ({ data }) => {
-            if (!current) return;
-            setReservation(data);
-            if (startingQuery.get('checkout') === 'returned' && data.stripe_sandbox?.can_refresh) {
-                const payment = await refreshCheckout(startingReservation);
-                if (current) setReservation({ ...data, stripe_sandbox: payment.data });
-            }
-        }).catch((exception) => { if (current) setError(exception.message); });
-        return () => { current = false; };
-    }, [user]);
 
     useEffect(() => {
         if (user?.portal !== 'customer' || !resumeId) return;
@@ -279,51 +256,39 @@ function ReservationPage({ prescriptionPage }) {
         };
     }
 
-    function showReservation(data) {
-        setReservation(data);
-        const url = new URL(window.location.href);
-        url.searchParams.set('reservation', data.id);
-        url.searchParams.delete('continue_from');
-        url.searchParams.delete('checkout');
-        url.searchParams.delete('pharmacy');
-        url.searchParams.delete('listing');
-        url.searchParams.delete('draft');
-        window.history.replaceState(window.history.state, '', url);
+    function showReservation({ id }) {
+        let draftSaveFailed = false;
+        if (persistedDraft) {
+            try { saveReservationDraft(cardSelection.pharmacy, '', []); }
+            catch { draftSaveFailed = true; }
+        }
+        return navigate(reservationDetailsUrl(id), { replace: true, state: { draftSaveFailed } });
     }
 
-    const dedicatedBooking = cardSelection || startingReservation || reservation;
     const pharmacy = cart[0]?.listing.pharmacy;
     const pharmacyName = (arabic ? pharmacy?.name_ar || pharmacy?.name_en : pharmacy?.name_en) ?? '';
 
-    if (persistedDraft && !reservation) return <main className="reservation-draft-page">
+    if (persistedDraft) return <main className="reservation-draft-page">
         {user === undefined ? <Skeleton variant="detail" label={draftsCopy.loading} /> : user?.portal === 'customer' &&
             <Suspense fallback={<Skeleton variant="detail" label={draftsCopy.loading} />}>
                 <ReservationDraftDialog pharmacyId={cardSelection.pharmacy} {...{ cart, unavailable, updateCart, loadingSelection, selectionUnavailable, error }}
-                    onSent={data => {
-                        try { saveReservationDraft(cardSelection.pharmacy, '', []); }
-                        catch {
-                            setError(draftsCopy.saveError);
-                            showReservation(data);
-                            return;
-                        }
-                        return navigate(historyUrl, { replace: true });
-                    }} />
+                    onSent={showReservation} />
             </Suspense>}
     </main>;
 
     return <main className={'reservation-page' + (medicineSearchPage ? ' medicine-search-page' : '') + (prescriptionPage ? ' prescription-page' : '')
-        + (dedicatedBooking ? ' reservation-booking-page' : '')}>
-        {dedicatedBooking ? <header className="reservation-booking-header">
+        + (cardSelection ? ' reservation-booking-page' : '')}>
+        {cardSelection ? <header className="reservation-booking-header">
             <div className="reservation-booking-nav">
-                <a href={(cardSelection && !selectionUnavailable && !reservation ? '/pharmacies/' + cardSelection.pharmacy : '/reserve') + '?lang=' + language}>
-                    {cardSelection && !selectionUnavailable && !reservation ? draftsCopy.back : draftsCopy.browse}
+                <a href={(!selectionUnavailable ? '/pharmacies/' + cardSelection.pharmacy : '/reserve') + '?lang=' + language}>
+                    {!selectionUnavailable ? draftsCopy.back : draftsCopy.browse}
                 </a>
                 <a href={historyUrl}>{draftsCopy.history}</a>
             </div>
-            <h1>{reservation?.receipt ? (arabic ? 'إيصال الاستلام' : 'Pickup receipt') : reservation || startingReservation ? (arabic ? 'تفاصيل الحجز' : 'Reservation details') : persistedDraft ? draftsCopy.title : (arabic ? 'حجز دواء' : 'Reserve medicine')}</h1>
+            <h1>{tr('حجز دواء', 'Reserve medicine')}</h1>
         </header> : !medicineSearchPage && <header>
             {!prescriptionPage && <a href="/" className="reservation-brand">Mawjood</a>}
-            <h1>{prescriptionPage && !reservation
+            <h1>{prescriptionPage
                 ? (loadingResume || continuedFromId ? (arabic ? 'ابحث عن صيدليات' : 'Search pharmacies')
                     : (arabic ? 'قراءة الوصفة الطبية' : 'Read prescription'))
                 : 'Reserve medicine'}</h1>
@@ -335,80 +300,6 @@ function ReservationPage({ prescriptionPage }) {
                 <ReservationDraftFeedback feedback={searchDraft.feedback} onDismiss={searchDraft.dismiss} />
             </div>
             : user?.portal !== 'customer' ? null
-            : reservation ? <div className="reservation-booking-grid">
-                <section className="panel reservation-panel reservation-booking-card">
-                    <h2>{arabic ? 'الحجز' : 'Reservation'} <bdi>{reservation.code}</bdi></h2>
-                    <span className={'status status-' + reservation.status}>{reservationStatuses[reservation.status] ?? reservation.status}</span>
-                    <Notice>{declineMessage(reservation)}</Notice>
-                    {reservation.receipt && <p><bdi>{reservation.code}</bdi> · {new Date(reservation.receipt.picked_up_at).toLocaleString(arabic ? 'ar-JO' : 'en', { timeZone: 'Asia/Amman' })}</p>}
-                    {reservation.status === 'completed' && <ReservationPharmacyRating key={reservation.id} reservation={reservation} />}
-                    <ul className="reservation-lines">{reservation.items.map(item => <li key={item.inventory_item_id}>
-                        <span>{item.quantity} × <bdi>{medicineName(item)}</bdi></span>
-                        <strong><bdi>{reservation.pricing?.currency ?? ''} {displayPrice(item.unit_price)}</bdi> {draftsCopy.each}</strong>
-                    </li>)}</ul>
-                    {reservation.stripe_sandbox?.paid && <p role="status">{arabic ? 'تمت محاكاة الدفع عبر Stripe. لم تُحوّل أي أموال.' : 'Stripe payment simulated. No money moved.'}</p>}
-                    {reservation.stripe_sandbox?.can_start && <div className="reservation-sandbox">
-                        <p>{arabic ? 'ادفع عند الاستلام أو استخدم محاكاة Stripe بالدولار الأمريكي دون خصم فعلي.' : 'Pay at pickup or simulate a Stripe payment in USD. No money will be charged.'}</p>
-                        <StripePaymentButton amount={reservation.stripe_sandbox.amount_usd} code={reservation.code} busy={busy}
-                            onClick={() => run(async () => {
-                                clearHistoryCheckout(reservation.id);
-                                const { data } = await startCheckout(reservation.id);
-                                if (data.url) window.location.assign(data.url);
-                                else showReservation((await getCustomerReservation(reservation.id)).data);
-                            })} />
-                    </div>}
-                    {reservation.stripe_sandbox?.can_refresh && <button className="button secondary" disabled={busy}
-                        onClick={() => run(async () => {
-                            const { data } = await refreshCheckout(reservation.id);
-                            setReservation({ ...reservation, stripe_sandbox: data });
-                        })}>{arabic ? 'تحقّق من حالة الدفع' : 'Check payment status'}</button>}
-                    {['pending', 'confirmed'].includes(reservation.status) && reservation.pickup_documents_required && (
-                        reservation.pickup_documents_uploaded
-                            ? <p>{arabic ? 'أحضر أصل هوية المستلم والوصفة الطبية عند استلام الدواء.' : 'Bring the original pickup person’s ID and prescription when collecting your medicine.'}</p>
-                            : <form onSubmit={event => {
-                                event.preventDefault();
-                                const files = new FormData(event.currentTarget);
-                                run(async () => {
-                                    const { data: documents } = await uploadPickupDocuments(files);
-                                    const { data } = await attachPickupDocuments(reservation.id, documents.id);
-                                    setReservation(data);
-                                });
-                            }}>
-                                <PickupDocumentFields busy={busy} />
-                                <button className="button primary" disabled={busy}>{arabic ? 'حفظ مستندات الاستلام' : 'Save pickup documents'}</button>
-                            </form>
-                    )}
-                    {reservation.status === 'confirmed' && reservation.pickup_code_state === 'awaiting_payment'
-                        && <p>{arabic ? 'يظهر رمز الاستلام بعد تأكيد الدفع بالبطاقة.' : 'The pickup code appears after card payment is confirmed.'}</p>}
-                    {reservation.status === 'confirmed' && reservation.pickup_code_state !== 'awaiting_payment' && (pickupCode ? <p role="status">{arabic ? 'رمز الاستلام' : 'Pickup code'} <strong><bdi>{pickupCode}</bdi></strong></p>
-                        : <button className="button primary" disabled={busy} onClick={() => run(async () => {
-                            const { data } = await getPickupCode(reservation.id, undefined, reservation.pickup_code_state === 'choose');
-                            setPickupCode(data.pickup_code);
-                        })}>{reservation.pickup_code_state === 'choose'
-                            ? (arabic ? 'اختيار الدفع نقدًا' : 'Choose cash at pickup')
-                            : (arabic ? 'عرض رمز الاستلام' : 'Show pickup code')}</button>)}
-                    {['pending', 'confirmed'].includes(reservation.status) && <button className="button secondary" disabled={busy}
-                        onClick={() => run(async () => showReservation((await getCustomerReservation(reservation.id)).data))}>{arabic ? 'تحديث الحالة' : 'Refresh status'}</button>}
-                    {reservation.prescription_remainder?.items.length > 0
-                        && <section className="reservation-remaining" aria-labelledby="remaining-medicines">
-                            <h3 id="remaining-medicines">{arabic ? 'الأدوية المتبقية' : 'Medicines still needed'}</h3>
-                            <ul className="reservation-lines">{reservation.prescription_remainder.items.map(item => <li key={JSON.stringify([item.name, item.strength])}>
-                                <span>{[item.name, item.strength].filter(Boolean).join(' · ')}</span>
-                                <strong>{item.quantity} {arabic ? 'عبوة' : item.quantity === 1 ? 'package' : 'packages'}</strong>
-                            </li>)}</ul>
-                            <a className="button primary" href={'/read-prescription?continue_from=' + reservation.id + '&lang=' + language}>
-                                {['cancelled', 'expired'].includes(reservation.status) ? (arabic ? 'البحث عن الصيدليات مجددًا' : 'Search pharmacies again') : (arabic ? 'البحث عن صيدلية أخرى' : 'Search another pharmacy')}
-                            </a>
-                        </section>}
-                    <a className="text-button" href={'/reserve?lang=' + language}>{arabic ? 'حجز جديد' : 'New reservation'}</a>
-                </section>
-                {(reservation.receipt || (['pending', 'confirmed'].includes(reservation.status) && reservation.pricing))
-                    && <aside className="panel reservation-panel reservation-booking-card reservation-booking-summary">
-                        <h2>{reservation.receipt ? (arabic ? 'ملخص الإيصال' : 'Receipt summary') : (arabic ? 'ملخص السعر' : 'Price summary')}</h2>
-                        <Totals pricing={reservation.receipt ?? reservation.pricing} pickedUp={Boolean(reservation.receipt)}
-                            sandboxPaid={reservation.stripe_sandbox?.paid} />
-                    </aside>}
-            </div>
             : <>
                 {prescriptionPage && loadingResume && <Skeleton variant="detail" />}
                 {prescriptionPage && !loadingResume && <div className="prescription-workflow" hidden={Boolean(review)}>
@@ -602,8 +493,20 @@ function ReservationApp({ mode }) {
 }
 
 export default function Reservation({ mode }) {
-    const historyReturn = mode === 'customer-booking-shell' && historyCheckoutReturn(new URLSearchParams(location.search));
-    if (historyReturn) return <Navigate replace to={historyReturn} />;
+    if (mode === 'customer-booking-shell' || mode === 'customer-prescription-page') {
+        const query = new URLSearchParams(location.search);
+        const id = query.get('reservation');
+        if (isReservationId(id)) {
+            const savedReturn = historyCheckoutReturn(query);
+            const outcome = query.get('checkout');
+            const target = new URL(reservationDetailsUrl(id), location.origin);
+            if (['returned', 'cancelled'].includes(outcome)) {
+                target.searchParams.set('checkout', outcome);
+                target.searchParams.set('page', 'details');
+            }
+            return <Navigate replace to={(savedReturn || target.pathname + target.search) + location.hash} />;
+        }
+    }
     return <AuthProvider checkSession={mode !== 'customer-search-shell'}>
         <Suspense fallback={<Skeleton variant="detail" label={draftsCopy.loading} />}>
             <ReservationApp mode={mode} />

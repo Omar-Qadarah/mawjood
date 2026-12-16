@@ -273,3 +273,69 @@ test('partial prescription opens the selected pharmacy checkout on each click', 
         await expect(checkout).not.toContainText('PanD');
     }
 });
+
+async function confirmAndOpenDetails(page, button) {
+    const created = page.waitForResponse(response => response.url().endsWith('/api/v1/reservations')
+        && response.request().method() === 'POST');
+    await button.click();
+    const response = await created;
+    expect(response.ok()).toBeTruthy();
+    const { data } = await response.json();
+    await expect(page).toHaveURL('/my-reservations?reservation=' + data.id + '&lang=en');
+    await expect(page.locator('.customer-booking-details')).toContainText(data.code);
+    return data;
+}
+
+test('ordinary checkout and legacy links open the same reservation details', async ({ page }) => {
+    await page.goto('/my-reservations?lang=en');
+    await signIn(page, 'customer');
+    await expect(page.locator('.customer-bookings')).toBeVisible();
+    await page.goto('/reserve?pharmacy=1&listing=1&lang=en');
+    await page.getByRole('button', { name: 'Review total' }).click();
+    const order = await confirmAndOpenDetails(page, page.getByRole('button', { name: 'Confirm reservation' }));
+    for (const path of ['/reserve', '/read-prescription']) {
+        await page.goto(path + '?reservation=' + order.id + '&lang=en');
+        await expect(page).toHaveURL('/my-reservations?reservation=' + order.id + '&lang=en');
+        await expect(page.locator('.customer-booking-details')).toContainText(order.code);
+    }
+});
+
+test('partial prescription keeps the remainder and excludes the first pharmacy after reload', async ({ page }) => {
+    await page.route('**/prescriptions/read', route => route.fulfill({ json: { data: [
+        { name: 'Paracetamol', strength: '500 mg' }, { name: 'Demo Missing Pack' },
+    ] } }));
+    await page.goto('/read-prescription?lang=en');
+    await signIn(page, 'customer');
+    await page.getByLabel('Prescription photo').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: photo });
+    await page.getByRole('checkbox', { name: /I consent to sending this photo/ }).check();
+    await page.getByRole('button', { name: 'Scan', exact: true }).click();
+    await page.getByRole('button', { name: 'Confirm selected and search' }).click();
+    await page.getByRole('button', { name: 'Add available medicines to reservation' }).first().click();
+    await page.getByRole('button', { name: 'Review total' }).click();
+    const order = await confirmAndOpenDetails(page, page.getByRole('button', { name: 'Confirm reservation' }));
+    await page.reload();
+    await expect(page.locator('.customer-booking-details')).toContainText('Demo Missing Pack');
+    const search = page.waitForRequest('**/prescriptions/pharmacies');
+    await page.getByRole('link', { name: 'Find remaining medicines at another pharmacy' }).click();
+    await expect(page).toHaveURL('/read-prescription?continue_from=' + order.id + '&lang=en');
+    const payload = (await search).postDataJSON();
+    expect(payload.exclude_pharmacy_ids).toEqual([1]);
+    expect(payload.items.map(item => item.name)).toEqual(['Demo Missing Pack']);
+    await expect(page.locator('.prescription-results')).toBeVisible();
+});
+
+test('submitting a saved draft opens its details and clears the draft', async ({ page }) => {
+    await page.goto('/my-reservations?lang=en');
+    await signIn(page, 'customer');
+    await expect(page.locator('.customer-bookings')).toBeVisible();
+    await page.evaluate(() => {
+        const key = 'mawjood.reservation-drafts.' + window.mawjood.settings.accountId;
+        sessionStorage.setItem(key, JSON.stringify({ 1: { name: 'Demo', items: [{ id: 1, quantity: 1 }] } }));
+    });
+    await page.goto('/reserve?pharmacy=1&listing=1&draft=1&lang=en');
+    await confirmAndOpenDetails(page, page.getByRole('button', { name: 'Send reservation request' }));
+    expect(await page.evaluate(() => {
+        const key = 'mawjood.reservation-drafts.' + window.mawjood.settings.accountId;
+        return JSON.parse(sessionStorage.getItem(key) || '{}')['1'];
+    })).toBeUndefined();
+});

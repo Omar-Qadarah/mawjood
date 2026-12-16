@@ -1,3 +1,4 @@
+import { useLocation } from 'react-router';
 import Skeleton from '../components/Skeleton.jsx';
 import useLiveRead from '../hooks/useLiveRead.js';
 import { useEffect, useState } from 'react';
@@ -20,6 +21,7 @@ const t = (ar, en) => arabic ? ar : en;
 const number = new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO');
 const title = t('تفاصيل الحجز', 'Reservation details');
 export default function CustomerReservationDetails({ id, checkoutOutcome }) {
+    const draftSaveFailed = useLocation().state?.draftSaveFailed;
     const [reservation, setReservation] = useState(null);
     const [revision, setRevision] = useState(0);
     const [clock, setClock] = useState(Date.now);
@@ -120,6 +122,8 @@ export default function CustomerReservationDetails({ id, checkoutOutcome }) {
             </div>
             {status && <span className="customer-booking-status" data-status={status}>{customerReservationStatuses[status] ?? status}</span>}
         </header>
+        {draftSaveFailed && <p role="alert">{t('تم إرسال الحجز وتعذّر حذف المسوّدة من هذا المتصفح. لا ترسلها مرة أخرى.',
+            'Your reservation was sent, but this browser could not clear the draft. Do not submit it again.')}</p>}
         {!reservation && loading && <Skeleton variant="detail" label={t('جارٍ تحميل تفاصيل الحجز…', 'Loading reservation details…')} />}
         {failure && <div className="customer-bookings-empty" role="alert"><p>{failure}</p>
             <button type="button" className="customer-booking-button" onClick={refresh}>{t('إعادة المحاولة', 'Try again')}</button>
@@ -191,7 +195,7 @@ export default function CustomerReservationDetails({ id, checkoutOutcome }) {
                 <ul>{reservation.prescription_remainder.items.map(item =>
                     <li key={JSON.stringify([item.name, item.strength])}>{[item.name, item.strength].filter(Boolean).join(' · ')} × {number.format(item.quantity)}</li>)}</ul>
                 <a className="customer-booking-button" href={'/read-prescription?continue_from=' + id + '&lang=' + language}>
-                    {t('البحث عن الأدوية المتبقية', 'Search for remaining medicines')}
+                    {t('ابحث عن الأدوية المتبقية في صيدلية أخرى', 'Find remaining medicines at another pharmacy')}
                 </a>
             </section>}
             <div className="customer-booking-actions">
