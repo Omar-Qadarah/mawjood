@@ -161,6 +161,36 @@ class CompletePrescriptionStockTest extends TestCase
             ->assertJsonCount(1, 'data.0.items')->assertJsonPath('data.0.items.0.quantity', 3);
     }
 
+    public function test_pharmacies_are_sorted_by_display_name_before_pagination(): void
+    {
+        User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);
+        $this->seed([DemoMedicineSeeder::class, DemoInventorySeeder::class]);
+        $source = Pharmacy::where('license_no', 'MAWJOOD-DEMO-STOCK')->sole();
+        $medicine = Medicine::where('name_en', 'Demo Paracetamol Tablets')->sole();
+        foreach ([2, 4, 1, 3] as $number) {
+            $pharmacy = $source->replicate();
+            $pharmacy->license_no = "RX-SORT-$number";
+            $pharmacy->name_en = "Store $number";
+            $pharmacy->name_ar = 'صيدلية '.(5 - $number);
+            $pharmacy->save();
+            $this->stock($pharmacy, $medicine, "SORT-$number", 10);
+        }
+
+        $this->actingAs(User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]), 'web');
+        $query = [
+            'items' => [['name' => 'Paracetamol', 'strength' => '500 mg', 'quantity' => 1]],
+            'exclude_pharmacy_ids' => [$source->id], 'per_page' => 3, 'page' => 2,
+        ];
+        $this->postJson(self::ENDPOINT, $query + ['sort' => 'name_desc'])->assertOk()
+            ->assertJsonPath('meta.total', 4)->assertJsonPath('meta.last_page', 2)
+            ->assertJsonPath('meta.per_page', 3)->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.pharmacy.name_en', 'Store 1');
+        $this->postJson(self::ENDPOINT, $query + ['sort' => 'name_asc', 'language' => 'ar'])->assertOk()
+            ->assertJsonPath('data.0.pharmacy.name_ar', 'صيدلية 4');
+        $this->postJson(self::ENDPOINT, ['per_page' => 999, 'sort' => 'invalid'] + $query)
+            ->assertUnprocessable()->assertJsonValidationErrors(['per_page', 'sort']);
+    }
+
     private function stock(Pharmacy $pharmacy, Medicine $medicine, string $batch, int $quantity): void
     {
         $listing = $pharmacy->inventoryItems()->create([

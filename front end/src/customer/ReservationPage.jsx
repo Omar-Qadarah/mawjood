@@ -57,6 +57,14 @@ function ReservationPage({ prescriptionPage }) {
     const [confirmedSearch, setConfirmedSearch] = useState(null);
     const [matchPage, setMatchPage] = useState(null);
     const [cart, setCart] = useState([]);
+    const checkoutRef = useRef(null);
+
+    useEffect(() => {
+        if (!prescriptionPage || !cart.length || !checkoutRef.current) return;
+        checkoutRef.current.focus({ preventScroll: true });
+        checkoutRef.current.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }, [cart, prescriptionPage]);
+
     const [unavailable, setUnavailable] = useState([]);
     const searchDraft = useReservationDraft();
     const [remainingItems, setRemainingItems] = useState([]);
@@ -110,7 +118,7 @@ function ReservationPage({ prescriptionPage }) {
                 if (remainder.requires_review) return;
 
                 const matches = await searchPrescriptionPharmacies({
-                    items: remainder.items, page: 1, exclude_pharmacy_ids: remainder.exclude_pharmacy_ids,
+                    items: remainder.items, page: 1, per_page: 9, exclude_pharmacy_ids: remainder.exclude_pharmacy_ids,
                 }, request.signal);
                 if (request.signal.aborted) return;
                 setConfirmedSearch(remainder.items);
@@ -205,12 +213,18 @@ function ReservationPage({ prescriptionPage }) {
         updateCart([]);
     }
 
-    function searchReviewedPrescription(items, page = 1) {
-        if (items !== confirmedSearch) updateCart([]);
-        setPrescriptionMatches(null);
-        setMatchPage(null);
+    function searchReviewedPrescription(items, page = 1, options = {}) {
+        if (items !== confirmedSearch) {
+            updateCart([]);
+            setPrescriptionMatches(null);
+            setMatchPage(null);
+        }
         return run(async () => {
-            const response = await searchPrescriptionPharmacies({ items, page, exclude_pharmacy_ids: usedPharmacyIds });
+            const response = await searchPrescriptionPharmacies({
+                items, page, language, exclude_pharmacy_ids: usedPharmacyIds,
+                sort: options.sort ?? matchPage?.sort ?? 'availability',
+                per_page: options.perPage ?? matchPage?.per_page ?? 9,
+            });
             setConfirmedSearch(items);
             setPrescriptionMatches(response.data);
             setMatchPage(response.meta);
@@ -404,7 +418,7 @@ function ReservationPage({ prescriptionPage }) {
                             onReadAnotherPhoto={readAnotherPrescription} />
                         {!review && prescriptionMatches !== null && <PrescriptionPharmacyResults
                             matches={prescriptionMatches} page={matchPage} busy={busy}
-                            onPage={page => searchReviewedPrescription(confirmedSearch, page)} onChoose={updateCart} />}
+                            onPage={(page, options) => searchReviewedPrescription(confirmedSearch, page, options)} onChoose={updateCart} />}
                     </Suspense>
                 </div>}
                 {loadingSelection && <Skeleton variant="detail" label={draftsCopy.loading} />}
@@ -421,7 +435,7 @@ function ReservationPage({ prescriptionPage }) {
                         </button>
                     </li>)}</ul>
                 </section>}
-                {cart.length > 0 && <section className="reservation-checkout" aria-labelledby="reservation-checkout-title">
+                {cart.length > 0 && <section ref={checkoutRef} tabIndex={-1} className="reservation-checkout" aria-labelledby="reservation-checkout-title">
                     <ol className="reservation-booking-steps" aria-label={draftsCopy.progress}>
                         <li aria-current={!review ? 'step' : undefined}><span>1</span> {draftsCopy.choose}</li>
                         <li aria-current={review ? 'step' : undefined}><span>2</span> {draftsCopy.review}</li>

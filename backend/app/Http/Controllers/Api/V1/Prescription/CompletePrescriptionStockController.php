@@ -13,9 +13,21 @@ class CompletePrescriptionStockController extends Controller
     public function __invoke(SearchCompletePrescriptionRequest $request, FindCompletePrescriptionStockAction $find): JsonResponse
     {
         $page = (int) $request->validated('page', 1);
-        $perPage = 10;
+        $perPage = (int) $request->validated('per_page', 10);
+        $sort = $request->validated('sort', 'availability');
         $result = $find->execute($request->validated('items'), $request->validated('exclude_pharmacy_ids', []));
         $matches = $result['pharmacies'];
+        if ($sort !== 'availability') {
+            $arabic = $request->validated('language') === 'ar';
+            $matches = $matches->sortBy(function (array $match) use ($arabic): string {
+                $pharmacy = $match['pharmacy'];
+
+                return ($arabic ? $pharmacy['name_ar'] : null) ?: $pharmacy['name_en'];
+            }, SORT_NATURAL | SORT_FLAG_CASE, $sort === 'name_desc');
+        }
+
+        $lastPage = max(1, (int) ceil($matches->count() / $perPage));
+        $page = min($page, $lastPage);
         $data = $matches->forPage($page, $perPage)->values()->map(function (array $match) use ($request): array {
             $match['items'] = array_map(function (array $item) use ($request): array {
                 $item['packages'] = MedicineSearchResource::collection($item['packages'])->resolve($request);
@@ -31,7 +43,9 @@ class CompletePrescriptionStockController extends Controller
             'meta' => [
                 'match_type' => $result['type'],
                 'current_page' => $page,
-                'last_page' => max(1, (int) ceil($matches->count() / $perPage)),
+                'last_page' => $lastPage,
+                'per_page' => $perPage,
+                'sort' => $sort,
                 'total' => $matches->count(),
             ],
         ], headers: ['Cache-Control' => 'private, no-store']);

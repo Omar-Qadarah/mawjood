@@ -218,3 +218,58 @@ test('prescription consent resets when the selected photo or provider changes', 
     await expect(localConsent).not.toBeChecked();
     await expect(scan).toBeDisabled();
 });
+
+test('partial prescription opens the selected pharmacy checkout on each click', async ({ page }) => {
+    await page.route('**/prescriptions/read', route => route.fulfill({json:{data:[{name:'Enzoflam'}, {name:'PanD'}]}}));
+    const data = Array.from({length: 8}, (_, index) => {
+        const pharmacy = {id:index + 1, name_en:'Store ' + index, photo_url: 'data:image/png;base64,' + photo.toString('base64')};
+        const medicine = {name_en:'Enzoflam', pack_size:10, pack_unit:'tablet', photo_url: 'data:image/png;base64,' + photo.toString('base64')};
+        const listing = {id:index + 1, pharmacy, medicine, available_quantity:5, selling_price:'2.750', currency:'JOD'};
+        return {pharmacy, items:[
+            {name:'Enzoflam', quantity:1, packages:[listing], selected_listing_id:null},
+            {name:'PanD', quantity:1, packages:[], selected_listing_id:null},
+        ]};
+    });
+    await page.route('**/prescriptions/pharmacies', route => {
+        const { page: current, per_page: size, sort } = route.request().postDataJSON();
+        const sorted = sort === 'name_desc' ? [...data].reverse() : data;
+        return route.fulfill({ json: {
+            data: sorted.slice((current - 1) * size, current * size),
+            meta: { match_type: 'partial', current_page: current, last_page: Math.ceil(data.length / size),
+                per_page: size, total: data.length, sort },
+        } });
+    });
+    await page.goto('/read-prescription?lang=en');
+    await signIn(page,'customer');
+    await page.getByLabel('Prescription photo').setInputFiles({name:'photo.png', mimeType:'image/png', buffer:photo});
+    await page.getByRole('checkbox',{name:/I consent to sending this photo/}).check();
+    await page.getByRole('button',{name:'Scan',exact:true}).click();
+    await page.getByRole('button',{name:'Confirm selected and search'}).click();
+    const results = page.locator('.prescription-results');
+    const cards = results.locator('.prescription-pharmacy');
+    await expect(cards).toHaveCount(8);
+    await results.getByLabel('Results per page').selectOption('3');
+    await expect(cards).toHaveCount(3);
+    await results.getByLabel('Sort by').selectOption('name_desc');
+    await expect(cards.first()).toContainText('Store 7');
+    await results.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(cards.first()).toContainText('Store 4');
+    await expect(results.getByLabel('Results per page')).toHaveValue('3');
+    await results.getByLabel('Sort by').selectOption('availability');
+    await expect(cards.first()).toContainText('Store 0');
+    for (const index of [0,1]) {
+        if (index) await page.setViewportSize({width:390,height:844});
+        const card = page.locator('.prescription-pharmacy').nth(index);
+        await card.locator('select').selectOption({index:1});
+        await card.scrollIntoViewIfNeeded();
+        await expect(card.locator('img')).toHaveCount(2);
+        await expect.poll(() => card.locator('img').evaluateAll(images => images.filter(image => image.naturalWidth > 0).length)).toBe(2);
+        await card.getByRole('button',{name:'Add available medicines to reservation'}).click();
+        const checkout = page.locator('.reservation-checkout');
+        await expect(checkout).toBeFocused();
+        await expect(checkout.locator('h2').first()).toBeInViewport();
+        await expect(checkout).toContainText('Store ' + index);
+        await expect(checkout).toContainText('Enzoflam');
+        await expect(checkout).not.toContainText('PanD');
+    }
+});
