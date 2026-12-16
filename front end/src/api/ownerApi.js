@@ -40,7 +40,7 @@ function reservation(row) {
         responseDeadline: row.response_deadline, pickupDeadline: row.pickup_deadline,
         priorityDocuments: row.priority_documents, heldQuantity: row.held_quantity,
         region: row.governorate, dateKey: ammanDate(row.created_at), pickupDate: ammanDate(row.pickup_deadline),
-        paymentStatus: row.payment_status,
+        paymentStatus: row.payment_status, refundStatus: row.refund_status, cardCents: row.card_amount_cents,
         total: Number(row.pricing?.total ?? raw.reduce((sum, value) => sum + value.quantity * Number(value.unit_price), 0)).toFixed(3),
         placedAt: row.created_at, history: row.status_history || [], note: row.customer_note ? localized(row.customer_note, row.customer_note) : null,
         documentUrls, documents, stockBlocked: Boolean(row.stock_blocked || row.attention_reason),
@@ -94,12 +94,12 @@ export function useOwnedPharmacies(enabled, revision = 0) {
     })), 'sites');
 }
 
-export function useOwnerRecords({ enabled, screen, pharmacies, activePharmacy, medicineId, revision }) {
+export function useOwnerRecords({ enabled, screen, pharmacies, activePharmacy, medicineId, revision, payment }) {
     const ids = pharmacies.filter(pharmacy => !activePharmacy || String(pharmacy.id) === String(activePharmacy)).map(site => site.id);
     const path = screen === 'inventory' ? '/inventory-items' : screen === 'stock-history' ? '/stock-movements' : '/reservations';
-    const key = JSON.stringify([screen, ids, medicineId, revision]);
+    const key = JSON.stringify([screen, ids, medicineId, revision, payment]);
     return useRequest(enabled && ids.length > 0, key, async signal => {
-        const query = { ...(activePharmacy ? { pharmacy_id: activePharmacy } : { all_owned: 1 }),
+        const query = { ...(screen === 'reservations' && payment ? { payment } : {}), ...(activePharmacy ? { pharmacy_id: activePharmacy } : { all_owned: 1 }),
             ...(screen === 'stock-history' && medicineId ? { inventory_item_id: medicineId }
                 : screen === 'today' ? { include_priorities: 1, today: 1 } : {}),
         };

@@ -242,6 +242,10 @@
 .owner-reservation-date-trigger span::before { content:""; position:absolute; inset:3px 0 auto; border-block-start:1px solid currentColor; }
 .owner-reservation-date-trigger span::after { content:""; position:absolute; top:-3px; left:3px; width:1.5px; height:4px; background:currentColor; border-radius:1px; box-shadow:6px 0 currentColor; }
 .owner-today .owner-reservation-filters { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); flex:1 0 100%; min-width:0; align-items:end; gap:7px; }
+.owner-today .owner-reservation-filters:has(> :nth-child(4)) { grid-template-columns:repeat(4,minmax(0,1fr)); }
+@media (max-width:850px) {
+    .owner-today .owner-reservation-filters:has(> :nth-child(4)) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
 .owner-today .owner-reservation-filters label { display:grid; min-width:0; gap:3px; padding:0; border:0; background:transparent; color:var(--today-soft); font-size:11px; }
 .owner-today .owner-reservation-filters select,.owner-today .owner-reservation-date button {
     min-height:33px; min-width:0; padding:4px 7px; border:1px solid var(--owner-layout-divider);

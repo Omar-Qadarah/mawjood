@@ -22,8 +22,9 @@ class ReservationResource extends JsonResource
             'items.inventoryItem.medicine:id,name_ar', 'pharmacy:id,name_en,name_ar,status,phone,city,address,license_no',
             'sandboxPayment:id,reservation_id,usd_cents,expires_at,paid_at,stripe_session_id,expiry_refund_status',
         ]);
-        $refund = $this->sandboxPayment?->paid_at
-            ? ReservationNotification::where('reservation_id', $this->id)->where('event', 'refunded')->first(['occurred_at']) : null;
+        $events = ReservationNotification::where('reservation_id', $this->id)
+            ->whereIn('event', ['confirmed', 'refund_started', 'refunded'])->get(['event', 'occurred_at'])->keyBy('event');
+        $refund = $this->sandboxPayment?->paid_at ? $events->get('refunded') : null;
         $prescription = $this->prescription;
         $requiresDocuments = $this->requiresPickupDocuments();
         $canPreview = $prescription && $prescription->image_path && ! $prescription->image_deleted_at
@@ -55,6 +56,8 @@ class ReservationResource extends JsonResource
             'reusable_pickup_documents' => ! empty($remaining['items']) && $history->reusablePickupDocuments($chain) !== null,
             'prescription_remainder' => ! empty($remaining['items']) ? array_diff_key($remaining, ['accounted_failed_ids' => true]) : null,
             'status' => $this->status->value,
+            'confirmed_at' => $events->get('confirmed')?->occurred_at ?? ($this->status === ReservationStatus::Confirmed ? $this->status_changed_at : null),
+            'paid_at' => $this->sandboxPayment?->paid_at,
             'payment_status' => $this->resource->paymentStatus(),
             'pharmacy_score' => $this->pharmacy_score,
             'pharmacy_review_comment' => $this->pharmacy_review_comment,
@@ -74,6 +77,10 @@ class ReservationResource extends JsonResource
                 ? route('api.v1.reservations.receipt', ['reservation' => $this->id], absolute: false) : null,
             'stripe_sandbox' => StripeReservationSandbox::summary($this->resource, $request->user()),
             'pickup_code_state' => StripeReservationSandbox::pickupCodeState($this->resource, $request->user()),
+            'refund_status' => $refund ? 'succeeded' : ($this->sandboxPayment?->expiry_refund_status
+                ?? ($events->has('refund_started') ? 'pending' : null)),
+            'refund_started_at' => $events->get('refund_started')?->occurred_at,
+            'card_amount_cents' => $this->sandboxPayment?->paid_at ? $this->sandboxPayment->usd_cents : null,
             'payment_refund' => $refund ? [
                 'occurred_at' => $refund->occurred_at->toISOString(),
                 'amount_usd_cents' => $this->sandboxPayment->usd_cents,

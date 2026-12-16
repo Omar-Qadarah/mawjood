@@ -14,6 +14,7 @@ import { sampleReservations, samplePharmacies } from '../../data/ownerScheduleSa
 import InventoryRow from '../../features/inventory/InventoryRow.jsx';
 import { medicineFor, matchesStockFilters, stockQuery } from '../../features/inventory/inventoryFilters.js';
 import OwnerReservationRow from '../../features/reservations/OwnerReservationRow.jsx';
+import PaymentFilter from '../../features/reservations/PaymentFilter.jsx';
 import { matchesReservationQuery, matchesFilters, stockIssue, totalPacks } from '../../features/reservations/ownerReservationFilters.js';
 import OwnerPharmaciesLoadBoundary from '../../features/pharmacies/OwnerPharmaciesLoadBoundary.jsx';
 
@@ -38,7 +39,7 @@ const blankList = ownerTableDefaults;
 const blankStockFilters = { pharmacy: '', status: '' };
 const stockStorage = 'mawjood.owner.inventory.v1';
 const defaultStock = { items: initialInventory, photos: {} };
-const blankFilters = { pharmacy: '', region: '', status: '', from: '', to: '' };
+const blankFilters = { payment: '', pharmacy: '', region: '', status: '', from: '', to: '' };
 function readStock() {
     try {
         const saved = JSON.parse(window.localStorage.getItem(stockStorage));
@@ -112,7 +113,7 @@ export default function OwnerWorkspace({
     }, [language, screen]);
     const sites = useOwnedPharmacies(live, sitesVersion);
     const pharmacyOptions = live ? sites.data || [] : (recordView || dashboard ? archivePharmacies : pharmacies);
-    const records = useOwnerRecords({ enabled: live && !dashboard && !myPharmacies && !accountProfile, screen, pharmacies: pharmacyOptions, activePharmacy, medicineId, revision });
+    const records = useOwnerRecords({ payment: filters.payment, enabled: live && !dashboard && !myPharmacies && !accountProfile, screen, pharmacies: pharmacyOptions, activePharmacy, medicineId, revision });
     const selection = useOwnerDetail({ enabled: live && !movements && !dashboard && !myPharmacies && !accountProfile, inventory, selected, revision: revision + detailRevision });
     const apiError = sites.error || records.error;
     const busy = loading || Boolean(sites.loading || records.loading);
@@ -623,6 +624,7 @@ export default function OwnerWorkspace({
                                     <option value="">{t('كل المحافظات', 'All governorates')}</option>
                                     {Object.entries(regionOptions).map(([id, name]) => <option key={id} value={id}>{name[language]}</option>)}
                                 </select></label>
+                                <label><span>{t('الدفع', 'Payment')}</span><PaymentFilter language={language} value={filters.payment} onChange={changeFilters} /></label>
                                 <label><span>{t('الحالة', 'Status')}</span><select value={filters.status} onChange={event => changeFilters({ status: event.target.value })}>
                                     <option value="">{t('كل الحالات', 'All statuses')}</option>
                                     {Object.entries(reservationStatuses).filter(([id]) => id !== 'pickupExpired').map(([id, name]) =>

@@ -16,10 +16,20 @@ class CustomerReservationNotificationController extends Controller
 {
     public function index(Request $request, RecordPickupReminders $reminders): JsonResponse
     {
-        $request->validate(['unread' => 'sometimes|boolean', 'cursor' => 'sometimes|string|max:512']);
+        $groups = [
+            'bookings' => ['pending', 'confirmed', 'expired', 'completed', 'cancelled', 'rejected', 'pickup_reminder'],
+            'payments' => ['paid', 'payment_failed'],
+            'refunds' => ['refund_started', 'refund_review', 'refunded'],
+        ];
+        $request->validate([
+            'unread' => 'sometimes|boolean', 'cursor' => 'sometimes|string|max:512',
+            'category' => ['sometimes', Rule::in(array_keys($groups))],
+        ]);
         $visible = $this->forCustomer($request)->whereNull('dismissed_at');
         $reminders->execute($request->user()->id);
-        $page = (clone $visible)->when($request->boolean('unread'), fn (Builder $query) => $query->whereNull('read_at'))
+        $page = (clone $visible)
+            ->when($request->filled('category'), fn (Builder $query) => $query->whereIn('event', $groups[$request->input('category')]))
+            ->when($request->boolean('unread'), fn (Builder $query) => $query->whereNull('read_at'))
             ->with([
                 'reservation:id,code,pharmacy_id,status,status_changed_at,response_deadline,pickup_deadline,decline_reason_code',
                 'reservation.pharmacy:id,name_en,name_ar', 'reservation.sandboxPayment:id,reservation_id,usd_cents',
@@ -41,7 +51,7 @@ class CustomerReservationNotificationController extends Controller
                     default => null,
                 },
                 'decline_reason_code' => $notice->event === 'rejected' ? $notice->reservation->decline_reason_code : null,
-                'amount_usd_cents' => $notice->event === 'refunded' ? $notice->reservation->sandboxPayment?->usd_cents : null,
+                'amount_usd_cents' => in_array($notice->event, ['paid', 'refund_started', 'refunded'], true) ? $notice->reservation->sandboxPayment?->usd_cents : null,
                 'refunded_after_expiry' => $notice->event === 'refunded'
                     && $notice->reservation->status === ReservationStatus::Expired
                     && $notice->reservation->status_changed_at?->lte($notice->occurred_at),

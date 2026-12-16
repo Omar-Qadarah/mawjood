@@ -224,6 +224,11 @@ class ReservationStripeSandboxTest extends TestCase
             $this->assertSame($reservation->id, $notices[$event]['reservation_id']);
         }
         $this->assertSame(592, $notices['refunded']['amount_usd_cents']);
+        $this->getJson($endpoint.'?category=payments')->assertOk()->assertJsonCount(2, 'data')
+            ->assertJsonPath('unread_count', $response->json('unread_count'));
+        $this->getJson($endpoint.'?category=refunds')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.event', 'refunded');
+        $this->getJson($endpoint.'?category=invalid')->assertUnprocessable();
         $this->getJson('/api/v1/reservations/'.$reservation->id)->assertOk();
         $other = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
         $this->app['auth']->forgetGuards();
@@ -288,9 +293,15 @@ class ReservationStripeSandboxTest extends TestCase
         $this->assertSame('re_test_expiry', $payment->fresh()->expiry_refund_id);
         $this->assertDatabaseMissing('reservation_notifications', ['event' => 'refunded']);
 
+        $failed = array_replace($refund, ['status' => 'failed']);
+        $this->webhook($failed, type: 'refund.updated')->assertNoContent();
+        $this->assertSame('failed', $payment->fresh()->expiry_refund_status);
+        $this->assertDatabaseHas('reservation_notifications', ['reservation_id' => $reservation->id, 'event' => 'refund_review']);
+        $this->assertDatabaseMissing('reservation_notifications', ['event' => 'refunded']);
         $succeeded = array_replace($refund, ['status' => 'succeeded']);
         $this->webhook($succeeded, type: 'refund.updated')->assertNoContent();
         $this->webhook($succeeded, type: 'refund.updated')->assertNoContent();
+        $this->webhook($failed, type: 'refund.updated')->assertNoContent();
         $this->artisan('reservations:refund-expired')->assertSuccessful();
         $this->assertSame('succeeded', $payment->fresh()->expiry_refund_status);
         $notices = $this->actingAs($customer)->getJson('/api/v1/customer/notifications')->assertOk()->json('data');
@@ -529,6 +540,8 @@ class ReservationStripeSandboxTest extends TestCase
         $reservation->forceFill(['pickup_payment_method' => 'card'])->save();
         $payment = $this->pendingPayment($reservation);
         $this->getJson($list)->assertOk()->assertJsonPath('data.0.payment_status', 'card_pending');
+        $this->getJson($list.'&payment=awaiting')->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson($list.'&payment=card')->assertOk()->assertJsonCount(0, 'data');
         $this->getJson($detail)->assertOk()->assertJsonPath('data.payment_status', 'card_pending');
 
         $payment->forceFill(['paid_at' => now()])->save();
@@ -543,6 +556,12 @@ class ReservationStripeSandboxTest extends TestCase
         $admin = User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);
         $this->app['auth']->forgetGuards();
         $adminList = '/api/v1/admin/reservations?sort=payment&direction=desc';
+        $this->actingAs($admin, 'web')->getJson($adminList.'&payment=card')->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.card_amount_cents', $payment->usd_cents);
+        $payment->forceFill(['expiry_refund_status' => 'failed'])->save();
+        $this->getJson($adminList.'&payment=review')->assertOk()->assertJsonPath('refund_reviews', 1)
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.refund_status', 'failed');
+        $payment->forceFill(['expiry_refund_status' => null])->save();
         $this->actingAs($admin, 'web')->getJson($adminList)->assertOk()
             ->assertJsonPath('data.0.id', $reservation->id)->assertJsonPath('data.0.payment_status', 'card_paid')
             ->assertJsonPath('data.1.payment_status', null)->assertJsonMissingPath('data.0.stripe_session_id');

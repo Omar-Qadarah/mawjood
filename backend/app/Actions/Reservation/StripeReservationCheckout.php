@@ -106,7 +106,8 @@ class StripeReservationCheckout
     {
         $intent = $refund->payment_intent ?? null;
         $confirmedAt = CarbonImmutable::createFromTimestampUTC(min($created, now()->timestamp));
-        if ($refund->status !== 'succeeded' || $refund->currency !== 'usd'
+        if (! in_array($refund->status, ['succeeded', 'requires_action', 'failed', 'canceled'], true)
+            || ! is_string($refund->id) || ! str_starts_with($refund->id, 're_') || $refund->currency !== 'usd'
             || ! is_string($intent) || ! str_starts_with($intent, 'pi_')) {
             return;
         }
@@ -126,11 +127,15 @@ class StripeReservationCheckout
 
         DB::transaction(function () use ($refund, $intent, $confirmedAt): void {
             $payment = ReservationSandboxPayment::where('stripe_payment_intent_id', $intent)->lockForUpdate()->first();
-            if ($payment?->paid_at && $payment->usd_cents === $refund->amount) {
-                if ($payment->expiry_refund_id === $refund->id) {
-                    $payment->forceFill(['expiry_refund_status' => 'succeeded'])->save();
-                }
+            if (! $payment?->paid_at || $payment->usd_cents !== $refund->amount || $payment->expiry_refund_status === 'succeeded') {
+                return;
+            }
+            if ($refund->status === 'succeeded') {
+                $payment->forceFill(['expiry_refund_id' => $refund->id, 'expiry_refund_status' => 'succeeded'])->save();
                 $this->notifications->execute($payment, 'refunded', $confirmedAt);
+            } elseif ($payment->expiry_refund_id === $refund->id && ! in_array($payment->expiry_refund_status, ['failed', 'canceled'], true)) {
+                $payment->forceFill(['expiry_refund_status' => $refund->status])->save();
+                $this->notifications->execute($payment, 'refund_review', $confirmedAt);
             }
         });
     }
@@ -146,6 +151,7 @@ class StripeReservationCheckout
             throw new RuntimeException('The saved Stripe checkout has no verified PaymentIntent.');
         }
 
+        $this->notifications->execute($payment, 'refund_started', now());
         $refunds = $this->client()->refunds;
         if ($payment->expiry_refund_id) {
             $refund = $refunds->retrieve($payment->expiry_refund_id);
@@ -164,7 +170,13 @@ class StripeReservationCheckout
                 $hasPartialRefund = true;
             }
             if (! $refund && $hasPartialRefund) {
-                $payment->forceFill(['expiry_refund_status' => 'partial'])->save();
+                DB::transaction(function () use ($payment): void {
+                    $saved = ReservationSandboxPayment::lockForUpdate()->findOrFail($payment->id);
+                    if ($saved->expiry_refund_status !== 'succeeded') {
+                        $saved->forceFill(['expiry_refund_status' => 'partial'])->save();
+                        $this->notifications->execute($saved, 'refund_review', now());
+                    }
+                });
                 return 'partial';
             }
 
@@ -186,9 +198,17 @@ class StripeReservationCheckout
             if ($saved->expiry_refund_status === 'succeeded') {
                 return;
             }
-            $saved->forceFill(['expiry_refund_id' => $refund->id, 'expiry_refund_status' => $refund->status])->save();
             if ($refund->status === 'succeeded') {
                 $this->recordRefund($refund, now()->timestamp);
+
+                return;
+            }
+            if (in_array($saved->expiry_refund_status, ['failed', 'canceled'], true)) {
+                return;
+            }
+            $saved->forceFill(['expiry_refund_id' => $refund->id, 'expiry_refund_status' => $refund->status])->save();
+            if (in_array($refund->status, ['failed', 'canceled', 'requires_action'], true)) {
+                $this->notifications->execute($saved, 'refund_review', now());
             }
         });
 

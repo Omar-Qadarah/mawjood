@@ -131,7 +131,7 @@ export default function ReservationDetails({
                     <strong><bdi>{item.total}</bdi> {t('د.أ', 'JOD')}</strong></div>
                 {item.paymentStatus && <div className="owner-today-between">
                     <span>{item.paymentStatus === 'cash_paid' ? t('نقدًا عند الاستلام', 'Cash at pickup') : t('الدفع عبر Stripe', 'Stripe payment')}</span>
-                    <ReservationPaymentBadge status={item.paymentStatus} language={language} />
+                    <ReservationPaymentBadge status={item.paymentStatus} refund={item.refundStatus} cents={item.cardCents} language={language} />
                 </div>}
             </section>
             {item.documents && <section><div className="owner-today-between"><h3>{t('المستندات', 'Documents')}</h3>

@@ -78,6 +78,25 @@ test('customer, owner and admin see reservation changes without navigation', asy
         await expect(inventory.getByText(String(item.available_quantity - 1), { exact: true }).first()).toBeVisible({ timeout: 15000 });
         await expect(metric(dashboard)).toHaveText('0', { timeout: 15000 });
         await expect(metric(admin)).toHaveText('1');
+        const category = customer.getByLabel('Notification type');
+        const filtered = customer.waitForResponse(r => r.url().includes('/customer/notifications?') && r.url().includes('category=payments'));
+        await category.selectOption('payments');
+        expect((await filtered).ok()).toBe(true);
+        await expect(customer.locator('.reference-alert-row')).toHaveCount(0);
+        await category.selectOption('bookings');
+        await expect(customer.locator('.reference-alert-list')).toContainText('Your reservation was confirmed');
+        await expect(customer.locator('.reference-alert-count')).toHaveText('2');
+        for (const [session, path] of [[owner, '/owner?view=reservations&lang=en'], [admin, '/admin?section=reservations&lang=en']]) {
+            const archive = await tab(session, path);
+            const filter = archive.getByLabel('Payment status', { exact: true });
+            await expect(filter).toBeVisible();
+            await archive.evaluate(() => { window.stillHere = true; });
+            const review = archive.waitForResponse(r => r.url().includes('/reservations?') && r.url().includes('payment=review'));
+            await filter.selectOption('review');
+            expect((await review).ok()).toBe(true);
+            await expect(filter).toHaveValue('review');
+            pages.push(archive);
+        }
         for (const page of pages) expect(await page.evaluate(() => window.stillHere)).toBe(true);
     } finally {
         await Promise.all(contexts.map(context => context.close()));

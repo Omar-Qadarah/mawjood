@@ -46,6 +46,7 @@ class AdminReservationController extends Controller
             'day' => ['sometimes', 'required', 'date_format:Y-m-d'],
             'customer_id' => $ownerView ? ['prohibited'] : ['nullable', 'integer', 'min:1'],
             'issue' => $ownerView ? ['nullable', Rule::in(['blocked_stock'])] : ['prohibited'],
+            'payment' => ['nullable', Rule::in(['card', 'cash', 'awaiting', 'refunded', 'processing', 'review'])],
             'include_priorities' => $ownerView ? ['sometimes', 'boolean'] : ['prohibited'],
             'today' => $ownerView ? ['sometimes', 'boolean'] : ['prohibited'],
         ]);
@@ -68,10 +69,28 @@ class AdminReservationController extends Controller
                 fn (Builder $query) => $query->whereIn('pharmacy_id', $ownedIds),
                 fn (Builder $query) => $query->where('pharmacy_id', $filters['pharmacy_id']))
                 ->with(['pharmacy:id,name_en,governorate', 'items.inventoryItem.medicine',
-                    'sandboxPayment:id,reservation_id,paid_at,expiry_refund_status'])
+                    'sandboxPayment:id,reservation_id,paid_at,expiry_refund_status,usd_cents'])
                 ->withSum(['allocations as held_quantity' => fn (Builder $query) => $query
                     ->where('batch_allocations.status', BatchAllocationStatus::Held->value)], 'quantity');
         }
+
+        $review = fn (Builder $payment) => $payment->whereIn('expiry_refund_status', ['partial', 'requires_action', 'failed', 'canceled']);
+        $reviewCount = ! $ownerView && ! isset($filters['view'])
+            ? (clone $reservations)->whereHas('sandboxPayment', $review)->count() : null;
+        $paid = fn (Builder $payment) => $payment->whereNotNull('paid_at');
+        match ($filters['payment'] ?? null) {
+            'card' => $reservations->whereHas('sandboxPayment', $paid),
+            'cash' => $reservations->where('status', ReservationStatus::Completed->value)
+                ->whereDoesntHave('sandboxPayment', $paid)
+                ->where(fn (Builder $q) => $q->whereNull('pickup_payment_method')->orWhere('pickup_payment_method', '!=', 'card')),
+            'awaiting' => $reservations->where('status', ReservationStatus::Confirmed->value)
+                ->where('pickup_payment_method', 'card')->where('pickup_deadline', '>', now())
+                ->whereDoesntHave('sandboxPayment', $paid),
+            'refunded' => $reservations->whereHas('sandboxPayment', fn (Builder $q) => $q->where('expiry_refund_status', 'succeeded')),
+            'processing' => $reservations->whereHas('sandboxPayment', fn (Builder $q) => $q->where('expiry_refund_status', 'pending')),
+            'review' => $reservations->whereHas('sandboxPayment', $review),
+            default => null,
+        };
 
         if ($request->boolean('today')) {
             $day = CarbonImmutable::today(AmmanDates::ZONE);
@@ -145,7 +164,7 @@ class AdminReservationController extends Controller
         }
 
         if (! $ownerView) {
-            $reservations->with('sandboxPayment:id,reservation_id,paid_at,expiry_refund_status');
+            $reservations->with('sandboxPayment:id,reservation_id,paid_at,expiry_refund_status,usd_cents');
         }
 
         $reservations = AdminTableSort::apply($request, $reservations, [
@@ -181,7 +200,7 @@ class AdminReservationController extends Controller
                 ->load('prescription:id,user_id,image_path,picker_id_path,image_deleted_at');
         }
 
-        return ReservationResource::collection($page);
+        return ReservationResource::collection($page)->additional($reviewCount === null ? [] : ['refund_reviews' => $reviewCount]);
     }
 
     private function bookers(Request $request, Builder $reservations): AnonymousResourceCollection
@@ -234,7 +253,7 @@ class AdminReservationController extends Controller
 
     public function showForAdmin(Reservation $reservation, Request $request): ReservationResource
     {
-        $reservation->load(['user:id,name,anonymized_at', 'sandboxPayment:id,reservation_id,paid_at,expiry_refund_status']);
+        $reservation->load(['user:id,name,anonymized_at', 'sandboxPayment:id,reservation_id,paid_at,expiry_refund_status,usd_cents']);
         $reservation->setAttribute('admin_status_history', $this->statusHistory($reservation));
 
         return $this->show($reservation, $request);
@@ -251,7 +270,7 @@ class AdminReservationController extends Controller
         ]);
 
         if ($request->routeIs('api.v1.pharmacy-operations.*')) {
-            $reservation->load(['pharmacy:id,name_en,governorate', 'sandboxPayment:id,reservation_id,paid_at,expiry_refund_status']);
+            $reservation->load(['pharmacy:id,name_en,governorate', 'sandboxPayment:id,reservation_id,paid_at,expiry_refund_status,usd_cents']);
             $reservation->setAttribute('owner_status_history', $this->statusHistory($reservation));
         }
 

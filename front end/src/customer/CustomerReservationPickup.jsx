@@ -5,7 +5,7 @@ import { arabic, reservationDateTime } from './reservationLocale';
 
 const t = (ar, en) => arabic ? ar : en;
 
-export default function CustomerReservationPickup({ reservation, expired, onUpdated }) {
+export default function CustomerReservationPickup({ reservation, expired }) {
     const [code, setCode] = useState(null);
     const [error, setError] = useState(false);
     const [attempt, setAttempt] = useState(0);
@@ -34,13 +34,7 @@ export default function CustomerReservationPickup({ reservation, expired, onUpda
     const deadlineLabel = completed ? t('تم الاستلام في', 'Picked up at')
         : status === 'pending' || !pickupDeadline ? t('مهلة رد الصيدلية', 'Pharmacy response deadline') : t('مهلة الاستلام', 'Pickup deadline');
 
-    return <section className="customer-booking-pickup" data-columns={active ? 'two' : undefined}>
-        {chooseCash && <div><h2>{t('الدفع عند الاستلام', 'Pay at pickup')}</h2>
-            <button className="customer-booking-button" type="button" onClick={async () => {
-                try { await getPickupCode(id, undefined, true); onUpdated(); } catch { setError(true); }
-            }}>{t('اختيار الدفع نقدًا', 'Choose cash at pickup')}</button>
-            {error && <p role="alert">{t('تعذّر اختيار الدفع نقدًا.', 'Could not choose cash at pickup.')}</p>}
-        </div>}
+    return <section className="customer-booking-pickup" data-columns={active && !chooseCash ? 'two' : undefined}>
         {waiting && <div><h2>{t('رمز الاستلام', 'Pickup code')}</h2>
             <p>{t('يظهر الرمز بعد تأكيد الدفع بالبطاقة.', 'The code appears after card payment is confirmed.')}</p>
         </div>}

@@ -54,7 +54,7 @@ export default function AdminReservationDetails({ id, row, result, language, exp
                     <div><dt>{t('تاريخ الحجز', 'Reservation date')}</dt><dd><bdi>{reservationDate(booking.created_at, language, true)}</bdi></dd></div>
                     {booking.code && <div><dt>{t('رمز الحجز', 'Reservation code')}</dt><dd><bdi>{booking.code}</bdi></dd></div>}
                     {booking.payment_status && <div><dt>{t('الدفع', 'Payment')}</dt><dd>
-                        <ReservationPaymentBadge status={booking.payment_status} language={language} />
+                        <ReservationPaymentBadge status={booking.payment_status} refund={booking.refund_status} cents={booking.card_amount_cents} language={language} />
                     </dd></div>}
                     {booking.payment_method && <div><dt>{t('طريقة الدفع', 'Payment method')}</dt><dd>{booking.payment_method === 'card'
                         ? t('بالبطاقة', 'Card') : t('نقدًا عند الاستلام', 'Cash at pickup')}</dd></div>}

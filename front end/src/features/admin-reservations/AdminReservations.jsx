@@ -5,6 +5,7 @@ import SchedulePeriod from '../reservations/SchedulePeriod.jsx';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import ReservationDateFilter from '../../components/fields/ReservationDateFilter.jsx';
 import OwnerTable from '../../components/table/OwnerTable.jsx';
+import PaymentFilter, { paymentFilter } from '../reservations/PaymentFilter.jsx';
 import ReservationPaymentBadge from '../reservations/ReservationPaymentBadge.jsx';
 import { useAdminResource } from '../../api/useAdminResource.js';
 import { citiesByRegion, nameFor, regionLabel } from '../pharmacies/pharmacyData.js';
@@ -33,6 +34,7 @@ export default function AdminReservations({ language, header, filters, updateFil
     const to = today ? '' : validDay(filters.to);
     const dateBasis = !today && filters.date_basis === 'completed' ? 'completed' : '';
     const deadline = !today && filters.deadline === 'upcoming' ? 'upcoming' : '';
+    const payment = today ? '' : paymentFilter(filters.payment);
     const fees = !today && filters.has_service_fee === '1';
     const sort = (!today || filters.sort !== 'payment') && sortFields.includes(filters.sort) ? filters.sort : '';
     const direction = sort ? filters.direction === 'desc' ? 'desc' : 'asc' : '';
@@ -53,15 +55,15 @@ export default function AdminReservations({ language, header, filters, updateFil
     const mobileScroll = useRef(0);
     const alertTrigger = useRef(null);
     const snapshot = useRef(null);
-    snapshot.current = { period: today && !weekly ? 'today' : '', day, search: savedSearch, status, governorate, pharmacy_id: pharmacyId || '', from, to, date_basis: dateBasis,
+    snapshot.current = { payment, period: today && !weekly ? 'today' : '', day, search: savedSearch, status, governorate, pharmacy_id: pharmacyId || '', from, to, date_basis: dateBasis,
         deadline, has_service_fee: fees ? '1' : '', view: bookers ? 'bookers' : '', customer_id: customerId || '',
         sort, direction, id: id || '', page: page > 1 ? page : '', per_page: size === 10 ? '' : size };
 
     const scope = useMemo(() => ({
-        status: status || undefined, governorate: governorate || undefined, pharmacy_id: pharmacyId || undefined,
+        payment: payment || undefined, status: status || undefined, governorate: governorate || undefined, pharmacy_id: pharmacyId || undefined,
         from: from || undefined, to: to || undefined, date_basis: dateBasis || undefined, deadline: deadline || undefined,
         has_service_fee: fees ? 1 : undefined, search: savedSearch || undefined,
-    }), [status, governorate, pharmacyId, from, to, dateBasis, deadline, fees, savedSearch]);
+    }), [payment, status, governorate, pharmacyId, from, to, dateBasis, deadline, fees, savedSearch]);
     const query = useMemo(() => ({ ...scope, view: today ? 'week' : bookers ? 'bookers' : undefined, day: day || undefined, customer_id: customerId || undefined,
         sort: sort === 'pharmacy' && language === 'ar' ? 'pharmacy_ar' : sort || undefined,
         direction: direction || undefined, page, per_page: size,
@@ -143,6 +145,11 @@ export default function AdminReservations({ language, header, filters, updateFil
                 {header(undefined, today ? <SchedulePeriod language={language} value={weekly ? 'week' : 'today'}
                     onChange={period => change({ period: period === 'today' ? 'today' : '', day: '' })} />
                     : bookers ? t('العملاء الذين حجزوا', 'Customers who booked') : undefined)}
+                {list.data?.refund_reviews > 0 && payment !== 'review' && <div role="status" className="admin-reservation-scopes">
+                    <button type="button" className="admin-outline" onClick={() => updateFilters({ payment: 'review', pharmacy_id: pharmacyId || '', customer_id: customerId || '' })}>
+                        {t('استردادات بحاجة لمراجعة', 'Refunds needing review')} · {list.data.refund_reviews}
+                    </button>
+                </div>}
                 {weekly && <ReservationWeek language={language} result={list} onDay={day => change({ day })}
                     onRetry={() => { change({ day: '' }); setListRevision(value => value + 1); }}>
                     {list.data?.week?.alerts?.length > 0 && <details className="agenda-deadlines">
@@ -161,6 +168,7 @@ export default function AdminReservations({ language, header, filters, updateFil
                     {!today && <ReservationDateFilter language={language} from={from} to={to} onChange={change}
                         anchorDate={new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Amman' }).format(new Date())} />}
                     <div className="admin-reservation-selects">
+                        {!today && <PaymentFilter language={language} value={payment} onChange={change} />}
                         <select value={status} aria-label={t('حالة الحجز', 'Reservation status')}
                             onChange={event => change({ status: event.target.value, date_basis: event.target.value === 'completed' ? dateBasis : '', has_service_fee: '' })}>
                             <option value="">{t('كل الحالات', 'All statuses')}</option>
@@ -222,7 +230,7 @@ export default function AdminReservations({ language, header, filters, updateFil
                         <span><bdi>{nameFor(item.pharmacy, language) || '—'}</bdi></span>
                         <span><bdi>{today ? time.format(new Date(item.event_time)) : reservationDate(dateBasis ? item.status_changed_at : item.created_at, language)}</bdi></span>
                         <span className="admin-review-badge" data-status={item.status}>{reservationStatusText(item.status, language)}</span>
-                        {!today && <span>{item.payment_status ? <ReservationPaymentBadge status={item.payment_status} language={language} /> : '—'}</span>}
+                        {!today && <span>{item.payment_status ? <ReservationPaymentBadge status={item.payment_status} refund={item.refund_status} language={language} /> : '—'}</span>}
                     </>}
                 </button>}
                 empty={<div className="admin-review-empty">{list.loading
@@ -231,10 +239,10 @@ export default function AdminReservations({ language, header, filters, updateFil
                         ? <><p role="alert">{t('تعذّر تحميل الحجوزات.', 'Could not load reservations.')}</p>
                             <button className="admin-outline" type="button" onClick={() => setListRevision(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></>
                         : <><p role="status">{t('لا توجد نتائج مطابقة.', 'No results match.')}</p>
-                            {(savedSearch || status || governorate || pharmacyId || from || to || deadline || dateBasis || fees || customerId > 0) &&
+                            {(payment || savedSearch || status || governorate || pharmacyId || from || to || deadline || dateBasis || fees || customerId > 0) &&
                                 <button className="admin-outline" type="button" onClick={() => {
                                     setSearch('');
-                                    change({ search: '', status: '', governorate: '', pharmacy_id: '', from: '', to: '', deadline: '', date_basis: '', has_service_fee: '', customer_id: '' });
+                                    change({ payment: '', search: '', status: '', governorate: '', pharmacy_id: '', from: '', to: '', deadline: '', date_basis: '', has_service_fee: '', customer_id: '' });
                                 }}>{t('مسح البحث وعوامل التصفية', 'Clear search and filters')}</button>}</>}</div>} />
         </main>
         {id > 0 && (bookers ? <AdminBookerDetails key={'customer-' + id} {...detailControls} scope={scope} onReservation={openBookerReservation} />

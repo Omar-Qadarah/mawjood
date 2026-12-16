@@ -1,14 +1,15 @@
 import { useLocation } from 'react-router';
 import Skeleton from '../components/Skeleton.jsx';
 import useLiveRead from '../hooks/useLiveRead.js';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { cityLabel } from '../features/pharmacies/pharmacyData.js';
 import { getCustomerReservation, attachPickupDocuments } from '../services/reservations';
 import { uploadPickupDocuments } from '../services/prescriptions';
 import { refreshCheckout } from '../services/checkout';
 import CancelPickup from './CancelPickup';
 import ContactPharmacyLink from './ContactPharmacyLink';
-import PickupCheckout, { clearHistoryCheckout, paymentUpdateKey } from './PickupCheckout';
+import { clearHistoryCheckout, paymentUpdateKey } from './PickupCheckout';
+import ReservationPayment from './ReservationPayment';
 import PickupDocumentFields from './PickupDocumentFields';
 import ReceiptLinks from './ReceiptLinks';
 import ReservationPharmacyRating from './ReservationPharmacyRating';
@@ -30,7 +31,7 @@ export default function CustomerReservationDetails({ id, checkoutOutcome }) {
     const [uploading, setUploading] = useState(false);
     const [uploadError, setUploadError] = useState(false);
     const [checkoutError, setCheckoutError] = useState('');
-    const refresh = () => setRevision(current => current + 1);
+    const refresh = useCallback(() => setRevision(current => current + 1), []);
     const paid = Boolean(reservation?.stripe_sandbox?.paid);
 
     useEffect(() => {
@@ -129,7 +130,9 @@ export default function CustomerReservationDetails({ id, checkoutOutcome }) {
             <button type="button" className="customer-booking-button" onClick={refresh}>{t('إعادة المحاولة', 'Try again')}</button>
         </div>}
         {reservation && <>
-            <CustomerReservationPickup key={reservation.id} {...{ reservation, expired }} onUpdated={refresh} />
+            <ReservationPayment key={reservation.id} reservation={reservation} status={status} onUpdated={refresh}
+                checkoutOutcome={checkoutOutcome} checkoutError={checkoutError} />
+            <CustomerReservationPickup key={reservation.id} {...{ reservation, expired }} />
             {reservation.decline_message && <section className="customer-booking-pickup">
                 <div><h2>{t('سبب الرفض', 'Reason for rejection')}</h2><p>{declineMessage(reservation)}</p></div>
             </section>}
@@ -149,29 +152,6 @@ export default function CustomerReservationDetails({ id, checkoutOutcome }) {
                     <div><dt>{t('تاريخ الطلب', 'Requested on')}</dt><dd><time dateTime={reservation.created_at}>
                         {reservationDateTime.format(new Date(reservation.created_at))}
                     </time></dd></div>
-                    <div className="customer-booking-payment"><div><dt>{t('طريقة الدفع', 'Payment method')}</dt><dd>{reservation.payment_status === 'cash_paid' ? t('مدفوع نقدًا عند الاستلام', 'Paid in cash at pickup')
-                        : reservation.payment_refund || reservation.payment_status === 'card_refunded'
-                        ? t('مستردّ عبر Stripe', 'Refunded via Stripe')
-                        : reservation.stripe_sandbox?.paid || reservation.payment_status === 'card_paid'
-                        ? t('مدفوع عبر Stripe (محاكاة)', 'Paid via Stripe (simulation)')
-                        : reservation.pickup_code_state === 'awaiting_payment' ? t('بانتظار الدفع بالبطاقة', 'Awaiting card payment')
-                        : reservation.pickup_code_state === 'choose' && status === 'confirmed' ? t('اختر طريقة الدفع', 'Choose how to pay')
-                        : t('نقدًا عند الاستلام', 'Cash at pickup')}
-                        {status === 'confirmed' && !reservation.stripe_sandbox?.can_start && !paid
-                            && reservation.pickup_code_state !== 'awaiting_payment' && <small>
-                            {t('الدفع بالبطاقة غير متاح لهذا الحجز.', 'Card payment is unavailable for this reservation.')}
-                        </small>}</dd></div>
-                        {status === 'confirmed' && <PickupCheckout reservation={reservation} page={1} details onUpdated={refresh}
-                            checkoutReturn={checkoutOutcome ? { id: String(id), outcome: checkoutOutcome, error: checkoutError } : undefined} />}
-                    </div>
-                    {reservation.payment_refund && <div><dt>{t('الاسترداد', 'Refund')}</dt><dd>
-                        {t('استُردّ المبلغ', 'Payment refunded')} · <bdi>{new Intl.NumberFormat(reservationDateTime.resolvedOptions().locale, {
-                            style: 'currency', currency: 'USD', currencyDisplay: 'code',
-                        }).format(reservation.payment_refund.amount_usd_cents / 100)}</bdi>
-                        <small><time dateTime={reservation.payment_refund.occurred_at}>
-                            {reservationDateTime.format(new Date(reservation.payment_refund.occurred_at))}
-                        </time></small>
-                    </dd></div>}
                     <div><dt>{t('الإجمالي', 'Total')}</dt><dd><bdi>{reservationPrice(pricing?.currency, pricing?.total)}</bdi>
                         {pricing?.service_fee != null && <small>{t('يشمل رسوم الخدمة', 'Includes service fee')} · <bdi>{reservationPrice(pricing.currency, pricing.service_fee)}</bdi></small>}
                     </dd></div>

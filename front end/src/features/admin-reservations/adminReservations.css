@@ -2,6 +2,10 @@
 .admin-reservation-list[data-view="bookers"] { --admin-table-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, .8fr); }
 .admin-reservation-filters { margin-block-start: 12px; }
 .admin-reservation-selects { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; flex: 1 0 100%; }
+.admin-reservation-selects:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 850px) {
+    .admin-reservation-selects:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .admin-reservation-selects select { inline-size: 100%; min-inline-size: 0; text-overflow: ellipsis; }
 .admin-reservation-scopes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-block-start: 8px; color: var(--muted); font-size: 12px; }
 .admin-reservation-scopes button { min-block-size: 29px; }

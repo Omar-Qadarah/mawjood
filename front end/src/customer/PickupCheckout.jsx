@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import PaymentFeedback from './PaymentFeedback';
 import { Icon, Notice } from '../admin/ui';
 import { refreshCheckout, startCheckout } from '../services/checkout';
 import { arabic, language } from './reservationLocale';
@@ -24,21 +25,24 @@ export function historyCheckoutReturn(query) {
     });
 }
 
-export function StripePaymentButton({ amount, code, busy, paid = false, onClick }) {
+export function StripePaymentButton({ amount, code, busy, paid = false, onClick, details, disabled }) {
     const label = paid ? (arabic ? 'تم الدفع عبر Stripe' : 'Stripe payment complete')
         : (arabic ? 'محاكاة الدفع عبر Stripe' : 'Simulate payment with Stripe');
     const title = busy ? (arabic ? 'جارٍ فتح Stripe…' : 'Opening Stripe…') : `${label} · USD ${amount}`;
 
-    return <button className="button secondary stripe-payment-button" type="button" disabled={busy || paid} title={title} aria-busy={busy}
+    return <button className="button secondary stripe-payment-button" type="button" disabled={busy || paid || disabled} title={title} aria-busy={busy}
         aria-label={`${label} · ${code} · USD ${amount}`} onClick={onClick}>
         <Icon name="card" />
+        {details && <span>{busy || paid ? title : <>{arabic ? 'ادفع عبر Stripe' : 'Pay with Stripe'} · <bdi>USD {amount}</bdi></>}</span>}
     </button>;
 }
 
-export default function PickupCheckout({ reservation, page, sort, perPage, onUpdated, checkoutReturn, details = false }) {
+export default function PickupCheckout({ reservation, page, sort, perPage, onUpdated, checkoutReturn, details = false, disabled, onBusy }) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [interrupted, setInterrupted] = useState(false);
+    const [checking, setChecking] = useState(false);
+    const [feedback, setFeedback] = useState(null);
     const hosted = useRef(null);
     const starting = useRef(false);
     const releaseCheckout = useRef(null);
@@ -52,6 +56,35 @@ export default function PickupCheckout({ reservation, page, sort, perPage, onUpd
     useEffect(() => {
         if (paid) releaseCheckout.current?.();
     }, [paid]);
+
+    const previousPaid = useRef(paid);
+    useEffect(() => {
+        if (!details) return;
+        if (paid && (!previousPaid.current || returned)) setFeedback('paid');
+        else if (!paid && !busy && !checking && !hosted.current) {
+            if (returnError) setFeedback('unknown');
+            else if (declined) setFeedback('declined');
+            else if (cancellation) setFeedback('closed');
+            else if (returned) setFeedback('pending');
+        }
+        previousPaid.current = paid;
+    }, [details, paid, returned, returnError, declined, cancellation, checking, busy]);
+
+    useEffect(() => {
+        if (!details || !returned || paid || !checkout?.can_refresh || checkoutReturn.outcome !== 'returned') return;
+        const controller = new AbortController();
+        const retry = setTimeout(async () => {
+            try {
+                const { data } = await refreshCheckout(reservation.id, controller.signal);
+                if (!controller.signal.aborted && data?.paid) onUpdated();
+            } catch {
+                if (!controller.signal.aborted) setFeedback('unknown');
+            }
+        }, 6000);
+        return () => { clearTimeout(retry); controller.abort(); };
+    }, [details, returned, paid, checkout?.can_refresh, checkoutReturn?.outcome, reservation.id, onUpdated]);
+
+    useEffect(() => { onBusy?.(busy || checking || Boolean(hosted.current && !paid)); }, [busy, checking, onBusy, paid]);
     useEffect(() => () => releaseCheckout.current?.(), []);
 
     useEffect(() => {
@@ -60,8 +93,15 @@ export default function PickupCheckout({ reservation, page, sort, perPage, onUpd
             if (!hosted.current?.closed) return;
             hosted.current = null;
             releaseCheckout.current?.();
-            setInterrupted(true);
-            refreshCheckout(reservation.id).catch(() => {}).finally(onUpdated);
+            setChecking(true);
+            setFeedback('checking');
+            refreshCheckout(reservation.id).then(({ data }) => {
+                setFeedback(data?.paid ? 'pending' : 'closed');
+                if (!data?.paid) setInterrupted(true);
+            }).catch(() => setFeedback('unknown')).finally(() => {
+                setChecking(false);
+                onUpdated();
+            });
         }
         window.addEventListener('focus', verifyOnReturn);
         const interval = window.setInterval(verifyOnReturn, 1000);
@@ -71,16 +111,16 @@ export default function PickupCheckout({ reservation, page, sort, perPage, onUpd
         };
     }, [details, onUpdated, paid, reservation.id]);
 
-    const showPaid = details && paid && checkout?.amount_usd != null;
-    if (!checkout?.can_start && !showPaid && !returnError && !cancellation && !declined) return null;
+    if (!details && !checkout?.can_start && !returnError && !cancellation && !declined) return null;
 
     async function openCheckout() {
-        if (paid || !checkout?.can_start) return;
+        if (paid || disabled || checking || !checkout?.can_start) return;
         if (hosted.current && !hosted.current.closed) {
             hosted.current.focus();
             return;
         }
         if (starting.current) return;
+        setFeedback(null);
         starting.current = true;
         try {
             if (details && navigator.locks) {
@@ -130,6 +170,7 @@ export default function PickupCheckout({ reservation, page, sort, perPage, onUpd
             }
         } catch (exception) {
             tab?.close();
+            if (details) setFeedback('error');
             setError(arabic ? 'تعذّر بدء الدفع. حاول مجددًا.' : exception.message);
         } finally {
             setBusy(false);
@@ -138,7 +179,10 @@ export default function PickupCheckout({ reservation, page, sort, perPage, onUpd
     }
 
     return <div className="pickup-checkout">
-        {(checkout?.can_start || showPaid) && <StripePaymentButton amount={checkout.amount_usd} code={reservation.code} busy={busy}
+        {details && feedback && <PaymentFeedback state={feedback}
+            code={reservation.code} amount={checkout?.amount_usd} onDismiss={() => setFeedback(null)}
+            onRetry={!checking && checkout?.can_start && ['declined', 'closed', 'error'].includes(feedback) ? openCheckout : null} />}
+        {(checkout?.can_start || (paid && checkout?.amount_usd)) && <StripePaymentButton details={details} disabled={disabled || checking} amount={checkout.amount_usd} code={reservation.code} busy={busy}
             paid={paid} onClick={openCheckout} />}
         <Notice error>{!paid && (error || (declined && (arabic
             ? 'رفض Stripe البطاقة. يمكنك المحاولة مرة أخرى.' : 'The card was declined. You can try again.')) || returnError)}</Notice>

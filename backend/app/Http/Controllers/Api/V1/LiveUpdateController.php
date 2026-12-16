@@ -54,6 +54,10 @@ final class LiveUpdateController
         $versions['reservations'] = [
             $this->signature($bookings, 'id, updated_at, status, prescription_id, pickup_payment_method, pharmacy_score, attention_reason'),
             $this->signature($payments, 'id, updated_at, paid_at, expiry_refund_status'),
+            $role === 'customer' ? $this->signature(
+                ReservationNotification::where('user_id', $user->id)->whereIn('event', ['payment_failed', 'refund_started']),
+                'id, event'
+            ) : null,
         ];
         if ($role !== 'customer') {
             $versions['dashboard'] = [

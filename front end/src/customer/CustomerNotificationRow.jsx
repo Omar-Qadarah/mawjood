@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 
-export default function CustomerNotificationRow({ title, detail, date, dateTime, href, unread, onOpen, onRemove }) {
+export default function CustomerNotificationRow({ title, detail, event: kind, date, exactDate, dateTime, href, unread, onOpen, onRemove }) {
     const pointer = useRef(null);
     const skipClick = useRef(false);
 
@@ -55,7 +55,10 @@ export default function CustomerNotificationRow({ title, detail, date, dateTime,
             event.preventDefault();
             onOpen();
         }}>
-        <strong>{title}</strong>{detail && <span dir="auto">{detail}</span>}
-        <time dateTime={dateTime}>{date}</time>
+        <strong><i aria-hidden="true" className="alert-symbol" data-event={kind}>
+            {({ pending: '…', confirmed: '✓', cancelled: '×', rejected: '×', expired: '◷', completed: '✓',
+                paid: '$', payment_failed: '!', refund_started: '↻', refund_review: '!', refunded: '↩', pickup_reminder: '◷' })[kind]}
+        </i>{title}</strong>{detail && <span dir="auto">{detail}</span>}
+        <time dateTime={dateTime} title={exactDate}>{date}</time>
     </a>;
 }

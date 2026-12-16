@@ -18,6 +18,8 @@ const labels = {
     pickup_reminder: ['اقترب آخر موعد للاستلام', 'Pickup deadline approaching'],
     paid: ['تم الدفع والحجز جاهز للاستلام', 'Payment complete · ready for pickup'],
     payment_failed: ['فشل الدفع', 'Payment failed'],
+    refund_started: ['بدأت معالجة الاسترداد', 'Refund processing started'],
+    refund_review: ['الاسترداد يحتاج متابعة', 'Refund needs review'],
     refunded: ['استُردّ مبلغ الحجز', 'Reservation payment refunded'],
 };
 const rejectionReasons = {
@@ -34,6 +36,25 @@ export default function CustomerNotifications({ language, accountId, open, onCou
     const date = new Intl.DateTimeFormat(ar ? 'ar-JO' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Amman' });
     const usd = new Intl.NumberFormat(ar ? 'ar-JO' : 'en-US', { style: 'currency', currency: 'USD', currencyDisplay: 'code' });
     const [result, setResult] = useState(null);
+    const [category, setCategory] = useState('');
+    const [now, setNow] = useState(Date.now);
+    useEffect(() => {
+        if (!open) {
+            setCategory('');
+            return;
+        }
+        setNow(Date.now());
+        const interval = setInterval(() => setNow(Date.now()), 30000);
+        return () => clearInterval(interval);
+    }, [open]);
+    const relative = new Intl.RelativeTimeFormat(ar ? 'ar' : 'en', { numeric: 'auto' });
+    function since(value) {
+        const mins = Math.max(0, Math.floor((now - Date.parse(value)) / 60000));
+        if (!mins) return t('الآن', 'Just now');
+        if (mins < 60) return relative.format(-mins, 'minute');
+        if (mins < 1440) return relative.format(-Math.floor(mins / 60), 'hour');
+        return relative.format(-Math.floor(mins / 1440), 'day');
+    }
     const [unreadOnly, setUnreadOnly] = useState(false);
     const [revision, retry] = useState(0);
     const [error, setError] = useState('');
@@ -49,7 +70,7 @@ export default function CustomerNotifications({ language, accountId, open, onCou
         readRequest.current = controller;
         importLegacyNotificationState(accountId, controller.signal)
             .catch(() => { /* Local flags will be retried on a later refresh. */ })
-            .then(() => listCustomerNotifications(unreadOnly, undefined, controller.signal))
+            .then(() => listCustomerNotifications(unreadOnly, undefined, controller.signal, category))
             .then(response => {
                 if (controller.signal.aborted) return;
                 setResult(response);
@@ -58,18 +79,18 @@ export default function CustomerNotifications({ language, accountId, open, onCou
             })
             .catch(() => { if (!controller.signal.aborted) setError('load'); });
         return () => { controller.abort(); moreRequest.current?.abort(); };
-    }, [accountId, open, onCount, unreadOnly, revision]);
+    }, [accountId, open, onCount, unreadOnly, category, revision]);
 
     const [notice, setNotice] = useState(null);
     useEffect(() => () => action.current?.abort(), [accountId]);
 
     useLiveRead('notifications', !!accountId && !busy && !loadingMore,
-        JSON.stringify([accountId, open, unreadOnly, revision]), async signal => {
-            let page = await listCustomerNotifications(unreadOnly, undefined, signal);
+        JSON.stringify([accountId, open, unreadOnly, category, revision]), async signal => {
+            let page = await listCustomerNotifications(unreadOnly, undefined, signal, category);
             const rows = new Map(page.data.map(item => [item.id, item]));
             const unread = page.unread_count;
             while (open && page.next_cursor && rows.size < result?.data.length) {
-                page = await listCustomerNotifications(unreadOnly, page.next_cursor, signal);
+                page = await listCustomerNotifications(unreadOnly, page.next_cursor, signal, category);
                 for (const item of page.data) rows.set(item.id, item);
             }
             return { ...page, unread_count: unread, data: [...rows.values()] };
@@ -133,7 +154,7 @@ export default function CustomerNotifications({ language, accountId, open, onCou
         moreRequest.current = controller;
         setLoadingMore(true);
         try {
-            const page = await listCustomerNotifications(unreadOnly, result.next_cursor, controller.signal);
+            const page = await listCustomerNotifications(unreadOnly, result.next_cursor, controller.signal, category);
             if (controller.signal.aborted) return;
             onCount(page.unread_count);
             setResult(current => ({
@@ -153,7 +174,7 @@ export default function CustomerNotifications({ language, accountId, open, onCou
     const items = result?.data ?? [];
     const count = result?.unread_count ?? 0;
     return <section ref={body} className="reference-notifications" aria-labelledby="customer-notifications-title">
-        {notice && !open && createPortal(<LiveNotice key={notice.id} title={t(...labels[notice.event])}
+        {notice && !open && createPortal(<LiveNotice key={notice.id} title={[t(...labels[notice.event]), notice.amount_usd_cents != null && usd.format(notice.amount_usd_cents / 100)].filter(Boolean).join(' · ')}
             href={'/my-reservations?reservation=' + notice.reservation_id + '&lang=' + language} />, document.body)}
         <header><h2 id="customer-notifications-title">{t('إشعارات الحجوزات', 'Reservation notifications')}</h2>
             <button type="button" disabled={!count || busy} onClick={async () => {
@@ -176,6 +197,17 @@ export default function CustomerNotifications({ language, accountId, open, onCou
             : !result && !error ? <Skeleton variant="notification" count={3} label={t('جارٍ التحميل…', 'Loading…')} />
                 : result && !items.length && <p>{unreadOnly ? t('لا توجد إشعارات غير مقروءة.', 'No unread notifications.')
                     : t('لا توجد إشعارات بعد.', 'No notifications yet.')}</p>}
+        <select className="alert-category" aria-label={t('نوع الإشعار', 'Notification type')} value={category}
+            disabled={busy} onChange={event => {
+                moreRequest.current?.abort();
+                setResult(null);
+                setCategory(event.target.value);
+            }}>
+            <option value="">{t('كل الأنواع', 'All types')}</option>
+            <option value="bookings">{t('الحجوزات', 'Reservations')}</option>
+            <option value="payments">{t('الدفع', 'Payments')}</option>
+            <option value="refunds">{t('الاسترداد', 'Refunds')}</option>
+        </select>
         <div className="reference-alert-list">
             {items.map(item => {
                 const href = '/my-reservations?' + new URLSearchParams({ reservation: item.reservation_id, lang: language });
@@ -191,7 +223,7 @@ export default function CustomerNotifications({ language, accountId, open, onCou
                     ? t('انتهت مهلة الاستلام وتم استرداد المبلغ', 'Pickup deadline passed · payment refunded')
                     : t(...labels[item.event]);
                 return <CustomerNotificationRow key={item.id} {...{ title, href, detail }}
-                    date={date.format(new Date(item.occurred_at))} dateTime={item.occurred_at} unread={!item.read}
+                    event={item.event} date={since(item.occurred_at)} exactDate={date.format(new Date(item.occurred_at))} dateTime={item.occurred_at} unread={!item.read}
                     onOpen={async () => { if (item.read || await change('read', item.id)) navigate(href); }}
                     onRemove={async () => {
                         if (!await change('dismiss', item.id)) return false;

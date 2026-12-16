@@ -20,7 +20,7 @@ function medicineLabel(medicines, language, digits) {
 export default function OwnerReservationRow({
     item, selected, language, digits, archive, tab, regionName, code, paymentStatus, select,
 }) {
-    const payment = <ReservationPaymentBadge status={paymentStatus} language={language} />;
+    const payment = <ReservationPaymentBadge status={paymentStatus} refund={item.refundStatus} language={language} />;
     const ar = language === 'ar';
     const { medicines, minutes, state } = item;
     const deadline = archive ? null : tab === 'pending'

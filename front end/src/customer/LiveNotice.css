@@ -16,3 +16,19 @@
     text-decoration: none;
     font-weight: 600;
 }
+
+.reference-notifications .alert-category {
+    width: 100%; min-height: 42px; border-radius: 10px; border: 1px solid var(--reference-edge);
+    background: var(--reference-tray); color: var(--reference-text); padding-inline: 10px; font: inherit;
+}
+.alert-symbol {
+    display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+    background: light-dark(#e8f4ec,#103328); color: light-dark(#087c45,#69dfab);
+    font-style: normal; margin-inline-end: 8px; vertical-align: middle;
+}
+.alert-symbol:is([data-event=pending],[data-event=pickup_reminder],[data-event=refund_started]) {
+    background: light-dark(#fff3d9,#392912); color: light-dark(#894709,#ffce88);
+}
+.alert-symbol:is([data-event=payment_failed],[data-event=rejected],[data-event=expired],[data-event=cancelled],[data-event=refund_review]) {
+    background: light-dark(#ffeceb,#3e1c20); color: light-dark(#a72827,#ffaca6);
+}

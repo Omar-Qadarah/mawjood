@@ -324,6 +324,63 @@ test('partial prescription keeps the remainder and excludes the first pharmacy a
     await expect(page.locator('.prescription-results')).toBeVisible();
 });
 
+test('payment dialog handles closed checkout, delayed confirmation and live refund states', async ({ page, baseURL }) => {
+    await page.goto('/my-reservations?lang=en');
+    await signIn(page, 'customer');
+    await expect(page.locator('.customer-bookings')).toBeVisible();
+    const endpoint = '**/api/v1/reservations/900001';
+    const now = new Date().toISOString();
+    const booking = {
+        id: 900001, code: 'TESTCARD', status: 'confirmed', items: [], created_at: now, confirmed_at: now,
+        status_changed_at: now, pickup_deadline: new Date(Date.now() + 3600000).toISOString(),
+        pricing: { currency: 'JOD', total: '2.100' }, pickup_code_state: 'choose',
+        stripe_sandbox: { can_start: true, paid: false, amount_usd: '3.33' },
+    };
+    let version = 0;
+    await page.route(endpoint, route => route.fulfill({ json: { data: booking } }));
+    await page.route(endpoint + '/stripe-sandbox', route => route.fulfill({ json: { data: { url: baseURL + '/up' } } }));
+    await page.route(endpoint + '/stripe-sandbox/status', route => route.fulfill({ json: { data: { paid: false } } }));
+    await page.route('**/api/v1/live-updates', async route => {
+        const response = await route.fetch();
+        const json = await response.json();
+        json.versions.reservations = String(version);
+        await route.fulfill({ json });
+    });
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.evaluate(() => localStorage.setItem('mawjood.portal.preferences.v1', JSON.stringify({ theme: 'dark', language: 'ar' })));
+    await page.goto('/my-reservations?reservation=900001&lang=ar');
+    await expect(page.locator('.booking-pay')).toContainText('اختر طريقة الدفع');
+    await expect(page.locator('html')).toHaveAttribute('data-customer-theme', 'dark');
+    await page.evaluate(() => { window.sameBookingPage = true; });
+    const opened = page.waitForEvent('popup');
+    await page.locator('.booking-pay .stripe-payment-button').click();
+    const tab = await opened;
+    await tab.waitForURL(baseURL + '/up');
+    await tab.close();
+    const feedback = page.locator('.payment-feedback');
+    await expect(feedback).toHaveAttribute('data-state', 'closed');
+    await page.keyboard.press('Escape');
+    async function nextState(changes) {
+        Object.assign(booking, changes);
+        version++;
+        await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    }
+    await nextState({ stripe_sandbox: { ...booking.stripe_sandbox, last_attempt_failed: true } });
+    await expect(feedback).toHaveAttribute('data-state', 'declined', { timeout: 10000 });
+    await nextState({ stripe_sandbox: { paid: true, amount_usd: '3.33' }, paid_at: now, card_amount_cents: 333 });
+    await expect(feedback).toHaveAttribute('data-state', 'paid', { timeout: 10000 });
+    await page.keyboard.press('Escape');
+    const refund = page.locator('.booking-refund');
+    await nextState({ status: 'expired', refund_status: 'pending', refund_started_at: now });
+    await expect(refund).toContainText('جارٍ معالجة الاسترداد', { timeout: 10000 });
+    await nextState({ refund_status: 'failed' });
+    await expect(refund).toContainText('الاسترداد يحتاج متابعة', { timeout: 10000 });
+    await nextState({ refund_status: 'succeeded', payment_refund: { occurred_at: now, amount_usd_cents: 333 } });
+    await expect(refund).toContainText('تم استرداد المبلغ', { timeout: 10000 });
+    await expect(refund).toContainText('USD 3.33');
+    expect(await page.evaluate(() => window.sameBookingPage && document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
 test('submitting a saved draft opens its details and clears the draft', async ({ page }) => {
     await page.goto('/my-reservations?lang=en');
     await signIn(page, 'customer');

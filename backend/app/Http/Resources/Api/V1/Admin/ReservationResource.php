@@ -52,6 +52,8 @@ class ReservationResource extends JsonResource
                 'payment_method' => $this->sandboxPayment?->paid_at ? 'card' : 'pickup',
             ]),
             'payment_status' => $this->resource->paymentStatus(),
+            'refund_status' => $this->sandboxPayment?->expiry_refund_status,
+            'card_amount_cents' => $this->sandboxPayment?->paid_at ? $this->sandboxPayment->usd_cents : null,
             'status' => $this->status->value,
             'status_changed_at' => $this->status_changed_at,
             $this->mergeWhen($request->routeIs('api.v1.admin.reservations.index'), fn () => [

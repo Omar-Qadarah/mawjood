@@ -2,8 +2,8 @@ import { request } from './laravel';
 
 const endpoint = '/customer/notifications';
 
-export function listCustomerNotifications(unread, cursor, signal) {
-    return request(endpoint, { query: { unread: unread ? 1 : 0, cursor }, signal });
+export function listCustomerNotifications(unread, cursor, signal, category) {
+    return request(endpoint, { query: { unread: unread ? 1 : 0, cursor, category: category || undefined }, signal });
 }
 
 export function updateCustomerNotifications(action, id, legacy, signal) {
