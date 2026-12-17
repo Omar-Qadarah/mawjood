@@ -1,3 +1,4 @@
+import wipeTheme from '../themeWipe.js';
 import Skeleton from '../components/Skeleton.jsx';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import CustomerAccountMenu from './CustomerAccountMenu.jsx';
@@ -66,10 +67,12 @@ export default function CustomerHeader({ language, mode, role, accountId, name, 
         location.assign(url);
     }
 
-    function switchTheme() {
+    function switchTheme(event) {
         const next = displayedTheme === 'dark' ? 'light' : 'dark';
-        if (onTheme) onTheme();
-        else { setTheme(next); remember({ theme: next }); }
+        wipeTheme(event, () => {
+            if (onTheme) onTheme();
+            else { setTheme(next); remember({ theme: next }); }
+        });
     }
 
     function toggle(event, next) {

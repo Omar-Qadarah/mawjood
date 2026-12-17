@@ -1,3 +1,4 @@
+import wipeTheme from '../themeWipe.js';
 import CustomerIcon from '../customer/CustomerIcon.jsx';
 import './admin-auth.css';
 
@@ -11,7 +12,7 @@ export default function AdminAuthLayout({ language, setLanguage, theme, setTheme
             <button type="button" lang={ar ? 'en' : 'ar'} onClick={() => setLanguage(ar ? 'en' : 'ar')}>
                 {ar ? 'English' : 'العربية'}
             </button>
-            <button type="button" aria-label={themeLabel} title={themeLabel} onClick={() => setTheme(dark ? 'light' : 'dark')}>
+            <button type="button" aria-label={themeLabel} title={themeLabel} onClick={event => wipeTheme(event, () => setTheme(dark ? 'light' : 'dark'))}>
                 <CustomerIcon name={dark ? 'sun' : 'moon'} />
             </button>
         </div>

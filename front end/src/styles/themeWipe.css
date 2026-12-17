@@ -1,0 +1,18 @@
+:root.theme-wipe::view-transition {
+    pointer-events: none;
+}
+
+:root.theme-wipe::view-transition-old(root),
+:root.theme-wipe::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+:root.theme-wipe::view-transition-new(root) {
+    animation: reveal-theme 560ms cubic-bezier(.65, 0, .25, 1) both;
+}
+
+@keyframes reveal-theme {
+    from { clip-path: circle(0 at var(--theme-origin)); }
+    to { clip-path: circle(var(--theme-radius) at var(--theme-origin)); }
+}

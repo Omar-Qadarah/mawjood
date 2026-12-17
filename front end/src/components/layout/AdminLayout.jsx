@@ -1,3 +1,4 @@
+import wipeTheme from '../../themeWipe.js';
 import Skeleton from '../Skeleton.jsx';
 import { useLocation, useNavigate } from 'react-router';
 import { lazy, Suspense, useEffect, useId, useMemo, useState } from 'react';
@@ -104,7 +105,7 @@ export default function AdminLayout({ accountName, accountAvatar, loginUrl, logo
                     <button type="button" className="admin-outline" lang={nextLanguage} onClick={() => setLanguage(nextLanguage)}>
                         {nextLanguage === 'en' ? 'English' : 'العربية'}
                     </button>
-                    <button type="button" className="admin-outline admin-icon-button" aria-label={copy[nextTheme]} onClick={() => setTheme(nextTheme)}>
+                    <button type="button" className="admin-outline admin-icon-button" aria-label={copy[nextTheme]} onClick={event => wipeTheme(event, () => setTheme(nextTheme))}>
                         <AdminIcon name={theme === 'dark' ? 'sun' : 'moon'} />
                     </button>
                     <AdminAccount {...account} mobile />

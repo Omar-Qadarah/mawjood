@@ -1,3 +1,4 @@
+import wipeTheme from '../../themeWipe.js';
 import Skeleton from '../Skeleton.jsx';
 import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
 import '../../styles/owner.css';
@@ -80,6 +81,7 @@ export default function OwnerWorkspace({
         defaultLanguage: 'ar',
         defaultTheme: 'dark',
     });
+    const switchTheme = event => wipeTheme(event, () => setTheme(theme === 'dark' ? 'light' : 'dark'));
     const [tab, setTab] = useState('confirmed');
     const [list, setList] = useState({ confirmed: blankList, pending: blankList, archive: blankList, inventory: blankList });
     const [filters, setFilters] = useState(blankFilters);
@@ -531,18 +533,18 @@ export default function OwnerWorkspace({
             {accountProfile ? <Suspense fallback={<Skeleton variant="detail" />}><OwnerProfile
                 language={language} theme={theme} shortcut={profileShortcut} session={account ?? (live ? null : { error: true })}
                 onReload={() => { setAccount(null); setAccountRevision(value => value + 1); }} onProfileSaved={user => setAccount({ user })}
-                onLanguage={() => setLanguage(t('en', 'ar'))} onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} /></Suspense> :
+                onLanguage={() => setLanguage(t('en', 'ar'))} onTheme={switchTheme} /></Suspense> :
             myPharmacies ? <OwnerPharmaciesLoadBoundary language={language}>
                 <Suspense fallback={<Skeleton variant="table" label={t('جارٍ تحميل الصيدليات…', 'Loading pharmacies…')} />}><OwnerPharmacies
                 language={language} theme={theme} pharmacyId={pharmacyId} shortcut={pharmacyShortcut}
                 onOpen={id => onNavigate?.('my-pharmacies', { pharmacyId:id })} onRegistered={() => reloadSites(value => value + 1)}
-                onLanguage={() => setLanguage(t('en', 'ar'))} onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} /></Suspense>
+                onLanguage={() => setLanguage(t('en', 'ar'))} onTheme={switchTheme} /></Suspense>
             </OwnerPharmaciesLoadBoundary> :
             dashboard ? <Suspense fallback={<Skeleton variant="chart" />}><OwnerDashboard
                 language={language} theme={theme} live={live} pharmacies={pharmacyOptions} activePharmacy={activePharmacy}
                 sitesLoading={sites.loading} sitesError={sites.error} revision={revision} onPharmacyChange={changePharmacy}
                 onRetrySites={() => reloadSites(value => value + 1)} onOpenPharmacies={() => onNavigate?.('my-pharmacies')}
-                onLanguage={() => setLanguage(t('en', 'ar'))} onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+                onLanguage={() => setLanguage(t('en', 'ar'))} onTheme={switchTheme}
                 onToday={openDashboardToday} shortcut={dashboardShortcut} records={archiveData} /></Suspense> :
             <div className="owner-today" data-screen={screen} data-record-layout={layout}
                 data-show-detail={detailOpen} data-period={screen === 'today' ? period : undefined}
@@ -558,7 +560,7 @@ export default function OwnerWorkspace({
                 </label>
                 {detailOpen && !movements && <div className="owner-today-mobile-detail-controls owner-today-controls">
                     <button type="button" aria-label={t('الوضع الداكن', 'Dark mode')} aria-pressed={theme === 'dark'}
-                        onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? '☀' : '☾'}</button>
+                        onClick={switchTheme}>{theme === 'dark' ? '☀' : '☾'}</button>
                     <button type="button" onClick={() => setLanguage(t('en', 'ar'))} lang={t('en', 'ar')}>{t('English', 'العربية')}</button>
                 </div>}
                 <section className="owner-today-list" inert={detailOpen && expanded || undefined} aria-labelledby="owner-today-heading">
@@ -569,7 +571,7 @@ export default function OwnerWorkspace({
                         </h1>
                             <div className="owner-today-controls">
                                 <button type="button" aria-label={t('الوضع الداكن', 'Dark mode')} aria-pressed={theme === 'dark'}
-                                    onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? '☀' : '☾'}</button>
+                                    onClick={switchTheme}>{theme === 'dark' ? '☀' : '☾'}</button>
                                 <button type="button" onClick={() => setLanguage(t('en', 'ar'))} lang={t('en', 'ar')}>{t('English', 'العربية')}</button>
                             </div>
                         </div>
