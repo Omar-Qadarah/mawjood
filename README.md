@@ -51,20 +51,38 @@ cd backend
 composer install
 ```
 
-### 2. Set up the database
+### 2. Configure a separate local database
 
-Create an empty database. On a fresh install, copy `.env.example` to `.env` and generate the application key.
+Use an empty database and a database user limited to that database. Keep existing installations and backups separate. From `backend/`, create a new environment file and application key once per installation.
 
 ```powershell
+if (Test-Path .env) { throw "An environment file already exists." }
 Copy-Item .env.example .env
 php artisan key:generate
 ```
 
-In `backend/.env`, set `APP_URL=http://127.0.0.1:8000` and `DB_CONNECTION=mysql`. Fill in the database host, port, name, username, and password. Add `ADMIN_NAME`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` for the first admin account. Keep this file private.
+Edit the existing values in `backend/.env` and uncomment the MySQL settings. Replace the database name below if you use the optional data import. Set `DB_USERNAME` and `DB_PASSWORD` to your own local credentials.
 
-### 3. Start the app
+```dotenv
+APP_ENV=local
+APP_DEBUG=false
+APP_URL=http://127.0.0.1:8000
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=mawjood_local
+SESSION_COOKIE=mawjood_local_session
+MAIL_MAILER=array
+STRIPE_RESERVATION_SANDBOX=false
+```
 
-Run the following from `backend/`. The sample data includes fictional packs with a generic package illustration, a demo pharmacy and twelve governorate images. The image seeder is for a fresh local database. It needs neither Apache nor GD.
+For the quick start only, choose a unique `ADMIN_EMAIL` under `example.test`, an `ADMIN_NAME` and a strong `ADMIN_PASSWORD`. Add all three to the local environment before running `AdminUserSeeder`. This seeder resets the password and grants admin access to the matching email. Remove the three values after setup.
+
+If you change the web port, update `APP_URL` and set `SANCTUM_STATEFUL_DOMAINS` to the exact host and port, for example `127.0.0.1:8896`. Use a different session cookie name for each local installation and a separate browser profile for simultaneous demos. Run `php artisan config:clear` after changing cached configuration.
+
+### 3. Choose one dataset
+
+**Quick start from GitHub** — Run these commands on an empty database. This creates fictional packs, a generic package illustration, a sample pharmacy and twelve governorate images. Search for `Demo Paracetamol Tablets`.
 
 ```powershell
 php artisan migrate
@@ -72,10 +90,25 @@ php artisan db:seed --class=AdminUserSeeder
 php artisan db:seed --class=DemoMedicineSeeder
 php artisan db:seed --class=DemoInventorySeeder
 php artisan db:seed --class=DemoDirectoryImageSeeder
+```
+
+**Optional local demo SQL** — If you received the separate sanitized SQL export, import it into an empty database on a separate local server. Skip the quick-start commands. The bundled medicine photos require `APP_ENV=local` and the database name `mawjood_verified_20261130`. If that name is already in use, choose a separate MariaDB instance and port. Never overwrite the existing database. Follow the instructions supplied with the export to activate the sample accounts. Run `php artisan migrate:status` to confirm all migrations have run. Search for `Panadol`.
+
+### 4. Start the app
+
+```powershell
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Open [Mawjood](http://127.0.0.1:8000) and search for `Demo Paracetamol Tablets`. You can [create a customer account](http://127.0.0.1:8000/signup), [register a pharmacy](http://127.0.0.1:8000/for-pharmacies), or [sign in as an admin](http://127.0.0.1:8000/admin/login). Customers and pharmacy owners use `/login`. The protected `/admin` link takes guests to the administrator sign-in page and returns them to the requested section.
+Open [Mawjood](http://127.0.0.1:8000). The production assets built in step 1 are sufficient. You can [create a customer account](http://127.0.0.1:8000/signup), [register a pharmacy](http://127.0.0.1:8000/for-pharmacies), or [sign in as an admin](http://127.0.0.1:8000/admin/login). Customers and pharmacy owners use `/login`. The protected `/admin` link takes guests to the administrator sign-in page and returns them to the requested section.
+
+### Security and privacy
+
+- Keep `.env`, database exports, uploaded documents, logs and credentials outside Git and the web root. Use fictional data and synthetic images for demos. Keep account and provider secrets out of `VITE_*` variables.
+- Bind the demo to loopback. For a web server, expose only `backend/public`. Do not serve the repository root through Apache. Before public deployment, use HTTPS, `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, and a dedicated database. See [Laravel deployment](https://laravel.com/docs/12.x/deployment) and [Sanctum SPA authentication](https://laravel.com/docs/12.x/sanctum#spa-authentication).
+- Run `composer audit --locked` from `backend/` and `npm audit` from `front end/` before a release. Commit both lock files with dependency changes.
+
+## Development server
 
 With the local Stripe sandbox configured, `php artisan serve` starts webhook forwarding and checks for expired reservations and refunds once a minute. To run the full scheduler including pickup reminders, use `php artisan serve --without-payments` with `php artisan schedule:work` and forward webhooks separately. For frontend development, run `npm run dev` from the project root and keep using the Laravel URL.
 
@@ -86,14 +119,14 @@ With the local Stripe sandbox configured, `php artisan serve` starts webhook for
 
 ## Tests
 
-Create a separate database named `mawjood_phpunit_test`. **The tests reset this database**, so keep it separate from your application data.
+Use an isolated MySQL instance and create a separate database named `mawjood_phpunit_test`. **The tests reset this database**, so keep it separate from your application data.
 
 From the project root, run the following commands. Install Chromium once per Playwright version.
 
 ```powershell
 cd "front end"
 npx playwright install chromium
-node --test tests/dashboard-layout.test.mjs tests/owner-filters.test.mjs
+node --test tests/dashboard-layout.test.mjs tests/owner-filters.test.mjs tests/public-images.test.mjs
 cd ..
 php backend/tests/run-all.php
 ```
