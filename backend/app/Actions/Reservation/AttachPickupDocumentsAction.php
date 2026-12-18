@@ -15,7 +15,7 @@ class AttachPickupDocumentsAction
         return DB::transaction(function () use ($reservation, $user, $prescriptionId): Reservation {
             User::query()->lockForUpdate()->findOrFail($user->id, ['id']);
             $reservation = Reservation::query()->where('user_id', $user->id)->lockForUpdate()->findOrFail($reservation->id);
-            abort_unless($reservation->acceptsPickupDocuments() && $reservation->requiresPickupDocuments(), 409,
+            abort_unless($reservation->pharmacyDocumentWindowOpen() && $reservation->requiresPickupDocuments(), 409,
                 'This reservation cannot accept pickup documents.');
             if ($reservation->hasPickupDocuments()) {
                 return $reservation->load('items');

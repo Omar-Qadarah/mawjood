@@ -53,7 +53,7 @@ class AdminReservationController extends Controller
 
         $bookers = ($filters['view'] ?? null) === 'bookers';
         $bookerSearch = $bookers || isset($filters['customer_id']);
-        $reservations = Reservation::query()->with($ownerView ? 'pharmacy:id,name_en' : 'pharmacy:id,name_en,name_ar,governorate');
+        $reservations = Reservation::query()->with($ownerView ? 'pharmacy:id,name_en,status' : 'pharmacy:id,name_en,name_ar,governorate');
 
         if (! $ownerView && isset($filters['pharmacy_id'])) {
             $reservations->where('pharmacy_id', $filters['pharmacy_id']);
@@ -68,7 +68,7 @@ class AdminReservationController extends Controller
             $reservations->when($ownedIds,
                 fn (Builder $query) => $query->whereIn('pharmacy_id', $ownedIds),
                 fn (Builder $query) => $query->where('pharmacy_id', $filters['pharmacy_id']))
-                ->with(['pharmacy:id,name_en,governorate', 'items.inventoryItem.medicine',
+                ->with(['pharmacy:id,name_en,governorate,status', 'items.inventoryItem.medicine',
                     'sandboxPayment:id,reservation_id,paid_at,expiry_refund_status,usd_cents'])
                 ->withSum(['allocations as held_quantity' => fn (Builder $query) => $query
                     ->where('batch_allocations.status', BatchAllocationStatus::Held->value)], 'quantity');
@@ -196,7 +196,7 @@ class AdminReservationController extends Controller
         $page = $reservations->latest('id')->paginate(AdminPageSize::fromRequest($request, 10))->withQueryString();
         if ($ownerView && $request->boolean('include_priorities')) {
             $page->getCollection()
-                ->filter(fn (Reservation $reservation) => $reservation->acceptsPickupDocuments())
+                ->filter(fn (Reservation $reservation) => $reservation->pharmacyDocumentWindowOpen())
                 ->load('prescription:id,user_id,image_path,picker_id_path,image_deleted_at');
         }
 
@@ -262,7 +262,7 @@ class AdminReservationController extends Controller
     public function show(Reservation $reservation, Request $request): ReservationResource
     {
         $reservation->load([
-            $request->routeIs('api.v1.admin.reservations.show') ? 'pharmacy:id,name_en,name_ar,governorate' : 'pharmacy:id,name_en',
+            $request->routeIs('api.v1.admin.reservations.show') ? 'pharmacy:id,name_en,name_ar,governorate' : 'pharmacy:id,name_en,status',
             'items' => fn ($query) => $query->orderBy('id'),
             'items.allocations' => fn ($query) => $query->orderBy('id'),
             'items.allocations.batch:id,batch_no',
@@ -270,7 +270,7 @@ class AdminReservationController extends Controller
         ]);
 
         if ($request->routeIs('api.v1.pharmacy-operations.*')) {
-            $reservation->load(['pharmacy:id,name_en,governorate', 'sandboxPayment:id,reservation_id,paid_at,expiry_refund_status,usd_cents']);
+            $reservation->load(['pharmacy:id,name_en,governorate,status', 'sandboxPayment:id,reservation_id,paid_at,expiry_refund_status,usd_cents']);
             $reservation->setAttribute('owner_status_history', $this->statusHistory($reservation));
         }
 

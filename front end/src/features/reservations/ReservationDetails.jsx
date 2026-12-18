@@ -16,6 +16,30 @@ export default function ReservationDetails({
     const id = useId();
     const heading = useRef(null);
     const [document, setDocument] = useState(null);
+    const deadline = item?.state === 'pending' ? item.responseDeadline : item?.pickupDeadline;
+    const expiresAt = live && item?.documents ? Date.parse(deadline) : null;
+    const [closedAt, setClosedAt] = useState(null);
+    const canView = !live || (Number.isFinite(expiresAt) && expiresAt > Date.now() && closedAt !== expiresAt);
+    useEffect(() => {
+        if (!Number.isFinite(expiresAt)) return;
+        let timer;
+        function checkDeadline() {
+            const remaining = expiresAt - Date.now();
+            if (remaining <= 0) {
+                setClosedAt(expiresAt);
+                setDocument(null);
+            } else {
+                timer = setTimeout(checkDeadline, Math.min(remaining, 2147483647));
+            }
+        }
+        checkDeadline();
+        return () => clearTimeout(timer);
+    }, [expiresAt]);
+    const source = item?.documentUrls?.[document];
+    useEffect(() => {
+        if (live && document && !source) setDocument(null);
+    }, [live, document, source]);
+
     const [declining, setDeclining] = useState(false);
     const [pickup, setPickup] = useState(blankPickup);
     useEffect(() => {
@@ -146,11 +170,11 @@ export default function ReservationDetails({
                         {item.documents[kind] === 'missing' ? t('بانتظار الرفع', 'Awaiting upload') :
                             item.documents[kind] === 'reviewed' ? t('تمت المراجعة', 'Reviewed') : t('تحتاج مراجعة', 'Needs review')}
                     </small></div></div>
-                        {item.documents[kind] !== 'missing' && ['pending', 'confirmed'].includes(item.state) &&
+                        {item.documents[kind] !== 'missing' && activeHold && canView && (!live || item.documentUrls?.[kind]) &&
                             <button type="button" aria-haspopup="dialog" aria-label={t('عرض ', 'View ') + documentName(kind)} onClick={() => setDocument(kind)}>{t('عرض', 'View')}</button>}
                     </div>
                 ))}</div>
-                {onRefreshDocuments && missing.length > 0 && ['pending', 'confirmed'].includes(item.state) &&
+                {onRefreshDocuments && missing.length > 0 && activeHold && canView &&
                     <button type="button" className="today-outline owner-document-refresh" onClick={onRefreshDocuments}>{t('التحقق من وصول المستندات', 'Check for uploaded documents')}</button>}
             </section>}
             {item.note && <section><h3>{t('ملاحظة العميل', 'Customer note')}</h3><p>{item.note[language]}</p></section>}
@@ -208,9 +232,9 @@ export default function ReservationDetails({
                 <div className="owner-today-actions"><button className="owner-today-primary" type="submit" disabled={locked}>{t('تأكيد الاستلام', 'Confirm pickup')}</button></div>
             </form>)}
 
-        {document && <Suspense fallback={null}><TodayDocumentViewer name={documentName(document)} language={language} kind={document} live={live}
+        {document && activeHold && canView && (!live || source) && <Suspense fallback={null}><TodayDocumentViewer name={documentName(document)} language={language} kind={document} live={live}
             reservationId={item.id} medicines={item.medicines.filter(medicine => medicine.requiresPrescription)}
-            source={item.documentUrls?.[document]}
+            source={source}
             canReview={item.state === 'pending' && item.documents[document] === 'received'} onClose={() => setDocument(null)}
             onReview={() => { onUpdate({ documents: { ...item.documents, [document]: 'reviewed' } }); setDocument(null); }} /></Suspense>}
     </>;

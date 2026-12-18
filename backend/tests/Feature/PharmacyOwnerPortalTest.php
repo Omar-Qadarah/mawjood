@@ -63,6 +63,9 @@ class PharmacyOwnerPortalTest extends TestCase
         $url = self::API.'/reservations?pharmacy_id='.$pharmacy->id;
 
         $this->actingAs($owner, 'web')->getJson($url)->assertOk()->assertJsonMissingPath('data.0.priority_documents');
+        $this->getJson($url.'&include_priorities=1')->assertOk()->assertJsonMissingPath('data.0.priority_documents');
+        $pharmacy->forceFill(['status' => 'active'])->save();
+        $reservation->forceFill(['response_deadline' => now()->addMinutes(30)])->save();
         $this->getJson($url.'&include_priorities=1')->assertOk()
             ->assertJsonPath('data.0.priority_documents', ['prescription' => true, 'identity' => false])
             ->assertJsonMissingPath('data.0.prescription_image_url')
@@ -70,6 +73,8 @@ class PharmacyOwnerPortalTest extends TestCase
         Storage::disk('prescriptions')->delete($prescription->image_path);
         $this->getJson($url.'&include_priorities=1')->assertOk()
             ->assertJsonPath('data.0.priority_documents', ['prescription' => false, 'identity' => false]);
+        $this->travelTo($reservation->response_deadline);
+        $this->getJson($url.'&include_priorities=1')->assertOk()->assertJsonMissingPath('data.0.priority_documents');
     }
 
     public function test_owned_pharmacies_require_an_active_owner_account(): void

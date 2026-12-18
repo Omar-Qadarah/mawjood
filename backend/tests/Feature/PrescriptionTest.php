@@ -87,6 +87,10 @@ class PrescriptionTest extends TestCase
         $this->assertSame($bytes, $this->get($url)->assertOk()->streamedContent());
         $this->assertSame(2, DB::table('audit_logs')->where('action', 'prescription.image_viewed')->count());
 
+        $this->travelTo(\App\Models\Reservation::findOrFail($id)->response_deadline);
+        $this->getJson($url)->assertNotFound();
+        $this->travelBack();
+
         $prescription->forceFill(['image_deleted_at' => now()])->save();
         $this->getJson($ownerDetails)->assertOk()->assertJsonPath('data.prescription_image_url', null);
         $this->getJson($url)->assertNotFound();

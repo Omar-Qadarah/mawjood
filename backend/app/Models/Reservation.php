@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\PharmacyStatus;
 use App\Enums\ReservationDeclineReason;
 use App\Enums\ReservationStatus;
 use App\Support\ReservationPricing;
@@ -188,6 +189,11 @@ class Reservation extends Model
     public function hasPickupDocuments(): bool
     {
         return $this->prescription?->hasPickupDocuments() ?? false;
+    }
+
+    public function pharmacyDocumentWindowOpen(): bool
+    {
+        return $this->customerCancellationWindowOpen() && $this->pharmacy?->status === PharmacyStatus::Active;
     }
 
     public function acceptsPickupDocuments(): bool

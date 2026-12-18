@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Prescription;
 
 use App\Actions\Prescription\UploadPrescriptionAction;
 use App\Enums\MembershipRole;
+use App\Enums\PlatformRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Prescription\StorePrescriptionRequest;
 use App\Models\Prescription;
@@ -30,7 +31,8 @@ class PrescriptionController extends Controller
     public function image(Request $request, Reservation $reservation, string $document = 'prescription'): StreamedResponse
     {
         $user = $request->user();
-        abort_unless($reservation->acceptsPickupDocuments() && $user->is_active && $user->memberships()
+        abort_unless($user->is_active && $user->platform_role === PlatformRole::Customer
+            && $reservation->pharmacyDocumentWindowOpen() && $user->memberships()
             ->where('pharmacy_id', $reservation->pharmacy_id)
             ->where('is_active', true)
             ->where('role', MembershipRole::Owner->value)
@@ -86,6 +88,8 @@ class PrescriptionController extends Controller
             'Content-Type' => $type,
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
+            'Cross-Origin-Resource-Policy' => 'same-origin',
+            'Referrer-Policy' => 'no-referrer',
         ]);
     }
 }

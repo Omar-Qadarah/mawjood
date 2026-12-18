@@ -76,11 +76,11 @@ class ReservationResource extends JsonResource
             'pickup_documents_required' => $this->when($this->relationLoaded('items') && !$request->routeIs('api.v1.pharmacy-operations.reservations.index'), fn () => $this->requiresPickupDocuments()),
             'priority_documents' => $this->when($ownerList && $request->boolean('include_priorities') && $this->relationLoaded('prescription'),
                 fn () => $this->priorityDocuments()),
-            'picker_id_image_url' => $this->when(!$ownerList && $this->relationLoaded('prescription'), fn () => $this->prescription && $this->acceptsPickupDocuments()
+            'picker_id_image_url' => $this->when(!$admin && !$ownerList && $this->relationLoaded('prescription'), fn () => $this->prescription && $this->pharmacyDocumentWindowOpen()
                 && $this->requiresPickupDocuments() && $this->hasPickupDocuments()
                     ? route('api.v1.reservations.prescription.picker-id', ['reservation' => $this->id], absolute: false)
                     : null),
-            'prescription_image_url' => $this->when(!$ownerList && $this->relationLoaded('prescription'), fn () => $this->prescription && $this->acceptsPickupDocuments()
+            'prescription_image_url' => $this->when(!$admin && !$ownerList && $this->relationLoaded('prescription'), fn () => $this->prescription && $this->pharmacyDocumentWindowOpen()
                 && (int) $this->prescription->user_id === (int) $this->user_id
                 && ($this->prescription->picker_id_path === null || $this->requiresPickupDocuments())
                 && $this->prescription->image_path && ! $this->prescription->image_deleted_at

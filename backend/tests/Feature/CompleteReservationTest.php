@@ -140,9 +140,46 @@ class CompleteReservationTest extends TestCase
         $this->actingAs($this->owner, 'web')->get($base.'/prescription/picker-id')->assertOk();
 
         $this->travelTo($this->reservation->pickup_deadline);
+        $this->get($base.'/prescription/picker-id')->assertNotFound();
+        $this->get($base.'/prescription/image')->assertNotFound();
+        $this->getJson('/api/v1/pharmacy-operations/reservations/'.$this->reservation->id)->assertOk()
+            ->assertJsonPath('data.picker_id_image_url', null)
+            ->assertJsonPath('data.prescription_image_url', null);
         $this->app['auth']->forgetGuards();
         $this->actingAs($this->customer, 'web')->get($base.'/documents/identity')->assertNotFound();
         $this->getJson($base)->assertOk()->assertJsonPath('data.pickup_document_urls', null);
+        $this->postJson($base.'/pickup-documents', $payload)->assertConflict();
+    }
+
+    public function test_private_images_require_current_ownership_of_an_active_pharmacy(): void
+    {
+        $disk = Storage::fake('prescriptions');
+        $disk->put('rx.png', 'fictional prescription');
+        $disk->put('picker.png', 'fictional ID');
+        $documents = Prescription::create([
+            'user_id' => $this->customer->id, 'status' => 'uploaded',
+            'image_path' => 'rx.png', 'picker_id_path' => 'picker.png', 'delete_after' => now()->addDay(),
+        ]);
+        $this->reservation->forceFill(['pickup_documents_required' => true, 'prescription_id' => $documents->id])->save();
+        $pharmacy = $this->reservation->pharmacy;
+        $base = '/api/v1/reservations/'.$this->reservation->id.'/prescription/';
+        $this->getJson($base.'picker-id')->assertUnauthorized();
+
+        $this->admin->pharmacies()->attach($pharmacy->id, ['role' => 'owner', 'is_active' => true]);
+        $this->actingAs($this->admin, 'web')->getJson($base.'picker-id')->assertNotFound();
+        $this->app['auth']->forgetGuards();
+
+        $this->actingAs($this->owner, 'web');
+        $this->get($base.'picker-id')->assertOk()->assertHeader('Cross-Origin-Resource-Policy', 'same-origin')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')->assertHeader('Referrer-Policy', 'no-referrer');
+        $this->owner->pharmacies()->updateExistingPivot($pharmacy->id, ['is_active' => false]);
+        $this->getJson($base.'picker-id')->assertNotFound();
+        $this->owner->pharmacies()->updateExistingPivot($pharmacy->id, ['is_active' => true]);
+        $pharmacy->forceFill(['status' => 'suspended'])->save();
+        $this->getJson($base.'picker-id')->assertNotFound();
+        $this->getJson($base.'image')->assertNotFound();
+        $this->assertSame(1, DB::table('audit_logs')->where('action', 'prescription.picker_id_viewed')->count());
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'prescription.image_viewed']);
     }
 
     public function test_owner_profit_uses_the_cost_of_each_fulfilled_batch(): void
