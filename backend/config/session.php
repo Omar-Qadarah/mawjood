@@ -2,6 +2,8 @@
 
 use Illuminate\Support\Str;
 
+$production = env('APP_ENV', 'production') === 'production';
+
 return [
 
     /*
@@ -47,7 +49,7 @@ return [
     |
     */
 
-    'encrypt' => env('SESSION_ENCRYPT', false),
+    'encrypt' => $production || env('SESSION_ENCRYPT', true),
 
     /*
     |--------------------------------------------------------------------------
@@ -169,7 +171,7 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    'secure' => $production || env('SESSION_SECURE_COOKIE', str_starts_with(env('APP_URL', ''), 'https://')),
 
     /*
     |--------------------------------------------------------------------------
@@ -182,7 +184,7 @@ return [
     |
     */
 
-    'http_only' => env('SESSION_HTTP_ONLY', true),
+    'http_only' => $production || env('SESSION_HTTP_ONLY', true),
 
     /*
     |--------------------------------------------------------------------------

@@ -72,6 +72,7 @@ DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_DATABASE=mawjood_local
 SESSION_COOKIE=mawjood_local_session
+SESSION_ENCRYPT=true
 MAIL_MAILER=array
 STRIPE_RESERVATION_SANDBOX=false
 ```
@@ -105,6 +106,8 @@ Open [Mawjood](http://127.0.0.1:8000). The production assets built in step 1 are
 ### Security and privacy
 
 - Keep `.env`, database exports, uploaded documents, logs and credentials outside Git and the web root. Use fictional data and synthetic images for demos. Keep account and provider secrets out of `VITE_*` variables.
+- New installs encrypt session data. Keep the application key private and stable. When upgrading a site with `SESSION_ENCRYPT=false`, wait for active sessions to expire before switching to `true`. Existing unencrypted sessions cannot be read after the switch. Keep `SESSION_HTTP_ONLY=true` and `SESSION_SAME_SITE=lax` for the normal sign-in and payment return flows.
+- Production disables debug output, requires HTTPS and enforces encrypted sessions and Secure, HttpOnly session cookies. Configure a TLS certificate and an HTTPS `APP_URL` before switching to production. If a proxy terminates TLS, configure [trusted proxies](https://laravel.com/docs/12.x/requests#configuring-trusted-proxies) for your infrastructure so Laravel recognizes HTTPS. Plain HTTP requests to the application receive 403 in production. Local loopback development still supports HTTP.
 - Bind the demo to loopback. For a web server, expose only `backend/public`. Do not serve the repository root through Apache. Before public deployment, use HTTPS, `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, and a dedicated database. See [Laravel deployment](https://laravel.com/docs/12.x/deployment) and [Sanctum SPA authentication](https://laravel.com/docs/12.x/sanctum#spa-authentication).
 - Run `composer audit --locked` from `backend/` and `npm audit` from `front end/` before a release. Commit both lock files with dependency changes.
 
