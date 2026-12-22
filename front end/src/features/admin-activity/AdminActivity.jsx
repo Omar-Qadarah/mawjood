@@ -18,7 +18,7 @@ const positiveInt = (raw, fallback) => {
     return Number.isSafeInteger(value) && value > 0 ? value : fallback;
 };
 
-export default function AdminActivity({ language, header, filters, updateFilters, navigate }) {
+export default function AdminActivity({ pending, language, header, filters, updateFilters, navigate }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
     const actor = Object.hasOwn(actorTypes, filters.actor) ? filters.actor : '';
     const action = (filters.action ?? '').slice(0, 60);
@@ -48,7 +48,7 @@ export default function AdminActivity({ language, header, filters, updateFilters
 
     const query = useMemo(() => ({ search: savedSearch || undefined, action: action || undefined, actor: actor || undefined, from: from || undefined, to: to || undefined,
         sort: sort || undefined, direction: direction || undefined, page, per_page: size }), [savedSearch, action, actor, from, to, sort, direction, page, size]);
-    const list = useAdminResource(endpoint, query, listRevision);
+    const list = useAdminResource(endpoint, query, listRevision, pending);
     const detail = useAdminResource(id ? endpoint + '/' + id : null, undefined, detailRevision);
     const items = list.data?.data ?? [];
     if (list.data?.filters) actionOptions.current = list.data.filters;

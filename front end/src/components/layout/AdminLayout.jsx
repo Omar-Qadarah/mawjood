@@ -1,3 +1,4 @@
+import { useAdminTableNavigation } from '../../api/useAdminResource.js';
 import wipeTheme from '../../themeWipe.js';
 import Skeleton from '../Skeleton.jsx';
 import { useLocation, useNavigate } from 'react-router';
@@ -65,6 +66,7 @@ export default function AdminLayout({ accountName, accountAvatar, loginUrl, logo
     const menuId = useId();
     const [updatedAccount, setUpdatedAccount] = useState(null);
     const go = useNavigate();
+    const { pending, start } = useAdminTableNavigation();
     const { search } = useLocation();
     const { section, filters } = useMemo(() => readLocation(search), [search]);
 
@@ -76,6 +78,7 @@ export default function AdminLayout({ accountName, accountAvatar, loginUrl, logo
             if (value !== undefined && value !== '') url.searchParams.set(key, value);
         }
         if (url.href !== window.location.href) {
+            start(next !== section && !Object.keys(values).length ? next : null);
             go(url.pathname + url.search + url.hash, { replace, preventScrollReset: next === section });
         }
         if (next !== section) window.scrollTo(0, 0);
@@ -138,7 +141,7 @@ export default function AdminLayout({ accountName, accountAvatar, loginUrl, logo
                         <Pharmacies header={header()} language={language} theme={theme} filters={filters}
                                 updateFilters={(values, replace) => navigate('pharmacies', values, replace)} />
                     ) : section === 'medicines' ? (
-                        <Medicines header={header()} language={language} filters={filters}
+                        <Medicines pending={pending} header={header()} language={language} filters={filters}
                                 updateFilters={(values, replace) => navigate('medicines', values, replace)} />
                     ) : section === 'insurance' ? (
                         <Insurance header={header()} language={language} filters={filters}
@@ -150,7 +153,7 @@ export default function AdminLayout({ accountName, accountAvatar, loginUrl, logo
                         <Reservations key={section} today={section === 'today'} header={header} language={language} filters={filters}
                                 updateFilters={(values, replace) => navigate(section, values, replace)} navigate={navigate} />
                     ) : section === 'audit' ? (
-                        <Activity header={header()} language={language} filters={filters}
+                        <Activity pending={pending} header={header()} language={language} filters={filters}
                                 updateFilters={(values, replace) => navigate('audit', values, replace)} navigate={navigate} />
                     ) : section === 'profile' ? (
                         <Profile header={header()} language={language} onProfileSaved={setUpdatedAccount} />

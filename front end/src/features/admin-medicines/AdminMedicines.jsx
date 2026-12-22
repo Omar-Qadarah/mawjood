@@ -20,7 +20,7 @@ function positiveInt(raw, fallback) {
     return Number.isSafeInteger(value) && value > 0 ? value : fallback;
 }
 
-export default function AdminMedicines({ language, header, filters, updateFilters }) {
+export default function AdminMedicines({ pending, language, header, filters, updateFilters }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
     const savedSearch = (filters.search ?? '').slice(0, 150);
     const catalog = Object.hasOwn(catalogVisibilities, filters.catalog_visibility) ? filters.catalog_visibility : '';
@@ -51,7 +51,7 @@ export default function AdminMedicines({ language, header, filters, updateFilter
         sort: sort === 'name' && language === 'ar' ? 'name_ar' : sort || undefined,
         direction: direction || undefined, page, per_page: size,
     }), [savedSearch, catalog, form, sort, direction, language, page, size]);
-    const list = useAdminResource(endpoint, query, listRevision);
+    const list = useAdminResource(endpoint, query, listRevision, pending);
     const detail = useAdminResource(id ? endpoint + '/' + id : null, undefined, detailRevision);
     const items = list.data?.data ?? [];
     const pageCount = list.data?.meta?.last_page;
