@@ -313,9 +313,9 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         setPerPage(size);
     }
 
-    function submitSearch(event) {
-        event.preventDefault();
-        const term = input.trim();
+    function submitSearch(event, query = input) {
+        event?.preventDefault();
+        const term = query.trim();
         if (term && browseMode) updateFilters({ inStock: true });
         showSearch(term);
     }

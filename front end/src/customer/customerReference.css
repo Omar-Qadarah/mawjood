@@ -278,3 +278,28 @@ header.reference-header .reference-desktop-preferences button:not(.reference-lan
     }
 }
 @media (prefers-reduced-motion:reduce) { .reference-navigation { transition: none; } }
+
+.reference-query .recent-trigger, .recent-list button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-width: 44px; min-height: 44px; padding: 0 8px; color: var(--reference-text);
+    background: transparent; border: 0; border-radius: 8px; font: inherit; cursor: pointer;
+}
+.reference-query .recent-trigger { flex: none; }
+.reference-query .recent-trigger:hover, .recent-list button:hover { background: var(--reference-accent); }
+.recent-list > div { display: flex; justify-content: space-between; gap: 6px; border-top: 1px solid var(--reference-edge); }
+.recent-list > div:not(:last-child) button:first-child { flex: 1; justify-content: start; text-align: start; overflow-wrap: anywhere; }
+.recent-list svg { flex: none; }
+.recent-list > div:last-child button { color: var(--reference-green); font-weight: 600; }
+.reference-dialog:has(.recent-list) h2 { margin: 0 0 12px; font-size: 20px; }
+
+#mobile-search-history { display: contents; }
+#mobile-search-history:not(:empty) + .reference-search-trigger { display: none; }
+#mobile-search-history .recent-trigger {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: start;
+    min-width: 44px;
+    min-height: 44px;
+    background: var(--reference-accent);
+    color: var(--reference-green);
+}

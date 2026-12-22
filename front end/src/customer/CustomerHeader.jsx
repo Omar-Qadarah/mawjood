@@ -97,6 +97,7 @@ export default function CustomerHeader({ language, mode, role, accountId, name, 
         <CustomerNavigation language={language} opened={panel === 'menu'}>{preferences}</CustomerNavigation>
         <div className="reference-header-actions">
             <div className="reference-header-quick">
+                <span id="mobile-search-history" />
                 <a className="reference-search-trigger" href={'/search?lang=' + language + '#medicine-query'} aria-label={t('بحث', 'Search')}
                     onClick={event => {
                         const field = document.getElementById('medicine-query');
