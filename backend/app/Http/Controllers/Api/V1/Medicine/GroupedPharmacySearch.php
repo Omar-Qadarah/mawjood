@@ -76,7 +76,9 @@ final class GroupedPharmacySearch
 
         $matches = null;
         if (isset($filters['matches']) && $term !== null && $medicineId === null) {
-            $matches = $this->matches->execute($query, $catalog, $term, (int) ($filters['matches_page'] ?? 1));
+            $matches = $this->matches->execute(
+                $query, $catalog, $term, (int) ($filters['matches_page'] ?? 1), (int) ($filters['matches_per_page'] ?? 4)
+            );
             if ($filters['matches'] === 'only') {
                 return response()->json(['matches' => $matches], headers: ['Cache-Control' => 'private, no-store']);
             }
@@ -182,6 +184,7 @@ final class GroupedPharmacySearch
             'map_only' => ['sometimes', 'boolean'],
             'matches' => ['sometimes', Rule::in(['include', 'only']),
                 Rule::prohibitedIf($request->filled('medicine_id') || $request->boolean('map_only') || ! $request->filled('search'))],
+            'matches_per_page' => ['sometimes', 'integer', 'min:1', 'max:200', 'prohibited_unless:matches,only'],
             'matches_page' => ['sometimes', 'integer', 'min:1', 'max:1000000'],
             'sort' => ['nullable', Rule::in(['price', 'distance', 'rating'])],
             'latitude' => ['required_with:longitude', 'numeric', 'between:29,33.5'],

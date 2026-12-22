@@ -288,6 +288,10 @@ class PublicMedicineSearchTest extends TestCase
             ->assertJsonPath('matches.last_page', 2)->assertJsonMissingPath('matches.data.0.package_photo_path');
         $this->assertSame([$first->id], collect($page->json('data'))->pluck('listings.0.medicine.id')->unique()->all());
         $this->getJson($base.'&matches=include&page=2')->assertOk()->assertJsonPath('matches', $page->json('matches'));
+        $this->getJson($base.'&matches=only&matches_per_page=200')->assertOk()
+            ->assertJsonCount(6, 'matches.data')->assertJsonPath('matches.last_page', 1)->assertJsonMissingPath('data');
+        $this->getJson($base.'&matches=only&matches_per_page=201')->assertUnprocessable();
+        $this->getJson($base.'&matches=include&matches_per_page=200')->assertUnprocessable();
         $more = $this->getJson($base.'&matches=only&matches_page=2')->assertOk()
             ->assertJsonMissingPath('data')->assertJsonMissingPath('map_points')->assertJsonCount(2, 'matches.data');
         $ids = collect($page->json('matches.data'))->concat($more->json('matches.data'))->pluck('id');

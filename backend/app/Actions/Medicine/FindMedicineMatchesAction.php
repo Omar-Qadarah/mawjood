@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 final class FindMedicineMatchesAction
 {
     /** @param Builder<Pharmacy> $pharmacies */
-    public function execute(Builder $pharmacies, Closure $catalog, string $term, int $page): array
+    public function execute(Builder $pharmacies, Closure $catalog, string $term, int $page, int $perPage = 4): array
     {
         // Use the entire filtered area, before the pharmacy list is paginated.
         $pharmacyIds = (clone $pharmacies)->reorder()->select('pharmacies.id');
@@ -30,7 +30,7 @@ final class FindMedicineMatchesAction
                 WHEN name_en LIKE ? ESCAPE '!' OR name_ar LIKE ? ESCAPE '!' THEN 1 ELSE 2 END",
                 [$term, $term, $prefix, $prefix])
             ->orderBy('name_en')->orderBy('strength_text')->orderBy('pack_size')->orderBy('id')
-            ->paginate(4, $columns, 'matches_page', $page);
+            ->paginate($perPage, $columns, 'matches_page', $page);
 
         return [
             'data' => $packs->getCollection()->map(fn (Medicine $medicine) => $medicine->only([
