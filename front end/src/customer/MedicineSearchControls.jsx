@@ -4,7 +4,7 @@ import CustomerSearchField from './CustomerSearchField';
 import CustomerSearchAddress from './CustomerSearchAddress';
 
 export default function MedicineSearchControls({ words, arabic, input, setInput, submitSearch, submitSmartSearch, searchInput, prescriptionUrl,
-    filters, results, updateFilters, reset, searchPin, changeSearchLocation, canSort, onPickOnMap }) {
+    continuation = false, filters, results, updateFilters, reset, searchPin, changeSearchLocation, canSort, onPickOnMap }) {
     const t = (ar, en) => arabic ? ar : en;
     const language = t('ar', 'en');
     const cities = [...new Set([
@@ -17,7 +17,7 @@ export default function MedicineSearchControls({ words, arabic, input, setInput,
     }
     return <>
         <div className="reference-query-form">
-            <CustomerSearchField language={language} scan heroStyle scanHref={prescriptionUrl}
+            <CustomerSearchField language={language} rememberSearch={!continuation} scan heroStyle scanHref={prescriptionUrl}
                 id="medicine-query" inputRef={searchInput} value={input} onChange={event => setInput(event.target.value)}
                 onSubmit={submitSearch} onSmartSearch={submitSmartSearch} />
             <label className="reference-search-area">{words.governorate}
@@ -39,7 +39,7 @@ export default function MedicineSearchControls({ words, arabic, input, setInput,
                 onPinChange={pin => changeSearchLocation(pin ? 'temporary' : 'clear', pin)}
                 onUseSaved={() => changeSearchLocation('saved')} />
             <label className="reference-search-check"><input type="checkbox" checked={filters.inStock}
-                onChange={event => updateFilters({ inStock: event.target.checked })} />{words.stock}</label>
+                onChange={event => updateFilters({ inStock: event.target.checked })} />{continuation ? t('الطلب كاملًا فقط', 'Full order only') : words.stock}</label>
             <label className="reference-search-check"><input type="checkbox" checked={filters.open}
                 onChange={event => updateFilters({ open: event.target.checked })} />{words.open}</label>
             {canSort && <label className="reference-search-sort">{t('الترتيب', 'Sort')}

@@ -65,6 +65,16 @@ class CompletePrescriptionStockTest extends TestCase
             ->assertJsonPath('data.0.items.0.quantity', 2)->assertJsonCount(2, 'data.0.items.0.packages')
             ->assertJsonCount(1, 'data.0.items.1.packages');
 
+        $grouped = ['items' => $items, 'group_by' => 'pharmacy', 'include_map' => true, 'per_page' => 6];
+        $this->postJson(self::ENDPOINT, $grouped)
+            ->assertOk()->assertJsonPath('meta.total', 2)->assertJsonPath('data.0.partial', false)
+            ->assertJsonPath('data.0.prescription_items.0.quantity', 2)->assertJsonCount(2, 'data.0.prescription_items.0.packages');
+        $this->postJson(self::ENDPOINT, $grouped + ['exclude_pharmacy_ids' => [$pharmacy->id], 'sort' => 'price'])
+            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $partial->id)
+            ->assertJsonPath('data.0.partial', true)->assertJsonCount(1, 'map_points')->assertJsonPath('map_points.0.id', $partial->id);
+        $this->postJson(self::ENDPOINT, $grouped + ['in_stock' => true, 'exclude_pharmacy_ids' => [$pharmacy->id]])
+            ->assertOk()->assertJsonCount(0, 'data')->assertJsonCount(0, 'map_points');
+
         $this->postJson(self::ENDPOINT, [
             'items' => $items, 'exclude_pharmacy_ids' => [$pharmacy->id],
         ])->assertOk()->assertJsonPath('meta.match_type', 'partial')->assertJsonPath('meta.total', 1)

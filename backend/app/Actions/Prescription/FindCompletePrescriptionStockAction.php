@@ -18,7 +18,7 @@ class FindCompletePrescriptionStockAction
         private ResolveMedicineSearchName $resolve,
     ) {}
 
-    public function execute(array $items, array $excludePharmacyIds = []): array
+    public function execute(array $items, array $excludePharmacyIds = [], bool $includePartial = false): array
     {
         $lines = [];
         foreach ($items as $item) {
@@ -106,7 +106,7 @@ class FindCompletePrescriptionStockAction
         });
 
         $completeMatches = $matches->where('matched_lines', count($items));
-        $results = $completeMatches->isNotEmpty() ? $completeMatches : $matches;
+        $results = ! $includePartial && $completeMatches->isNotEmpty() ? $completeMatches : $matches;
 
         return [
             'type' => $completeMatches->isNotEmpty() ? 'complete' : ($matches->isNotEmpty() ? 'partial' : 'none'),

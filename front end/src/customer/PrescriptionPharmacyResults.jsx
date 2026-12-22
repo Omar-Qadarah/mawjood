@@ -11,7 +11,7 @@ function packageLabel({ medicine, selling_price, currency }, arabic) {
         .filter(Boolean).join(' · ');
 }
 
-function PharmacyMatch({ match, partial, busy, onChoose, arabic }) {
+export function PharmacyMatch({ match, partial, busy, onChoose, arabic, compact = false }) {
     const [selectedIds, setSelectedIds] = useState(() => match.items.map(item => item.selected_listing_id));
     const { pharmacy, items } = match;
     const name = arabic ? pharmacy.name_ar || pharmacy.name_en : pharmacy.name_en;
@@ -25,13 +25,13 @@ function PharmacyMatch({ match, partial, busy, onChoose, arabic }) {
     const needsPackage = !partial && selectedPackages.some(listing => !listing);
 
     return <article className="prescription-pharmacy">
-        <header>
+        {!compact && <header>
             <PharmacyAvatar name={name} photo={photo} deferPhoto fallback={<CustomerIcon name="pharmacy" />} />
             <div>
                 <h3><bdi>{name}</bdi></h3>
                 <p>{[pharmacy.city, pharmacy.address].filter(Boolean).join(' · ')}</p>
             </div>
-        </header>
+        </header>}
         <span className="prescription-selection" aria-live="polite">
             {arabic ? `تم اختيار ${reservation.length} من ${items.length}` : `${reservation.length} of ${items.length} selected`}
         </span>

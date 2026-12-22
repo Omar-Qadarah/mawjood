@@ -4,6 +4,8 @@ import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect
 import { useLiveStock } from '../hooks/useLiveRead.js';
 import { Notice } from '../admin/ui';
 import { places } from '../places';
+import { searchPrescriptionPharmacies } from '../services/prescriptions';
+import { PharmacyMatch } from './PrescriptionPharmacyResults';
 import MedicineSearchControls from './MedicineSearchControls';
 import CustomerHomeFooter from '../components/auth/CustomerHomeFooter.jsx';
 import { arabic, localizedName, words } from './medicineSearchLocale.js';
@@ -42,11 +44,14 @@ function SearchMapSkeleton({ label }) {
     </div>;
 }
 
-export default function MedicineResults({ startingSearch, busy, quantityFor, onAdd }) {
+export default function MedicineResults({ startingSearch, busy, quantityFor, onAdd, continuation }) {
     const defaultPageSize = mobileLayout.matches ? 6 : 12;
     const params = new URLSearchParams(window.location.search);
     const { pathname } = useLocation();
-    const dedicatedSearch = pathname === '/search';
+    const dedicatedSearch = pathname === '/search' || Boolean(continuation);
+    if (continuation) {
+        for (const key of ['search', 'medicine_id', 'catalog_item', 'from_pharmacy']) params.delete(key);
+    }
     const initialGovernorate = params.get('governorate');
     const initialFilters = {
         governorate: Object.hasOwn(places, initialGovernorate) ? initialGovernorate : '',
@@ -59,7 +64,9 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     };
     if (initialFilters.governorate || initialFilters.city || params.get('radius') === 'all') initialFilters.radius = 'all';
     const prescriptionUrl = '/read-prescription?lang=' + (arabic ? 'ar' : 'en');
-    const [input, setInput] = useState(startingSearch);
+    const [activeLine, setActiveLine] = useState(0);
+    const [input, setInput] = useState(continuation?.items[0].name ?? startingSearch);
+    const [retry, setRetry] = useState(0);
     const [search, setSearch] = useState(startingSearch);
     const [corrected, setCorrected] = useState(() => Boolean(startingSearch) && params.get('smart_correction') === '1');
     const [profile, setProfile] = useState(() => /^[1-9]\d{0,18}$/.test(params.get('catalog_item') ?? '') ? params.get('catalog_item') : null);
@@ -101,7 +108,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     const searchInput = useRef(null);
     const mapTrigger = useRef(null);
     const resultsReturn = useRef(null);
-    const browseMode = !search && !medicineId;
+    const browseMode = !continuation && !search && !medicineId;
     const browsePharmacies = browseMode && !dedicatedSearch && filters.radius === 'all' && pathname !== '/medicine-directory';
     const directory = browseMode && !dedicatedSearch && !browsePharmacies;
     const awaitingSearch = dedicatedSearch && browseMode;
@@ -131,6 +138,14 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     const canShowMap = !awaitingSearch && (!browseMode || browsePharmacies);
     const besideResults = desktop && (picking || canShowMap);
     const mapVisible = besideResults || (mapOpen && (picking || canShowMap));
+    function fetchResults(query, signal) {
+        if (!continuation) return request('/medicines/search', { query, signal });
+        return searchPrescriptionPharmacies({
+            ...Object.fromEntries(query),
+            items: continuation.items,
+            exclude_pharmacy_ids: continuation.excluded,
+        }, signal);
+    }
     const needsMatches = useEffectEvent(() => matchKey && !medicineId && !matches);
     // Read visibility when starting a search. Opening the map later only needs its pins.
     const shouldIncludeMap = useEffectEvent(() => mapVisible && !currentMap);
@@ -220,7 +235,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         const controller = new AbortController();
         const query = new URLSearchParams(mapKey);
         query.set('map_only', '1');
-        request('/medicines/search', { query, signal: controller.signal }).then(({ map_points }) => {
+        fetchResults(query, controller.signal).then(({ map_points }) => {
             if (!controller.signal.aborted) setMapData({ key: mapKey, points: map_points });
         }).catch(() => {
             if (!controller.signal.aborted) setMapData({ key: mapKey, failed: true });
@@ -256,14 +271,17 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         else url.searchParams.delete('smart_correction');
         url.searchParams.delete('catalog_view');
         url.searchParams.set('per_page', perPage);
-        window.history.replaceState(window.history.state, '', url);
+        if (!continuation || params.has('per_page') || perPage !== defaultPageSize ||
+            ignoreSavedLocation || Object.keys(defaultFilters).some(key => filters[key] !== defaultFilters[key])) {
+            window.history.replaceState(window.history.state, '', url);
+        }
         setLoading(true);
         setError('');
-        request('/medicines/search', { query, signal: controller.signal }).catch(error => {
+        fetchResults(query, controller.signal).catch(error => {
             if (controller.signal.aborted || !query.has('include_map') || !(error.status >= 500)) throw error;
             // A map error should still leave the list usable.
             query.delete('include_map');
-            return request('/medicines/search', { query, signal: controller.signal });
+            return fetchResults(query, controller.signal);
         }).then(response => {
             if (controller.signal.aborted) return;
 
@@ -286,7 +304,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
             if (!controller.signal.aborted) setLoading(false);
         });
         return () => controller.abort();
-    }, [pathname, profile, directory, awaitingSearch, search, medicineId, matchKey, mapKey, page, perPage, ignoreSavedLocation, corrected]);
+    }, [pathname, profile, directory, awaitingSearch, search, medicineId, matchKey, mapKey, page, perPage, ignoreSavedLocation, corrected, retry]);
 
     useLiveStock(!profile && !directory && !awaitingSearch && !loading && resultsAvailable && !!results,
         JSON.stringify([mapKey, page, perPage, mapVisible]), signal => {
@@ -294,7 +312,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
             query.set('page', page);
             query.set('per_page', perPage);
             if (mapVisible) query.set('include_map', '1');
-            return request('/medicines/search', { query, signal });
+            return fetchResults(query, signal);
         }, response => {
             if (page > response.meta.last_page) return setPage(response.meta.last_page);
             if (Array.isArray(response.map_points) && JSON.stringify(response.map_points) !== JSON.stringify(currentMap?.points)) {
@@ -316,11 +334,22 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     function submitSearch(event, query = input) {
         event?.preventDefault();
         const term = query.trim();
+        if (continuation) {
+            if (term === continuation.items[activeLine].name) {
+                setPage(1);
+                setRetry(value => value + 1);
+            } else {
+                continuation.onEdit(continuation.items.map((item, index) =>
+                    index === activeLine ? { ...item, name: term, strength: '' } : item));
+            }
+            return;
+        }
         if (term && browseMode) updateFilters({ inStock: true });
         showSearch(term);
     }
 
     function submitSmartSearch(term) {
+        if (continuation) return submitSearch(null, term);
         if (browseMode) updateFilters({ inStock: true });
         showSearch(term, null, true);
     }
@@ -353,7 +382,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     }
 
     function resetFilters() {
-        updateFilters({ ...defaultFilters, inStock: !browseMode });
+        updateFilters({ ...defaultFilters, inStock: !continuation && !browseMode });
         changePageSize(defaultPageSize);
         setSearchPin(null);
         setIgnoreSavedLocation(true);
@@ -402,7 +431,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
 
     function showPackAvailability(pack, term) {
         showProfile(null);
-        setFilters({ ...defaultFilters, radius: 'all', inStock: true });
+        setFilters({ ...defaultFilters, radius: 'all', inStock: !continuation });
         setResults(null);
         showSearch(term, String(pack.id));
         setPreferredPack(pack);
@@ -494,7 +523,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         onKeyDown={event => { if ((mapOpen || picking) && event.key === 'Escape' && !event.target.closest('dialog')) closeMap(); }}>
         <div className="reference-search-band" ref={controlsRef}>
             <h1 className="sr-only" id="medicine-results-title">{words.title}</h1>
-            <MedicineSearchControls {...{ words, arabic, input, setInput, submitSearch, submitSmartSearch, searchInput, prescriptionUrl, filters, results,
+            <MedicineSearchControls continuation={Boolean(continuation)} {...{ words, arabic, input, setInput, submitSearch, submitSmartSearch, searchInput, prescriptionUrl, filters, results,
                 updateFilters, searchPin, changeSearchLocation }} canSort={!browseMode} reset={resetFilters}
                 onPickOnMap={mapFailed ? undefined : pickLocation} />
             {error && <Notice error>{error}</Notice>}
@@ -515,7 +544,17 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                 {corrected && <p role="status" className="medicine-smart-correction">
                     {words.didYouMean} <strong><bdi>{search}</bdi></strong>{words.questionMark}
                 </p>}
-                {matches?.total > 1 ? <SearchMedicineMatches key={matchKey} queryKey={matchKey} matches={matches}
+                {continuation ? <section className="prescription-results remainder-search">
+                    <strong>{arabic ? 'الأدوية المتبقية' : 'Remaining medicines'}</strong>
+                    {continuation.items.map((item, index) => <button type="button" key={index}
+                        className="button secondary" aria-pressed={activeLine === index}
+                        onClick={() => { setActiveLine(index); setInput(item.name); searchInput.current?.focus(); }}>
+                        <bdi>{[item.name, item.strength].filter(Boolean).join(' · ')}</bdi> × {item.quantity}
+                    </button>)}
+                    <button type="button" className="button secondary" onClick={() => continuation.onEdit(continuation.items)}>
+                        {arabic ? 'تعديل الأدوية' : 'Edit medicines'}
+                    </button>
+                </section> : matches?.total > 1 ? <SearchMedicineMatches key={matchKey} queryKey={matchKey} matches={matches}
                     arabic={arabic} selectedId={medicineId} onPick={pickMatch}
                     desktop={desktop} preferredPack={preferredPack} onLoaded={cacheMatches} />
                     : !browseMode && <SearchResultSummary {...{ medicines, arabic }} selectedId={medicineId}
@@ -547,6 +586,9 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                     </div>}
                     <div className="reference-pharmacy-grid" ref={gridRef}>
                         {visiblePharmacies.map(pharmacy => <PharmacyCard dedicatedSearch={dedicatedSearch} key={pharmacy.id} pharmacy={pharmacy} {...{ busy, quantityFor, onAdd }}
+                            renderPackages={continuation && (close => <PharmacyMatch compact arabic={arabic}
+                                match={{ pharmacy, items: pharmacy.prescription_items }} partial={pharmacy.partial}
+                                onChoose={(lines, remaining) => { close(); continuation.onChoose(lines, remaining); }} />)}
                             onOpenMap={!desktop && !mapFailed && hasMapCoordinates(pharmacy) ? openMobileMap : undefined}
                             onHighlight={id => { if (desktop && matchMedia('(hover: hover)').matches) setHighlight(id); }} />)}
                     </div>
@@ -559,5 +601,5 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                 {resultsMap}
             </aside>}
         </div>
-    </section><CustomerHomeFooter language={arabic ? 'ar' : 'en'} searchTarget="#medicine-query" /></>;
+    </section>{!continuation && <CustomerHomeFooter language={arabic ? 'ar' : 'en'} searchTarget="#medicine-query" />}</>;
 }

@@ -359,7 +359,72 @@ test('partial prescription keeps the remainder and excludes the first pharmacy a
     expect(order.pharmacy_id).toBe((await demoListing(page)).pharmacy);
     expect(payload.exclude_pharmacy_ids).toEqual([order.pharmacy_id]);
     expect(payload.items.map(item => item.name)).toEqual(['Demo Missing Pack']);
+    expect(payload.group_by).toBe('pharmacy');
+    await expect(page.locator('.medicine-search-page #medicine-query')).toHaveValue('Demo Missing Pack');
+    await expect(page.locator('.remainder-search')).toContainText('Demo Missing Pack');
+    const filtered = page.waitForRequest('**/prescriptions/pharmacies');
+    await page.getByRole('checkbox', { name: 'Full order only' }).check();
+    const next = (await filtered).postDataJSON();
+    expect(next.in_stock).toBe('1');
+    expect(next.exclude_pharmacy_ids).toEqual([order.pharmacy_id]);
+    expect(next.items).toEqual(payload.items);
+    expect(page.url()).not.toContain('Missing');
     await expect(page.locator('.prescription-results')).toBeVisible();
+    await page.goto('/my-reservations?reservation=' + order.id + '&lang=en');
+    const details = page.locator('.customer-booking-details');
+    await details.locator('.destructive-action').click();
+    const form = details.locator('.customer-cancel-confirmation');
+    await form.locator('select[name=reason]').selectOption('ordered_by_mistake');
+    await form.locator('button[type=submit]').click();
+    await expect(details.locator('.customer-booking-status')).toHaveText('Cancelled');
+});
+
+test('remaining prescription uses search cards and retains the parent at checkout', async ({ page }) => {
+    await page.goto('/my-reservations?lang=en');
+    await signIn(page, 'customer');
+    await expect(page.locator('.customer-bookings')).toBeVisible();
+    const items = [{ name: 'Paracetamol', strength: '500 mg', quantity: 2 }];
+    await page.route('**/reservations/985432', route => route.fulfill({ json: { data: {
+        id: 985432, prescription_remainder: { items, exclude_pharmacy_ids: [985433], version: 'test-version' },
+    } } }));
+    await page.goto('/read-prescription?continue_from=985432&lang=en');
+    await expect(page.locator('.remainder-search')).toContainText('500 mg');
+    await expect(page.locator('.reference-search-map-frame')).toBeVisible();
+    await page.locator('.reference-offer-packages').first().click();
+    await page.getByRole('button', { name: 'Add all to reservation' }).click();
+    await page.getByRole('button', { name: 'Review total' }).click();
+    await page.route('**/api/v1/reservations', route => route.fulfill({ status: 409, json: { message: 'Test stop' } }));
+    const sent = page.waitForRequest(req => req.method() === 'POST' && req.url().endsWith('/api/v1/reservations'));
+    await page.getByRole('button', { name: 'Confirm reservation' }).click();
+    const body = (await sent).postDataJSON();
+    expect(body.continued_from_reservation_id).toBe(985432);
+    expect(body.continuation_version).toBe('test-version');
+    expect(body.items[0].quantity).toBe(2);
+    expect(body.remaining_items).toEqual([]);
+});
+
+test('Arabic mobile continuation keeps other lines when editing and does not store names', async ({ page }) => {
+    await page.goto('/my-reservations?lang=en');
+    await signIn(page, 'customer');
+    await expect(page.locator('.customer-bookings')).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const items = [{ name: 'Paracetamol', strength: '500 mg', quantity: 2 }, { name: 'Demo Missing Pack', quantity: 3 }];
+    await page.route('**/reservations/985434', route => route.fulfill({ json: { data: {
+        id: 985434, prescription_remainder: { items, exclude_pharmacy_ids: [985433], version: 'mobile' },
+    } } }));
+    await page.goto('/read-prescription?continue_from=985434&lang=ar');
+    await expect(page.locator('.reference-offer-packages').first()).toBeVisible();
+    await expect(page.locator('.reference-mobile-map-toggle').first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.locator('.remainder-search button').nth(1).click();
+    const input = page.locator('#medicine-query');
+    await expect(input).toHaveValue('Demo Missing Pack');
+    await input.fill('Demo New Pack');
+    await input.press('Enter');
+    await expect(page.locator('.prescription-medicine-line')).toHaveCount(2);
+    await expect(page.locator('.prescription-medicine-line input[maxlength="50"]').first()).toHaveValue('500 mg');
+    await expect(page.locator('.prescription-medicine-line input[type="number"]').last()).toHaveValue('3');
+    expect(await page.evaluate(() => sessionStorage.getItem('mawjood.recent-searches.v1') || '')).not.toContain('Demo New Pack');
 });
 
 test('payment dialog handles closed checkout, delayed confirmation and live refund states', async ({ page, baseURL }) => {

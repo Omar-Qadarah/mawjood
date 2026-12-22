@@ -1,4 +1,4 @@
-.customer-search-shell .reservation-page.medicine-search-page:has(.reference-search-results) {
+:is(.customer-search-shell, .customer-prescription-page) .reservation-page.medicine-search-page:has(.reference-search-results) {
     width: 100%; margin: 0; padding: 0; max-width: none;
 }
 .customer-search-shell .medicine-search-page:has(.reference-search-results) > :not(.medicine-search-content) {

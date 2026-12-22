@@ -14,7 +14,7 @@ export function pharmacyProfileUrl(value, medicineId) {
     return url.pathname + url.search;
 }
 
-export default function PharmacyCard({ dedicatedSearch, pharmacy, busy, quantityFor, onAdd, onHighlight, onOpenMap }) {
+export default function PharmacyCard({ dedicatedSearch, pharmacy, busy, quantityFor, onAdd, onHighlight, onOpenMap, renderPackages }) {
     const [details, setDetails] = useState(null);
     const dialog = useRef(null);
     const [opened, setOpened] = useState(false);
@@ -37,7 +37,7 @@ export default function PharmacyCard({ dedicatedSearch, pharmacy, busy, quantity
             <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.65"><path d="M6 3h4l2 5-3 2a13 13 0 0 0 5 5l2-3 5 2v4a3 3 0 0 1-3 3C10 21 3 14 3 6a3 3 0 0 1 3-3Z"/></svg>
         </a>}
     </div>;
-    const packages = opened && pharmacy.listings.length > 0 && <ul className="medicine-packages">
+    const packages = !renderPackages && opened && pharmacy.listings.length > 0 && <ul className="medicine-packages">
             {pharmacy.listings.map(listing => {
                 const { medicine } = listing;
                 const title = arabic ? medicine.name_ar || medicine.name_en : medicine.name_en || medicine.name_ar;
@@ -108,6 +108,7 @@ export default function PharmacyCard({ dedicatedSearch, pharmacy, busy, quantity
         </header>
         <button type="button" className="reference-offer-packages" aria-haspopup="dialog"
             onClick={() => { onHighlight(null); setOpened(true); }}>
+            {renderPackages && <span>{pharmacy.partial ? (arabic ? 'متوفر جزئيًا' : 'Partial stock') : (arabic ? 'متوفر بالكامل' : 'Full order')}</span>}
             {multiplePacks && <span className="search-price-prefix">{arabic ? 'ابتداءً من' : 'From'}</span>}
             {from && <strong className="reference-offer-price"><bdi>{new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO', {
                 style: 'currency', currency: from.currency, maximumFractionDigits: 3, minimumFractionDigits: 2,
@@ -130,7 +131,7 @@ export default function PharmacyCard({ dedicatedSearch, pharmacy, busy, quantity
             </div>
             <div className="offer-dialog-body">
                 <div className="offer-contact">{actions}</div>
-                {packages}
+                {renderPackages && opened ? renderPackages(() => dialog.current.close()) : packages}
             </div>
         </dialog>
     </article>;

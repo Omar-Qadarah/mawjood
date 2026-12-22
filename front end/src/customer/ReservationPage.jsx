@@ -21,6 +21,7 @@ import { readReservationDrafts, saveReservationDraft } from './reservationDraft'
 import ReservationDraftFeedback, { useReservationDraft } from './ReservationDraftFeedback';
 
 import MedicineResults from './MedicineResults';
+import CustomerSearchPage from './CustomerSearchPage';
 import PharmacyAvatar from './PharmacyAvatar';
 import { arabic, draftsCopy, displayPrice, language, reservationDetailsUrl } from './reservationLocale';
 
@@ -97,13 +98,7 @@ function ReservationPage({ prescriptionPage }) {
 
                 if (remainder.requires_review) return;
 
-                const matches = await searchPrescriptionPharmacies({
-                    items: remainder.items, page: 1, per_page: 9, exclude_pharmacy_ids: remainder.exclude_pharmacy_ids,
-                }, request.signal);
-                if (request.signal.aborted) return;
                 setConfirmedSearch(remainder.items);
-                setPrescriptionMatches(matches.data);
-                setMatchPage(matches.meta);
             } catch (exception) {
                 if (!request.signal.aborted) setError(exception.message);
             } finally {
@@ -195,6 +190,11 @@ function ReservationPage({ prescriptionPage }) {
     }
 
     function searchReviewedPrescription(items, page = 1, options = {}) {
+        if (continuedFromId) {
+            setConfirmedSearch(items);
+            updateCart([]);
+            return;
+        }
         if (items !== confirmedSearch) {
             updateCart([]);
             setPrescriptionMatches(null);
@@ -274,6 +274,21 @@ function ReservationPage({ prescriptionPage }) {
     const pharmacy = cart[0]?.listing.pharmacy;
     const pharmacyName = (arabic ? pharmacy?.name_ar || pharmacy?.name_en : pharmacy?.name_en) ?? '';
 
+    if (continuedFromId && confirmedSearch && !cart.length && user?.portal === 'customer') {
+        return <CustomerSearchPage continuation={{
+            items: confirmedSearch,
+            excluded: usedPharmacyIds,
+            onEdit(items) {
+                setPrescriptionDraft(items);
+                clearPrescriptionResults();
+            },
+            onChoose(lines, remaining) {
+                updateCart(lines, remaining);
+                window.scrollTo({ top: 0, behavior: 'instant' });
+            },
+        }} />;
+    }
+
     if (persistedDraft) return <main className="reservation-draft-page">
         {duplicateDialog}
         {user === undefined ? <Skeleton variant="detail" label={draftsCopy.loading} /> : user?.portal === 'customer' &&
@@ -310,7 +325,7 @@ function ReservationPage({ prescriptionPage }) {
             : user?.portal !== 'customer' ? null
             : <>
                 {prescriptionPage && loadingResume && <Skeleton variant="detail" />}
-                {prescriptionPage && !loadingResume && <div className="prescription-workflow" hidden={Boolean(review)}>
+                {prescriptionPage && !loadingResume && !(continuedFromId && confirmedSearch) && <div className="prescription-workflow" hidden={Boolean(review)}>
                     <Suspense fallback={<Skeleton variant="detail" />}>
                         <PrescriptionReview busy={busy} initialMedicines={prescriptionDraft}
                             onSearch={searchReviewedPrescription} onClearResults={clearPrescriptionResults}
@@ -400,7 +415,7 @@ function ReservationPage({ prescriptionPage }) {
                                     </li>;
                                 })}</ul>
                                 {prescriptionPage && !review && <button className="button secondary" type="button" disabled={busy}
-                                    onClick={() => updateCart([])}>Clear pharmacy selection</button>}
+                                    onClick={() => updateCart([])}>{tr('تغيير الصيدلية', 'Clear pharmacy selection')}</button>}
                             </section>
                             {review?.pickup_documents_required && <section className="panel reservation-panel reservation-booking-card">
                                 {reusePickupDocuments || pickupDocumentId

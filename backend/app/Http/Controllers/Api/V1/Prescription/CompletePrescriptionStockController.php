@@ -4,18 +4,23 @@ namespace App\Http\Controllers\Api\V1\Prescription;
 
 use App\Actions\Prescription\FindCompletePrescriptionStockAction;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Api\V1\Medicine\GroupedPharmacySearch;
 use App\Http\Requests\Api\V1\Prescription\SearchCompletePrescriptionRequest;
 use App\Http\Resources\Api\V1\Medicine\MedicineSearchResource;
 use Illuminate\Http\JsonResponse;
 
 class CompletePrescriptionStockController extends Controller
 {
-    public function __invoke(SearchCompletePrescriptionRequest $request, FindCompletePrescriptionStockAction $find): JsonResponse
+    public function __invoke(SearchCompletePrescriptionRequest $request, FindCompletePrescriptionStockAction $find, GroupedPharmacySearch $search): JsonResponse
     {
         $page = (int) $request->validated('page', 1);
         $perPage = (int) $request->validated('per_page', 10);
         $sort = $request->validated('sort', 'availability');
-        $result = $find->execute($request->validated('items'), $request->validated('exclude_pharmacy_ids', []));
+        $grouped = $request->validated('group_by') === 'pharmacy';
+        $result = $find->execute($request->validated('items'), $request->validated('exclude_pharmacy_ids', []), $grouped);
+        if ($grouped) {
+            return $search->respond($request, $result['pharmacies']->keyBy('pharmacy.id'));
+        }
         $matches = $result['pharmacies'];
         if ($sort !== 'availability') {
             $arabic = $request->validated('language') === 'ar';

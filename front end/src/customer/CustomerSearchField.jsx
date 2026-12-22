@@ -6,10 +6,11 @@ import CustomerIcon from './CustomerIcon.jsx';
 import SmartMedicineButton from './SmartMedicineButton.jsx';
 
 export default function CustomerSearchField({ language, scan = false, header = false, className = '', heroStyle = false,
-    scanHref, id, inputRef, value, onChange, onSubmit, onSmartSearch }) {
+    rememberSearch = true, scanHref, id, inputRef, value, onChange, onSubmit, onSmartSearch }) {
     const navigate = useNavigate();
-    const [terms, setTerms] = useState(loadRecent);
+    const [terms, setTerms] = useState(() => rememberSearch ? loadRecent() : []);
     function update(next) {
+        if (!rememberSearch) return;
         storeRecent(next);
         setTerms(next);
     }

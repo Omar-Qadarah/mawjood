@@ -23,16 +23,27 @@ final class GroupedPharmacySearch
 {
     public function __construct(private readonly FindMedicineMatchesAction $matches) {}
 
-    public function respond(Request $request): JsonResponse
+    public function respond(Request $request, ?Collection $prescription = null): JsonResponse
     {
         [$filters, $inStock, $noInsurance] = $this->pharmacyFilters($request);
         $now = now('Asia/Amman');
         $date = $now->toDateString();
         $term = $filters['search'] ?? null;
         $medicineId = $filters['medicine_id'] ?? null;
-        $browsing = $term === null && $medicineId === null;
+        $browsing = $prescription === null && $term === null && $medicineId === null;
         $directory = $browsing && $request->boolean('browse_pharmacies');
         [$catalog, $available] = $this->pharmacyInventoryFilters($term, $medicineId, $date, $inStock);
+        if ($prescription !== null) {
+            $complete = $prescription->filter(fn ($match) => $match['matched_lines'] === count($match['items']));
+            if ($request->boolean('in_stock')) {
+                $prescription = $complete;
+            }
+            $ids = $prescription->flatMap(fn ($match) => collect($match['items'])
+                ->flatMap(fn ($line) => $line['packages']->pluck('id')))->unique()->values()->all();
+            $catalog = fn ($items) => $items->whereIntegerInRaw('inventory_items.id', $ids);
+            // Recommended order ranks a full prescription ahead of partial stock.
+            $available = fn ($items) => $items->whereIntegerInRaw('inventory_items.pharmacy_id', $complete->keys()->all());
+        }
         $base = Pharmacy::query()->searchable()
             ->when(! $directory || $inStock, fn ($query) => $query->whereHas('inventoryItems', $catalog))
             ->withExists(['inventoryItems as has_available_medicine' => $available])
@@ -107,6 +118,20 @@ final class GroupedPharmacySearch
         }
 
         [$page, $data] = $this->pharmacyListings($query, $catalog, $now, $filters['per_page'] ?? 10, $request);
+        if ($prescription !== null) {
+            $data = $data->map(function (array $row) use ($prescription) {
+                $match = $prescription->get($row['id']);
+                $listings = $row['listings']->keyBy('id');
+                $row['partial'] = $match['matched_lines'] < count($match['items']);
+                $row['prescription_items'] = array_map(fn ($line) => [
+                    ...$line,
+                    'packages' => $line['packages']->pluck('id')->map(fn ($id) => $listings->get($id))->filter()->values(),
+                ], $match['items']);
+
+                return $row;
+            });
+        }
+
         return $this->groupedResponse($page, $data, $scope, $address !== null, 'pharmacies', $locations, $location, $mapPoints, $matches);
     }
 

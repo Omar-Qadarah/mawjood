@@ -222,6 +222,14 @@ class CreateReservationTest extends TestCase
         $saved = $this->getJson(self::ENDPOINT.'/'.$id)->assertOk()->assertJsonPath('data.prescription_remainder.items', $remainder)->json('data.prescription_remainder');
         $this->getJson(self::ENDPOINT)->assertOk()->assertJsonPath('data.0.can_resume_prescription', true);
 
+        $this->postJson('/api/v1/prescriptions/pharmacies', [
+            'group_by' => 'pharmacy', 'items' => $saved['items'], 'exclude_pharmacy_ids' => $saved['exclude_pharmacy_ids'],
+            'include_map' => true, 'in_stock' => '0', 'sort' => 'rating', 'radius' => 'all',
+        ])->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $secondPharmacy->id)
+            ->assertJsonPath('data.0.prescription_items.0.selected_listing_id', $listing->id)
+            ->assertJsonPath('data.0.prescription_items.0.quantity', 2)
+            ->assertJsonCount(1, 'map_points')->assertJsonPath('map_points.0.id', $secondPharmacy->id);
+
         $followup = $this->payload($listing, 2) + ['continued_from_reservation_id' => $id, 'continuation_version' => $saved['version']];
         $followup['idempotency_key'] = 'continuation';
         $samePharmacy = array_replace($followup, $this->payload($tablets, 1), ['idempotency_key' => 'same-site']);

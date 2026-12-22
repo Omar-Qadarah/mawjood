@@ -4,6 +4,7 @@ import { displayEmail, isPlaceholderEmail } from '../../displayEmail.js';
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
 import { citiesByRegion, cityLabel, days, regionLabel, weeklySlots } from './pharmacyData.js';
 import PharmacyPhotoField from './PharmacyPhotoField.jsx';
+import InsurerPicker from './InsurerPicker.jsx';
 import TimeField from '../../components/fields/TimeField.jsx';
 
 const Map = lazy(() => import('./PharmacyLocationMap.jsx'));
@@ -163,11 +164,8 @@ export default function PharmacyEditor({ language, theme, site, review, companie
                     {companiesLoading ? <Skeleton variant="compact" label={t('جارٍ تحميل شركات التأمين…','Loading insurance companies…')} />
                     : companiesError ? <div><Toast error>{t('تعذّر تحميل شركات التأمين.','Could not load insurance companies.')}</Toast>
                         <button type="button" className="today-outline" onClick={onRetryCompanies}>{t('إعادة المحاولة','Try again')}</button></div>
-                    : companies.length ? <div className="managed-insurers">{companies.map(company => <label key={company.id}>
-                        <input type="checkbox" checked={(form.insurer_ids || []).includes(company.id)} onChange={event => {
-                            const ids = form.insurer_ids || [];
-                            set({ insurer_ids: event.target.checked ? [...ids,company.id] : ids.filter(id => id !== company.id) });
-                        }} /><span>{company.name}</span></label>)}</div>
+                    : companies.length ? <InsurerPicker companies={companies} language={language}
+                        value={form.insurer_ids || []} onChange={insurer_ids => set({ insurer_ids })} />
                         : <p>{t('لا توجد شركات تأمين متاحة.', 'No insurance companies available.')}</p>}
                     {!admin && !site && <><button type="button" className="today-outline" aria-expanded={pickInsurer} onClick={() => setPickInsurer(!pickInsurer)}>
                         {t('طلب إضافة شركة تأمين','Suggest an insurer')}</button>

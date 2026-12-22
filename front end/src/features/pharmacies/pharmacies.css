@@ -109,9 +109,38 @@
 :is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-photo-adjust label { display:grid; grid-template-columns:56px 1fr; align-items:center; font-size:11px; }
 :is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-photo-adjust input { min-width:0; width:100%; }
 :is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-hours-row { display:grid; grid-template-columns:minmax(55px,1fr) minmax(72px,1fr) minmax(72px,1fr); align-items:center; gap:5px; padding-block:3px; }
-:is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-insurers { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px 12px; margin-block-end:8px; }
-:is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-insurers label { display:grid; grid-template-columns:16px minmax(0,1fr); gap:6px; align-items:start; }
-:is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-insurers input { width:16px; height:16px; margin:2px 0 0; accent-color:var(--managed-text); }
+:is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-hours-row .time-field > input { min-block-size:44px; }
+.managed-hours-row .time-field .time-field-trigger { min-block-size:0; block-size:100%; inset-block:0; }
+.managed-hours-row .time-field-trigger svg { display:block; }
+.managed-form-scroll fieldset:has(.managed-hours-row) { container-type:inline-size; }
+@container (width < 305px) {
+    :is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-hours-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .managed-hours-row > span { grid-column:1 / -1; }
+}
+.insurer-picker { margin-block-end:8px; color:var(--managed-text); }
+.insurer-tools, .insurer-pages { display:flex; flex-wrap:wrap; gap:6px; margin-block:8px; }
+.managed-form-scroll .insurer-picker .insurer-tools input[type=search] {
+    flex:2 1 240px; width:100%; min-width:0; min-height:40px; padding:6px 12px; box-sizing:border-box;
+    border:1px solid var(--managed-line); border-radius:8px; color:inherit; background:var(--managed-surface); font:inherit;
+}
+.managed-form-scroll .insurer-picker :is(.insurer-tools,.insurer-pages) :is(button,select) {
+    width:auto; flex:1 1 auto; min-height:40px; padding:5px 8px; border:1px solid var(--managed-line);
+    border-radius:8px; background:var(--managed-surface); color:inherit; font:inherit; cursor:pointer;
+}
+.managed-form-scroll .insurer-picker .insurer-pages button:disabled { opacity:.5; cursor:default; }
+.managed-form-scroll .insurer-picker .insurer-pages select { text-align:center; }
+.managed-form-scroll .insurer-picker .insurer-tools button[aria-pressed=true] { background:var(--managed-text); color:var(--managed-surface); }
+.insurer-picker .managed-insurers {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:5px;
+    padding:2px;
+}
+.insurer-picker .managed-insurers label {
+    display:flex; align-items:center; gap:9px; padding:7px 10px; min-height:42px; box-sizing:border-box;
+    border:1px solid var(--managed-line); border-radius:8px; cursor:pointer; overflow-wrap:anywhere;
+}
+.insurer-picker .managed-insurers label:hover { background:var(--managed-tray); }
+.insurer-picker .managed-insurers label:has(:checked) { border-color:#15965e; background:rgb(21 150 94 / 10%); }
+.insurer-picker .managed-insurers input { flex:none; width:17px; height:17px; margin:0; accent-color:#07814b; }
 :is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-editor-footer { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; padding-block-start:7px; border-block-start:1px solid var(--managed-line); }
 :is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-error { color:var(--danger-text); }
 :is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-location-picker { display:grid; gap:6px; margin-block-end:10px; }

@@ -100,6 +100,8 @@ test('customer, owner and admin see reservation changes without navigation', asy
             pages.push(archive);
         }
         for (const page of pages) expect(await page.evaluate(() => window.stillHere)).toBe(true);
+        // Release the shared demo listing before the checkout tests reserve it again.
+        await api(customer, '/reservations/' + booking.id + '/cancel', 'POST', { reason: 'ordered_by_mistake' });
     } finally {
         await Promise.all(contexts.map(context => context.close()));
     }
