@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Actions\Inventory\RecordStockMovementAction;
+use App\Actions\Pharmacy\OrderOwnerPage;
 use App\Actions\Pharmacy\ReadOwnerTable;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\SaveInventoryListingRequest;
@@ -26,7 +27,7 @@ class InventoryController extends Controller
         $filters = $request->validate([
             'pharmacy_id' => ['nullable', 'integer', 'min:1', 'exists:pharmacies,id'],
             'view' => $request->routeIs('api.v1.pharmacy-operations.inventory-items.index')
-                ? ['sometimes', 'in:table'] : ['prohibited'],
+                ? ['sometimes', 'in:table,window'] : ['prohibited'],
             'reference' => $request->routeIs('api.v1.pharmacy-operations.inventory-items.index')
                 ? ['sometimes', 'regex:/^[0-9]{1,20}$/D'] : ['prohibited'],
             'search' => ['nullable', 'string', 'max:150'],
@@ -89,7 +90,13 @@ class InventoryController extends Controller
             'price' => 'selling_price', 'listing' => 'is_listed', 'available' => 'available_quantity', 'batches' => 'batches_count',
         ]);
 
-        return InventoryItemResource::collection($items->orderBy('pharmacy_id')->orderBy('id')->paginate(AdminPageSize::fromRequest($request, 10))->withQueryString());
+        if (($filters['view'] ?? null) === 'window') {
+            OrderOwnerPage::apply($items, $request, true);
+        } else {
+            $items->orderBy('pharmacy_id')->orderBy('id');
+        }
+
+        return InventoryItemResource::collection($items->paginate(AdminPageSize::fromRequest($request, 10))->withQueryString());
     }
 
     public function store(SaveInventoryListingRequest $request, RecordStockMovementAction $movement): JsonResponse

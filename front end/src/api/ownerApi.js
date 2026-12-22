@@ -1,5 +1,5 @@
 import useLiveRead from '../hooks/useLiveRead.js';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { request } from '../services/laravel.js';
 
 const operations = '/pharmacy-operations';
@@ -61,16 +61,6 @@ function listing(row) {
         })) };
 }
 
-function archiveRow(row) {
-    const total = row.total ?? row.packages.reduce((sum, item) => sum + item.quantity * Number(item.unit_price), 0);
-    return {
-        id: row.id, code: row.code, pharmacyId: row.pharmacy_id, state: row.status,
-        region: row.governorate, dateKey: ammanDate(row.created_at), total: Number(total).toFixed(3),
-        paymentStatus: row.payment_status, refundStatus: row.refund_status,
-        medicines: row.packages.map(item => ({ name: label(item) })),
-    };
-}
-
 async function pages(path, query, signal, transform) {
     const size = path === '/stock-movements' ? 100 : 500;
     const result = [];
@@ -107,23 +97,38 @@ export function useOwnedPharmacies(enabled, revision = 0) {
     })), 'sites');
 }
 
-export function useOwnerRecords({ enabled, screen, pharmacies, activePharmacy, medicineId, revision, payment, pagination, reference }) {
+export function useOwnerRecords({ enabled, screen, pharmacies, activePharmacy, medicineId, revision, payment, pagination }) {
     const ids = pharmacies.filter(pharmacy => !activePharmacy || String(pharmacy.id) === String(activePharmacy)).map(site => site.id);
     const path = screen === 'inventory' ? '/inventory-items' : screen === 'stock-history' ? '/stock-movements' : '/reservations';
-    const key = JSON.stringify([screen, ids, medicineId, revision, payment, pagination, reference]);
+    const key = JSON.stringify([screen, ids, medicineId, revision, payment, pagination]);
+    const nextPage = useRef(null);
+    const windowed = pagination?.view === 'window';
+    const pageKey = page => JSON.stringify([screen, ids, revision, payment, pagination?.params, pagination?.size, page]);
+    const readPage = async (page, signal) => {
+        const query = {
+            ...pagination.params, page, per_page: pagination.size, view: pagination.view,
+            ...(screen === 'reservations' && payment ? { payment } : {}),
+            ...(activePharmacy ? { pharmacy_id: activePharmacy } : { all_owned: 1 }),
+        };
+        const response = await api(path, { query, signal });
+        return { items: response.data.map(screen === 'inventory' ? listing : reservation),
+            pages: response.meta.last_page, total: response.meta.total };
+    };
     const records = useRequest(enabled && ids.length > 0, key, async signal => {
-        const query = { reference, ...(screen === 'reservations' && payment ? { payment } : {}), ...(activePharmacy ? { pharmacy_id: activePharmacy } : { all_owned: 1 }),
+        if (pagination) {
+            const cached = nextPage.current;
+            nextPage.current = null;
+            if (windowed && cached?.key === pageKey(pagination.page) && cached.expires > Date.now()) {
+                return cached.data;
+            }
+            return readPage(pagination.page, signal);
+        }
+        const query = {
+            ...(activePharmacy ? { pharmacy_id: activePharmacy } : { all_owned: 1 }),
             ...(screen === 'stock-history' && medicineId ? { inventory_item_id: medicineId }
                 : screen === 'today' ? { include_priorities: 1, today: 1 } : {}),
         };
-        const transform = screen === 'inventory' ? listing : screen === 'stock-history' ? null : reservation;
-        if (pagination) {
-            const response = await api(path, { query: { ...query, page: pagination.page, per_page: pagination.size, view: pagination.view }, signal });
-            return { items: response.data.map(transform), pages: response.meta.last_page, total: response.meta.total };
-        }
-        const compact = screen === 'inventory' || screen === 'reservations';
-        const data = await pages(path, compact ? { ...query, view: 'table' } : query, signal,
-            screen === 'reservations' ? archiveRow : transform);
+        const data = await pages(path, query, signal, screen === 'stock-history' ? null : reservation);
         if (ids.length > 1 && screen !== 'stock-history') {
             const groups = new Map(ids.map(id => [id, []]));
             for (const row of data) groups.get(row.pharmacyId).push(row);
@@ -142,6 +147,23 @@ export function useOwnerRecords({ enabled, screen, pharmacies, activePharmacy, m
         }
         return data;
     }, screen === 'inventory' || screen === 'stock-history' ? 'inventory' : 'reservations');
+    useEffect(() => {
+        if (!windowed || !records.data || pagination.page >= records.data.pages) return;
+        const controller = new AbortController();
+        const page = pagination.page + 1;
+        const timer = setTimeout(() => {
+            if (document.hidden || navigator.connection?.saveData) return;
+            readPage(page, controller.signal).then(data => {
+                if (!controller.signal.aborted) {
+                    nextPage.current = { key: pageKey(page), data, expires: Date.now() + 10000 };
+                }
+            }).catch(() => { /* Navigation retries a failed prefetch normally. */ });
+        }, 250);
+        return () => {
+            clearTimeout(timer);
+            controller.abort();
+        };
+    }, [key, records.data, windowed]);
     return pagination ? { ...records, data: records.data?.items, pages: records.data?.pages, total: records.data?.total } : records;
 }
 

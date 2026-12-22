@@ -51,6 +51,18 @@ class InventoryItem extends Model
         return $query->where(self::availableQuantityQuery($date), '<=', self::LOW_STOCK_THRESHOLD);
     }
 
+    public function scopeStockState(Builder $query, string $state, string $date): Builder
+    {
+        $query->where('is_listed', $state !== 'paused');
+
+        return match ($state) {
+            'paused' => $query,
+            'out' => $query->where(self::availableQuantityQuery($date), '<=', 0),
+            'low' => $query->lowStock($date)->where(self::availableQuantityQuery($date), '>', 0),
+            'available' => $query->where(self::availableQuantityQuery($date), '>', self::LOW_STOCK_THRESHOLD),
+        };
+    }
+
     public function stockStatus(): string
     {
         $available = (int) $this->available_quantity;

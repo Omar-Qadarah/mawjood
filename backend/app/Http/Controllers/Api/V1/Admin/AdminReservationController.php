@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Actions\Pharmacy\OrderOwnerPage;
 use App\Actions\Pharmacy\ReadOwnerTable;
 use App\Actions\Reservation\CancelReservationAction;
 use App\Actions\Reservation\CompleteReservationAction;
@@ -44,7 +45,7 @@ class AdminReservationController extends Controller
             'date_basis' => $ownerView ? ['prohibited'] : ['nullable', Rule::in(['created', 'completed'])],
             'has_service_fee' => $ownerView ? ['prohibited'] : ['sometimes', 'boolean'],
             'deadline' => ['nullable', Rule::in($ownerView ? ['upcoming', 'awaiting_response'] : ['upcoming'])],
-            'view' => ['nullable', Rule::in($ownerView ? ['week', 'pending_codes', 'priorities', 'table'] : ['bookers', 'week'])],
+            'view' => ['nullable', Rule::in($ownerView ? ['week', 'pending_codes', 'priorities', 'table', 'window'] : ['bookers', 'week'])],
             'day' => ['sometimes', 'required', 'date_format:Y-m-d'],
             'customer_id' => $ownerView ? ['prohibited'] : ['nullable', 'integer', 'min:1'],
             'issue' => $ownerView ? ['nullable', Rule::in(['blocked_stock'])] : ['prohibited'],
@@ -200,6 +201,8 @@ class AdminReservationController extends Controller
                 'reservation' => 'id',
                 'booked_at' => $byCompletion ? 'status_changed_at' : 'created_at',
                 'pharmacy_ar' => DB::raw('(SELECT name_ar FROM pharmacies WHERE pharmacies.id = reservations.pharmacy_id)'),
+            ]),
+            ...(!$ownerView || ($filters['view'] ?? null) === 'window' ? [
                 'payment' => DB::query()->selectRaw("COALESCE(
                     (SELECT CASE expiry_refund_status
                         WHEN 'succeeded' THEN 'card_refunded'
@@ -214,13 +217,15 @@ class AdminReservationController extends Controller
                         WHEN reservations.status = ? THEN 'cash_paid'
                     END
                 )", [ReservationStatus::Confirmed->value, now(), ReservationStatus::Completed->value]),
-            ]),
+            ] : []),
             'pharmacy' => \Illuminate\Support\Facades\DB::raw('(SELECT name_en FROM pharmacies WHERE pharmacies.id = reservations.pharmacy_id)'),
             'status' => 'status',
             'deadline' => \Illuminate\Support\Facades\DB::raw("CASE WHEN status = 'pending' OR (status = 'expired' AND pickup_deadline IS NULL) THEN response_deadline WHEN status IN ('confirmed', 'expired') THEN pickup_deadline END"),
         ]);
 
-        if ($ownerView && ($filters['view'] ?? null) === 'priorities') {
+        if ($ownerView && ($filters['view'] ?? null) === 'window') {
+            OrderOwnerPage::apply($reservations, $request, false);
+        } elseif ($ownerView && ($filters['view'] ?? null) === 'priorities') {
             $deadline = "CASE WHEN status = 'pending' THEN response_deadline ELSE pickup_deadline END";
             $reservations->reorder()->orderByRaw("($deadline) IS NULL, $deadline, id");
         } else {

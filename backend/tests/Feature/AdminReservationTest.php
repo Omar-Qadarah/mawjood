@@ -60,6 +60,19 @@ class AdminReservationTest extends TestCase
             ->assertJsonPath('data.0.pharmacy_id', $reservation->pharmacy_id);
         foreach (['reservations', 'inventory-items'] as $endpoint) {
             $this->getJson($base.$endpoint.'?view=table&pharmacy_id='.$other->id)->assertForbidden();
+            $this->getJson($base.$endpoint.'?view=window&pharmacy_id='.$other->id)->assertForbidden();
+            $this->getJson($base.$endpoint.'?view=window&all_owned=1&column=unknown')->assertUnprocessable();
+        }
+        $window = $base.'reservations?all_owned=1&view=window';
+        $this->getJson($window.'&term=FOREIGN1')->assertOk()->assertJsonPath('meta.total', 0);
+        $this->getJson($window.'&term=%23'.$reservation->id)->assertOk()->assertJsonPath('meta.total', 1);
+        foreach (['total', 'status&ranks[]=pending', 'payment&sort=payment', 'region&ranks[]=Amman'] as $column) {
+            $this->getJson($window.'&column='.$column)->assertOk()->assertJsonPath('data.0.id', $reservation->id);
+        }
+        $inventory = $base.'inventory-items?all_owned=1&view=window';
+        foreach (['medicine', 'available', 'pharmacy'] as $column) {
+            $this->getJson($inventory.'&column='.$column.'&term=%23'.$ownedItem->id)
+                ->assertOk()->assertJsonPath('data.0.pharmacy.id', $reservation->pharmacy_id);
         }
         $week = $base.'reservations?all_owned=1&view=week';
         $days = $this->getJson($week)->assertOk()->assertJsonCount(7, 'week.days')

@@ -120,17 +120,28 @@ export default function OwnerWorkspace({
     }, [language, screen]);
     const sites = useOwnedPharmacies(live, sitesVersion);
     const pharmacyOptions = live ? sites.data || [] : (recordView || dashboard ? archivePharmacies : pharmacies);
-    // Local search, sorting and multi-site grouping need the complete matching set.
-    const singleSite = Boolean(activePharmacy) || pharmacyOptions.length === 1;
-    const paged = live && singleSite && !query && !state.order && (
-        (inventory && !stockFilters.pharmacy && !stockFilters.status) ||
-        (archive && !filters.pharmacy && !filters.region && !filters.status && !filters.from && !filters.to)
-    );
+    const regionOptions = live ? Object.fromEntries(Object.values(governorates).map(region => [
+        ({ 'Al Balqa': 'Balqa', 'Ma’an': 'Maan', "Ma'an": 'Maan', 'Tafilah': 'Tafileh' })[region.en] || region.en, region,
+    ])) : governorates;
+    const paged = live && (inventory || archive);
+    const column = state.order ? state.sort : undefined;
+    const labels = column === 'region' ? regionOptions : column === 'status' ? reservationStatuses : null;
+    const ranks = labels ? Object.keys(labels).sort((a, b) =>
+        labels[a][language].localeCompare(labels[b][language], language)) : undefined;
+    const params = {
+        term: query || undefined, locale: language, column, ranks,
+        descending: state.order < 0 ? 1 : 0,
+        ...(column === 'payment' ? { sort: 'payment', direction: state.order < 0 ? 'desc' : 'asc' } : {}),
+        ...(inventory ? { availability: stockFilters.status || undefined } : {
+            status: filters.status || undefined, governorate: filters.region || undefined,
+            from: filters.from || undefined, to: filters.to || undefined,
+        }),
+    };
     const priorityList = live && weekly && !todayRegion;
     const pagination = priorityList ? { view: 'priorities', page: priorityPage || 1, size: priorityPage ? 10 : 5 }
-        : paged ? { page: state.page, size: state.size } : null;
-    const reference = (archive || inventory) && /^#[0-9]{1,20}$/.test(query) ? query.slice(1) : undefined;
-    const records = useOwnerRecords({ reference, pagination, payment: filters.payment, enabled: live && !dashboard && !myPharmacies && !accountProfile, screen, pharmacies: pharmacyOptions, activePharmacy, medicineId, revision });
+        : paged ? { view: 'window', page: state.page, size: state.size, params } : null;
+    const listSite = inventory ? stockFilters.pharmacy : archive ? filters.pharmacy : '';
+    const records = useOwnerRecords({ pagination, payment: filters.payment, enabled: live && !dashboard && !myPharmacies && !accountProfile, screen, pharmacies: pharmacyOptions, activePharmacy: activePharmacy || listSite, medicineId, revision });
     const selection = useOwnerDetail({ enabled: live && !movements && !dashboard && !myPharmacies && !accountProfile, inventory, selected, revision: revision + detailRevision });
     const apiError = sites.error || records.error;
     const busy = loading || Boolean(sites.loading || records.loading);
@@ -138,20 +149,17 @@ export default function OwnerWorkspace({
     const scoped = useMemo(() => inventory || movements ? []
         : live ? records.data || [] : (archive ? archiveData : reservations).filter(inActivePharmacy),
     [inventory, movements, live, records.data, archive, archiveData, reservations, activePharmacy]);
-    const regionOptions = live ? Object.fromEntries(Object.values(governorates).map(region => [
-        ({ 'Al Balqa': 'Balqa', 'Ma’an': 'Maan', "Ma'an": 'Maan', 'Tafilah': 'Tafileh' })[region.en] || region.en, region,
-    ])) : governorates;
     const regionName = key => regionOptions[key]?.[language] || key || '—';
     const matchesTodayRegion = item => !todayRegion || item.region === todayRegion || item.region === regionOptions[todayRegion]?.en;
     const hasFilters = Object.values(filters).some(Boolean);
     const pickupDay = live && !archive && tab === 'confirmed' && scoped.length ? ammanDate(Date.now()) : null;
-    const filtered = useMemo(() => scoped.filter(item => {
+    const filtered = useMemo(() => paged ? scoped : scoped.filter(item => {
         if (archive) return matchesFilters(item, filters) && matchesReservationQuery(item, query);
         if (item.state !== tab || !matchesTodayRegion(item)) return false;
         if (pickupDay && item.pickupDate !== pickupDay) return false;
         if (issuesOnly && tab === 'pending' && !stockIssue(item)) return false;
         return matchesReservationQuery(item, query);
-    }), [scoped, archive, filters, query, tab, todayRegion, pickupDay, issuesOnly]);
+    }), [paged, scoped, archive, filters, query, tab, todayRegion, pickupDay, issuesOnly]);
     const sortKeys = {
         reservation: item => item.code || '#' + item.id,
         package: item => item.medicines.map(medicine => medicine.name[language]).join(' '),
@@ -164,19 +172,19 @@ export default function OwnerWorkspace({
     [inventory, movements, live, records.data, stock.items, activePharmacy]);
     const names = useMemo(() => new Map(pharmacyOptions.map(site => [String(site.id), site.name[language]])), [pharmacyOptions, language]);
     const pharmacyName = id => names.get(String(id)) || '';
-    const visibleStock = useMemo(() => inventory
+    const visibleStock = useMemo(() => paged ? scopedStock : inventory
         ? scopedStock.filter(item => matchesStockFilters(item, stockFilters) && stockQuery(item, query)) : [],
-    [inventory, scopedStock, stockFilters, query]);
+    [paged, inventory, scopedStock, stockFilters, query]);
     const stockSort = {
         medicine: item => medicineFor(item).name[language] + ' ' + medicineFor(item).pack[language],
         pharmacy: item => pharmacyName(item.pharmacyId),
         available: item => stockFacts(item).available,
     };
     const entries = inventory ? visibleStock : filtered;
-    const sorted = useMemo(() => !state.order && screen === 'today'
+    const sorted = useMemo(() => paged ? entries : !state.order && screen === 'today'
         ? [...entries].sort((a, b) => sortKeys.deadline(a) - sortKeys.deadline(b))
         : sortRows(entries, (inventory ? stockSort : sortKeys)[state.sort], state.order, language),
-    [entries, inventory, screen, tab, state.sort, state.order, language, names, selection.data]);
+    [paged, entries, inventory, screen, tab, state.sort, state.order, language, names, selection.data]);
     const pages = records.pages ?? Math.max(1, Math.ceil(sorted.length / state.size));
     const page = Math.min(state.page, pages), start = (page - 1) * state.size;
     const visible = paged ? sorted : sorted.slice(start, start + state.size);
