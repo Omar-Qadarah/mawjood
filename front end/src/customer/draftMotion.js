@@ -6,13 +6,17 @@ export function draftOrigin(button) {
     const rect = image?.getBoundingClientRect();
     const source = image?.naturalWidth && rect.width && rect.bottom > 0 && rect.top < innerHeight
         ? rect : button.getBoundingClientRect();
-    return { src: image?.naturalWidth ? image.currentSrc : '', x: source.left + source.width / 2, y: source.top + source.height / 2 };
+    const trigger = button.closest('.reference-offer')?.querySelector('.reference-offer-packages') ?? button;
+    return { trigger, src: image?.naturalWidth ? image.currentSrc : '', x: source.left + source.width / 2, y: source.top + source.height / 2 };
 }
 
 export function flyToDraft(origin, label) {
     if (!origin || !label || reduce()) return;
     const target = label.closest('.mw-toast')?.querySelector('svg');
     if (!target) return;
+    const trigger = origin.trigger;
+    trigger.classList.remove('draft-confirmed');
+    const feedback = requestAnimationFrame(() => trigger.classList.add('draft-confirmed'));
     const bounds = target.getBoundingClientRect();
     const dx = bounds.left + bounds.width / 2 - origin.x;
     const dy = bounds.top + bounds.height / 2 - origin.y;
@@ -41,5 +45,11 @@ export function flyToDraft(origin, label) {
     const pulse = target.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.23)' }, { transform: 'scale(1)' }],
         { id: 'draft-arrival', delay: 315, duration: 190 });
     flight.onfinish = () => chip.remove();
-    return () => { flight.cancel(); pulse.cancel(); chip.remove(); };
+    return () => {
+        cancelAnimationFrame(feedback);
+        trigger.classList.remove('draft-confirmed');
+        flight.cancel();
+        pulse.cancel();
+        chip.remove();
+    };
 }

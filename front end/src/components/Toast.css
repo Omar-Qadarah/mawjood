@@ -108,7 +108,7 @@
     .mw-toast-copy strong { font-size: 13px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-    .mw-toast { animation: toast-enter .18s ease-out; }
+    .mw-toast { animation: toast-enter .29s cubic-bezier(.21,.92,.35,1.25); }
     .mw-toast-timer {
         position: absolute;
         inset: auto 0 0;
@@ -119,5 +119,10 @@
     }
     .mw-toast-timer:dir(rtl) { transform-origin: right; }
     @keyframes toast-countdown { to { transform: scaleX(0); } }
-    @keyframes toast-enter { from { opacity: 0; transform: translateY(-6px); } }
+    @keyframes toast-enter { from { opacity: 0; transform: translateY(-9px) scale(.98); } }
+    .mw-toast[data-tone=success] > svg path {
+        stroke-dasharray: 32;
+        animation: toast-check 320ms ease-out;
+    }
+    @keyframes toast-check { from { stroke-dashoffset: 32; } }
 }

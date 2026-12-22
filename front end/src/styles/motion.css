@@ -1,0 +1,73 @@
+.metric-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.nav-indicator { display: none; }
+@media (hover: hover) and (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+    .reference-navigation ul { position: relative; }
+    .reference-navigation .nav-indicator {
+        display: block; position: absolute; left: 0; bottom: 0; width: 22px; height: 2px;
+        pointer-events: none; opacity: 0; background: var(--reference-green); border-radius: 2px;
+        transition: transform .22s ease-out, opacity .15s ease;
+    }
+    :is(.pharmacy-inventory-card, .medicine-catalog-card) {
+        transition: translate .18s ease, box-shadow .18s ease;
+    }
+    :is(.pharmacy-inventory-card, .medicine-catalog-card):hover {
+        translate: 0 -2px;
+        box-shadow: 0 7px 18px rgb(0 0 0 / 10%);
+    }
+    :is(.reference-header, .medicine-actions, .owner-today-actions, .modal-header) button > svg {
+        transition: scale .16s ease;
+    }
+    :is(.reference-header, .medicine-actions, .owner-today-actions, .modal-header) button:hover > svg {
+        scale: 1.09;
+    }
+}
+@media (prefers-reduced-motion: no-preference) {
+    dialog.owner-stock-dialog[open], dialog.admin-dialog[open], dialog.owner-today-document[open], dialog.reference-dialog[open]:not(.smart-search-dialog), .modal-card {
+        animation: mw-dialog-in .18s ease-out;
+    }
+    @keyframes mw-dialog-in { from { opacity: 0; scale: .975; } }
+    .smart-medicine-control button[aria-busy=true] svg {
+        animation: mw-thinking .8s ease-in-out infinite alternate;
+    }
+    @keyframes mw-thinking { to { rotate: 12deg; scale: .86; opacity: .62; } }
+    body:has(.mw-route-progress) .reference-header .reference-mark {
+        animation: mw-brand .72s .12s ease-in-out infinite alternate;
+    }
+    @keyframes mw-brand { to { translate: 0 -3px; rotate: -7deg; } }
+    :is(.admin-primary, .owner-today-primary, .pharmacy-profile-primary, .medicine-add, .customer-booking-button) {
+        position: relative;
+        isolation: isolate;
+    }
+    :is(.admin-primary, .owner-today-primary, .pharmacy-profile-primary, .medicine-add, .customer-booking-button):enabled::after {
+        content: '';
+        position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+        background: currentColor; opacity: 0; clip-path: circle(75%);
+        transition: clip-path .32s ease-out, opacity .32s ease-out;
+    }
+    :is(.admin-primary, .owner-today-primary, .pharmacy-profile-primary, .medicine-add, .customer-booking-button):enabled:active::after {
+        opacity: .17; clip-path: circle(12%); transition: none;
+    }
+    .admin-circular-disc, .overview-plot > svg, .overview-pie-disc, .overview-styled-bars {
+        animation: mw-plot .42s ease-out;
+    }
+    @keyframes mw-plot { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+    :is(.admin-review-badge,.customer-booking-status,.owner-portal-badge)[data-status] {
+        transition: color .2s ease, background-color .2s ease;
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .draft-confirmed { position: relative; }
+    .draft-confirmed::before {
+        content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+        background: #087846 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M5 12l4 4L19 6' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center no-repeat;
+        animation: draft-confirm .84s ease-out both;
+    }
+    @keyframes draft-confirm {
+        from { opacity: 0; scale: .96; }
+        18%, 72% { opacity: 1; scale: 1; }
+        to { opacity: 0; }
+    }
+    .mw-toast-detail [aria-label][dir=ltr] { animation: draft-quantity .26s .3s ease-out; }
+    @keyframes draft-quantity { 50% { scale: 1.14; } }
+}
