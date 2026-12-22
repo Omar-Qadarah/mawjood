@@ -84,10 +84,13 @@ export default function useDashboardLayout(editing, rtl, config = ownerBoard) {
 
     useEffect(() => {
         const element = board.current;
-        const observer = new ResizeObserver(([entry]) => setMeasured({
-            width: entry.contentRect.width,
-            compact: element.closest(config.container).clientWidth < config.compactWidth,
-        }));
+        const observer = new ResizeObserver(([entry]) => {
+            const container = element.closest(config.container);
+            if (!container || !element.isConnected) return;
+            const width = entry.contentRect.width;
+            const compact = container.clientWidth < config.compactWidth;
+            setMeasured(current => current.width === width && current.compact === compact ? current : { width, compact });
+        });
         observer.observe(element);
         return () => observer.disconnect();
     }, [config]);

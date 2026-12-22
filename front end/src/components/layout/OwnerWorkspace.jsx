@@ -705,7 +705,7 @@ export default function OwnerWorkspace({
                                     {tab === 'pending' ? t('عرض استلامات اليوم', 'View today’s pickups') : t('عرض الحجوزات التي تحتاج إلى رد', 'View reservations that need a response')}
                                 </button>}
                         </div>}
-                        items={sorted} renderRow={item => inventory
+                        busy={busy} items={sorted} renderRow={item => inventory
                             ? <InventoryRow key={item.id} item={item} photo={live ? item.photo : stock.photos[item.medicineId]}
                                 {...{ selected, language, digits, t, pharmacyName, select, openStockEditor }} />
                             : <OwnerReservationRow key={item.id} item={item} code={sortKeys.reservation(item)}

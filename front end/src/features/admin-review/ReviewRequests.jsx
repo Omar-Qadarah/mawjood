@@ -1,3 +1,4 @@
+import useRowMotion from '../../components/table/useRowMotion';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -62,6 +63,7 @@ export default function ReviewRequests({ language, header, governorate, onClearG
     const selectedId = selected?.id;
     const fetchDetail = useCallback(signal => loadReview(selectedId, signal), [selectedId]);
     const list = useReviewData(JSON.stringify([filters, revision]), fetchList);
+    useRowMotion(rows, list?.data?.data, JSON.stringify(filters));
     const request = useReviewData(selectedId ? selectedId + ':' + detailRevision : null, fetchDetail);
     const meta = list?.data?.meta;
     const detail = decision?.id === selectedId ? decision : request?.data;

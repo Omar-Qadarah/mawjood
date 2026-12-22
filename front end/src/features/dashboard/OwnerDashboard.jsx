@@ -1,3 +1,4 @@
+import MetricCount from './MetricCount';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import DashboardCardEditor from './DashboardCardEditor.jsx';
@@ -93,7 +94,7 @@ export default function OwnerDashboard({
             const Tag = tab ? 'button' : 'div';
             return <Tag className="overview-metric" data-card={key} type={tab ? 'button' : undefined}
                 onClick={tab ? () => onToday(tab, undefined, region) : undefined} disabled={tab ? editing : undefined}>
-                <DashboardIcon name={key} /><span>{title}</span><strong>{loading ? <Skeleton variant="compact" label={loadingLabel} /> : error ? '—' : number.format(data.counts[key])}</strong>
+                <DashboardIcon name={key} /><span>{title}</span><strong>{loading ? <Skeleton variant="compact" label={loadingLabel} /> : error ? '—' : <MetricCount value={data.counts[key]} format={number.format} />}</strong>
             </Tag>;
         }
         if (key === 'jordanMap') return <section className="overview-panel overview-map" data-card={key} ref={map} aria-label={title}>

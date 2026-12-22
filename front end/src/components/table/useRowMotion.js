@@ -1,0 +1,42 @@
+import { useLayoutEffect, useRef } from 'react';
+
+export default function useRowMotion(container, items, scope, start = 0) {
+    const previous = useRef(null);
+    useLayoutEffect(() => {
+        const list = container.current;
+        if (!list || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            previous.current = null;
+            return;
+        }
+        if (!items) return;
+        const before = previous.current?.scope === scope ? previous.current.rows : null;
+        const rows = new Map();
+        const nodes = new Map();
+        for (let i = 0; i < list.children.length && i + start < items.length; i++) {
+            const row = list.children[i];
+            const item = items[i + start];
+            const id = item.id ?? item.key ?? row;
+            rows.set(id, { text: row.textContent, top: row.offsetTop, price: item.price, status: item.status });
+            nodes.set(id, row);
+        }
+        previous.current = { rows, scope };
+        if (!before || document.hidden) return;
+        if (before.size && !rows.size) {
+            list.animate([{ opacity: .5 }, { opacity: 1 }], { id: 'row-empty', duration: 160 });
+        }
+        for (const [id, current] of rows) {
+            const row = nodes.get(id);
+            const old = before.get(id);
+            if (!old) {
+                row.animate([{ opacity: .3, translate: '0 5px' }, { opacity: 1, translate: '0 0' }],
+                    { id: 'row-enter', duration: 180, easing: 'ease-out' });
+            } else if (old.text !== current.text || old.price !== current.price || old.status !== current.status) {
+                row.animate([{ backgroundColor: 'rgb(25 181 102 / 16%)' },
+                    { backgroundColor: 'transparent' }], { id: 'row-change', duration: 540 });
+            } else if (before.size > rows.size && old.top !== current.top) {
+                row.animate([{ translate: '0 ' + (old.top - current.top) + 'px' }, { translate: '0 0' }],
+                    { id: 'row-shift', duration: 190, easing: 'ease-out' });
+            }
+        }
+    }, [container, items, scope, start]);
+}

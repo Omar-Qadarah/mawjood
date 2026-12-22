@@ -1,3 +1,4 @@
+import useRowMotion from './useRowMotion';
 import { useEffect, useId, useRef } from 'react';
 import { normalizeTableText } from './tableValues.js';
 
@@ -11,6 +12,8 @@ export default function OwnerTable({ language, columns, state, items, renderRow,
     const digits = value => new Intl.NumberFormat(t('ar-JO', 'en'), { useGrouping: false }).format(value);
     const pages = Math.max(1, pagination?.pages ?? Math.ceil(items.length / state.size));
     const page = Math.min(state.page, pages);
+    const start = pagination ? 0 : (page - 1) * state.size;
+    useRowMotion(rowsRef, busy ? null : items, JSON.stringify([page, state.size, state.sort, state.order, state.query, resultsLabel]), start);
     const field = useRef(null);
     const pageCountId = useId();
 

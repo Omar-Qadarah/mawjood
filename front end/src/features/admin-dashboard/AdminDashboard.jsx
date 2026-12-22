@@ -1,3 +1,4 @@
+import MetricCount from '../dashboard/MetricCount';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { FinanceChart, MoneyCard } from '../dashboard/DashboardFinance.jsx';
@@ -105,7 +106,7 @@ export default function AdminDashboard({ header, language, filters, navigate, up
             const props = destination ? { type: 'button', disabled: editing || !data, onClick: () => go(key) } : {};
             return <Tag className="overview-metric" data-card={key} {...props}>
                 <AdminIcon name={metricIcons[key]} /><span>{title}</span>
-                <strong>{result.loading ? <Skeleton variant="compact" label={pending} /> : <bdi>{data ? number.format(data.metrics[field]) : '—'}</bdi>}</strong>
+                <strong>{result.loading ? <Skeleton variant="compact" label={pending} /> : data ? <MetricCount value={data.metrics[field]} format={number.format} /> : '—'}</strong>
                 {key === 'nearDeadlines' && <small>{t('خلال ٦٠ دقيقة', 'Within 60 minutes')}</small>}
             </Tag>;
         }
