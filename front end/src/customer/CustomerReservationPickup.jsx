@@ -1,3 +1,4 @@
+import ContactPharmacyLink from './ContactPharmacyLink';
 import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import { useEffect, useState } from 'react';
@@ -31,7 +32,10 @@ export default function CustomerReservationPickup({ reservation, expired }) {
 
     const completed = status === 'completed' && (reservation.receipt?.picked_up_at || reservation.status_changed_at);
     const deadline = completed || (status === 'pending' ? responseDeadline : pickupDeadline || responseDeadline);
-    if (!deadline || ['rejected', 'cancelled'].includes(status)) return null;
+    const contact = reservation.pharmacy_contact_url && <ContactPharmacyLink reservation={reservation} />;
+    if (!deadline || ['rejected', 'cancelled'].includes(status)) {
+        return contact ? <div className="customer-booking-actions">{contact}</div> : null;
+    }
 
     const deadlineLabel = completed ? t('تم الاستلام في', 'Picked up at')
         : status === 'pending' || !pickupDeadline ? t('مهلة رد الصيدلية', 'Pharmacy response deadline') : t('مهلة الاستلام', 'Pickup deadline');
@@ -51,9 +55,13 @@ export default function CustomerReservationPickup({ reservation, expired }) {
                 <button type="button" className="customer-booking-button" onClick={() => setAttempt(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button>
             </div> : <Skeleton variant="compact" label={t('جارٍ تحميل رمز الاستلام…', 'Loading pickup code…')} />}
         </div>}
-        <div><h2>{deadlineLabel}</h2>
-            <time dateTime={deadline}>{reservationDateTime.format(new Date(deadline))}</time>
-            <p>{t('بتوقيت عمّان', 'Amman time')}</p>
+        <div className="customer-booking-deadline">
+            <div>
+                <h2>{deadlineLabel}</h2>
+                <time dateTime={deadline}>{reservationDateTime.format(new Date(deadline))}</time>
+                <p>{t('بتوقيت عمّان', 'Amman time')}</p>
+            </div>
+            {contact}
         </div>
     </section>;
 }

@@ -9,7 +9,7 @@ import { getCustomerReservation, attachPickupDocuments } from '../services/reser
 import { uploadPickupDocuments } from '../services/prescriptions';
 import { refreshCheckout } from '../services/checkout';
 import CancelPickup from './CancelPickup';
-import ContactPharmacyLink from './ContactPharmacyLink';
+
 import { clearHistoryCheckout, finishCheckoutReturn, paymentUpdateKey } from './PickupCheckout';
 import ReservationPayment from './ReservationPayment';
 import PickupDocumentFields from './PickupDocumentFields';
@@ -193,7 +193,6 @@ export default function CustomerReservationDetails({ id, checkoutOutcome }) {
                     </li>)}</ul>
             </section>}
             <div className="customer-booking-actions">
-                {reservation.pharmacy_contact_url && <ContactPharmacyLink reservation={reservation} />}
                 <ReceiptLinks reservation={reservation} />
                 {!retryPrescription && ['cancelled', 'expired', 'rejected'].includes(status) &&
                     <a className="customer-booking-button" href={'/search?lang=' + language + '#medicine-query'}>

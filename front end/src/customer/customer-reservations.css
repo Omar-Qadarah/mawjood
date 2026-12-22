@@ -157,6 +157,11 @@
     display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px 20px; margin-block-end: 14px;
 }
 .customer-booking-pickup[data-columns=two] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.customer-booking-deadline {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+}
+.customer-booking-deadline > a { margin-inline-start: auto; }
+.customer-booking-actions:empty { display: none; }
 .customer-booking-pickup h2 { font-size: 16px; margin-block-end: 5px; }
 .customer-booking-pickup p { color: var(--reference-muted); font-size: 12px; margin-block-start: 5px; }
 .customer-booking-pickup time { display: block; font-weight: 600; }
