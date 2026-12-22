@@ -17,6 +17,7 @@ final class ReadOwnerTable
 
     public function inventory(Builder $query): JsonResponse
     {
+        $changes = (new OwnerTableChanges)->restrict($query);
         $page = $query->with([
             'medicine:id,name_en,name_ar,strength_text,pack_size,pack_unit',
             'medicine.ingredients:id,medicine_id,active_ingredient_id',
@@ -46,11 +47,12 @@ final class ReadOwnerTable
             ];
         });
 
-        return response()->json(['data' => $rows, 'last_page' => $page->lastPage()]);
+        return response()->json($changes + ['data' => $rows, 'last_page' => $page->lastPage()]);
     }
 
     public function reservations(Builder $query): JsonResponse
     {
+        $changes = (new OwnerTableChanges)->restrict($query);
         $page = $query->select(['id', 'code', 'pharmacy_id', 'created_at', 'status', 'subtotal', 'service_fee',
             'pricing_currency', 'pickup_payment_method', 'pickup_deadline'])
             ->withOnly(['pharmacy:id,governorate', 'sandboxPayment:id,reservation_id,paid_at,expiry_refund_status'])
@@ -77,6 +79,6 @@ final class ReadOwnerTable
             'packages' => $packages->get($row->id, []),
         ]);
 
-        return response()->json(['data' => $rows, 'last_page' => $page->lastPage()]);
+        return response()->json($changes + ['data' => $rows, 'last_page' => $page->lastPage()]);
     }
 }

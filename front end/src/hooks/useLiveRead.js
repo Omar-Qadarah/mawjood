@@ -98,7 +98,7 @@ export default function useLiveRead(topic, enabled, key, read, apply) {
                     refreshed = Date.now();
                     return;
                 }
-                if (version === next && Date.now() - refreshed < 60000) return;
+                if (version === next && (!read || Date.now() - refreshed < 60000)) return;
                 current = new AbortController();
                 try {
                     const data = read ? await load(current.signal) : null;

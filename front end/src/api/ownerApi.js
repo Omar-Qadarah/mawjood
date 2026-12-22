@@ -71,6 +71,42 @@ function archiveRow(row) {
     };
 }
 
+async function syncOwnerTable(path, query, ids, previous, signal) {
+    const inventory = path === '/inventory-items';
+    const transform = inventory ? listing : archiveRow;
+    const first = await api(path, { query: { ...query, page: 1, cursor: previous?.cursor }, signal });
+    const { cursor, delta, removed = [] } = first;
+    if (delta && !first.data.length && !removed.length) return { items: previous.items, cursor };
+
+    const rows = first.data.map(transform);
+    for (let page = 2; page <= first.last_page; page++) {
+        const result = await api(path, { query: { ...query, page }, signal });
+        rows.push(...result.data.map(transform));
+    }
+
+    const groups = new Map(ids.map(id => [id, []]));
+    const replaced = new Set(removed);
+    for (const row of rows) {
+        if (replaced.has(row.id)) throw new Error('Duplicate table row');
+        replaced.add(row.id);
+    }
+    if (delta) {
+        for (const row of previous.items) {
+            if (!replaced.has(row.id)) groups.get(row.pharmacyId).push(row);
+        }
+    }
+    for (const row of rows) {
+        const group = groups.get(row.pharmacyId);
+        if (!delta) {
+            group.push(row);
+            continue;
+        }
+        const index = group.findIndex(item => inventory ? item.id > row.id : item.id < row.id);
+        group.splice(index < 0 ? group.length : index, 0, row);
+    }
+    return { items: ids.flatMap(id => groups.get(id)), cursor };
+}
+
 async function pages(path, query, signal, transform) {
     const size = path === '/stock-movements' ? 100 : 500;
     const result = [];
@@ -114,10 +150,11 @@ export function useOwnerRecords({ enabled, screen, pharmacies, activePharmacy, m
     const windowed = pagination?.view === 'window';
     const [snapshot, setSnapshot] = useState(null);
     const [generation, setGeneration] = useState(0);
-    const base = enabled && windowed && ids.length
-        ? JSON.stringify([screen, ids, activePharmacy, payment, revision]) : null;
-    const scope = base && base + generation;
-    const complete = scope && snapshot?.scope === scope;
+    const scope = enabled && windowed && ids.length
+        ? JSON.stringify([screen, ids, activePharmacy, payment]) : null;
+    const version = revision + ":" + generation;
+    const complete = Boolean(scope && snapshot?.scope === scope);
+    const syncVersion = complete ? version : null;
     const readPage = async (page, signal) => {
         const query = {
             ...pagination.params, page, per_page: pagination.size, view: pagination.view,
@@ -160,34 +197,33 @@ export function useOwnerRecords({ enabled, screen, pharmacies, activePharmacy, m
         if (scope && records.data) setReady(scope);
     }, [scope, records.data]);
     useEffect(() => {
-        setSnapshot(null);
-        if (!scope || ready !== scope || navigator.connection?.saveData) return;
+        if (!scope || scope !== ready) {
+            setSnapshot(null);
+            return;
+        }
+        if (complete && snapshot.version === version) return;
+        if (!complete && navigator.connection?.saveData) return;
         const controller = new AbortController();
         const query = {
-            view: 'table',
+            view: 'table', track: 1,
             ...(screen === 'reservations' && payment ? { payment } : {}),
             ...(activePharmacy ? { pharmacy_id: activePharmacy } : { all_owned: 1 }),
         };
         const timer = setTimeout(async () => {
             try {
-                const rows = await pages(path, query, controller.signal, screen === 'inventory' ? listing : archiveRow);
-                if (controller.signal.aborted) return;
-                const groups = new Map(ids.map(id => [id, []]));
-                const seen = new Set();
-                for (const row of rows) {
-                    if (seen.has(row.id) || !groups.has(row.pharmacyId)) return;
-                    seen.add(row.id);
-                    groups.get(row.pharmacyId).push(row);
-                }
-                setSnapshot({ scope, items: ids.flatMap(id => groups.get(id)) });
-            } catch { /* Keep server pagination available when a background request fails. */ }
-        }, 250);
+                const previous = complete ? snapshot : null;
+                const { items, cursor } = await syncOwnerTable(path, query, ids, previous, controller.signal);
+                if (!controller.signal.aborted) setSnapshot({ scope, items, cursor, version });
+            } catch {
+                if (!controller.signal.aborted && complete) setSnapshot(null);
+            }
+        }, complete ? 0 : 250);
         return () => {
             clearTimeout(timer);
             controller.abort();
         };
-    }, [scope, ready]);
-    useLiveRead(screen === 'inventory' ? 'inventory' : 'reservations', Boolean(base), base,
+    }, [scope, ready, syncVersion, complete]);
+    useLiveRead(screen === 'inventory' ? 'inventory' : 'reservations', Boolean(scope), scope,
         null, () => setGeneration(value => value + 1));
     if (complete) return { data: snapshot.items, complete: true };
     return pagination ? { ...records, data: records.data?.items, pages: records.data?.pages, total: records.data?.total } : records;
