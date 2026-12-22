@@ -86,6 +86,9 @@ class CustomerHomeController
         $available = $item->has_photo && (empty($credit['demo_only']) || app()->isLocal());
         foreach (['cover', 'profile'] as $kind) {
             $path = $pharmacy?->photoPath($kind) ?? '';
+            if (str_starts_with($path, 'directory-pharmacy-photos/storefronts/')) {
+                return ['photo_url' => $pharmacy->photoUrl($kind), 'photo_credit' => Storage::disk('local')->json($path.'.json')];
+            }
             if (Str::startsWith($path, ['pharmacy-photos/', 'pharmacy-review-photos/']) && Storage::disk('local')->exists($path)) {
                 return ['photo_url' => $pharmacy->photoUrl($kind), 'photo_credit' => null];
             }

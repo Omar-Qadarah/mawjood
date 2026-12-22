@@ -58,10 +58,19 @@ class Pharmacy extends Model
 
     public function photoPath(string $photo): ?string
     {
-        return match ($photo) {
+        $path = match ($photo) {
             'cover' => $this->cover_photo_path,
             'profile' => $this->profile_photo_path,
         };
+
+        if (app()->isLocal() && str_starts_with($path ?? '', 'directory-pharmacy-photos/')) {
+            $storefront = 'directory-pharmacy-photos/storefronts/'.hash('sha256', $this->getKey().'|'.$path).'.webp';
+            if (\Illuminate\Support\Facades\Storage::disk('local')->exists($storefront)) {
+                return $storefront;
+            }
+        }
+
+        return $path;
     }
 
     public function photoUrl(string $photo): ?string

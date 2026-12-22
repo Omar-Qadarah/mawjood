@@ -116,8 +116,6 @@ button.reference-tour-pharmacy:focus-visible { outline: 2px solid var(--referenc
 .reference-city-detail { position: absolute; inset-block-end: 20px; inset-inline: clamp(8px,1.2vw,20px); display: grid; gap: 4px; }
 .reference-city-detail strong { font-size: clamp(14px,1.18vw,21px); line-height: 1.22; overflow-wrap: anywhere; }
 .reference-city-detail :is(small,span) { font-size: 12px; }
-.reference-city-illustration { position: absolute; inset-block-start: 10px; inset-inline-start: 10px;
-    padding: 3px 7px; color: white; background: #141414d9; border-radius: 999px; font-size: 11px; }
 .reference-city-card:is(:hover,:focus-visible) { flex-grow: 2.7; }
 .reference-landing-examples { border-block-start: 1px solid var(--reference-edge); padding-block-start: 0; }
 .reference-shelf-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
