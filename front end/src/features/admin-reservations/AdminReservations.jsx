@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ReservationWeek, { AgendaRows } from '../reservations/ReservationWeek.jsx';
@@ -190,8 +191,8 @@ export default function AdminReservations({ language, header, filters, updateFil
                         </select>
                     </div>
                 </div>
-                {sites.error && <div className="admin-reservation-scopes" role="alert">
-                    <span>{t('تعذّر تحميل قائمة الصيدليات.', 'Could not load the pharmacy list.')}</span>
+                {sites.error && <div className="admin-reservation-scopes">
+                    <Toast error>{t('تعذّر تحميل قائمة الصيدليات.', 'Could not load the pharmacy list.')}</Toast>
                     <button type="button" className="admin-outline" onClick={() => retrySites(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button>
                 </div>}
                 {(period || dateBasis || deadline || bookers || fees || customerId > 0) && <div className="admin-reservation-scopes">
@@ -236,7 +237,7 @@ export default function AdminReservations({ language, header, filters, updateFil
                 empty={<div className="admin-review-empty">{list.loading
                     ? <Skeleton variant="table" label={t('جارٍ تحميل النتائج…', 'Loading results…')} />
                     : list.error
-                        ? <><p role="alert">{t('تعذّر تحميل الحجوزات.', 'Could not load reservations.')}</p>
+                        ? <><Toast error>{t('تعذّر تحميل الحجوزات.', 'Could not load reservations.')}</Toast>
                             <button className="admin-outline" type="button" onClick={() => setListRevision(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></>
                         : <><p role="status">{t('لا توجد نتائج مطابقة.', 'No results match.')}</p>
                             {(payment || savedSearch || status || governorate || pharmacyId || from || to || deadline || dateBasis || fees || customerId > 0) &&

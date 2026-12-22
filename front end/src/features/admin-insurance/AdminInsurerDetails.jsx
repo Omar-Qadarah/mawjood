@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { useEffect, useRef } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
@@ -30,9 +31,8 @@ export default function AdminInsurerDetails({ id, row, result, language, expande
         </header>
         <div className="admin-review-detail-body" aria-busy={result.loading || undefined}>
             {result.loading && <Skeleton variant="detail" label={t('جارٍ تحميل تفاصيل الشركة…', 'Loading company details…')} />}
-            {result.error && <div className="admin-insurance-error" role="alert">
-                <p>{result.error.status === 404 ? t('شركة التأمين غير متاحة.', 'This insurance company is unavailable.')
-                    : t('تعذّر تحميل تفاصيل الشركة.', 'Could not load company details.')}</p>
+            {result.error && <div className="admin-insurance-error">
+                {result.error.status === 404 ? <p role="alert">{t('شركة التأمين غير متاحة.', 'This insurance company is unavailable.')}</p> : <Toast error>{t('تعذّر تحميل تفاصيل الشركة.', 'Could not load company details.')}</Toast>}
                 {result.error.status !== 404 && <button type="button" className="admin-outline" onClick={onRetry}>
                     {t('إعادة المحاولة', 'Try again')}
                 </button>}

@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { displayEmail } from '../../displayEmail.js';
 import { useEffect, useRef } from 'react';
@@ -63,8 +64,8 @@ export default function ReviewRequestDetails({ row, detail, loading, error, acti
             </header>
             <div className="admin-review-detail-body" aria-busy={loading}>
                 {loading && <Skeleton variant="detail" label={labels.loading} />}
-                {error && <div role="alert">
-                    <p>{error}</p>
+                {error && <div>
+                    <Toast error>{error}</Toast>
                     <button type="button" className="admin-outline" onClick={onRetry}>{labels.retry}</button>
                 </div>}
                 {detail && <>

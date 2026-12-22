@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import { useEffect, useRef, useState } from 'react';
 import PharmacyIcon from './PharmacyIcon.jsx';
 
@@ -72,6 +73,6 @@ export default function PharmacyPhotoField({ language, kind, current, onChange }
             {[['zoom',t('تكبير','Zoom'),1,3,.01], ['x',t('أفقي','Horizontal'),0,100,1], ['y',t('عمودي','Vertical'),0,100,1]].map(([key,text,min,max,step]) =>
                 <label key={key}>{text}<input type="range" min={min} max={max} step={step} value={crop[key]} onChange={event => setCrop(value => ({ ...value, [key]: Number(event.target.value) }))} /></label>)}
         </div>}
-        {error && <p role="alert">{error}</p>}
+        {error && <Toast error onDismiss={() => setError('')}>{error}</Toast>}
     </div>;
 }

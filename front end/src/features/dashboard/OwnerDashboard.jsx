@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import DashboardCardEditor from './DashboardCardEditor.jsx';
 import { lazy, useEffect, useId, useMemo, useRef, useState } from 'react';
@@ -159,7 +160,7 @@ export default function OwnerDashboard({
                 </div>
             </div>
         </header>
-        {error && <p className="dashboard-notice" role="alert">{t('تعذّر تحميل بيانات لوحة المعلومات.', 'The dashboard data could not be loaded.')}
+        {error && <p className="dashboard-notice"><Toast error>{t('تعذّر تحميل بيانات لوحة المعلومات.', 'The dashboard data could not be loaded.')}</Toast>
             <button className="today-outline" type="button" onClick={sitesError ? onRetrySites : () => retry(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></p>}
         {!loading && !error && live && !availableSites.length && <p className="dashboard-notice">{t('لا توجد صيدليات متاحة للعرض.', 'There are no pharmacies to display.')}
             <button className="today-outline" type="button" onClick={onOpenPharmacies}>{t('فتح صيدلياتي', 'Open My pharmacies')}</button></p>}

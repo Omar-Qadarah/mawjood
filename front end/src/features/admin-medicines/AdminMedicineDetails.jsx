@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
@@ -65,8 +66,8 @@ export default function AdminMedicineDetails({ id, row, result, language, expand
         </header>
         <div className="admin-review-detail-body" aria-busy={result.loading || undefined}>
             {result.loading && <Skeleton variant="detail" label={t('جارٍ تحميل تفاصيل الدواء…', 'Loading details…')} />}
-            {result.error && <div role="alert">
-                <p>{result.error.status === 404 ? t('هذا الدواء غير متاح.', 'This medicine is unavailable.') : t('تعذّر تحميل التفاصيل.', 'Could not load details.')}</p>
+            {result.error && <div>
+                {result.error.status === 404 ? <p role="alert">{t('هذا الدواء غير متاح.', 'This medicine is unavailable.')}</p> : <Toast error>{t('تعذّر تحميل التفاصيل.', 'Could not load details.')}</Toast>}
                 {result.error.status !== 404 && <button type="button" className="admin-outline" onClick={onRetry}>{t('إعادة المحاولة', 'Try again')}</button>}
             </div>}
             {item && <>

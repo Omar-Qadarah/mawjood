@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { displayEmail } from '../../displayEmail.js';
 import { lazy, Suspense, useState } from 'react';
@@ -39,10 +40,10 @@ export default function AdminProfile({ language, header, onProfileSaved }) {
         </header>
         <div className="admin-profile-content" aria-busy={profile.loading || undefined}>
             {profile.loading && <div className="admin-profile-grid"><Skeleton variant="booking" count={2} label={t('جارٍ تحميل الملف الشخصي…', 'Loading profile…')} /></div>}
-            {profile.error && <div className="admin-profile-error" role="alert">
-                <p>{profile.error.status === 401
+            {profile.error && <div className="admin-profile-error">
+                <Toast error>{profile.error.status === 401
                     ? t('انتهت الجلسة. سجّل الدخول مجددًا.', 'Your session expired. Sign in again.')
-                    : t('تعذّر تحميل الملف الشخصي.', 'Could not load your profile.')}</p>
+                    : t('تعذّر تحميل الملف الشخصي.', 'Could not load your profile.')}</Toast>
                 <button type="button" className="admin-outline" onClick={() => retry(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button>
             </div>}
             {user && <div className="admin-profile-grid">
@@ -71,8 +72,8 @@ export default function AdminProfile({ language, header, onProfileSaved }) {
                     </button>
                 </section>
             </div>}
-            {feedback && <p className="admin-profile-feedback" role="status">{feedback === 'profile'
-                ? t('تم حفظ الملف الشخصي.', 'Profile saved.') : t('تم تغيير كلمة السر.', 'Password changed.')}</p>}
+            {feedback && <Toast>{feedback === 'profile'
+                ? t('تم حفظ الملف الشخصي.', 'Profile saved.') : t('تم تغيير كلمة السر.', 'Password changed.')}</Toast>}
         </div>
         {editing && user && <Suspense fallback={<p className="admin-profile-feedback" role="status">
             {t('جارٍ فتح نافذة التعديل…', 'Opening editor…')}</p>}>

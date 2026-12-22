@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { displayEmail } from '../../displayEmail.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -41,9 +42,8 @@ export default function AdminCustomerDetails({ id, row, result, language, expand
         </header>
         <div className="admin-review-detail-body" aria-busy={result.loading || undefined}>
             {result.loading && <Skeleton variant="detail" label={t('جارٍ تحميل تفاصيل العميل…', 'Loading customer details…')} />}
-            {result.error && <div className="admin-customer-error" role="alert">
-                <p>{result.error.status === 404 ? t('حساب العميل غير متاح.', 'This customer account is unavailable.')
-                    : t('تعذّر تحميل تفاصيل العميل.', 'Could not load customer details.')}</p>
+            {result.error && <div className="admin-customer-error">
+                {result.error.status === 404 ? <p role="alert">{t('حساب العميل غير متاح.', 'This customer account is unavailable.')}</p> : <Toast error>{t('تعذّر تحميل تفاصيل العميل.', 'Could not load customer details.')}</Toast>}
                 {result.error.status !== 404 && <button type="button" className="admin-outline" onClick={onRetry}>{t('إعادة المحاولة', 'Try again')}</button>}
             </div>}
             {customer && <>
@@ -65,8 +65,8 @@ export default function AdminCustomerDetails({ id, row, result, language, expand
                 <section className="admin-customer-bookings" aria-busy={pageResult.loading || undefined}>
                     <h3>{t('الحجوزات', 'Reservations')}</h3>
                     {pageResult.loading && <Skeleton variant="detail" label={t('جارٍ تحميل الحجوزات…', 'Loading reservations…')} />}
-                    {pageResult.error && <div className="admin-customer-error" role="alert">
-                        <p>{t('تعذّر تحميل الحجوزات.', 'Could not load reservations.')}</p>
+                    {pageResult.error && <div className="admin-customer-error">
+                        <Toast error>{t('تعذّر تحميل الحجوزات.', 'Could not load reservations.')}</Toast>
                         <button type="button" className="admin-outline" onClick={() => retryPage(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button>
                     </div>}
                     {reservations?.data.length ? <ul className="admin-customer-booking-list">

@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import { useEffect, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 
@@ -72,8 +73,8 @@ export default function MedicinePackagePhoto({ language, current, photo, onChang
                 onClick={() => onChange({ file: null, removed: false })}>{t('استعادة الصورة', 'Restore photo')}</button>}
         </div>
         {processing && <p role="status">{t('جارٍ تجهيز الصورة…', 'Preparing photo…')}</p>}
-        {(error || invalid) && <p role="alert" className="admin-medicine-editor-error">{error ||
-            t('تعذّر حفظ الصورة. تحقق من نوعها وحجمها ثم حاول مجددًا.', 'Could not save the photo. Check its type and size and try again.')}</p>}
+        {(error || invalid) && <Toast error onDismiss={() => setError('')}>{error ||
+            t('تعذّر حفظ الصورة. تحقق من نوعها وحجمها ثم حاول مجددًا.', 'Could not save the photo. Check its type and size and try again.')}</Toast>}
     </fieldset>;
 }
 

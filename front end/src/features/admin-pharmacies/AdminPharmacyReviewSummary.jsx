@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import { useEffect, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import { request } from '../../services/laravel.js';
@@ -45,11 +46,11 @@ export default function AdminPharmacyReviewSummary({ pharmacy, language }) {
             </button>
         </div>
         {pending && <p role="status">{pending === 'ai' ? t('جارٍ إنشاء الملخّص…', 'Generating summary…') : t('جارٍ التحقق من الدليل…', 'Checking directory…')}</p>}
-        {result?.error && <p role="alert">{result.error === 409
+        {result?.error && <Toast error>{result.error === 409
             ? t('يتاح الملخّص للصيدليات قيد المراجعة.', 'Summary is available for pending pharmacies.')
             : result.error === 429 ? t('أعد المحاولة بعد دقيقة.', 'Try again in a minute.')
-            : t('تعذّر تحميل ملخّص المراجعة. حاول مرة أخرى.', 'Could not load the review summary. Try again.')}</p>}
-        {result?.fallback && <p role="status">{t('تعذّر إنشاء ملخّص الذكاء الاصطناعي. عُرضت نتيجة الدليل.', 'AI summary was unavailable. Showing the directory result.')}</p>}
+            : t('تعذّر تحميل ملخّص المراجعة. حاول مرة أخرى.', 'Could not load the review summary. Try again.')}</Toast>}
+        {result?.fallback && <Toast tone="warning">{t('تعذّر إنشاء ملخّص الذكاء الاصطناعي. عُرضت نتيجة الدليل.', 'AI summary was unavailable. Showing the directory result.')}</Toast>}
         {result?.data && <>
             <p dir="auto" aria-live="polite">{result.data.summary}</p>
             {result.data.source === 'ai' && result.data.directory_summary && <p dir="auto">{result.data.directory_summary}</p>}

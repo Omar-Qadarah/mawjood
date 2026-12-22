@@ -37,6 +37,7 @@ function reservation(row) {
     const documents = row.pickup_documents_required ? Object.fromEntries(Object.entries(documentUrls).map(([kind, url]) => [kind, url ? 'received' : 'missing'])) : null;
     return { id: row.id, code: row.code, pharmacyId: row.pharmacy.id, state: row.status, minutes,
         pickup: localized(time(0), time(1)), pickupMinutes: pickupTime?.getTime() ?? 0,
+        pickupCodeLocked: Boolean(row.pickup_code_locked),
         responseDeadline: row.response_deadline, pickupDeadline: row.pickup_deadline,
         priorityDocuments: row.priority_documents, heldQuantity: row.held_quantity,
         region: row.governorate, dateKey: ammanDate(row.created_at), pickupDate: ammanDate(row.pickup_deadline),
@@ -122,6 +123,14 @@ export function useOwnerRecords({ enabled, screen, pharmacies, activePharmacy, m
         }
         return data.map(reservation);
     }, screen === 'inventory' || screen === 'stock-history' ? 'inventory' : 'reservations');
+}
+
+export function usePendingReservations(enabled, activePharmacy) {
+    const query = { status: 'pending', ...(activePharmacy ? { pharmacy_id: activePharmacy } : { all_owned: 1 }) };
+    return useRequest(enabled, JSON.stringify(query), async signal => {
+        const rows = await pages('/reservations', query, signal);
+        return rows.map(row => ({ id: row.id, code: row.code, state: row.status }));
+    }, 'reservations');
 }
 
 export function useOwnerWeek({ enabled, activePharmacy, region, day, page, revision }) {

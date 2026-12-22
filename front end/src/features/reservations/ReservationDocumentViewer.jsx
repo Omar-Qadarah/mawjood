@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 
 import { useEffect, useRef, useState } from 'react';
@@ -133,7 +134,7 @@ export default function ReservationDocumentViewer({ name, kind, language, reserv
                     style={{ transform: 'translate(' + view.x + 'px,' + view.y + 'px) scale(' + view.zoom + ')' }} />}
                 {imageState === 'loading' && <div className="owner-document-state"><Skeleton variant="detail" label={t('جارٍ تحميل صورة المستند…', 'Loading the document image…')} /></div>}
                 {imageState === 'error' && <div className="owner-document-state">
-                    <p role="alert">{t('تعذّر تحميل صورة المستند.', 'Could not load the document image.')}</p>
+                    <Toast error>{t('تعذّر تحميل صورة المستند.', 'Could not load the document image.')}</Toast>
                     {source ? <button type="button" onClick={() => {
                         setView(initial);
                         setImageState('loading');

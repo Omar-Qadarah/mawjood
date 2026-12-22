@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
@@ -164,7 +165,7 @@ export default function AdminInsurance({ language, header, filters, updateFilter
                 empty={<div className="admin-review-empty">{list.loading
                     ? <Skeleton variant="table" label={t('جارٍ تحميل شركات التأمين…', 'Loading insurance companies…')} />
                     : list.error
-                        ? <><p role="alert">{t('تعذّر تحميل شركات التأمين.', 'Could not load insurance companies.')}</p>
+                        ? <><Toast error>{t('تعذّر تحميل شركات التأمين.', 'Could not load insurance companies.')}</Toast>
                             <button className="admin-outline" type="button" onClick={() => setListRevision(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></>
                         : <><p role="status">{t('لا توجد شركات تأمين مطابقة.', 'No insurance companies match.')}</p>
                             {(savedSearch || status) && <button className="admin-outline" type="button" onClick={() => {
@@ -175,9 +176,9 @@ export default function AdminInsurance({ language, header, filters, updateFilter
         {id > 0 && <AdminInsurerDetails key={id} id={id} row={items.find(row => row.id === id)} result={detail}
             language={language} expanded={expanded} statusLabel={statusLabel} onClose={closeDetail}
             onExpand={() => setExpandedId(expanded ? 0 : id)} onRetry={() => setDetailRevision(value => value + 1)} onEdit={openEditor} />}
-        {savedNotice && <span role="status" className="admin-insurance-announcement">{savedNotice === 'created'
+        {savedNotice && <Toast>{savedNotice === 'created'
             ? t('تمت إضافة شركة التأمين.', 'Insurance company added.')
-            : t('تم حفظ بيانات الشركة.', 'Company details saved.')}</span>}
+            : t('تم حفظ بيانات الشركة.', 'Company details saved.')}</Toast>}
         {editor && <Suspense fallback={<span role="status" className="admin-insurance-announcement">{t('جارٍ فتح النافذة…', 'Opening dialog…')}</span>}>
             <InsurerEditor insurer={editor.item} language={language} onClose={closeEditor} onSaved={saved} />
         </Suspense>}

@@ -22,8 +22,8 @@
 .notice[data-feedback="danger"],
 .error-text,
 .empty.error-text,
-:is(.admin-root, .owner-layout, .account-shell) [role="alert"],
-[role="alert"] {
+:is(.admin-root, .owner-layout, .account-shell) [role="alert"]:where(:not(.mw-toast)),
+[role="alert"]:where(:not(.mw-toast)) {
     color: var(--danger-text);
 }
 

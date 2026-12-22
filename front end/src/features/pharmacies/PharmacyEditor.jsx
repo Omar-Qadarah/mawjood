@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { displayEmail, isPlaceholderEmail } from '../../displayEmail.js';
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
@@ -160,7 +161,7 @@ export default function PharmacyEditor({ language, theme, site, review, companie
                 </fieldset>
                 <fieldset><legend>{t('شركات التأمين','Insurance companies')}</legend>
                     {companiesLoading ? <Skeleton variant="compact" label={t('جارٍ تحميل شركات التأمين…','Loading insurance companies…')} />
-                    : companiesError ? <div role="alert"><p>{t('تعذّر تحميل شركات التأمين.','Could not load insurance companies.')}</p>
+                    : companiesError ? <div><Toast error>{t('تعذّر تحميل شركات التأمين.','Could not load insurance companies.')}</Toast>
                         <button type="button" className="today-outline" onClick={onRetryCompanies}>{t('إعادة المحاولة','Try again')}</button></div>
                     : companies.length ? <div className="managed-insurers">{companies.map(company => <label key={company.id}>
                         <input type="checkbox" checked={(form.insurer_ids || []).includes(company.id)} onChange={event => {
@@ -176,7 +177,7 @@ export default function PharmacyEditor({ language, theme, site, review, companie
                 </fieldset>
             </div>
             <footer className="managed-editor-footer">
-                {error ? <p className="managed-error" role="alert">{error}</p> : !admin && <p>{t('تُطبّق التغييرات بعد موافقة مسؤول النظام.', 'Changes take effect after admin approval.')}</p>}
+                {error ? <Toast error onDismiss={() => setError('')}>{error}</Toast> : !admin && <p>{t('تُطبّق التغييرات بعد موافقة مسؤول النظام.', 'Changes take effect after admin approval.')}</p>}
                 <button type="submit" className="today-primary" disabled={busy}>{admin ? (busy ? t('جارٍ الحفظ…','Saving…') : t('حفظ','Save')) : (busy ? t('جارٍ الإرسال','Submitting') : t('إرسال للموافقة','Submit for approval'))}</button>
             </footer>
         </form>

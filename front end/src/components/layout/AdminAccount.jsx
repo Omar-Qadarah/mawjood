@@ -1,3 +1,4 @@
+import Toast from '../Toast.jsx';
 import { useId, useRef, useState } from 'react';
 import client from '../../services/api.js';
 import AdminIcon from './AdminIcon.jsx';
@@ -65,7 +66,7 @@ export default function AdminAccount({ labels, accountName, accountAvatar, login
                 onCancel={event => { if (pending) event.preventDefault(); }} onClose={() => trigger.current?.focus()}>
                 <form onSubmit={signOut}>
                     <h2 id={id + '-title'}>{labels.confirmLogout}</h2>
-                    {error && <p role="alert">{labels.logoutError}</p>}
+                    {error && <Toast error>{labels.logoutError}</Toast>}
                     <div className="admin-dialog-actions">
                         <button type="button" className="admin-outline" disabled={pending} onClick={() => dialog.current.close()}>{labels.cancel}</button>
                         <button type="submit" className="admin-outline admin-primary" disabled={pending}>{labels.logout}</button>

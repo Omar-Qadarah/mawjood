@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
@@ -111,9 +112,12 @@ export default function AdminMedicines({ language, header, filters, updateFilter
         requestAnimationFrame(() => editorTrigger.current?.focus({ preventScroll: true }));
     }
 
-    function saved(item, editing) {
+    function saved(item, editing, photo) {
         setEditor(null);
-        setAnnouncement(editing ? 'updated' : 'created');
+        setAnnouncement(!editing ? t('تمت إضافة الدواء.', 'Medicine added.')
+            : photo.removed ? t('تم حفظ التغييرات وحذف صورة العبوة.', 'Changes saved and package photo removed.')
+            : photo.file ? t('تم حفظ التغييرات وصورة العبوة.', 'Changes and package photo saved.')
+            : t('تم حفظ تغييرات الدواء.', 'Medicine changes saved.'));
         setListRevision(value => value + 1);
         setDetailRevision(value => value + 1);
         if (editing) {
@@ -180,7 +184,7 @@ export default function AdminMedicines({ language, header, filters, updateFilter
                 empty={<div className="admin-review-empty">{list.loading
                     ? <Skeleton variant="table" label={t('جارٍ تحميل الأدوية…', 'Loading medicines…')} />
                     : list.error
-                        ? <><p role="alert">{t('تعذّر تحميل الأدوية.', 'Could not load medicines.')}</p><button type="button" className="admin-outline"
+                        ? <><Toast error>{t('تعذّر تحميل الأدوية.', 'Could not load medicines.')}</Toast><button type="button" className="admin-outline"
                             onClick={() => setListRevision(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></>
                         : <><p role="status">{t('لا توجد أدوية مطابقة.', 'No medicines match.')}</p>{(savedSearch || catalog || form) &&
                             <button type="button" className="admin-outline" onClick={() => { setSearch(''); change({ search: '', catalog_visibility: '', form_group: '' }); }}>
@@ -190,9 +194,7 @@ export default function AdminMedicines({ language, header, filters, updateFilter
         {id > 0 && <AdminMedicineDetails key={id} id={id} row={items.find(row => row.id === id)} result={detail} language={language}
             expanded={expanded} onClose={closeDetail} onExpand={() => setExpandedId(expanded ? 0 : id)}
             onRetry={() => setDetailRevision(value => value + 1)} onEdit={openEditor} />}
-        {announcement && <span className="admin-medicine-announcement" role="status">
-            {announcement === 'updated' ? t('تم حفظ تغييرات الدواء.', 'Medicine changes saved.') : t('تمت إضافة الدواء.', 'Medicine added.')}
-        </span>}
+        <Toast onDismiss={() => setAnnouncement(null)}>{announcement}</Toast>
         {editor && <Suspense fallback={<span className="admin-medicine-announcement" role="status">{t('جارٍ فتح النافذة…', 'Opening editor…')}</span>}>
             <MedicineEditor language={language} item={editor.item} onClose={closeEditor} onSaved={saved} />
         </Suspense>}

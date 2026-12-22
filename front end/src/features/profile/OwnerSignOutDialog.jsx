@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import { useState } from 'react';
 import { signOut } from '../../services/auth.js';
 import { laravelSettings } from '../../services/laravel.js';
@@ -28,7 +29,7 @@ export default function OwnerSignOutDialog({ language, onClose }) {
     return <OwnerProfileDialog title={t('تسجيل الخروج', 'Sign out')} closeLabel={t('إغلاق', 'Close')} busy={pending} onClose={onClose}>
         <form onSubmit={confirm}>
             <p>{t('هل تريد تسجيل الخروج؟', 'Are you sure you want to sign out?')}</p>
-            {failed && <p className="owner-profile-error" role="alert">{t('تعذّر تسجيل الخروج. حاول مرة أخرى.', 'Could not sign out. Try again.')}</p>}
+            {failed && <Toast error>{t('تعذّر تسجيل الخروج. حاول مرة أخرى.', 'Could not sign out. Try again.')}</Toast>}
             <div className="owner-signout-actions">
                 <button type="submit" className="owner-profile-primary" disabled={pending}>
                     {pending ? t('جارٍ تسجيل الخروج…', 'Signing out…') : t('تسجيل الخروج', 'Sign out')}

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import Toast from '../components/Toast.jsx';
+import { useEffect } from 'react';
 import { Link } from 'react-router';
 
 function chime() {
@@ -19,18 +20,14 @@ function chime() {
     tone.stop(context.currentTime + 0.25);
 }
 
-export default function LiveNotice({ title, href }) {
-    const ref = useRef(null);
-    const [visible, setVisible] = useState(true);
+export default function LiveNotice({ title, href, event, onDismiss }) {
     useEffect(() => {
-        const timer = setTimeout(() => setVisible(false), 5500);
-        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            ref.current.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], 220);
-        }
         try { chime(); } catch { /* Sound is optional. */ }
-        return () => clearTimeout(timer);
     }, []);
-    return visible && <div className="booking-live-notice" role="status" ref={ref}>
-        <Link to={href} onClick={() => setVisible(false)}>{title}</Link>
-    </div>;
+    const tone = ['payment_failed', 'rejected'].includes(event) ? 'error'
+        : ['expired', 'cancelled', 'refund_review', 'pickup_reminder'].includes(event) ? 'warning'
+        : event === 'refund_started' ? 'info' : 'success';
+    return <Toast className="booking-live-notice" tone={tone} onDismiss={onDismiss}>
+        <Link to={href} onClick={onDismiss}>{title}</Link>
+    </Toast>;
 }

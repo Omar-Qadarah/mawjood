@@ -1,5 +1,6 @@
+import { alreadyAnnounced, rememberReservationFeedback } from './reservationFeedback.js';
+import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
-import { createPortal } from 'react-dom';
 import './LiveNotice.css';
 import LiveNotice from './LiveNotice.jsx';
 import { useNavigate } from 'react-router';
@@ -16,7 +17,7 @@ const labels = {
     cancelled: ['أُلغي الحجز', 'Reservation cancelled'],
     expired: ['انتهت مهلة الحجز', 'Reservation expired'],
     pickup_reminder: ['اقترب آخر موعد للاستلام', 'Pickup deadline approaching'],
-    paid: ['تم الدفع والحجز جاهز للاستلام', 'Payment complete · ready for pickup'],
+    paid: ['تم تأكيد الدفع', 'Payment confirmed'],
     payment_failed: ['فشل الدفع', 'Payment failed'],
     refund_started: ['بدأت معالجة الاسترداد', 'Refund processing started'],
     refund_review: ['الاسترداد يحتاج متابعة', 'Refund needs review'],
@@ -81,7 +82,11 @@ export default function CustomerNotifications({ language, accountId, open, onCou
         return () => { controller.abort(); moreRequest.current?.abort(); };
     }, [accountId, open, onCount, unreadOnly, category, revision]);
 
-    const [notice, setNotice] = useState(null);
+    const [notices, setNotices] = useState([]);
+    const notice = notices[0];
+    useEffect(() => {
+        if (!open && notice?.event === 'pending') rememberReservationFeedback(notice.reservation_id, notice.event);
+    }, [notice, open]);
     useEffect(() => () => action.current?.abort(), [accountId]);
 
     useLiveRead('notifications', !!accountId && !busy && !loadingMore,
@@ -96,8 +101,19 @@ export default function CustomerNotifications({ language, accountId, open, onCou
             return { ...page, unread_count: unread, data: [...rows.values()] };
         }, response => {
             if (action.current || moreRequest.current) return;
-            const first = response.data[0];
-            if (result && first && !first.read && Number(first.id) > Number(result.data[0]?.id ?? 0)) setNotice(first);
+            if (result && !open) {
+                const latest = Number(result.data[0]?.id ?? 0);
+                const incoming = response.data.filter(item =>
+                    !item.read && Number(item.id) > latest && !alreadyAnnounced(item)
+                    && !(item.event === 'paid' && document.querySelector('[data-checkout-id]')?.dataset.checkoutId === String(item.reservation_id)));
+                const progressed = new Set(response.data.filter(item =>
+                    ['confirmed', 'rejected', 'cancelled', 'completed', 'expired'].includes(item.event)
+                ).map(item => item.reservation_id));
+                const ordered = incoming.reverse();
+                if (ordered.length || progressed.size) setNotices(queue => [...queue, ...ordered].filter(item =>
+                    item.event !== 'pending' || !progressed.has(item.reservation_id)
+                ));
+            }
             setResult(response);
             onCount(response.unread_count);
             setError(previous => previous === 'load' ? '' : previous);
@@ -105,7 +121,7 @@ export default function CustomerNotifications({ language, accountId, open, onCou
 
     useEffect(() => {
         if (!open) { focused.current = false; return; }
-        setNotice(null);
+        setNotices([]);
         if (!result || focused.current) return;
         focused.current = true;
         body.current?.querySelector('.reference-alert-row')?.focus({ preventScroll: true });
@@ -174,8 +190,8 @@ export default function CustomerNotifications({ language, accountId, open, onCou
     const items = result?.data ?? [];
     const count = result?.unread_count ?? 0;
     return <section ref={body} className="reference-notifications" aria-labelledby="customer-notifications-title">
-        {notice && !open && createPortal(<LiveNotice key={notice.id} title={[t(...labels[notice.event]), notice.amount_usd_cents != null && usd.format(notice.amount_usd_cents / 100)].filter(Boolean).join(' · ')}
-            href={'/my-reservations?reservation=' + notice.reservation_id + '&lang=' + language} />, document.body)}
+        {notice && !open && <LiveNotice event={notice.event} onDismiss={() => setNotices(queue => queue.filter(item => item.id !== notice.id))} key={notice.id} title={[t(...labels[notice.event]), notice.amount_usd_cents != null && usd.format(notice.amount_usd_cents / 100)].filter(Boolean).join(' · ')}
+            href={'/my-reservations?reservation=' + notice.reservation_id + '&lang=' + language} />}
         <header><h2 id="customer-notifications-title">{t('إشعارات الحجوزات', 'Reservation notifications')}</h2>
             <button type="button" disabled={!count || busy} onClick={async () => {
                 if (await change('read')) onFocusTrigger();
@@ -190,8 +206,8 @@ export default function CustomerNotifications({ language, accountId, open, onCou
                 {t('حذف الكل', 'Clear all')}
             </button>
         </div>
-        {error && <div role="alert"><p>{error === 'load' ? t('تعذّر تحميل الإشعارات.', 'Could not load notifications.')
-            : t('تعذّر تحديث الإشعار.', 'Could not update the notification.')}</p>
+        {error && <div><Toast error>{error === 'load' ? t('تعذّر تحميل الإشعارات.', 'Could not load notifications.')
+            : t('تعذّر تحديث الإشعار.', 'Could not update the notification.')}</Toast>
             <button type="button" onClick={() => retry(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></div>}
         {!accountId ? <p>{t('سجّل الدخول لعرض إشعارات حجوزاتك.', 'Sign in to see reservation notifications.')}</p>
             : !result && !error ? <Skeleton variant="notification" count={3} label={t('جارٍ التحميل…', 'Loading…')} />

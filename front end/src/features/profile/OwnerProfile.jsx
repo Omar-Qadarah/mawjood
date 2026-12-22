@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { displayEmail } from '../../displayEmail.js';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -46,8 +47,8 @@ export default function OwnerProfile({ language, theme, shortcut, session, onRel
         </header>
 
         {!session && <div className="owner-profile-loading"><Skeleton variant="booking" count={2} label={t('جارٍ تحميل الملف الشخصي…', 'Loading profile…')} /></div>}
-        {session?.error && <div className="owner-profile-request-error" role="alert">
-            <p>{t('تعذّر تحميل ملفك.', 'Could not load your profile.')}</p>
+        {session?.error && <div className="owner-profile-request-error">
+            <Toast error>{t('تعذّر تحميل ملفك.', 'Could not load your profile.')}</Toast>
             <button type="button" className="owner-profile-outline" onClick={onReload}>
                 {t('إعادة المحاولة', 'Try again')}
             </button>
@@ -78,9 +79,9 @@ export default function OwnerProfile({ language, theme, shortcut, session, onRel
                 </button>
             </section>
         </div>}
-        {feedback && <p className="owner-profile-feedback" role="status">
+        {feedback && <Toast>
             {feedback === 'profile' ? t('تم حفظ الملف.', 'Profile saved.') : t('تم تغيير كلمة السر.', 'Password changed.')}
-        </p>}
+        </Toast>}
         {editing && user && <Suspense fallback={<p className="owner-profile-feedback" role="status">{t('جارٍ تحميل نافذة التعديل…', 'Loading editor…')}</p>}>
             {editing === 'profile'
                 ? <ProfileEditor language={language} user={user} onClose={() => setEditing(null)} onSaved={finish} />

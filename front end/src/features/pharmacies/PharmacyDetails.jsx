@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import { useState } from 'react';
 import { cityLabel, days, nameFor, pharmacyStatus, regionLabel, weeklySlots } from './pharmacyData.js';
 import PharmacyIcon from './PharmacyIcon.jsx';
@@ -98,7 +99,7 @@ export default function PharmacyDetails({ language, details, companies, onEdit, 
             {suggestion && <form className="managed-insurance-suggestion" onSubmit={submitSuggestion}>
                 <label>{t('اسم الشركة','Company name')}<input required maxLength={120} value={suggestion.name} onChange={event => setSuggestion({ ...suggestion, name:event.target.value })} /></label>
                 <button type="submit" className="today-primary" disabled={busy}>{t('إرسال للموافقة','Submit for approval')}</button>
-                {error && <p className="managed-error" role="alert">{error}</p>}
+                {error && <Toast error>{error}</Toast>}
             </form>}
         </div>
     </>;

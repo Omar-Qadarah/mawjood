@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { useId } from 'react';
 import './reservationWeek.css';
@@ -25,8 +26,8 @@ export default function ReservationWeek({ language, result, onDay, onRetry, chil
         <h2 className="agenda-range" id={title}>{week
             ? short.formatRange(atNoon(week.days[0].date), atNoon(week.days[6].date))
             : t('هذا الأسبوع', 'This week')}</h2>
-        {result.error ? <div className="agenda-message" role="alert">
-            <p>{t('تعذّر تحميل الأسبوع.', 'Unable to load this week.')}</p>
+        {result.error ? <div className="agenda-message">
+            <Toast error>{t('تعذّر تحميل الأسبوع.', 'Unable to load this week.')}</Toast>
             <button type="button" onClick={onRetry}>{t('العودة لليوم وإعادة المحاولة', 'Retry from today')}</button>
         </div> : !day ? <Skeleton variant="table" label={t('جارٍ تحميل الأسبوع…', 'Loading week…')} /> : <>
             <div className="agenda-days" role="group" aria-labelledby={title}>

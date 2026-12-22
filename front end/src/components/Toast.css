@@ -1,0 +1,123 @@
+.mw-toast-stack {
+    position: fixed;
+    inset: calc(76px + env(safe-area-inset-top)) 12px auto;
+    z-index: 10000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    margin: 0;
+    padding: 0;
+}
+@media (max-width: 760px) {
+    body:has(.pharmacy-profile) > .mw-toast-stack { inset-block-start: calc(116px + env(safe-area-inset-top)); }
+}
+.mw-toast {
+    --toast-color: #087846;
+    --toast-tint: #e3f6ec;
+    display: flex;
+    position: relative;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    padding-inline: 14px 10px;
+    width: fit-content;
+    max-width: min(100%, 530px);
+    box-sizing: border-box;
+    overflow: hidden;
+    pointer-events: auto;
+    color: #101713;
+    background: white;
+    border: 1px solid #dce6df;
+    border-radius: 18px;
+    box-shadow: 0 8px 30px #061f181f, 0 2px 5px #061f180d;
+    font: 14px/1.45 Geist, "IBM Plex Sans Arabic", system-ui, sans-serif;
+    text-align: start;
+}
+.mw-toast[data-mode=dark] {
+    --toast-color: #75edb2;
+    --toast-tint: #103626;
+    background: #191c1b;
+    color: #fafafa;
+    border-color: #39423d;
+}
+.mw-toast[data-tone=error] { --toast-color: #b22638; --toast-tint: #ffe8ea; --bar: #e65764; }
+.mw-toast[data-tone=warning] { --toast-color: #8b5100; --toast-tint: #fff2d5; --bar: #df910c; }
+.mw-toast[data-tone=info] { --toast-color: #1754b4; --toast-tint: #e6f1ff; --bar: #4386eb; }
+.mw-toast[data-mode=dark][data-tone=error] { --toast-color: #ffaaa9; --toast-tint: #482328; }
+.mw-toast[data-mode=dark][data-tone=warning] { --toast-color: #ffcf76; --toast-tint: #452f12; }
+.mw-toast[data-mode=dark][data-tone=info] { --toast-color: #9ec8ff; --toast-tint: #152e51; }
+.mw-toast[data-mode=dark] .mw-toast-detail { color: #c8cdcb; }
+.mw-toast-copy { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.mw-toast-copy a { color: inherit; text-underline-offset: 3px; }
+.mw-toast-stack:empty { display: none; }
+.mw-toast > svg {
+    flex: none;
+    box-sizing: content-box;
+    width: 20px;
+    height: 20px;
+    padding: 9px;
+    border-radius: 50%;
+    background: var(--toast-tint);
+    color: var(--toast-color);
+}
+.mw-toast-copy strong { display: block; font-size: 14px; font-weight: 650; }
+.mw-toast-detail {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: 3px;
+    font-size: 13px;
+    color: #55645b;
+}
+.mw-toast-detail bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mw-toast-detail span { flex: none; }
+.mw-toast .mw-toast-review {
+    border: 0;
+    cursor: pointer;
+    flex: none;
+    border-radius: 10px;
+    padding: 9px 12px;
+    background: var(--toast-tint);
+    color: var(--toast-color);
+    font-weight: 600;
+    font-size: 13px;
+    text-decoration: none;
+}
+.mw-toast .mw-toast-review:hover { text-decoration: underline; text-underline-offset: 3px; }
+.mw-toast .mw-toast-dismiss {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+}
+.mw-toast-dismiss svg { width: 18px; height: 18px; }
+.mw-toast .mw-toast-dismiss:hover { background: #8882; }
+@media (max-width: 480px) {
+    .mw-toast { gap: 8px; padding: 10px 8px; width: 100%; }
+    .mw-toast > svg { padding: 6px; }
+    .mw-toast .mw-toast-review { padding: 9px 8px; }
+    .mw-toast-copy strong { font-size: 13px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+    .mw-toast { animation: toast-enter .18s ease-out; }
+    .mw-toast-timer {
+        position: absolute;
+        inset: auto 0 0;
+        height: 3px;
+        background: var(--bar, #16b86a);
+        transform-origin: left;
+        animation: toast-countdown linear forwards;
+    }
+    .mw-toast-timer:dir(rtl) { transform-origin: right; }
+    @keyframes toast-countdown { to { transform: scaleX(0); } }
+    @keyframes toast-enter { from { opacity: 0; transform: translateY(-6px); } }
+}

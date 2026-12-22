@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -179,6 +180,6 @@ export default function PharmacyLocationMap({ language, theme, value, onLocation
         </div>
         {failed && <div className="managed-map-notice" role="status">{t('تعذّر تحميل بعض الشوارع. تقدر تحدد موقعك أو تدخل الإحداثيات.', 'Some streets could not load. You can drop a pin or enter coordinates.')}
             <button className="today-outline" type="button" onClick={() => { setFailed(false); tiles.current.redraw(); }}>{t('إعادة المحاولة','Try again')}</button></div>}
-        {notice && <p role="status">{notice}</p>}
+        {notice && <Toast tone="warning" onDismiss={() => setNotice('')}>{notice}</Toast>}
     </div>;
 }

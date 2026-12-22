@@ -217,8 +217,8 @@ export default function CustomerProfile({ user }) {
                                 onClick={() => { setSelectedPhoto(null); setCrop(null); setPhotoError(''); }}><Icon name="close" />{copy.cancel}</button>
                         </div>}
                     </form>
-                    <Notice error>{photoError}</Notice>
-                    <Notice>{profileStatus}</Notice>
+                    <Notice error onDismiss={() => setPhotoError('')}>{dialog !== 'remove' && photoError}</Notice>
+                    <Notice onDismiss={() => setProfileStatus('')}>{profileStatus}</Notice>
                 </section>
                 <section className="customer-profile-card customer-profile-address" aria-labelledby="customer-profile-address">
                     <div>
@@ -237,7 +237,7 @@ export default function CustomerProfile({ user }) {
                 <Field label={copy.name}>
                     <input name="name" defaultValue={user.name} dir="auto" autoComplete="name" required maxLength={150} disabled={saving} />
                 </Field>
-                <Notice error>{nameError}</Notice>
+                <Notice error onDismiss={() => setNameError('')}>{nameError}</Notice>
                 <footer className="form-actions">
                     <button type="button" className="button secondary" disabled={saving} onClick={() => setDialog(null)}>{copy.cancel}</button>
                     <button className="button primary" type="submit" disabled={saving}><Icon name="check" />{copy.saveName}</button>
@@ -256,7 +256,7 @@ export default function CustomerProfile({ user }) {
         </Modal>}
         {dialog === 'remove' && <Modal title={copy.confirm} onClose={() => { if (!saving) setDialog(null); }}>
             <p>{copy.removeHelp}</p>
-            <Notice error>{photoError}</Notice>
+            <Notice error onDismiss={() => setPhotoError('')}>{photoError}</Notice>
             <footer className="form-actions">
                 <button type="button" className="button secondary" disabled={saving} onClick={() => setDialog(null)}><Icon name="close" />{copy.cancel}</button>
                 <button type="button" className="button danger" disabled={saving} onClick={removePhoto}><Icon name="delete" />{copy.remove}</button>
