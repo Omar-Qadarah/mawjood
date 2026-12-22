@@ -353,23 +353,23 @@ test('partial prescription keeps the remainder and excludes the first pharmacy a
     await page.reload();
     await expect(page.locator('.customer-booking-details')).toContainText('Demo Missing Pack');
     const search = page.waitForRequest('**/prescriptions/pharmacies');
-    await page.getByRole('link', { name: 'Find remaining medicines at another pharmacy' }).click();
-    await expect(page).toHaveURL('/read-prescription?continue_from=' + order.id + '&lang=en');
+    await page.getByRole('link', { name: 'Search for Demo Missing Pack' }).click();
+    await expect(page).toHaveURL('/search?continue_from=' + order.id + '&lang=en&line=0');
     const payload = (await search).postDataJSON();
     expect(order.pharmacy_id).toBe((await demoListing(page)).pharmacy);
     expect(payload.exclude_pharmacy_ids).toEqual([order.pharmacy_id]);
     expect(payload.items.map(item => item.name)).toEqual(['Demo Missing Pack']);
     expect(payload.group_by).toBe('pharmacy');
     await expect(page.locator('.medicine-search-page #medicine-query')).toHaveValue('Demo Missing Pack');
-    await expect(page.locator('.remainder-search')).toContainText('Demo Missing Pack');
+    await expect(page.locator('.remainder-search')).toHaveCount(0);
     const filtered = page.waitForRequest('**/prescriptions/pharmacies');
-    await page.getByRole('checkbox', { name: 'Full order only' }).check();
+    await page.getByRole('checkbox', { name: 'In stock only' }).check();
     const next = (await filtered).postDataJSON();
     expect(next.in_stock).toBe('1');
     expect(next.exclude_pharmacy_ids).toEqual([order.pharmacy_id]);
     expect(next.items).toEqual(payload.items);
     expect(page.url()).not.toContain('Missing');
-    await expect(page.locator('.prescription-results')).toBeVisible();
+    await expect(page.locator('.reference-search-empty')).toBeVisible();
     await page.goto('/my-reservations?reservation=' + order.id + '&lang=en');
     const details = page.locator('.customer-booking-details');
     await details.locator('.destructive-action').click();
@@ -383,15 +383,17 @@ test('remaining prescription uses search cards and retains the parent at checkou
     await page.goto('/my-reservations?lang=en');
     await signIn(page, 'customer');
     await expect(page.locator('.customer-bookings')).toBeVisible();
-    const items = [{ name: 'Paracetamol', strength: '500 mg', quantity: 2 }];
+    const items = [{ name: 'Demo Missing Pack', strength: '10 mg', quantity: 3 }, { name: 'Paracetamol', strength: '500 mg', quantity: 2 }];
     await page.route('**/reservations/985432', route => route.fulfill({ json: { data: {
         id: 985432, prescription_remainder: { items, exclude_pharmacy_ids: [985433], version: 'test-version' },
     } } }));
-    await page.goto('/read-prescription?continue_from=985432&lang=en');
-    await expect(page.locator('.remainder-search')).toContainText('500 mg');
+    await page.goto('/read-prescription?continue_from=985432&lang=en&line=1');
+    await expect(page).toHaveURL(/\/search\?continue_from=985432/);
+    await expect(page.locator('#medicine-query')).toHaveValue('Paracetamol');
+    await expect(page.locator('.reference-searched-pack')).toContainText('500 mg');
     await expect(page.locator('.reference-search-map-frame')).toBeVisible();
     await page.locator('.reference-offer-packages').first().click();
-    await page.getByRole('button', { name: 'Add all to reservation' }).click();
+    await page.locator('dialog[open] .medicine-add').first().click();
     await page.getByRole('button', { name: 'Review total' }).click();
     await page.route('**/api/v1/reservations', route => route.fulfill({ status: 409, json: { message: 'Test stop' } }));
     const sent = page.waitForRequest(req => req.method() === 'POST' && req.url().endsWith('/api/v1/reservations'));
@@ -400,7 +402,7 @@ test('remaining prescription uses search cards and retains the parent at checkou
     expect(body.continued_from_reservation_id).toBe(985432);
     expect(body.continuation_version).toBe('test-version');
     expect(body.items[0].quantity).toBe(2);
-    expect(body.remaining_items).toEqual([]);
+    expect(body.remaining_items).toEqual([items[0]]);
 });
 
 test('Arabic mobile continuation keeps other lines when editing and does not store names', async ({ page }) => {
@@ -416,14 +418,15 @@ test('Arabic mobile continuation keeps other lines when editing and does not sto
     await expect(page.locator('.reference-offer-packages').first()).toBeVisible();
     await expect(page.locator('.reference-mobile-map-toggle').first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.locator('.remainder-search button').nth(1).click();
+    await page.goto('/search?continue_from=985434&lang=ar&line=1');
     const input = page.locator('#medicine-query');
     await expect(input).toHaveValue('Demo Missing Pack');
     await input.fill('Demo New Pack');
+    const changed = page.waitForRequest('**/prescriptions/pharmacies');
     await input.press('Enter');
-    await expect(page.locator('.prescription-medicine-line')).toHaveCount(2);
-    await expect(page.locator('.prescription-medicine-line input[maxlength="50"]').first()).toHaveValue('500 mg');
-    await expect(page.locator('.prescription-medicine-line input[type="number"]').last()).toHaveValue('3');
+    expect((await changed).postDataJSON().items).toEqual([{ name: 'Demo New Pack', strength: '', quantity: 3 }]);
+    await expect(page.locator('.prescription-medicine-line')).toHaveCount(0);
+    expect(page.url()).not.toContain('Demo');
     expect(await page.evaluate(() => sessionStorage.getItem('mawjood.recent-searches.v1') || '')).not.toContain('Demo New Pack');
 });
 

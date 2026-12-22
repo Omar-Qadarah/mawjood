@@ -68,6 +68,10 @@ export default function LinkedPrescriptionReservations({ reservations, remaining
                     {reservation.items.map((item, index) => <li key={index}>
                         <bdi>{medicineName(item)}</bdi>
                         <strong>{item.quantity} {item.quantity === 1 ? 'package' : 'packages'}</strong>
+                    {remaining.resumeFromId && <a className="button primary"
+                        href={'/search?continue_from=' + remaining.resumeFromId + '&lang=' + language + '&line=' + index}>
+                        {arabic ? 'ابحث عن' : 'Search for'} <bdi>{item.name}</bdi>
+                    </a>}
                     </li>)}
                 </ul>
                 {reservation.status === 'confirmed' && <PharmacyPickupCode reservation={reservation} />}
@@ -87,10 +91,12 @@ export default function LinkedPrescriptionReservations({ reservations, remaining
                 : <ul className="reservation-lines">{remaining.items.map((item, index) => <li key={index}>
                     <span>{[item.name, item.strength].filter(Boolean).join(' · ')}</span>
                     <strong>{item.quantity} {item.quantity === 1 ? 'package' : 'packages'}</strong>
+                    {remaining.resumeFromId && <a className="button primary"
+                        href={'/search?continue_from=' + remaining.resumeFromId + '&lang=' + language + '&line=' + index}>
+                        {arabic ? 'ابحث عن' : 'Search for'} <bdi>{item.name}</bdi>
+                    </a>}
                 </li>)}</ul>}
-            {remaining.resumeFromId && <a className="button primary" href={'/read-prescription?continue_from=' + remaining.resumeFromId + '&lang=' + language}>
-                {arabic ? 'البحث عن الأدوية المتبقية' : 'Search remaining medicines'}
-            </a>}
+
         </section>
     </article>;
 }

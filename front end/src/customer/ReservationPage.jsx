@@ -69,6 +69,7 @@ function ReservationPage({ prescriptionPage }) {
     const searchDraft = useReservationDraft();
     const [remainingItems, setRemainingItems] = useState([]);
     const [prescriptionDraft, setPrescriptionDraft] = useState(null);
+    const [otherMedicines, setOtherMedicines] = useState([]);
     const [usedPharmacyIds, setUsedPharmacyIds] = useState([]);
     const [continuedFromId, setContinuedFromId] = useState(null);
     const [continuationVersion, setContinuationVersion] = useState(null);
@@ -90,7 +91,11 @@ function ReservationPage({ prescriptionPage }) {
                 if (request.signal.aborted) return;
                 const remainder = data.prescription_remainder;
                 if (!remainder?.items.length) throw new Error('This saved medicine search is no longer available.');
-                setPrescriptionDraft(remainder.items);
+                const line = Number(startingQuery.get('line') ?? 0);
+                const item = remainder.items[line];
+                if (!Number.isInteger(line) || !item) throw new Error(tr('الدواء المطلوب غير متاح.', 'Medicine unavailable.'));
+                setOtherMedicines(remainder.items.filter((_, index) => index !== line));
+                setPrescriptionDraft([item]);
                 setUsedPharmacyIds(remainder.exclude_pharmacy_ids);
                 setContinuedFromId(data.id);
                 setContinuationVersion(remainder.version);
@@ -98,7 +103,7 @@ function ReservationPage({ prescriptionPage }) {
 
                 if (remainder.requires_review) return;
 
-                setConfirmedSearch(remainder.items);
+                setConfirmedSearch([item]);
             } catch (exception) {
                 if (!request.signal.aborted) setError(exception.message);
             } finally {
@@ -234,13 +239,14 @@ function ReservationPage({ prescriptionPage }) {
             setUnavailable(missing);
         }
         setCart(next);
-        setRemainingItems(remaining);
+        setRemainingItems(continuedFromId ? [...otherMedicines, ...remaining] : remaining);
         setReview(null);
         setKey(newReservationKey());
         setError('');
     }
 
     function readAnotherPrescription() {
+        if (continuedFromId) return navigate('/read-prescription?lang=' + language);
         setPrescriptionDraft(null);
         setUsedPharmacyIds([]);
         setContinuedFromId(null);
@@ -278,10 +284,7 @@ function ReservationPage({ prescriptionPage }) {
         return <CustomerSearchPage continuation={{
             items: confirmedSearch,
             excluded: usedPharmacyIds,
-            onEdit(items) {
-                setPrescriptionDraft(items);
-                clearPrescriptionResults();
-            },
+
             onChoose(lines, remaining) {
                 updateCart(lines, remaining);
                 window.scrollTo({ top: 0, behavior: 'instant' });
@@ -325,7 +328,7 @@ function ReservationPage({ prescriptionPage }) {
             : user?.portal !== 'customer' ? null
             : <>
                 {prescriptionPage && loadingResume && <Skeleton variant="detail" />}
-                {prescriptionPage && !loadingResume && !(continuedFromId && confirmedSearch) && <div className="prescription-workflow" hidden={Boolean(review)}>
+                {prescriptionPage && !loadingResume && (!resumeId || continuedFromId) && !(continuedFromId && confirmedSearch) && <div className="prescription-workflow" hidden={Boolean(review)}>
                     <Suspense fallback={<Skeleton variant="detail" />}>
                         <PrescriptionReview busy={busy} initialMedicines={prescriptionDraft}
                             onSearch={searchReviewedPrescription} onClearResults={clearPrescriptionResults}

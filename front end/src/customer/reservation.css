@@ -423,9 +423,6 @@
 .prescription-results p { margin: 0; color: var(--muted); line-height: 1.5; }
 .prescription-results > p { margin-block-start: 6px; }
 .prescription-results { scroll-margin-block-start: 82px; }
-.remainder-search { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.remainder-search .button { max-width: 100%; white-space: normal; }
-.remainder-search [aria-pressed="true"] { border-color: #12b76a; background: rgb(18 183 106 / 12%); }
 .prescription-result-tools {
     display: flex;
     align-items: center;

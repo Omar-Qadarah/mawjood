@@ -182,11 +182,13 @@ export default function CustomerReservationDetails({ id, checkoutOutcome }) {
             {status === 'completed' && <ReservationPharmacyRating reservation={reservation} />}
             {retryPrescription && <section className="customer-booking-document-status">
                 <h2>{t('الأدوية المتبقية', 'Medicines still needed')}</h2>
-                <ul>{reservation.prescription_remainder.items.map(item =>
-                    <li key={JSON.stringify([item.name, item.strength])}>{[item.name, item.strength].filter(Boolean).join(' · ')} × {number.format(item.quantity)}</li>)}</ul>
-                <a className="customer-booking-button" href={'/read-prescription?continue_from=' + id + '&lang=' + language}>
-                    {t('ابحث عن الأدوية المتبقية في صيدلية أخرى', 'Find remaining medicines at another pharmacy')}
-                </a>
+                <ul>{reservation.prescription_remainder.items.map((item, index) =>
+                    <li key={index}>
+                        <bdi>{[item.name, item.strength].filter(Boolean).join(' · ')}</bdi> × {number.format(item.quantity)}{' '}
+                        <a className="customer-booking-button" href={'/search?continue_from=' + id + '&lang=' + language + '&line=' + index}>
+                            {t('ابحث عن', 'Search for')} <bdi>{item.name}</bdi>
+                        </a>
+                    </li>)}</ul>
             </section>}
             <div className="customer-booking-actions">
                 {reservation.pharmacy_contact_url && <ContactPharmacyLink reservation={reservation} />}

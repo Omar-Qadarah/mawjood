@@ -200,6 +200,39 @@ class CreateReservationTest extends TestCase
             ]);
     }
 
+    public function test_continuing_one_line_keeps_the_other_medicines_and_excludes_both_pharmacies(): void
+    {
+        [$customer, $tablets, $liquid] = $this->stock();
+        $second = $tablets->pharmacy->replicate();
+        $second->license_no = 'TEST-SINGLE-LINE';
+        $second->save();
+        $listing = $liquid->replicate();
+        $listing->pharmacy_id = $second->id;
+        $listing->save();
+        $batch = $liquid->batches()->sole()->replicate();
+        $batch->inventory_item_id = $listing->id;
+        $batch->save();
+
+        $other = ['name' => 'Demo Missing Pack', 'strength' => '10 mg', 'quantity' => 3];
+        $chosen = ['name' => 'Paracetamol', 'strength' => '120 mg/5 mL', 'quantity' => 2];
+        $this->actingAs($customer, 'web');
+        $first = $this->postJson(self::ENDPOINT, $this->payload($tablets, 1) + [
+            'remaining_items' => [$other, $chosen],
+        ])->assertCreated()->json('data');
+        $saved = $first['prescription_remainder'];
+        $this->postJson('/api/v1/prescriptions/pharmacies', [
+            'group_by' => 'pharmacy', 'items' => [$saved['items'][1]], 'search' => $chosen['name'],
+            'matches' => 'include', 'exclude_pharmacy_ids' => $saved['exclude_pharmacy_ids'],
+        ])->assertOk()->assertJsonPath('matches.total', 1)->assertJsonPath('data.0.id', $second->id);
+        $next = $this->postJson(self::ENDPOINT, array_replace($this->payload($listing, 2), [
+            'continued_from_reservation_id' => $first['id'], 'continuation_version' => $saved['version'],
+            'remaining_items' => [$other], 'idempotency_key' => 'one-line',
+        ]))->assertCreated()->json('data.id');
+        $this->getJson(self::ENDPOINT.'/'.$next)->assertOk()
+            ->assertJsonPath('data.prescription_remainder.items', [$other])
+            ->assertJsonPath('data.prescription_remainder.exclude_pharmacy_ids', [$tablets->pharmacy_id, $second->id]);
+    }
+
     public function test_saved_prescription_search_is_encrypted_private_and_can_only_be_continued_once(): void
     {
         [$customer, $tablets, $liquid] = $this->stock();

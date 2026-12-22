@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { request } from '../services/laravel';
 import { medicineForm } from '../features/admin-medicines/medicineDisplay.js';
 import { medicinePackFormatters } from './medicine-pack-format';
 
@@ -38,7 +37,7 @@ function groupMatches(rows, text, strength, form) {
     return result.flatMap(group => group.rows.map(row => ({ ...row, group })));
 }
 
-export default function MedicinePicker({ matches, queryKey, arabic, selectedId, onPick, onClose, onLoaded }) {
+export default function MedicinePicker({ fetchResults, matches, queryKey, arabic, selectedId, onPick, onClose, onLoaded }) {
     const dialog = useRef(null);
     const list = useRef(null);
     const [text, setText] = useState('');
@@ -75,7 +74,7 @@ export default function MedicinePicker({ matches, queryKey, arabic, selectedId, 
             const packs = new Map();
             for (let number = 1; ; number++) {
                 query.set('matches_page', number);
-                const { matches: batch } = await request('/medicines/search', { query, signal: controller.signal });
+                const { matches: batch } = await fetchResults(query, controller.signal);
                 if (controller.signal.aborted) return;
                 for (const item of batch.data) packs.set(item.id, item);
                 if (number >= batch.last_page) break;
@@ -84,7 +83,7 @@ export default function MedicinePicker({ matches, queryKey, arabic, selectedId, 
         }
         load().catch(() => { if (!controller.signal.aborted) setFailed(true); });
         return () => controller.abort();
-    }, [pending, queryKey, attempt, onLoaded]);
+    }, [pending, queryKey, attempt, onLoaded, fetchResults]);
 
     function move(next) {
         setPage(next);

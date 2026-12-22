@@ -9,7 +9,7 @@ export default function CustomerSearchPage({ continuation }) {
 
     return <main className="reservation-page medicine-search-page">
         <div className="medicine-search-content">
-            <MedicineResults continuation={continuation} startingSearch={continuation ? '' : startingSearch} busy={false} quantityFor={draft.quantityFor} onAdd={draft.add} />
+            <MedicineResults continuation={continuation} startingSearch={continuation?.items[0].name ?? startingSearch} busy={false} quantityFor={draft.quantityFor} onAdd={draft.add} />
             <ReservationDraftFeedback feedback={draft.feedback} onDismiss={draft.dismiss} />
         </div>
     </main>;

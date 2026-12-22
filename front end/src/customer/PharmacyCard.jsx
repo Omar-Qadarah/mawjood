@@ -108,7 +108,6 @@ export default function PharmacyCard({ dedicatedSearch, pharmacy, busy, quantity
         </header>
         <button type="button" className="reference-offer-packages" aria-haspopup="dialog"
             onClick={() => { onHighlight(null); setOpened(true); }}>
-            {renderPackages && <span>{pharmacy.partial ? (arabic ? 'متوفر جزئيًا' : 'Partial stock') : (arabic ? 'متوفر بالكامل' : 'Full order')}</span>}
             {multiplePacks && <span className="search-price-prefix">{arabic ? 'ابتداءً من' : 'From'}</span>}
             {from && <strong className="reference-offer-price"><bdi>{new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO', {
                 style: 'currency', currency: from.currency, maximumFractionDigits: 3, minimumFractionDigits: 2,

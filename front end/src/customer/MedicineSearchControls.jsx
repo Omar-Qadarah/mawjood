@@ -39,7 +39,7 @@ export default function MedicineSearchControls({ words, arabic, input, setInput,
                 onPinChange={pin => changeSearchLocation(pin ? 'temporary' : 'clear', pin)}
                 onUseSaved={() => changeSearchLocation('saved')} />
             <label className="reference-search-check"><input type="checkbox" checked={filters.inStock}
-                onChange={event => updateFilters({ inStock: event.target.checked })} />{continuation ? t('الطلب كاملًا فقط', 'Full order only') : words.stock}</label>
+                onChange={event => updateFilters({ inStock: event.target.checked })} />{words.stock}</label>
             <label className="reference-search-check"><input type="checkbox" checked={filters.open}
                 onChange={event => updateFilters({ open: event.target.checked })} />{words.open}</label>
             {canSort && <label className="reference-search-sort">{t('الترتيب', 'Sort')}

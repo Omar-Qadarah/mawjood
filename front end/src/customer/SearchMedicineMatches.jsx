@@ -5,7 +5,7 @@ import { MedicinePackageImage } from './CatalogCard';
 import { directoryImage } from './directoryImage';
 import { medicinePackFormatters } from './medicine-pack-format';
 
-export default function SearchMedicineMatches({ matches, queryKey, selectedId, onPick, desktop, preferredPack, onLoaded, arabic }) {
+export default function SearchMedicineMatches({ fetchResults, matches, queryKey, selectedId, onPick, desktop, preferredPack, onLoaded, arabic }) {
     const [open, setOpen] = useState(false);
     const t = (ar, en) => arabic ? ar : en;
     const format = new Intl.NumberFormat(t('ar-JO', 'en-JO')).format;
@@ -50,7 +50,7 @@ export default function SearchMedicineMatches({ matches, queryKey, selectedId, o
             })}
         </div>
         {!desktop && showMore}
-        {open && <MedicinePicker matches={matches} {...{ queryKey, arabic, selectedId, onPick }}
+        {open && <MedicinePicker fetchResults={fetchResults} matches={matches} {...{ queryKey, arabic, selectedId, onPick }}
             onLoaded={onLoaded} onClose={() => setOpen(false)} />}
     </section>;
 }

@@ -64,8 +64,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     };
     if (initialFilters.governorate || initialFilters.city || params.get('radius') === 'all') initialFilters.radius = 'all';
     const prescriptionUrl = '/read-prescription?lang=' + (arabic ? 'ar' : 'en');
-    const [activeLine, setActiveLine] = useState(0);
-    const [input, setInput] = useState(continuation?.items[0].name ?? startingSearch);
+    const [input, setInput] = useState(startingSearch);
     const [retry, setRetry] = useState(0);
     const [search, setSearch] = useState(startingSearch);
     const [corrected, setCorrected] = useState(() => Boolean(startingSearch) && params.get('smart_correction') === '1');
@@ -108,7 +107,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     const searchInput = useRef(null);
     const mapTrigger = useRef(null);
     const resultsReturn = useRef(null);
-    const browseMode = !continuation && !search && !medicineId;
+    const browseMode = !search && !medicineId;
     const browsePharmacies = browseMode && !dedicatedSearch && filters.radius === 'all' && pathname !== '/medicine-directory';
     const directory = browseMode && !dedicatedSearch && !browsePharmacies;
     const awaitingSearch = dedicatedSearch && browseMode;
@@ -138,14 +137,15 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     const canShowMap = !awaitingSearch && (!browseMode || browsePharmacies);
     const besideResults = desktop && (picking || canShowMap);
     const mapVisible = besideResults || (mapOpen && (picking || canShowMap));
-    function fetchResults(query, signal) {
+    const fetchResults = useCallback((query, signal) => {
         if (!continuation) return request('/medicines/search', { query, signal });
         return searchPrescriptionPharmacies({
             ...Object.fromEntries(query),
-            items: continuation.items,
+            items: search === startingSearch ? continuation.items
+                : [{ ...continuation.items[0], name: search, strength: '' }],
             exclude_pharmacy_ids: continuation.excluded,
         }, signal);
-    }
+    }, [continuation, search, startingSearch]);
     const needsMatches = useEffectEvent(() => matchKey && !medicineId && !matches);
     // Read visibility when starting a search. Opening the map later only needs its pins.
     const shouldIncludeMap = useEffectEvent(() => mapVisible && !currentMap);
@@ -261,7 +261,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         if (needsMatches()) query.set('matches', 'include');
         const url = new URL(window.location.href);
         for (const name of ['search', 'medicine_id', 'radius', 'governorate', 'city', 'insurer_id', 'no_insurance', 'in_stock', 'open_now', 'sort']) {
-            const value = query.get(name);
+            const value = continuation && ['search', 'medicine_id'].includes(name) ? null : query.get(name);
             if (value === null) url.searchParams.delete(name);
             else url.searchParams.set(name, value);
         }
@@ -334,22 +334,13 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     function submitSearch(event, query = input) {
         event?.preventDefault();
         const term = query.trim();
-        if (continuation) {
-            if (term === continuation.items[activeLine].name) {
-                setPage(1);
-                setRetry(value => value + 1);
-            } else {
-                continuation.onEdit(continuation.items.map((item, index) =>
-                    index === activeLine ? { ...item, name: term, strength: '' } : item));
-            }
-            return;
-        }
+        if (continuation && term === search) setRetry(value => value + 1);
         if (term && browseMode) updateFilters({ inStock: true });
         showSearch(term);
     }
 
     function submitSmartSearch(term) {
-        if (continuation) return submitSearch(null, term);
+
         if (browseMode) updateFilters({ inStock: true });
         showSearch(term, null, true);
     }
@@ -469,6 +460,25 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     const medicines = new Map();
     if (preferredPack) medicines.set(String(preferredPack.id), preferredPack);
     const visiblePharmacies = refreshing ? [] : (results?.data ?? []);
+    function reservationActions(pharmacy) {
+        if (!continuation) return { quantityFor, onAdd };
+        const items = pharmacy.prescription_items;
+        const [item] = items;
+        if (items.length === 1 && !pharmacy.partial && !item.strength_mismatch && !item.suggested_name) {
+            return {
+                quantityFor: () => 0,
+                onAdd: (_, name, id) => {
+                    const listing = item.packages.find(pack => pack.id === id);
+                    if (listing) continuation.onChoose([{ listing, quantity: item.quantity }], []);
+                },
+            };
+        }
+        return {
+            renderPackages: close => <PharmacyMatch compact arabic={arabic}
+                match={{ pharmacy, items }} partial={pharmacy.partial}
+                onChoose={(lines, remaining) => { close(); continuation.onChoose(lines, remaining); }} />,
+        };
+    }
     for (const pharmacy of visiblePharmacies) {
         for (const listing of pharmacy.listings ?? []) medicines.set(String(listing.medicine.id), listing.medicine);
     }
@@ -544,17 +554,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                 {corrected && <p role="status" className="medicine-smart-correction">
                     {words.didYouMean} <strong><bdi>{search}</bdi></strong>{words.questionMark}
                 </p>}
-                {continuation ? <section className="prescription-results remainder-search">
-                    <strong>{arabic ? 'الأدوية المتبقية' : 'Remaining medicines'}</strong>
-                    {continuation.items.map((item, index) => <button type="button" key={index}
-                        className="button secondary" aria-pressed={activeLine === index}
-                        onClick={() => { setActiveLine(index); setInput(item.name); searchInput.current?.focus(); }}>
-                        <bdi>{[item.name, item.strength].filter(Boolean).join(' · ')}</bdi> × {item.quantity}
-                    </button>)}
-                    <button type="button" className="button secondary" onClick={() => continuation.onEdit(continuation.items)}>
-                        {arabic ? 'تعديل الأدوية' : 'Edit medicines'}
-                    </button>
-                </section> : matches?.total > 1 ? <SearchMedicineMatches key={matchKey} queryKey={matchKey} matches={matches}
+                {matches?.total > 1 ? <SearchMedicineMatches fetchResults={fetchResults} key={matchKey} queryKey={matchKey} matches={matches}
                     arabic={arabic} selectedId={medicineId} onPick={pickMatch}
                     desktop={desktop} preferredPack={preferredPack} onLoaded={cacheMatches} />
                     : !browseMode && <SearchResultSummary {...{ medicines, arabic }} selectedId={medicineId}
@@ -585,10 +585,8 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                         <a href={'/medicine-directory?lang=' + (arabic ? 'ar' : 'en')}>{words.catalog}</a>
                     </div>}
                     <div className="reference-pharmacy-grid" ref={gridRef}>
-                        {visiblePharmacies.map(pharmacy => <PharmacyCard dedicatedSearch={dedicatedSearch} key={pharmacy.id} pharmacy={pharmacy} {...{ busy, quantityFor, onAdd }}
-                            renderPackages={continuation && (close => <PharmacyMatch compact arabic={arabic}
-                                match={{ pharmacy, items: pharmacy.prescription_items }} partial={pharmacy.partial}
-                                onChoose={(lines, remaining) => { close(); continuation.onChoose(lines, remaining); }} />)}
+                        {visiblePharmacies.map(pharmacy => <PharmacyCard dedicatedSearch={dedicatedSearch} key={pharmacy.id} pharmacy={pharmacy} busy={busy}
+                            {...reservationActions(pharmacy)}
                             onOpenMap={!desktop && !mapFailed && hasMapCoordinates(pharmacy) ? openMobileMap : undefined}
                             onHighlight={id => { if (desktop && matchMedia('(hover: hover)').matches) setHighlight(id); }} />)}
                     </div>
@@ -601,5 +599,5 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                 {resultsMap}
             </aside>}
         </div>
-    </section>{!continuation && <CustomerHomeFooter language={arabic ? 'ar' : 'en'} searchTarget="#medicine-query" />}</>;
+    </section><CustomerHomeFooter language={arabic ? 'ar' : 'en'} searchTarget="#medicine-query" /></>;
 }

@@ -40,7 +40,8 @@ final class GroupedPharmacySearch
             }
             $ids = $prescription->flatMap(fn ($match) => collect($match['items'])
                 ->flatMap(fn ($line) => $line['packages']->pluck('id')))->unique()->values()->all();
-            $catalog = fn ($items) => $items->whereIntegerInRaw('inventory_items.id', $ids);
+            $catalog = fn ($items) => $items->whereIntegerInRaw('inventory_items.id', $ids)
+                ->when($medicineId, fn ($query) => $query->where('medicine_id', $medicineId));
             // Recommended order ranks a full prescription ahead of partial stock.
             $available = fn ($items) => $items->whereIntegerInRaw('inventory_items.pharmacy_id', $complete->keys()->all());
         }
