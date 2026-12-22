@@ -6,7 +6,7 @@ import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
 import '../../styles/owner.css';
 import { getSession } from '../../services/auth.js';
 
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import usePortalPreferences from '../../hooks/usePortalPreferences.js';
 import { ammanDate, decideReservation, saveInventory, useOwnedPharmacies, useOwnerRecords, useOwnerDetail } from '../../api/ownerApi.js';
 import OwnerLayout from './OwnerLayout.jsx';
@@ -135,8 +135,9 @@ export default function OwnerWorkspace({
     const apiError = sites.error || records.error;
     const busy = loading || Boolean(sites.loading || records.loading);
     const inActivePharmacy = item => !activePharmacy || String(item.pharmacyId) === String(activePharmacy);
-    const scoped = inventory || movements ? []
-        : (live ? records.data || [] : archive ? archiveData : reservations).filter(inActivePharmacy);
+    const scoped = useMemo(() => inventory || movements ? []
+        : live ? records.data || [] : (archive ? archiveData : reservations).filter(inActivePharmacy),
+    [inventory, movements, live, records.data, archive, archiveData, reservations, activePharmacy]);
     const regionOptions = live ? Object.fromEntries(Object.values(governorates).map(region => [
         ({ 'Al Balqa': 'Balqa', 'Ma’an': 'Maan', "Ma'an": 'Maan', 'Tafilah': 'Tafileh' })[region.en] || region.en, region,
     ])) : governorates;
@@ -144,13 +145,13 @@ export default function OwnerWorkspace({
     const matchesTodayRegion = item => !todayRegion || item.region === todayRegion || item.region === regionOptions[todayRegion]?.en;
     const hasFilters = Object.values(filters).some(Boolean);
     const pickupDay = live && !archive && tab === 'confirmed' && scoped.length ? ammanDate(Date.now()) : null;
-    const filtered = scoped.filter(item => {
+    const filtered = useMemo(() => scoped.filter(item => {
         if (archive) return matchesFilters(item, filters) && matchesReservationQuery(item, query);
         if (item.state !== tab || !matchesTodayRegion(item)) return false;
         if (pickupDay && item.pickupDate !== pickupDay) return false;
         if (issuesOnly && tab === 'pending' && !stockIssue(item)) return false;
         return matchesReservationQuery(item, query);
-    });
+    }), [scoped, archive, filters, query, tab, todayRegion, pickupDay, issuesOnly]);
     const sortKeys = {
         reservation: item => item.code || '#' + item.id,
         package: item => item.medicines.map(medicine => medicine.name[language]).join(' '),
@@ -158,18 +159,24 @@ export default function OwnerWorkspace({
         payment: item => (selection.data?.id === item.id ? selection.data.paymentStatus : item.paymentStatus) || '',
         quantity: totalPacks, deadline: item => tab === 'pending' ? item.minutes : item.pickupMinutes,
     };
-    const scopedStock = inventory || movements ? (live ? records.data || [] : stock.items).filter(inActivePharmacy) : [];
-    const pharmacyName = id => pharmacyOptions.find(pharmacy => String(pharmacy.id) === String(id))?.name[language] || '';
-    const visibleStock = inventory ? scopedStock.filter(item => matchesStockFilters(item, stockFilters) && stockQuery(item, query)) : [];
+    const scopedStock = useMemo(() => inventory || movements
+        ? live ? records.data || [] : stock.items.filter(inActivePharmacy) : [],
+    [inventory, movements, live, records.data, stock.items, activePharmacy]);
+    const names = useMemo(() => new Map(pharmacyOptions.map(site => [String(site.id), site.name[language]])), [pharmacyOptions, language]);
+    const pharmacyName = id => names.get(String(id)) || '';
+    const visibleStock = useMemo(() => inventory
+        ? scopedStock.filter(item => matchesStockFilters(item, stockFilters) && stockQuery(item, query)) : [],
+    [inventory, scopedStock, stockFilters, query]);
     const stockSort = {
         medicine: item => medicineFor(item).name[language] + ' ' + medicineFor(item).pack[language],
         pharmacy: item => pharmacyName(item.pharmacyId),
         available: item => stockFacts(item).available,
     };
     const entries = inventory ? visibleStock : filtered;
-    const sorted = !state.order && screen === 'today'
+    const sorted = useMemo(() => !state.order && screen === 'today'
         ? [...entries].sort((a, b) => sortKeys.deadline(a) - sortKeys.deadline(b))
-        : sortRows(entries, (inventory ? stockSort : sortKeys)[state.sort], state.order, language);
+        : sortRows(entries, (inventory ? stockSort : sortKeys)[state.sort], state.order, language),
+    [entries, inventory, screen, tab, state.sort, state.order, language, names, selection.data]);
     const pages = records.pages ?? Math.max(1, Math.ceil(sorted.length / state.size));
     const page = Math.min(state.page, pages), start = (page - 1) * state.size;
     const visible = paged ? sorted : sorted.slice(start, start + state.size);

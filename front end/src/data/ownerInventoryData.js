@@ -42,8 +42,8 @@ export const initialInventory = archivePharmacies.flatMap((pharmacy, pharmacyInd
 }));
 
 export function stockFacts(item) {
-    const held = item.batches.reduce((sum, batch) => sum + batch.held, 0);
-    const onHand = item.batches.reduce((sum, batch) => sum + batch.onHand, 0);
+    const held = item.batches.length && item.batches.reduce((sum, batch) => sum + batch.held, 0);
+    const onHand = item.batches.length && item.batches.reduce((sum, batch) => sum + batch.onHand, 0);
     const available = item.listed ? item.available ?? onHand - held : 0;
     return { onHand, held, available, status: !item.listed ? 'paused' : available === 0 ? 'out' : available <= 5 ? 'low' : 'available' };
 }
