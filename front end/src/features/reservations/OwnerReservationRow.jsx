@@ -1,3 +1,4 @@
+import { DeadlineNotice } from '../../components/PortalNotices.jsx';
 import ReservationPaymentBadge from './ReservationPaymentBadge.jsx';
 import { reservationStatuses } from '../../data/ownerReservationData.js';
 import { stockIssue, totalPacks } from './ownerReservationFilters.js';
@@ -47,8 +48,10 @@ export default function OwnerReservationRow({
             </span>
             <span className="owner-today-quantity">{packLabel(totalPacks(item), language, digits)}</span>
             <span className="owner-today-time">
-                {deadline}
-                {stockIssue(item) && <small>{ar ? 'مشكلة بالمخزون' : 'Stock issue'}</small>}
+                {tab === 'pending' && item.responseDeadline
+                    ? <DeadlineNotice deadline={item.responseDeadline} language={language} showMinutes />
+                    : deadline}
+                {stockIssue(item) && <small className="portal-notice" data-tone="danger">{ar ? 'مشكلة بالمخزون' : 'Stock issue'}</small>}
                 {payment}
             </span>
         </>}

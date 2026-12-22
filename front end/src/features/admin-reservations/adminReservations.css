@@ -10,7 +10,7 @@
 .admin-reservation-scopes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-block-start: 8px; color: var(--muted); font-size: 12px; }
 .admin-reservation-scopes button { min-block-size: 29px; }
 .admin-reservation-row :is(.admin-review-badge, .owner-portal-badge) { padding-inline: 5px; text-align: center; }
-.admin-reservation-list[data-view="reservations"] :is(.admin-reservation-row, .owner-today-columns) > :nth-last-child(-n + 2) { justify-self: center; }
+.admin-reservation-list[data-view="reservations"] :is(.admin-reservation-row, .owner-today-columns) > :is(:nth-child(4), :nth-child(5)) { justify-self: center; }
 .admin-reservation-details .admin-review-detail-heading h2 { overflow-wrap: anywhere; }
 .admin-reservation-details .admin-review-detail-body { align-content: start; overflow-wrap: anywhere; }
 .admin-reservation-lines { margin: 0; padding: 0; list-style: none; }
@@ -78,3 +78,25 @@
 .admin-reservation-list .owner-reservation-calendar button:is(:hover,[data-in-range=true]) { background:var(--selection); }
 .admin-reservation-list .owner-reservation-calendar button[aria-pressed=true] { background:var(--text); color:var(--surface); }
 .admin-reservation-list .owner-reservation-clear-dates { margin-block-start:7px; }
+
+@media (max-width: 540px) {
+    .admin-reservation-list:is([data-view="reservations"], [data-view="today"]) :is(.admin-reservation-row, .owner-today-columns) {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        padding-block: 8px;
+        row-gap: 7px;
+    }
+    .admin-reservation-list:not([data-view="bookers"]) :is(.admin-reservation-row, .owner-today-columns) > :nth-child(-n+3) {
+        grid-column: span 2;
+        justify-self: start;
+        text-align: start;
+    }
+    .admin-reservation-list:not([data-view="bookers"]) :is(.admin-reservation-row, .owner-today-columns) > :is(span,button):nth-child(n+4) {
+        grid-column: span 3;
+        justify-self: start;
+        text-align: start;
+    }
+    .admin-reservation-list:not([data-view="bookers"]) .admin-reservation-row > time.portal-notice {
+        justify-self: start;
+        margin-block-start: 0;
+    }
+}

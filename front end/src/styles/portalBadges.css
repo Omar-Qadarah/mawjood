@@ -43,3 +43,39 @@
 :is(.admin-root,.owner-layout)[data-theme="dark"] :is(.admin-review-badge,.owner-portal-badge)[data-status="expired"] {
     --badge-fill: #2d1d16; --badge-ink: #f5bb9d; --badge-edge: #704d3c;
 }
+
+:is(.admin-root,.owner-layout) .portal-notice {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    margin-block-start: 4px;
+    padding: 3px 7px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    background: var(--selection);
+    color: var(--muted);
+}
+.portal-notice svg { flex: none; }
+.admin-review-row > .portal-notice { grid-column: 1 / -1; justify-self: start; }
+.admin-review-row .review-age { display: block; margin-block-start: 3px; font-size: 12px; color: var(--muted); }
+:is(.admin-root,.owner-layout) :is(.portal-notice[data-tone="warning"],b[data-pending]) {
+    background: #fff3da;
+    color: #754800;
+}
+:is(.admin-root,.owner-layout)[data-theme="dark"] :is(.portal-notice[data-tone="warning"],b[data-pending]) {
+    background: #2a2011;
+    color: #f4cc7c;
+}
+:is(.admin-root,.owner-layout)[data-theme] :is(.portal-notice[data-tone="danger"],.owner-portal-badge[data-attention]) {
+    background: var(--danger-surface);
+    color: var(--danger-text);
+    border-color: var(--danger-border);
+}
+.owner-portal-badge[data-attention]::before { content: "!"; margin-inline-end: 4px; }
+.owner-priority-follow-up[data-blocked] { border-inline-start: 3px solid currentColor; padding-inline-start: 6px; }

@@ -1,3 +1,5 @@
+import { ammanDate } from '../../api/ownerApi.js';
+import { batchAlert, batchLabels } from './batchAlert.js';
 import { useEffect, useRef } from 'react';
 import { inventoryCatalog, inventoryStatuses, stockFacts } from '../../data/ownerInventoryData.js';
 
@@ -13,6 +15,7 @@ export default function InventoryDetails({ item, pharmacy, photo, language, expa
     useEffect(() => heading.current?.focus({ preventScroll: true }), [item?.id]);
 
     if (!item) return null;
+    const today = ammanDate(Date.now());
     const medicine = item.medicine || inventoryCatalog[item.medicineId];
     const { status, available, held, onHand } = stockFacts(item);
     const label = inventoryStatuses[status][language];
@@ -72,13 +75,21 @@ export default function InventoryDetails({ item, pharmacy, photo, language, expa
                         </button>
                     </div>
                 </div>
-                {item.batches.length ? <ul className="owner-stock-batches">{item.batches.map(batch => <li key={batch.code}>
-                    <div><strong><bdi>{batch.code}</bdi></strong><br />
-                        <span>{t('انتهاء الصلاحية', 'Expires')} · <time dateTime={batch.expiry}>{date(batch.expiry)}</time></span><br />
-                        <span>{t('تكلفة شراء العبوة', 'Purchase cost per pack')} · {money(batch.purchaseCost)}</span></div>
-                    <div><span>{packCount(batch.onHand - batch.held)} {t('متاحة', 'available')}</span>
-                        <button className="owner-today-primary" type="button" onClick={() => onEdit('batch', item, batch)}>{t('تعديل', 'Edit')}</button></div>
-                </li>)}</ul> : <p>{t('لا توجد دفعات مسجّلة.', 'No stock batches recorded.')}</p>}
+                {item.batches.length ? <ul className="owner-stock-batches">{item.batches.map(batch => {
+                    const alert = batchAlert(batch, today);
+                    const blocked = alert && !['today', 'soon'].includes(alert);
+                    const count = batch.available ?? (blocked ? 0 : Math.max(0, batch.onHand - batch.held));
+                    return <li key={batch.code}>
+                        <div><strong><bdi>{batch.code}</bdi></strong>
+                            {batchLabels[alert] ? <span className="portal-notice" data-tone={blocked ? 'danger' : 'warning'}>
+                                {batchLabels[alert][language]}
+                            </span> : <br />}
+                            <span>{t('انتهاء الصلاحية', 'Expires')} · <time dateTime={batch.expiry}>{date(batch.expiry)}</time></span><br />
+                            <span>{t('تكلفة شراء العبوة', 'Purchase cost per pack')} · {money(batch.purchaseCost)}</span></div>
+                        <div><span>{packCount(count)} {t('متاحة', 'available')}</span>
+                            <button className="owner-today-primary" type="button" onClick={() => onEdit('batch', item, batch)}>{t('تعديل', 'Edit')}</button></div>
+                    </li>;
+                })}</ul> : <p>{t('لا توجد دفعات مسجّلة.', 'No stock batches recorded.')}</p>}
             </section>
         </div>
     </>;

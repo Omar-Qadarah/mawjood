@@ -14,7 +14,7 @@ export default function ReservationPaymentBadge({ status, language, refund, cent
         : ['failed', 'requires_action', 'canceled'].includes(refund) ? labels.refund_review : labels[status];
     if (!label) return null;
 
-    return <span className="owner-portal-badge" data-payment-status={status} data-status={label[2]}>
+    return <span className="owner-portal-badge" data-payment-status={status} data-status={label[2]} data-attention={label === labels.refund_review || undefined}>
         {label[language === 'ar' ? 0 : 1]}
         {cents > 0 && <bdi> · USD {(cents / 100).toFixed(2)}</bdi>}
     </span>;

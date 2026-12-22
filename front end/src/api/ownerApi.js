@@ -56,6 +56,7 @@ function listing(row) {
     return { id: row.id, medicineId: row.medicine.id, medicine: medicine(row.medicine), pharmacyId: row.pharmacy.id,
         price: row.selling_price, photo: row.photo_url, listed: row.is_listed, available: row.available_quantity, batches: (row.batches || []).map(batch => ({
             id: batch.id, code: batch.batch_no, expiry: batch.expiry_date, onHand: batch.quantity_on_hand,
+            status: batch.status, available: batch.available_quantity,
             held: batch.quantity_held, purchaseCost: batch.purchase_unit_cost,
         })) };
 }

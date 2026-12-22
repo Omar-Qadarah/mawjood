@@ -1,3 +1,4 @@
+import { ReviewAge } from '../../components/PortalNotices.jsx';
 import useRowMotion from '../../components/table/useRowMotion';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
@@ -151,7 +152,7 @@ export default function ReviewRequests({ language, header, governorate, onClearG
                     <div className="admin-review-tabs" role="group" aria-label={labels.status}>
                         {tabs.map(status => <button key={status} type="button" disabled={busy} aria-pressed={filters.status === status}
                             onClick={() => changeFilters({ status })}>
-                            {labels[status]} {list?.data?.status_counts && <b>{digits(list.data.status_counts[status])}</b>}
+                            {labels[status]} {list?.data?.status_counts && <b data-pending={status === 'pending' && list.data.status_counts[status] > 0 || undefined}>{digits(list.data.status_counts[status])}</b>}
                         </button>)}
                     </div>
                     <div className="admin-review-filters">
@@ -180,7 +181,9 @@ export default function ReviewRequests({ language, header, governorate, onClearG
                                 <span className="admin-review-badge" data-queue-status data-status={row.status}>{labels[row.status]}</span>
                                 {row.revision_of_id && <span className="admin-review-badge admin-review-resubmitted" data-queue-status>{labels.resubmitted}</span>}
                             </span>
-                            <span>{labels[row.type]}</span><time dateTime={row.submitted_at}>{date(row.submitted_at)}</time>
+                            <span>{labels[row.type]}</span><time dateTime={row.submitted_at}>{date(row.submitted_at)}
+                                {row.status === 'pending' && <ReviewAge submitted={row.submitted_at} language={language} />}
+                            </time>
                         </button>
                     ))}
                     {list?.data?.data.length === 0 && <div className="admin-review-empty">

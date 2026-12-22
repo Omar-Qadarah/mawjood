@@ -1,13 +1,19 @@
-import { stockFacts } from '../../data/ownerInventoryData.js';
+import { inventoryStatuses, stockFacts } from '../../data/ownerInventoryData.js';
 import { medicineFor } from './inventoryFilters.js';
 
 export default function InventoryRow({ item, selected, photo, language, digits, t, pharmacyName, select, openStockEditor }) {
     const medicine = medicineFor(item);
+    const { available, status } = stockFacts(item);
     return <div className="owner-stock-row-shell">
         <button type="button" className="owner-today-row" data-record={item.id} data-stock-id={item.id} aria-pressed={item.id === selected} onClick={() => select(item.id)}>
-            <span className="owner-stock-row-name"><strong>{medicine.name[language]}</strong><small>{medicine.pack[language]}</small></span>
+            <span className="owner-stock-row-name"><strong>{medicine.name[language]}</strong><small>{medicine.pack[language]}</small>
+                {status !== 'available' && <span className="portal-notice" data-stock-state={status}
+                    data-tone={status === 'out' ? 'danger' : status === 'low' ? 'warning' : 'muted'}>
+                    {inventoryStatuses[status][language]}
+                </span>}
+            </span>
             <span className="owner-reservation-cell">{pharmacyName(item.pharmacyId)}</span>
-            <strong className="owner-reservation-cell owner-stock-quantity">{digits(stockFacts(item).available)}</strong>
+            <strong className="owner-reservation-cell owner-stock-quantity">{digits(available)}</strong>
         </button>
         {photo ? <button className="owner-stock-thumb" type="button" aria-haspopup="dialog"
             aria-label={t('كبّر صورة ', 'Enlarge photo of ') + medicine.name[language]} onClick={() => openStockEditor('view', item)}><img src={photo} alt="" /></button>

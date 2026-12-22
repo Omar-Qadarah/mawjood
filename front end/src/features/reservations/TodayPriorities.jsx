@@ -1,3 +1,4 @@
+import { DeadlineNotice } from '../../components/PortalNotices.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { useId, useState } from 'react';
 import { ammanDate } from '../../api/ownerApi.js';
@@ -69,6 +70,7 @@ export default function TodayPriorities({ items, language, live, scope, pharmacy
                                                 : item.state === 'pending' ? t(digits.format(due) + ' دقيقة', digits.format(due) + ' min') : item.pickup?.[language]}
                                             {expired && t(' · انتهت المهلة', ' · Overdue')}
                                         </p>
+                                        {live && !expired && <DeadlineNotice deadline={item.state === 'pending' ? item.responseDeadline : item.pickupDeadline} language={language} />}
                                         {!expired && <p className="owner-priority-follow-up" data-blocked={blocked || undefined}>{text}</p>}
                                     </div>
                                     <button type="button" className="today-outline"

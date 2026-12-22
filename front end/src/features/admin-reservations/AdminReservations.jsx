@@ -1,3 +1,4 @@
+import { DeadlineNotice } from '../../components/PortalNotices.jsx';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -232,6 +233,9 @@ export default function AdminReservations({ language, header, filters, updateFil
                         <span><bdi>{today ? time.format(new Date(item.event_time)) : reservationDate(dateBasis ? item.status_changed_at : item.created_at, language)}</bdi></span>
                         <span className="admin-review-badge" data-status={item.status}>{reservationStatusText(item.status, language)}</span>
                         {!today && <span>{item.payment_status ? <ReservationPaymentBadge status={item.payment_status} refund={item.refund_status} language={language} /> : '—'}</span>}
+                        {['pending', 'confirmed'].includes(item.status) && <DeadlineNotice
+                            label={item.status === 'pending' ? t('الرد', 'Reply') : t('الاستلام', 'Pickup')}
+                            deadline={item.status === 'pending' ? item.response_deadline : item.pickup_deadline} language={language} />}
                     </>}
                 </button>}
                 empty={<div className="admin-review-empty">{list.loading
