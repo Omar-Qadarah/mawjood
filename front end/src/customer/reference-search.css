@@ -290,7 +290,7 @@
 .reference-offer .reference-offer-identity h3 { margin: 0; flex: 1; min-width: 0; font-size: clamp(15px,1.85cqi,19px); line-height: 1.3; }
 .reference-offer-identity .medicine-profile-link { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .reference-offer-map-title { max-inline-size: 100%; padding: 0; border: 0; text-align: start; font: inherit; color: inherit; background: transparent; cursor: pointer; }
-.reference-offer-map-title::after { content: none; }
+.reference-offer-identity .reference-offer-map-title::after { content: none; }
 .reference-offer-identity .medicine-meta { font-size: 12px; line-height: 1.5; }
 .reference-offer-rating { flex: none; padding: 3px 6px; border-radius: 7px; font-size: 11px; color: var(--reference-muted); background: var(--reference-tray); white-space: nowrap; }
 .reference-offer-media .reference-mark { width: 42px; height: 42px; filter: grayscale(1); opacity: .74; }
