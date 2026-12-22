@@ -7,12 +7,13 @@ use App\Actions\Medicine\ResolveMedicineSearchName;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Medicine\MedicineSearchResource;
 use App\Models\InventoryItem;
+use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-use Throwable;
+use RuntimeException;
 
 class SmartMedicineSearchController extends Controller
 {
@@ -28,9 +29,23 @@ class SmartMedicineSearchController extends Controller
                 'page' => ['sometimes', 'integer', 'min:1', 'max:1000'],
             ])->validate();
 
-            try {
-                $match = $interpret->execute($data['search'], $model);
-            } catch (Throwable) {
+            $fallback = config('services.ollama.smart_search_fallback_model');
+            $match = null;
+            foreach (array_unique([$model, $fallback]) as $candidate) {
+                if (blank($candidate)) {
+                    continue;
+                }
+
+                $model = $candidate;
+                try {
+                    $match = $interpret->execute($data['search'], $model);
+                    break;
+                } catch (HttpClientException|RuntimeException) {
+                    // Only provider failures warrant another attempt. A null term is a valid reply.
+                }
+            }
+
+            if ($match === null) {
                 // Provider exceptions can contain response content. Record only a fixed error code.
                 $metadata = ['status' => 'failed', 'error_code' => 'provider_error'];
                 abort(502, 'Smart search is unavailable. Use the standard medicine search.');

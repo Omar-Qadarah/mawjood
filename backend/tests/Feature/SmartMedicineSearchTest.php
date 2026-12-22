@@ -40,6 +40,40 @@ class SmartMedicineSearchTest extends TestCase
         $this->assertDatabaseCount('ai_requests', 1);
     }
 
+    public function test_arabic_alef_and_ta_marbuta_variants_return_the_catalog_spelling_and_stock(): void
+    {
+        User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);
+        $this->seed([DemoMedicineSeeder::class, DemoInventorySeeder::class]);
+        $medicine = Medicine::where('name_en', 'Demo Paracetamol Tablets')->sole();
+        $medicine->fill(['name_ar' => 'أمينة'])->save();
+        Http::preventStrayRequests();
+        Http::fake(['http://127.0.0.1:11434/api/chat' => Http::sequence()
+            ->push($this->modelReply(null))
+            ->push($this->modelReply('إمينه'))
+            ->push($this->modelReply('Amina'))
+            ->push($this->modelReply('أمينة'))]);
+
+        foreach (['امينه', 'في آمينه', 'عندكم امينه', 'أمينة'] as $query) {
+            $this->postJson(self::URL, ['search' => $query])->assertOk()
+                ->assertJsonPath('suggested_term', 'أمينة')
+                ->assertJsonPath('meta.total', 1)
+                ->assertJsonPath('data.0.medicine.id', $medicine->id)
+                ->assertJsonFragment(['name_ar' => 'أمينة']);
+        }
+    }
+
+    public function test_arabic_capsule_suffix_with_final_ha_can_be_omitted(): void
+    {
+        $this->seed(DemoMedicineSeeder::class);
+        Medicine::where('name_en', 'Demo Paracetamol Tablets')->sole()
+            ->fill(['name_ar' => 'امنه كبسوله'])->save();
+        Http::preventStrayRequests();
+        Http::fake(['http://127.0.0.1:11434/api/chat' => Http::response($this->modelReply(null))]);
+
+        $this->postJson(self::URL, ['search' => 'أمنة'])->assertOk()
+            ->assertJsonPath('suggested_term', 'امنه');
+    }
+
     public function test_smart_search_corrects_catalog_typos_in_english_and_arabic(): void
     {
         $this->seed(DemoMedicineSeeder::class);
@@ -165,17 +199,55 @@ class SmartMedicineSearchTest extends TestCase
             ->assertJsonPath('suggested_term', 'Paracetamol');
     }
 
+    public function test_smart_search_retries_only_failed_calls_and_logs_the_model_that_replied(): void
+    {
+        $this->seed(DemoMedicineSeeder::class);
+        Http::preventStrayRequests();
+        Http::fake(['http://127.0.0.1:11434/api/chat' => Http::sequence()
+            ->push($this->modelReply('باراسيتامول'))
+            ->pushStatus(404)
+            ->push($this->modelReply('باراسيتامول'))
+            ->push(['message' => ['content' => []]])
+            ->push($this->modelReply('باراسيتامول'))
+            ->push($this->modelReply(null))]);
+
+        $primary = 'mawjood-search:4b-lora';
+        $fallback = 'qwen3-vl:4b-instruct';
+        foreach ([$primary, $fallback, $fallback] as $model) {
+            $this->postJson(self::URL, ['search' => 'باراسيتامول'])->assertOk()
+                ->assertJsonPath('suggested_term', 'باراسيتامول');
+            $this->assertSame($model, \Illuminate\Support\Facades\DB::table('ai_requests')->latest('id')->value('model'));
+        }
+
+        $this->postJson(self::URL, ['search' => 'عندي صداع'])->assertUnprocessable();
+        $this->assertDatabaseCount('ai_requests', 4);
+        $this->assertSame([$primary, $primary, $fallback, $primary, $fallback, $primary],
+            Http::recorded()->map(fn ($call) => $call[0]['model'])->all());
+    }
+
+    public function test_duplicate_fallback_is_not_retried(): void
+    {
+        config(['services.ollama.smart_search_fallback_model' => config('services.ollama.smart_search_model')]);
+        Http::fake(['http://127.0.0.1:11434/api/chat' => Http::failedConnection()]);
+
+        $this->postJson(self::URL, ['search' => 'Paracetamol'])->assertStatus(502);
+        Http::assertSentCount(1);
+    }
+
     public function test_rejections_and_provider_failures_are_logged_without_provider_messages(): void
     {
         Http::preventStrayRequests();
         Http::fake(['http://127.0.0.1:11434/api/chat' => Http::sequence()
-            ->push($this->modelReply(null))->push(['error' => 'private sample content'], 500)]);
+            ->push($this->modelReply(null))
+            ->push(['error' => 'private sample content'], 500)
+            ->push(['error' => 'private sample content'], 503)]);
         $this->postJson(self::URL)->assertUnprocessable()->assertJsonValidationErrors('search');
         Http::assertNothingSent();
 
         $this->postJson(self::URL, ['search' => 'What can I take for a headache?'])->assertUnprocessable()
             ->assertJsonPath('code', 'no_medicine_named');
         $this->postJson(self::URL, ['search' => 'Paracetamol'])->assertStatus(502)->assertDontSee('private sample content');
+        Http::assertSentCount(3);
         foreach ([
             'invalid_input' => 'rejected',
             'no_medicine_named' => 'rejected',
