@@ -1,3 +1,4 @@
+import CustomerDock from '../customer/CustomerDock.jsx';
 import CustomerHeader from '../customer/CustomerHeader.jsx';
 import CustomerHomeFooter from '../components/auth/CustomerHomeFooter.jsx';
 
@@ -6,5 +7,6 @@ export default function CustomerLayout({ page, children, footer = false }) {
         <div data-reference-customer-header=""><CustomerHeader {...page} /></div>
         {children}
         {footer && <CustomerHomeFooter language={page.language} searchTarget={'/search?lang=' + page.language + '#medicine-query'} />}
+        <CustomerDock language={page.language} role={page.role} />
     </>;
 }

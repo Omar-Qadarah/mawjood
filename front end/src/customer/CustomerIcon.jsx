@@ -1,4 +1,7 @@
 const paths = {
+    home: 'M3 10 12 3l9 7v11h-6v-7H9v7H3Z',
+    bookings: 'M8 4H5v17h14V4h-3M8 3h8v4H8Zm1 11 2 2 4-5',
+    history: 'M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-1v5l3 2',
     pharmacy: 'M4 10v11h16V10M3 7l2-4h14l2 4v1a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM12 13v5m-2.5-2.5h5',
     chevron: 'm9 6 6 6-6 6',
     search: 'M21 21l-4-4M19 11a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z',
