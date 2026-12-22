@@ -18,7 +18,13 @@ class LoginPageController extends Controller
             ], absolute: false));
         }
         if ($user && PortalAccess::role($user) !== null) {
-            return redirect(PortalAccess::destination($user, $request->session()->pull('url.intended')));
+            $destination = PortalAccess::destination($user, $request->session()->pull('url.intended'));
+            $language = $request->query('lang');
+            if (in_array($language, ['ar', 'en'], true)) {
+                $destination = url()->query($destination, ['lang' => $language]);
+            }
+
+            return redirect($destination);
         }
 
         return $page($request);

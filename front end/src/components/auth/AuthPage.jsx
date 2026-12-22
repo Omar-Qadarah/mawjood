@@ -52,7 +52,7 @@ export default function AuthPage({ mode: requestedMode, language, theme, session
     function enterPortal(target) {
         const redirect = new URL(target, window.location.origin);
         redirect.searchParams.set('lang', language);
-        window.location.assign(redirect.pathname + redirect.search + redirect.hash);
+        window.location.replace(redirect.pathname + redirect.search + redirect.hash);
     }
 
     function firstInvalidField(form, name, credentials) {
@@ -71,6 +71,20 @@ export default function AuthPage({ mode: requestedMode, language, theme, session
     useEffect(() => {
         document.title = (language === 'ar' ? 'موجود · ' : 'Mawjood · ') + (admin && login ? t('دخول الإدارة', 'Admin sign in') : title);
     }, [admin, language, login, title]);
+
+    useEffect(() => {
+        if (!login) return;
+        // Laravel resolves the destination from the current session, including intended URLs.
+        function refreshSession(event) {
+            if (event.persisted || event.key === 'mawjood.session.signed-in') window.location.reload();
+        }
+        window.addEventListener('storage', refreshSession);
+        window.addEventListener('pageshow', refreshSession);
+        return () => {
+            window.removeEventListener('storage', refreshSession);
+            window.removeEventListener('pageshow', refreshSession);
+        };
+    }, [login]);
 
     async function submit(event) {
         event.preventDefault();

@@ -12,8 +12,16 @@ async function submitAuthForm(path, body) {
 }
 
 export const getSession = signal => request('/auth/me', { signal });
-export const signIn = credentials => submitAuthForm('/auth/login', credentials);
-export const signInAdmin = credentials => submitAuthForm('/auth/admin/login', credentials);
+async function startSession(path, credentials) {
+    const result = await submitAuthForm(path, credentials);
+    try {
+        localStorage.setItem('mawjood.session.signed-in', String(Date.now()));
+    } catch { /* Storage is optional. */ }
+    return result;
+}
+
+export const signIn = credentials => startSession('/auth/login', credentials);
+export const signInAdmin = credentials => startSession('/auth/admin/login', credentials);
 export const signOut = () => request('/auth/logout', { method: 'POST' });
 export const signUp = async details => (await submitAuthForm('/auth/register', details))?.data;
 export const requestPasswordReset = email => submitAuthForm('/auth/forgot-password', { email });

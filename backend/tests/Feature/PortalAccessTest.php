@@ -60,6 +60,8 @@ class PortalAccessTest extends TestCase
             $this->getJson($allowedApi)->assertOk();
             $this->get('/login')->assertRedirect($allowedPage);
             $this->get('/admin/login')->assertRedirect($allowedPage);
+            $this->get('/login?lang=ar')->assertRedirect($allowedPage.'?lang=ar');
+            $this->get('/admin/login?lang=en')->assertRedirect($allowedPage.'?lang=en');
             foreach (array_diff(['/admin', '/owner', '/my-reservations'], [$allowedPage]) as $page) {
                 $this->get($page)->assertForbidden();
             }
