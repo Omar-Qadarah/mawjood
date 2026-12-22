@@ -338,7 +338,12 @@ html:has(.offer-dialog[open]) { overflow: hidden; }
 @media (max-width:730px) {
     .reference-search-body { row-gap: 14px; }
     .reference-search-map-frame { position: relative; inset-block-start: auto; block-size: clamp(230px,calc(100dvh - var(--reference-search-header) - 70px),600px); }
-    .reference-search-map-frame .medicine-map-popup { top: 65px; }
+    .reference-search-map-frame .medicine-map .medicine-map-popup {
+        top: 72px;
+        left: 50%;
+        transform: translateX(-50%);
+        max-height: min(60%, calc(100% - 108px));
+    }
 }
 @media (max-width:680px) {
     .reference-search-results .reference-query-form { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -401,4 +406,18 @@ html:has(.offer-dialog[open]) { overflow: hidden; }
 
 @media (prefers-reduced-motion: reduce) {
     .reference-offer:hover .reference-offer-media img { transform: none; transition: none; }
+}
+
+.reference-map-search-controls .map-recenter { display: grid; place-items: center; color: var(--reference-green); }
+@media (pointer: coarse) {
+    .reference-search-map-frame .reference-map-search-controls button,
+    .reference-search-map-frame .medicine-map-popup .medicine-map-close {
+        min-inline-size: 44px;
+        min-block-size: 44px;
+        touch-action: manipulation;
+    }
+    .reference-search-map-frame .reference-map-search-controls button:active {
+        background: var(--reference-accent);
+    }
+    .reference-search-map-frame :is(.medicine-map-pharmacy, .medicine-map-pharmacy-select) { padding-inline-end: 42px; }
 }

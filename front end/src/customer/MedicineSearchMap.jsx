@@ -85,7 +85,10 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
         function travelToPharmacy(coordinates, onArrival) {
             const zoom = map.getZoom();
             const destinationZoom = Math.max(14.6, Math.min(16.5, zoom));
-            if (!onArrival && map.getCenter().equals(coordinates) && zoom === destinationZoom) return;
+            if (map.getCenter().equals(coordinates) && zoom === destinationZoom) {
+                onArrival?.();
+                return;
+            }
             if (reducedMotion.matches) {
                 map.setView(coordinates, destinationZoom, { animate: false });
                 onArrival?.();
@@ -314,6 +317,7 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
                 const item = pharmacies.find(entry => entry.id === id);
                 if (!item || choosing.current) return;
                 cancelHoverFlight();
+                closeDetails();
                 highlightedPharmacy = id;
                 markers.get(id)?.getElement()?.classList.add('reference-highlight');
                 travelToPharmacy(item.coordinates, () => openDetails([item], item, markers.get(id), true));
@@ -414,8 +418,22 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
             rasterReady = receivedTile && !tileFailed;
             updateMapLayer();
         });
-        tiles.addTo(map);
+        // A card opens on the country view and immediately flies to the selected
+        // pharmacy. Use the existing vector layer until the final tile grid is known.
+        let tileFallback;
+        function startTiles() {
+            if (disposed || map.hasLayer(tiles)) return;
+            clearTimeout(tileFallback);
+            map.off('moveend', startTiles);
+            tiles.addTo(map);
+        }
+        if (referenceMode && focusedPharmacyId != null) {
+            map.once('moveend', startTiles);
+            tileFallback = setTimeout(startTiles, 1200);
+        } else startTiles();
         const resize = new ResizeObserver(() => {
+            const size = map.getSize();
+            if (canvas.clientWidth === size.x && canvas.clientHeight === size.y) return;
             const shouldRefit = lastFit && map.getZoom() === lastFit.zoom && map.getCenter().equals(lastFit.center);
             map.invalidateSize({ pan: Boolean(lastFit) });
             if (shouldRefit) fit();
@@ -424,6 +442,8 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
         return () => {
             clearCards();
             disposed = true;
+            clearTimeout(tileFallback);
+            map.off('moveend', startTiles);
             cancelAnimationFrame(paintFrame);
             cancelHoverFlight();
             section.removeAttribute('data-live-vector');
@@ -459,6 +479,14 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
         {referenceMode && <div className="reference-map-search-controls">
             <button type="button" aria-label={document.documentElement.lang === 'ar' ? 'تكبير' : 'Zoom in'} onClick={() => controls.current?.zoom(1)}>+</button>
             <button type="button" aria-label={document.documentElement.lang === 'ar' ? 'تصغير' : 'Zoom out'} onClick={() => controls.current?.zoom(-1)}>−</button>
+            {focusedPharmacyId != null && !picking && <button type="button" className="map-recenter"
+                aria-label={ar ? 'العودة للصيدلية المحددة' : 'Return to selected pharmacy'}
+                onClick={() => controls.current?.reveal(focusedPharmacyId)}>
+                <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8">
+                    <circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="2" fill="currentColor" />
+                    <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+                </svg>
+            </button>}
             <button type="button" aria-label={profileMode ? (ar ? 'إعادة ضبط الخريطة' : 'Reset map') : undefined}
                 onClick={() => controls.current?.fit()}>{profileMode ? '↺' : (ar ? 'عرض الكل' : 'Fit results')}</button>
         </div>}
