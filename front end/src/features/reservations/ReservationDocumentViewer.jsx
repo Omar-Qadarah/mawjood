@@ -1,7 +1,7 @@
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 const initial = { zoom: 1, x: 0, y: 0 };
 
@@ -15,7 +15,7 @@ export default function ReservationDocumentViewer({ name, kind, language, reserv
     const [attempt, retry] = useState(0);
     const ready = imageState === 'ready';
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         const modal = dialog.current;
         modal.showModal();
         return () => modal.close();
@@ -28,6 +28,11 @@ export default function ReservationDocumentViewer({ name, kind, language, reserv
         const x = Math.max(0, (Math.min(width, height * aspect) * next.zoom - width) / 2);
         const y = Math.max(0, (Math.min(height, width / aspect) * next.zoom - height) / 2);
         return { zoom: next.zoom, x: Math.max(-x, Math.min(x, next.x)), y: Math.max(-y, Math.min(y, next.y)) };
+    }
+
+    function zoomFromButton(factor) {
+        stage.current?.focus({ preventScroll: true });
+        changeZoom(factor);
     }
 
     function changeZoom(factor, from = [0, 0], to = from) {
@@ -110,10 +115,10 @@ export default function ReservationDocumentViewer({ name, kind, language, reserv
             <header className="owner-today-between"><h2>{name}</h2><button type="button" onClick={onClose}>{t('إغلاق', 'Close')}</button></header>
             <div className="owner-today-between owner-today-document-tools"><p className="owner-today-banner"><strong>{live || source ? name : t('نموذج توضيحي', 'Sample document')}</strong><bdi>#{reservationId}</bdi></p>
                 <div className="owner-today-document-controls">
-                    <button type="button" disabled={view.zoom <= 1} aria-label={t('تصغير الصورة', 'Zoom out')} onClick={() => changeZoom(1 / 1.25)}>−</button>
+                    <button type="button" disabled={view.zoom <= 1} aria-label={t('تصغير الصورة', 'Zoom out')} onClick={() => zoomFromButton(1 / 1.25)}>−</button>
                     <bdi>{Math.round(view.zoom * 100)}%</bdi>
-                    <button type="button" disabled={!ready || view.zoom >= 5} aria-label={t('تكبير الصورة', 'Zoom in')} onClick={() => changeZoom(1.25)}>+</button>
-                    <button type="button" disabled={view.zoom === 1} onClick={() => setView(initial)}>{t('ملاءمة', 'Fit')}</button>
+                    <button type="button" disabled={!ready || view.zoom >= 5} aria-label={t('تكبير الصورة', 'Zoom in')} onClick={() => zoomFromButton(1.25)}>+</button>
+                    <button type="button" disabled={view.zoom === 1} onClick={() => { stage.current?.focus({ preventScroll: true }); setView(initial); }}>{t('ملاءمة', 'Fit')}</button>
                 </div>
             </div>
             <div className="owner-today-document-stage" ref={stage} tabIndex={0} data-dragging={dragging} data-zoomed={view.zoom > 1}

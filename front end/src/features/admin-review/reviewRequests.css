@@ -169,6 +169,9 @@ button.admin-review-row {
     }
     .admin-review-details { overflow: visible; }
     .admin-review-actions { position: sticky; inset-block-end: 0; background: var(--surface); }
+    .admin-root[data-section="requests"] .admin-review-actions {
+        padding-block-end: calc(76px + env(safe-area-inset-bottom, 0px));
+    }
 }
 @media (prefers-reduced-motion: no-preference) {
     .admin-shell:has(.admin-review-list) { transition: grid-template-columns .22s cubic-bezier(.22,.68,.2,1); }
