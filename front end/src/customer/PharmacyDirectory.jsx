@@ -22,7 +22,7 @@ import './medicine-directory.css';
 import './pharmacy-directory.css';
 
 const defaults = { governorate: '', city: '', search: '', open_now: false, sort: '' };
-const photoRegions = [['Amman', 'Irbid'], ['Aqaba', 'Zarqa']];
+const photoRegions = ['Irbid', 'Aqaba', 'Amman'];
 
 export default function PharmacyDirectory({ language, governorate }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
@@ -99,13 +99,12 @@ export default function PharmacyDirectory({ language, governorate }) {
     return <>
         <main className="directory-page pharmacy-directory-page" aria-labelledby="directory-title">
             <header className="directory-head">
-                <div className="directory-collage" aria-hidden="true">
-                    {photoRegions.map(group => <div className="directory-hero-side" key={group[0]}>
-                        {group.map(region => <div className="directory-hero-tile" key={region}>
-                            {heroPhotos[region] && !failedPhotos.includes(region) && <PublicImage maxWidth={480} fetchPriority="high" src={directoryImage(heroPhotos[region])} alt="" decoding="async"
-                                onError={() => setFailedPhotos(current => [...current, region])} />}
-                        </div>)}
-                    </div>)}
+                <div className="pharmacy-mosaic" aria-hidden="true">
+                    {photoRegions.filter(region => heroPhotos[region] && !failedPhotos.includes(region)).map(region =>
+                        <PublicImage key={region} maxWidth={480} fetchPriority="high" src={directoryImage(heroPhotos[region])} alt="" decoding="async"
+                            onError={() => setFailedPhotos(current => [...current, region])} />
+                    )}
+                    <span><CustomerIcon name="pharmacy" /></span>
                 </div>
                 <div className="directory-intro">
                     <h1 id="directory-title">{t('دليل الصيدليات', 'Pharmacies')}</h1>
@@ -113,7 +112,7 @@ export default function PharmacyDirectory({ language, governorate }) {
                     <form className="directory-hero-search" role="search" onSubmit={submit}>
                         <div className="pharmacy-directory-query">
                             <CustomerIcon name="search" />
-                            <input type="search" enterKeyHint="search" dir={input ? 'auto' : undefined} placeholder={searchLabel} aria-label={searchLabel} autoComplete="off"
+                            <input type="search" enterKeyHint="search" dir={input ? 'auto' : undefined} placeholder={t(searchLabel, 'Name or area')} aria-label={searchLabel} autoComplete="off"
                                 maxLength={100} value={input} onChange={event => setInput(event.target.value)} />
                         </div>
                         <button type="submit" className="directory-action">{t('بحث', 'Search')}</button>
