@@ -77,6 +77,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     const [profilePharmacy, setProfilePharmacy] = useState(() => /^[1-9]\d{0,18}$/.test(params.get('from_pharmacy') ?? '') ? params.get('from_pharmacy') : null);
     const [returnProfile, setReturnProfile] = useState(null);
     const [chooseAnotherPack, setChooseAnotherPack] = useState(false);
+    const imageOrigin = useRef(null);
     const profileScroll = useRef(0);
     const [medicineId, setMedicineId] = useState(() => {
         const id = params.get('medicine_id');
@@ -494,7 +495,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     }
     if (profile) return <Suspense fallback={<Skeleton variant="detail" label={words.loading} />}>
         <div className="medicine-profile-page">
-            <MedicineProfilePanel key={profile} id={profile} language={arabic ? 'ar' : 'en'} choosePack={chooseAnotherPack}
+            <MedicineProfilePanel imageOrigin={imageOrigin} key={profile} id={profile} language={arabic ? 'ar' : 'en'} choosePack={chooseAnotherPack}
                 pharmacyUrl={profilePharmacy ? `/pharmacies/${profilePharmacy}?lang=${arabic ? 'ar' : 'en'}` : null}
                 onBack={() => {
                     showProfile(null);
@@ -511,7 +512,10 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     </Suspense>;
     if (directory) return <Suspense fallback={<Skeleton variant="detail" label={words.loading} />}>
         <MedicineDirectory language={arabic ? 'ar' : 'en'} prescriptionUrl={prescriptionUrl}
-            onOpenMedicine={id => showProfile(id)} />
+            onOpenMedicine={(id, rect) => {
+                imageOrigin.current = rect ? { rect, id, at: performance.now() } : null;
+                showProfile(id);
+            }} />
     </Suspense>;
     const hasArea = Boolean(filters.governorate || filters.city);
     const expandSearch = noResults && (hasArea || filters.open) && <div className="search-expand-options">

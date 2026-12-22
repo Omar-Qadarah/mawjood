@@ -1,11 +1,11 @@
 import { Favorite } from './Favorites';
-import { useId, useState } from 'react';
+import { memo, useId, useState } from 'react';
 import { MedicinePackageImage } from './CatalogCard';
 import { directoryImage } from './directoryImage';
 import { medicinePackFormatters } from './medicine-pack-format';
 import { medicineForm } from '../features/admin-medicines/medicineDisplay.js';
 
-export default function MedicineDirectoryCard({ medicine, language, onOpenMedicine, priority }) {
+function MedicineDirectoryCard({ medicine, language, onOpenMedicine, priority }) {
     const [selectedId, setSelectedId] = useState('');
     const packField = useId();
     const arabic = language === 'ar';
@@ -21,7 +21,10 @@ export default function MedicineDirectoryCard({ medicine, language, onOpenMedici
         <Favorite type="medicine" id={pack.id} name={name} names={{ ar: medicine.name_ar, en: medicine.name_en }} language={language} detail={[strengthFor(pack), sizeFor(pack)].filter(Boolean).join(' · ')} />
         <div className="directory-photo"><MedicinePackageImage maxWidth={480} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'low'} photo={directoryImage(pack.photo_url)} decoding="async" /></div>
         <div className="directory-card-body">
-            <h3><button className="directory-medicine-name" type="button" onClick={() => onOpenMedicine(pack.id)}><bdi>{name}</bdi></button></h3>
+            <h3><button className="directory-medicine-name" type="button" onClick={event => {
+                const photo = event.currentTarget.closest('article')?.querySelector('.directory-photo img');
+                onOpenMedicine(pack.id, photo?.complete && photo.naturalWidth ? photo.getBoundingClientRect() : null);
+            }}><bdi>{name}</bdi></button></h3>
             {summary.length > 0 && <p>{summary.map((line, index) => <span key={line}>{index > 0 && ' · '}<bdi>{line}</bdi></span>)}</p>}
             <label htmlFor={packField}><span>{arabic ? 'اختر العبوة' : 'Choose a pack'}</span>
                 <select id={packField} value={pack.id} onChange={event => setSelectedId(event.target.value)}>
@@ -34,3 +37,5 @@ export default function MedicineDirectoryCard({ medicine, language, onOpenMedici
         </div>
     </article>;
 }
+
+export default memo(MedicineDirectoryCard);

@@ -1,0 +1,30 @@
+.directory-layout { display: flex; padding: 3px; background: var(--reference-tray); border-radius: 13px; }
+.directory-layout button {
+    display: grid; place-items: center; width: 44px; height: 44px; border-radius: 11px;
+    border: 1px solid transparent; color: var(--reference-muted); background: transparent; cursor: pointer;
+}
+.directory-layout button[aria-pressed=true] { color: var(--reference-green); background: var(--reference-page); border-color: var(--reference-edge); }
+.directory-grid[data-list] { grid-template-columns: minmax(0,1fr); gap: 10px; }
+.directory-grid[data-list] .directory-card {
+    display: grid; grid-template: auto / clamp(104px, 22%, 184px) minmax(0,1fr);
+    align-items: center; align-content: stretch; gap: 10px; padding: 7px;
+    min-height: 0; aspect-ratio: auto;
+}
+.directory-grid[data-list] .directory-card .directory-photo {
+    grid-area: 1 / 1; position: relative; inset: auto; align-self: stretch; aspect-ratio: auto;
+    border-radius: 11px; min-height: 110px; width: 100%;
+}
+.directory-grid[data-list] .directory-photo img { position: absolute; inset: 0; }
+.directory-grid[data-list] .directory-card .directory-card-body {
+    grid-area: 1 / 2; background: transparent; border: 0; padding: 6px; margin: 0;
+    transform: none; backdrop-filter: none; overflow-wrap: anywhere;
+}
+.directory-grid[data-list] .directory-card > .mw-heart { inset-inline: 12px auto; inset-block: auto 12px; }
+.directory-grid[data-list] .directory-card-body select { min-width: 0; max-width: 100%; }
+.directory-grid[data-list] .directory-card-body { grid-template-columns: minmax(0,1fr); }
+@media (max-width: 500px) {
+    .directory-grid[data-list] .directory-card { gap: 4px; grid-template-columns: 32% minmax(0,1fr); }
+    .directory-grid[data-list] .pharmacy-directory-hours { inset-inline-start: 2px; max-width: calc(100% - 4px); padding: 4px; font-size: 10px; }
+    .directory-grid[data-list] .directory-action { font-size: 13px; padding-inline: 4px; }
+    .directory-grid[data-list] .directory-medicine-name { font-size: 16px; }
+}

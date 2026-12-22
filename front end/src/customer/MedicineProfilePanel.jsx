@@ -7,7 +7,7 @@ import { MedicinePackageImage } from './CatalogCard';
 import { medicinePackFormatters } from './medicine-pack-format';
 import './medicine-profile.css';
 
-export default function MedicineProfilePanel({ id, language, onBack, onSelect, pharmacyUrl, choosePack }) {
+export default function MedicineProfilePanel({ imageOrigin, id, language, onBack, onSelect, pharmacyUrl, choosePack }) {
     const ar = language === 'ar';
     const t = (arabic, english) => ar ? arabic : english;
     const { strengthFor, sizeFor } = medicinePackFormatters(language);
@@ -32,6 +32,22 @@ export default function MedicineProfilePanel({ id, language, onBack, onSelect, p
         if (choosePack) target?.scrollIntoView({ block: 'nearest' });
     }, [item, choosePack]);
 
+    function revealPackage(event) {
+        const origin = imageOrigin?.current;
+        if (!origin || String(origin.id) !== String(id)) return;
+        imageOrigin.current = null;
+        if (document.hidden || performance.now() - origin.at > 1500 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const art = event.currentTarget.parentElement;
+        const dest = art.getBoundingClientRect();
+        const from = origin.rect;
+        if (!dest.width || !dest.height || from.bottom <= 0 || from.top >= innerHeight || dest.top >= innerHeight) return;
+        const dx = from.left + from.width / 2 - dest.left - dest.width / 2;
+        const dy = from.top + from.height / 2 - dest.top - dest.height / 2;
+        const scale = Math.min(1, from.width / dest.width, from.height / dest.height);
+        art.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + scale + ')', opacity: .55 },
+            { transform: 'none', opacity: 1 }], { id: 'package-details', duration: 280, easing: 'cubic-bezier(.2,.7,.3,1)' });
+    }
+
     const specFor = pack => [strengthFor(pack), sizeFor(pack)].filter(Boolean).join(' · ');
     const name = item && (ar ? item.name_ar || item.name_en : item.name_en || item.name_ar);
     const selected = item?.packs.find(pack => String(pack.id) === String(id));
@@ -47,7 +63,7 @@ export default function MedicineProfilePanel({ id, language, onBack, onSelect, p
         {item && <>
             <header className="medicine-profile-hero">
                 <div className="medicine-profile-art">
-                    {item.photo_url ? <MedicinePackageImage photo={item.photo_url} loading="eager" />
+                    {item.photo_url ? <MedicinePackageImage photo={item.photo_url} loading="eager" onLoad={revealPackage} />
                         : <span className="reference-searched-carton" aria-hidden="true"><strong><bdi>{name}</bdi></strong>
                             <small><bdi>{specFor(selected)}</bdi></small></span>}
                 </div>

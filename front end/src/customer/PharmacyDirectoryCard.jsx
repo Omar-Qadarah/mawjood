@@ -1,10 +1,10 @@
 import { Favorite } from './Favorites';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import PublicImage from './PublicImage.jsx';
 import { cityLabel } from '../features/pharmacies/pharmacyData.js';
 import { directoryImage } from './directoryImage';
 
-export default function PharmacyDirectoryCard({ pharmacy, language, number, priority }) {
+function PharmacyDirectoryCard({ pharmacy, language, number, priority }) {
     const [failed, setFailed] = useState([]);
     const ar = language === 'ar';
     const name = pharmacy['name_' + language] || pharmacy.name_en || pharmacy.name_ar;
@@ -43,3 +43,5 @@ export default function PharmacyDirectoryCard({ pharmacy, language, number, prio
         </div>
     </article>;
 }
+
+export default memo(PharmacyDirectoryCard);

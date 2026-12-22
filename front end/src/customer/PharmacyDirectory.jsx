@@ -1,3 +1,4 @@
+import { DirectoryLayout, useDirectoryLayout } from './DirectoryLayout';
 import { Favorites } from './Favorites';
 import { useNavigation } from 'react-router';
 import DirectoryFilters from './DirectoryFilters.jsx';
@@ -38,6 +39,7 @@ export default function PharmacyDirectory({ language, governorate }) {
     const [retry, setRetry] = useState(0);
     const [busy, setBusy] = useState(true);
     const [error, setError] = useState(false);
+    const layout = useDirectoryLayout();
     const heading = useRef(null);
     const destination = useNavigation().location;
     const leaving = Boolean(destination && destination.pathname !== '/pharmacy-directory');
@@ -151,10 +153,11 @@ export default function PharmacyDirectory({ language, governorate }) {
             </div>}
             <div className="directory-result-head" ref={heading}>
                 <Favorites language={language} />
+                <DirectoryLayout {...layout} language={language} />
                 <h2>{t('نتائج البحث', 'Search results')}</h2>
                 {pharmacies && <span role="status">{number.format(pharmacies.total)}</span>}
             </div>
-            <div className="directory-grid" aria-busy={busy}>
+            <div className="directory-grid" ref={layout.grid} data-list={layout.list || undefined} aria-busy={busy}>
                 {busy ? <Skeleton variant="product" count={8} label={t('جارٍ تحميل الصيدليات…', 'Loading pharmacies…')} />
                     : error ? <div className="directory-status">
                         <Toast error>{t('تعذّر تحميل دليل الصيدليات.', 'The pharmacy directory could not be loaded.')}</Toast>

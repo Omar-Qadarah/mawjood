@@ -1,3 +1,4 @@
+import { DirectoryLayout, useDirectoryLayout } from './DirectoryLayout';
 import { Favorites } from './Favorites';
 import DirectoryFilters from './DirectoryFilters.jsx';
 import Toast from '../components/Toast.jsx';
@@ -27,6 +28,7 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
     const [retry, setRetry] = useState(0);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
+    const layout = useDirectoryLayout();
     const heading = useRef(null);
 
     useEffect(() => {
@@ -126,11 +128,12 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
             </DirectoryFilters>
             <div className="directory-result-head" ref={heading}>
                 <Favorites language={language} />
+                <DirectoryLayout {...layout} language={language} />
                 <h2>{t('نتائج البحث', 'Search results')}</h2>
                 {response && <span role="status">{number(response.meta.total)} {t('نتيجة', 'results')}</span>}
             </div>
             {suggestion && <p role="status" className="directory-status">{t('نتائج البحث عن', 'Showing results for')} <bdi>{suggestion}</bdi></p>}
-            <div className="directory-grid" aria-busy={loading}>
+            <div className="directory-grid" ref={layout.grid} data-list={layout.list || undefined} aria-busy={loading}>
                 {loading ? <Skeleton variant="product" count={8} label={t('جارٍ تحميل الأدوية…', 'Loading medicines…')} />
                     : error ? <div className="directory-status">
                         <Toast error>{t('تعذّر تحميل دليل الأدوية.', 'The medicine directory could not be loaded.')}</Toast>

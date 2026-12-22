@@ -2,10 +2,25 @@ import { localPreview } from './directoryImage.js';
 import { useState } from 'react';
 import { publicImageUrl } from './publicImageUrl.js';
 
+const pendingReveals = new Set();
+function revealVisible() {
+    const visible = [...pendingReveals].filter(image => {
+        if (!image.isConnected) return false;
+        const bounds = image.getBoundingClientRect();
+        return bounds.top < innerHeight && bounds.bottom > 0 && bounds.width;
+    });
+    pendingReveals.clear();
+    for (const image of visible) {
+        image.animate?.([{ opacity: .35, scale: .985 }, { opacity: 1, scale: 1 }],
+            { id: 'image-reveal', duration: 220, easing: 'ease-out' });
+    }
+}
+
 function revealImage(event) {
     const image = event.currentTarget;
     if (!document.hidden && (image.loading === 'lazy' || image.decoding === 'async') && image.fetchPriority !== 'high' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        image.animate?.([{ opacity: 0.55 }, { opacity: 1 }], { id: 'image-reveal', duration: 200, easing: 'ease-out' });
+        if (!pendingReveals.size) requestAnimationFrame(revealVisible);
+        pendingReveals.add(image);
     }
 }
 
