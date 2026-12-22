@@ -51,7 +51,6 @@ export default function CustomerHomeGovernorates({ language, governorates, activ
         {visible.length > 0 && <div ref={gallery} className="reference-city-deck">
             {visible.map(governorate => {
                 const name = ar ? governorate.name_ar : governorate.name_en;
-                const credit = governorate.photo_credit;
                 const pharmacy = governorate.pharmacy;
                 const pharmacyName = pharmacy && (ar ? pharmacy.name_ar || pharmacy.name_en : pharmacy.name_en || pharmacy.name_ar);
                 const Card = pharmacy ? 'a' : 'button';
@@ -59,7 +58,6 @@ export default function CustomerHomeGovernorates({ language, governorates, activ
                     : { type: 'button', 'aria-pressed': active === governorate.id, onClick: () => onSelect(governorate.id) };
                 return <Card className="reference-city-card" key={governorate.id} {...action}>
                     {loadPhotos && governorate.photo_url && <PublicImage maxWidth={480} src={directoryImage(governorate.photo_url)} alt="" loading="lazy" decoding="async" fetchPriority="low" />}
-                    {credit?.generated && <small className="reference-city-illustration">{t('صورة توضيحية', 'Illustration')}</small>}
                     <span className="reference-city-detail">
                         <small>{name}</small>
                         <strong dir="auto">{pharmacyName || t('عرض على الخريطة', 'View on map')}</strong>
