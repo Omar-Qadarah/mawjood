@@ -450,3 +450,30 @@ body:has(.pack-picker[open]) { overflow: hidden; }
     .picker-body { max-height: none; }
     .picker-list { max-height: 60dvh; }
 }
+
+.quick-search { margin-block-end: 14px; }
+.quick-search-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.quick-search-options button {
+    font: inherit; font-weight: 600; font-size: 14px; color: var(--reference-text);
+    border: 1px solid var(--reference-edge); background: var(--reference-page);
+    border-radius: 12px; min-height: 42px; padding: 6px 12px; cursor: pointer;
+}
+.quick-search-options button:last-child { margin-inline-start: auto; color: var(--reference-green); }
+.quick-search-options button:is([aria-pressed=true],[aria-expanded=true],:hover) {
+    background: var(--reference-accent); border-color: var(--reference-green);
+}
+.quick-prices { margin-top: 10px; padding: 12px; border: 1px solid var(--reference-edge); background: var(--reference-page); border-radius: 16px; }
+.quick-search p, .quick-prices small { color: var(--reference-muted); font-size: 13px; margin-block: 6px; }
+.quick-prices > div { max-height: 260px; overflow: auto; }
+.quick-prices a {
+    display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: 10px;
+    min-height: 46px; border-top: 1px solid var(--reference-edge); text-decoration: none;
+    color: var(--reference-text); font-size: 14px; overflow-wrap: anywhere;
+}
+.quick-prices a:hover, .quick-prices a > bdi { color: var(--reference-green); font-weight: 600; }
+@container search-pharmacies (max-width: 490px) {
+    .quick-search-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .quick-search-options button:last-child { margin: 0; }
+    .quick-prices a { grid-template-columns: minmax(0,1fr) auto; gap: 0 6px; }
+    .quick-prices a span { grid-row: span 2; }
+}

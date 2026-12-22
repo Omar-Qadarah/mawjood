@@ -1,3 +1,5 @@
+import QuickSearchOptions from './QuickSearchOptions';
+import { lastPin, rememberPin } from './searchPin';
 import { useLocation } from 'react-router';
 import Skeleton from '../components/Skeleton.jsx';
 import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -77,7 +79,10 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         const id = params.get('medicine_id');
         return /^[1-9]\d{0,18}$/.test(id ?? '') ? id : null;
     });
-    const [filters, setFilters] = useState(initialFilters);
+    const [searchPin, setSearchPin] = useState(() => dedicatedSearch && params.get('location') !== 'none' ? lastPin() : null);
+    const [filters, setFilters] = useState(() => searchPin ? {
+        ...initialFilters, radius: 'all', sort: params.has('sort') ? initialFilters.sort : 'distance',
+    } : initialFilters);
     const [page, setPage] = useState(1);
     const [mapOpen, setMapOpen] = useState(false);
     const [mapPharmacyId, setMapPharmacyId] = useState(null);
@@ -100,7 +105,6 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     });
     const [results, setResults] = useState(null);
     const [resultsKey, setResultsKey] = useState(null);
-    const [searchPin, setSearchPin] = useState(null);
     const [ignoreSavedLocation, setIgnoreSavedLocation] = useState(params.get('location') === 'none');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -265,7 +269,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
             if (value === null) url.searchParams.delete(name);
             else url.searchParams.set(name, value);
         }
-        if (ignoreSavedLocation) url.searchParams.set('location', 'none');
+        if (ignoreSavedLocation && !searchPin) url.searchParams.set('location', 'none');
         else url.searchParams.delete('location');
         if (corrected) url.searchParams.set('smart_correction', '1');
         else url.searchParams.delete('smart_correction');
@@ -363,6 +367,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     }
 
     function changeSearchLocation(mode, pin = null) {
+        if (dedicatedSearch) rememberPin(pin);
         setSearchPin(pin);
         setIgnoreSavedLocation(mode !== 'saved');
         if (mode === 'clear') {
@@ -375,6 +380,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     function resetFilters() {
         updateFilters({ ...defaultFilters, inStock: !continuation && !browseMode });
         changePageSize(defaultPageSize);
+        if (dedicatedSearch) rememberPin(null);
         setSearchPin(null);
         setIgnoreSavedLocation(true);
     }
@@ -564,6 +570,11 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                     <h2 id="medicine-catalog-title">{arabic ? 'الصيدليات' : 'Pharmacies'}</h2>
                     {results && !refreshing && <span className="reference-result-count" role="status">{new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO').format(results.meta.total)} {arabic ? 'نتيجة' : (results.meta.total === 1 ? 'result' : 'results')}</span>}
                 </div>
+                {dedicatedSearch && !continuation && <QuickSearchOptions
+                    {...{ filters, updateFilters, medicineId, matches, page }}
+                    pharmacies={visiblePharmacies} loading={refreshing || loading}
+                    hasLocation={Boolean(searchPin || results?.meta.location?.source)}
+                    pickLocation={pickLocation} />}
                 {refreshing || (loading && !results) ? <div className={refreshing ? 'search-list-loading' : undefined}><div className="reference-pharmacy-grid offer-placeholders"><Skeleton variant="product" count={4} label={words.loading} /></div></div> : results && <>
                     {['expanded', 'country'].includes(scope) && <p className="medicine-meta" role="status">{words[scope]}</p>}
                     {unavailablePack && <div className="reference-pack-empty">
