@@ -1,5 +1,6 @@
 import { useLayoutEffect } from 'react';
 import { useLocation, useRouteError } from 'react-router';
+import { retryMissingAsset } from '../router/retryMissingAsset.js';
 
 export default function ErrorPage() {
     const error = useRouteError();
@@ -13,10 +14,11 @@ export default function ErrorPage() {
     const home = '/?lang=' + language;
 
     useLayoutEffect(() => {
+        if (retryMissingAsset(error)) return;
         document.title = [code, title, copy.brand].join(' · ');
         document.body.className = 'mw-error-body';
         window.scrollTo(0, 0);
-    }, [code, title, copy.brand]);
+    }, [code, title, copy.brand, error]);
 
     return <main className="mw-error" data-code={code} aria-labelledby="error-title">
         <link rel="stylesheet" href="/css/error-page.css" precedence="default" />

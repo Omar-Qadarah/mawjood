@@ -1,3 +1,4 @@
+import { retryMissingAsset } from '../../router/retryMissingAsset.js';
 import Toast from '../../components/Toast.jsx';
 import { Component } from 'react';
 
@@ -6,6 +7,10 @@ export default class OwnerPharmaciesLoadBoundary extends Component {
 
     static getDerivedStateFromError() {
         return { failed: true };
+    }
+
+    componentDidCatch(error) {
+        retryMissingAsset(error);
     }
 
     render() {

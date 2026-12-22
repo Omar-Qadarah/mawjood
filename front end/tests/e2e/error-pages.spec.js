@@ -29,3 +29,31 @@ for (const [status, title] of [[403, 'Access restricted'], [404, 'Page not found
         }
     });
 }
+
+for (const persistent of [false, true]) {
+    test('missing home bundle ' + (persistent ? 'stops after one reload' : 'recovers on navigation'), async ({ page }) => {
+        await page.goto('/about?lang=en');
+        await expect(page.locator('#contact')).toBeAttached();
+        let documents = 0;
+        let failures = 0;
+        page.on('request', request => {
+            if (request.isNavigationRequest() && new URL(request.url()).pathname === '/') documents++;
+        });
+        await page.route('**/build/assets/HomePage-*.js', route => {
+            if (!persistent && documents) return route.continue();
+            failures++;
+            return route.fulfill({ status: 404, contentType: 'text/plain', body: 'missing bundle' });
+        });
+        await page.locator('.reference-brand').first().evaluate(link => link.click());
+        await expect.poll(() => documents).toBe(1);
+        if (persistent) {
+            await expect(page.locator('.mw-error h1')).toContainText('Something went wrong');
+            await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+        } else {
+            await expect(page.locator('.reference-hero-search')).toBeVisible();
+        }
+        await expect(page).toHaveURL('/?lang=en');
+        expect(failures).toBeGreaterThan(0);
+        expect(documents).toBe(1);
+    });
+}
