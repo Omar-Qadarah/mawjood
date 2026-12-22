@@ -1,3 +1,4 @@
+import { Favorite } from './Favorites';
 import { MedicinePackageImage } from './CatalogCard';
 
 export default function PharmacyInventoryCard({ medicine, language, profile, draft, searchUrl, featured = false }) {
@@ -19,6 +20,7 @@ export default function PharmacyInventoryCard({ medicine, language, profile, dra
                 : <span className="reference-searched-carton" aria-hidden="true"><strong><bdi>{name}</bdi></strong><small><bdi>{spec}</bdi></small></span>}
         </a>}
         <div className="pharmacy-inventory-card-body">
+            <Favorite type="medicine" id={medicine.id} name={name} names={{ ar: medicine.name_ar, en: medicine.name_en }} detail={spec} language={language} />
             {featured && <small>{t('العبوة التي اخترتها', 'Your selected pack')}</small>}
             <h3><a href={detailsUrl}><bdi>{name}</bdi></a></h3>
             <p><bdi>{spec}</bdi></p>

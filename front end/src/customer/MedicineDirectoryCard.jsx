@@ -1,3 +1,4 @@
+import { Favorite } from './Favorites';
 import { useId, useState } from 'react';
 import { MedicinePackageImage } from './CatalogCard';
 import { directoryImage } from './directoryImage';
@@ -17,6 +18,7 @@ export default function MedicineDirectoryCard({ medicine, language, onOpenMedici
     if (medicine.dosage_form) summary.push(medicineForm(medicine.dosage_form, language));
 
     return <article className="directory-card">
+        <Favorite type="medicine" id={pack.id} name={name} names={{ ar: medicine.name_ar, en: medicine.name_en }} language={language} detail={[strengthFor(pack), sizeFor(pack)].filter(Boolean).join(' · ')} />
         <div className="directory-photo"><MedicinePackageImage maxWidth={480} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'low'} photo={directoryImage(pack.photo_url)} decoding="async" /></div>
         <div className="directory-card-body">
             <h3><button className="directory-medicine-name" type="button" onClick={() => onOpenMedicine(pack.id)}><bdi>{name}</bdi></button></h3>

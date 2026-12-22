@@ -1,3 +1,4 @@
+import { Favorites } from './Favorites';
 import DirectoryFilters from './DirectoryFilters.jsx';
 import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
@@ -124,6 +125,7 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
                 {clearFilters}
             </DirectoryFilters>
             <div className="directory-result-head" ref={heading}>
+                <Favorites language={language} />
                 <h2>{t('نتائج البحث', 'Search results')}</h2>
                 {response && <span role="status">{number(response.meta.total)} {t('نتيجة', 'results')}</span>}
             </div>

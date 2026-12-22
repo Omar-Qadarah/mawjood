@@ -1,3 +1,5 @@
+import DraftBar from '../customer/DraftBar';
+import '../customer/customer-saved.css';
 import CustomerDock from '../customer/CustomerDock.jsx';
 import CustomerHeader from '../customer/CustomerHeader.jsx';
 import CustomerHomeFooter from '../components/auth/CustomerHomeFooter.jsx';
@@ -8,5 +10,6 @@ export default function CustomerLayout({ page, children, footer = false }) {
         {children}
         {footer && <CustomerHomeFooter language={page.language} searchTarget={'/search?lang=' + page.language + '#medicine-query'} />}
         <CustomerDock language={page.language} role={page.role} />
+        {(!page.role || page.role === 'customer') && <DraftBar language={page.language} />}
     </>;
 }

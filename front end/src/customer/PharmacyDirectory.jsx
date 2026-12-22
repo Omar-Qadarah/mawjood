@@ -1,3 +1,4 @@
+import { Favorites } from './Favorites';
 import { useNavigation } from 'react-router';
 import DirectoryFilters from './DirectoryFilters.jsx';
 import Toast from '../components/Toast.jsx';
@@ -149,6 +150,7 @@ export default function PharmacyDirectory({ language, governorate }) {
                     onUseSaved={() => { setPin(null); setIgnoreSaved(false); setPage(1); }} />
             </div>}
             <div className="directory-result-head" ref={heading}>
+                <Favorites language={language} />
                 <h2>{t('نتائج البحث', 'Search results')}</h2>
                 {pharmacies && <span role="status">{number.format(pharmacies.total)}</span>}
             </div>

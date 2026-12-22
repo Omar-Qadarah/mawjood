@@ -1,3 +1,4 @@
+import { Favorite } from './Favorites';
 import { useState } from 'react';
 import PublicImage from './PublicImage.jsx';
 import { cityLabel } from '../features/pharmacies/pharmacyData.js';
@@ -13,6 +14,7 @@ export default function PharmacyDirectoryCard({ pharmacy, language, number, prio
         : ar ? 'لا تقييمات' : 'No reviews';
 
     return <article className="directory-card pharmacy-directory-card">
+        <Favorite type="pharmacy" id={pharmacy.id} name={name} names={{ ar: pharmacy.name_ar, en: pharmacy.name_en }} language={language} />
         <a className="pharmacy-directory-open" href={pharmacy.profile_url}
             aria-label={(ar ? 'عرض تفاصيل الصيدلية' : 'View pharmacy details') + ' · ' + name} />
         <div className="directory-photo">

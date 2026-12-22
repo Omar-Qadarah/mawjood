@@ -44,6 +44,7 @@ export function saveReservationDraft(pharmacy, name, items) {
     else delete drafts[pharmacy];
 
     sessionStorage.setItem(storageKey, JSON.stringify(drafts));
+    window.dispatchEvent(new Event('mawjood:drafts'));
     return drafts;
 }
 

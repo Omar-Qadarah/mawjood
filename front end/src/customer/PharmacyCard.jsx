@@ -1,3 +1,4 @@
+import { Favorite } from './Favorites';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from '../admin/ui';
 import { cityLabel } from '../features/pharmacies/pharmacyData.js';
@@ -61,6 +62,7 @@ export default function PharmacyCard({ dedicatedSearch, pharmacy, busy, quantity
                         </div>
                         <div><strong><bdi>{listing.selling_price} {listing.currency}</bdi></strong><span className={'medicine-stock ' + stock}>{words[stock]}</span></div>
                         <div className="medicine-actions">
+                            <Favorite type="medicine" id={medicine.id} name={title} names={{ ar: medicine.name_ar, en: medicine.name_en }} detail={medicine.strength_text} language={arabic ? 'ar' : 'en'} />
                             <button type="button" className="medicine-icon medicine-add" title={full ? words.added : words.add}
                                 aria-label={(full ? words.added : words.add) + ' · ' + title} disabled={busy || full || stock === 'unavailable'}
                                 onClick={event => {
@@ -129,7 +131,7 @@ export default function PharmacyCard({ dedicatedSearch, pharmacy, busy, quantity
                     onClick={() => dialog.current.close()}>×</button>
             </div>
             <div className="offer-dialog-body">
-                <div className="offer-contact">{actions}</div>
+                <div className="offer-contact"><Favorite type="pharmacy" id={pharmacy.id} name={name} names={{ ar: pharmacy.name_ar, en: pharmacy.name_en }} language={arabic ? 'ar' : 'en'} />{actions}</div>
                 {renderPackages && opened ? renderPackages(() => dialog.current.close()) : packages}
             </div>
         </dialog>
