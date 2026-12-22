@@ -2,7 +2,7 @@
 <html lang="{{ $data['language'] }}" dir="{{ $data['language'] === 'ar' ? 'rtl' : 'ltr' }}">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <meta name="csrf-token" content="{{ $data['csrf'] }}">
     <title>{{ $data['title'] }}</title>
     @include('components.favicon')

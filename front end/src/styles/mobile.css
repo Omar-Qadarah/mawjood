@@ -161,3 +161,33 @@
         .owner-today-search-row input, .managed-search-row input) { min-block-size: 44px; }
     #app .pharmacy-profile-catalog [data-inventory-results] { scroll-margin-block-start: 80px; }
 }
+
+@media (max-width: 767px) {
+    .mw-favorites-page { touch-action: pan-y pinch-zoom; }
+    html .mw-favorites-page { padding-block: 16px 24px; }
+    html .mw-favorites-page h1 { font-size: 25px; margin-block: 4px 12px; }
+    html .mw-favorites-tools { margin-block: 8px 14px; }
+    html .mw-favorites-tools a { margin-inline-start: auto; }
+    html .mw-favorites-toggle button, html .mw-context-action { min-height: 44px; }
+    html .mw-context-panel { padding: 12px; margin-block: 12px; }
+    html .mw-context-panel > div { gap: 6px; }
+    html .mw-favorite-card > button.mw-heart { width: 44px; height: 44px; }
+    html .mw-favorite-card :is(strong,small) { padding-inline: 4px; }
+    html dialog[open] { overscroll-behavior-y: contain; }
+    html[data-keyboard] :is(.customer-dock,.mw-draft-bar,.owner-toolbar-layer:not(:focus-within)) {
+        visibility: hidden;
+        pointer-events: none;
+    }
+    html[data-keyboard] :is(input,textarea,[contenteditable=true]) { scroll-margin-block: 16px; }
+    html[data-keyboard] dialog[open] { max-block-size: calc(100dvh - 12px); }
+    html[data-keyboard] .draft-dialog form { max-height: calc(100dvh - 16px); }
+    html[data-keyboard] .draft-dialog form > :is(header,footer) { padding: 8px 12px; }
+    html[data-keyboard] .draft-body { padding-block: 8px; }
+}
+@media (max-width: 365px) {
+    html .mw-favorites-grid { gap: 8px; }
+    html .mw-favorites-toggle button { font-size: 13px; gap: 4px; }
+    html .mw-draft-bar { width: calc(100% - 16px); }
+    html .mw-draft-action { padding-inline: 8px; font-size: 12px; }
+    html .quick-search-options button { padding-inline: 4px; font-size: 13px; }
+}

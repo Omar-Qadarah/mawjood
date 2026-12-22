@@ -44,10 +44,28 @@ export default function FavoritesPage(page) {
     for (const item of [...items.values()].reverse()) groups[item.type].push(item);
     const selected = choice ?? (!groups.medicine.length && groups.pharmacy.length ? 'pharmacy' : 'medicine');
 
+    const swipe = useRef(null);
+    function beginSwipe(event) {
+        swipe.current = null;
+        if (event.touches.length !== 1 || innerWidth > 767) return;
+        const { clientX: x, clientY: y } = event.touches[0];
+        if (x < 24 || x > innerWidth - 24) return;
+        swipe.current = { x, y, time: event.timeStamp };
+    }
+    function endSwipe(event) {
+        const start = swipe.current;
+        swipe.current = null;
+        if (!start || event.touches.length || event.timeStamp - start.time > 800) return;
+        const touch = event.changedTouches[0];
+        const dx = touch.clientX - start.x;
+        if (Math.abs(dx) < 56 || Math.abs(dx) < 1.6 * Math.abs(touch.clientY - start.y)) return;
+        choose((ar ? dx > 0 : dx < 0) ? 'pharmacy' : 'medicine');
+    }
     const grid = useRef(null);
     useCardMotion(grid, items, selected);
     return <CustomerLayout page={page} footer>
-        <main className="mw-favorites-page">
+        <main className="mw-favorites-page" onTouchStart={beginSwipe} onTouchEnd={endSwipe}
+            onTouchCancel={() => { swipe.current = null; }}>
             <h1>{ar ? 'المفضلة' : 'Favorites'}</h1>
             {!page.accountId && <p>{ar ? 'محفوظة في هذا المتصفح' : 'Saved in this browser'}</p>}
             {status === 'error' && <button className="mw-draft-action" onClick={() => refresh()}>

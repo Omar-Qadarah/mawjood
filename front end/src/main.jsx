@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import './components/fields/filePicker.css';
 import './styles/mobile.css';
 import './styles/motion.css';
+import './mobileInteractions';
 import App from './App.jsx';
 
 const root = document.getElementById('app');
