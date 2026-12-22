@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from '../admin/ui';
 import { cityLabel } from '../features/pharmacies/pharmacyData.js';
 import { MedicinePackageImage } from './CatalogCard';
@@ -17,6 +17,10 @@ export function pharmacyProfileUrl(value, medicineId) {
 export default function PharmacyCard({ dedicatedSearch, pharmacy, busy, quantityFor, onAdd, onHighlight, onOpenMap }) {
     const [details, setDetails] = useState(null);
     const dialog = useRef(null);
+    const [opened, setOpened] = useState(false);
+    useLayoutEffect(() => {
+        if (opened) dialog.current.showModal();
+    }, [opened]);
     const name = localizedName(pharmacy);
     const from = pharmacy.listings.reduce((lowest, item) => !lowest || Number(item.selling_price) < Number(lowest.selling_price) ? item : lowest, null);
     const multiplePacks = dedicatedSearch && pharmacy.listings.length > 1;
@@ -33,7 +37,7 @@ export default function PharmacyCard({ dedicatedSearch, pharmacy, busy, quantity
             <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.65"><path d="M6 3h4l2 5-3 2a13 13 0 0 0 5 5l2-3 5 2v4a3 3 0 0 1-3 3C10 21 3 14 3 6a3 3 0 0 1 3-3Z"/></svg>
         </a>}
     </div>;
-    const packages = pharmacy.listings.length > 0 && <ul className="medicine-packages">
+    const packages = opened && pharmacy.listings.length > 0 && <ul className="medicine-packages">
             {pharmacy.listings.map(listing => {
                 const { medicine } = listing;
                 const title = arabic ? medicine.name_ar || medicine.name_en : medicine.name_en || medicine.name_ar;
@@ -103,7 +107,7 @@ export default function PharmacyCard({ dedicatedSearch, pharmacy, busy, quantity
             <span className="medicine-meta"><bdi>{cityLabel(pharmacy.city, arabic ? 'ar' : 'en')}</bdi></span>
         </header>
         <button type="button" className="reference-offer-packages" aria-haspopup="dialog"
-            onClick={() => dialog.current.showModal()}>
+            onClick={() => { onHighlight(null); setOpened(true); }}>
             {multiplePacks && <span className="search-price-prefix">{arabic ? 'ابتداءً من' : 'From'}</span>}
             {from && <strong className="reference-offer-price"><bdi>{new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO', {
                 style: 'currency', currency: from.currency, maximumFractionDigits: 3, minimumFractionDigits: 2,
@@ -113,7 +117,7 @@ export default function PharmacyCard({ dedicatedSearch, pharmacy, busy, quantity
             <span className="sr-only">{from ? words.details : (arabic ? 'التفاصيل' : 'Details')}</span>
         </button>
         <dialog ref={dialog} className="reference-dialog offer-dialog" aria-label={name}
-            onClose={() => setDetails(null)} onClick={event => {
+            onClose={() => { setOpened(false); setDetails(null); }} onClick={event => {
                 if (event.target === event.currentTarget) dialog.current.close();
             }}>
             <div className="offer-dialog-header">

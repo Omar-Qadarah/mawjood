@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import PublicImage from './PublicImage.jsx';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -20,7 +20,7 @@ function PharmacyPhoto({ pharmacy, name }) {
     </span>;
 }
 
-export default function MedicineSearchMap({ pharmacies, words, localizedName, onUnavailable, fitAll, highlight, referenceMode = false,
+export default function MedicineSearchMap({ pharmacies, words, localizedName, onUnavailable, fitAll, highlightRef, referenceMode = false,
     picking, searchPin, onChoosePoint, onCancelPoint, preferNearest = false, governorate, city, focusedPharmacyId, profileMode = false }) {
     const host = useRef(null);
     const mapHost = useRef(null);
@@ -93,16 +93,12 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
             }
             hoverFlightActive = true;
             flyToHoveredPharmacy = () => {
-                flyToHoveredPharmacy = () => {
-                    flyToHoveredPharmacy = null;
-                    hoverFlightActive = false;
-                    onArrival?.();
-                };
-                map.once('moveend', flyToHoveredPharmacy);
-                map.flyTo(coordinates, destinationZoom, { duration: .65 });
+                flyToHoveredPharmacy = null;
+                hoverFlightActive = false;
+                onArrival?.();
             };
             map.once('moveend', flyToHoveredPharmacy);
-            map.flyTo(map.getCenter(), Math.max(map.getMinZoom(), zoom - .6), { duration: .25 });
+            map.flyTo(coordinates, destinationZoom, { duration: .55 });
         }
 
         function locate(coordinates) {
@@ -159,10 +155,8 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
             linkedCards = [];
         }
 
+        let groupKey;
         function renderMarkers() {
-            clearCards();
-            layers.clearLayers();
-            markers.clear();
             const groups = [];
             for (const item of pharmacies) {
                 const point = map.project(item.coordinates);
@@ -170,6 +164,13 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
                 if (group) group.items.push(item);
                 else groups.push({ point, items: [item] });
             }
+            // Leaflet repositions existing markers when zoom changes without regrouping.
+            const nextKey = groups.map(group => group.items.map(item => item.id).join(',')).join('|');
+            if (nextKey === groupKey) return;
+            groupKey = nextKey;
+            clearCards();
+            layers.clearLayers();
+            markers.clear();
             for (const { items } of groups) {
                 const multi = items.length > 1;
                 const coordinates = items[0].coordinates;
@@ -181,6 +182,7 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
                     art.innerHTML = pharmacyMapSymbol;
                 }
                 else { art.src = heroPin; art.alt = ''; }
+                if (referenceMode && map.getBounds().contains(coordinates)) art.classList.add('pin-arrival');
                 const marker = L.marker(coordinates, {
                     icon: L.divIcon({ html: art, className: 'medicine-map-pin' + (multi ? ' medicine-map-cluster' : ''),
                         iconSize: multi || referenceMode ? [34, 34] : [36, 36], iconAnchor: multi || referenceMode ? [17, 17] : [18, 36] }),
@@ -282,6 +284,7 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
                 return { latitude, longitude };
             },
             highlight(id) {
+                if (id === highlightedPharmacy) return;
                 highlightedPharmacy = id;
                 host.current.querySelector('.reference-highlight')?.classList.remove('reference-highlight');
                 const item = pharmacies.find(entry => entry.id === id);
@@ -340,7 +343,7 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
         if (referenceMode) map.attributionControl.setPrefix(false);
         const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-            maxZoom: 19,
+            maxZoom: 19, updateWhenZooming: false, updateWhenIdle: true,
         });
         let disposed = false;
         let paintVector;
@@ -351,10 +354,18 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
         let hasRaster = false;
         const section = host.current;
 
+        let paintFrame;
+        function queuePaint() {
+            if (paintFrame != null) return;
+            paintFrame = requestAnimationFrame(() => {
+                paintFrame = null;
+                if (!disposed && section.hasAttribute('data-live-vector')) paintVector?.();
+            });
+        }
         function updateMapLayer() {
             const showVector = Boolean(paintVector && (moving || !rasterReady));
             section.toggleAttribute('data-live-vector', showVector);
-            if (showVector) paintVector();
+            if (showVector) queuePaint();
         }
 
         map.on('movestart', () => {
@@ -366,9 +377,9 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
             updateMapLayer();
         });
         map.on('move resize', () => {
-            if (section.hasAttribute('data-live-vector')) paintVector?.();
+            if (section.hasAttribute('data-live-vector')) queuePaint();
         });
-        const mapCamera = { getCenter: () => map.getCenter(), getZoom: () => map.getZoom() - 1, isEasing: () => moving };
+        const mapCamera = { deferDistricts: true, getCenter: () => map.getCenter(), getZoom: () => map.getZoom() - 1, isEasing: () => moving };
         if (referenceMode) createTourPainter(section, vector.current, mapCamera, () => document.documentElement.lang,
             () => !disposed && section.hasAttribute('data-live-vector')).then(paint => {
             if (disposed) return;
@@ -406,6 +417,7 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
         return () => {
             clearCards();
             disposed = true;
+            cancelAnimationFrame(paintFrame);
             cancelHoverFlight();
             section.removeAttribute('data-live-vector');
             controls.current = null;
@@ -419,7 +431,7 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
             map.remove();
         };
     }, [pharmacies, words, localizedName, onUnavailable, fitAll, referenceMode, searchPin, preferNearest, governorate, city, profileMode]);
-    useEffect(() => { controls.current?.highlight(highlight); }, [highlight]);
+    useImperativeHandle(highlightRef, () => id => controls.current?.highlight(id), []);
     useEffect(() => {
         if (ready && focusedPharmacyId != null) controls.current?.reveal(focusedPharmacyId);
     }, [ready, focusedPharmacyId]);

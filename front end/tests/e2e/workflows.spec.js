@@ -187,6 +187,13 @@ test('medicine search stays on the homepage when blank and shows stocked and emp
     await expect(offer.getByRole('dialog')).toBeVisible();
     expect((await offer.boundingBox()).height).toBe(initialCard.height);
     await expect(offer.getByRole('heading', { name: medicine, exact: true })).toBeVisible();
+    await offer.locator('.medicine-add:enabled').first().click();
+    await expect(page.locator('.mw-toast-review')).toBeVisible();
+    await expect(offer.getByRole('dialog')).toBeHidden();
+    await offer.locator('.reference-offer-packages').press('Enter');
+    await expect(offer.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(offer.getByRole('dialog')).toBeHidden();
 
     await page.goto('/?lang=en');
     await field.fill('NoSuchTestMedicine');

@@ -169,7 +169,11 @@ export async function createTourPainter(scene, canvas, camera, getLanguage, isAc
       const left=tx+x*s-550*z,top=ty+y*s-310*z;
       if(z<.075||left-290*z>w||top-110*z>h||left+1390*z<0||top+730*z<0)continue;
       const district = districts.get(city);
-      if (!district) { prepareDistrict(city); continue; }
+      // Search flights cross several districts. Decode only the destination.
+      if (!district) {
+        if (!camera.deferDistricts || !camera.isEasing()) prepareDistrict(city);
+        continue;
+      }
       ctx.save();
       ctx.globalAlpha=bound((z-.075)/.23,0,1);
       if(z>1&&!camera.isEasing()){

@@ -79,7 +79,8 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     const [desktop, setDesktop] = useState(() => matchMedia('(min-width: 731px)').matches);
     const [mapDrawFailed, setMapDrawFailed] = useState(false);
     const [mapData, setMapData] = useState(null);
-    const [highlight, setHighlight] = useState(null);
+    const mapHighlight = useRef(null);
+    const setHighlight = id => mapHighlight.current?.(id);
     const [matchPage, setMatchPage] = useState(null);
     const [preferredPack, setPreferredPack] = useState(null);
     const controlsRef = useRef(null);
@@ -476,7 +477,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         <SearchMapSkeleton label={words.mapLoading} />
         {(mapPoints || noMapMatches || (refreshing && results)) && <Suspense fallback={null}>
             <MedicineSearchMap referenceMode pharmacies={pins} words={words} localizedName={localizedName}
-                onUnavailable={mapUnavailable} highlight={highlight}
+                onUnavailable={mapUnavailable} highlightRef={mapHighlight}
                 focusedPharmacyId={mapOpen ? mapPharmacyId : null}
                 preferNearest={filters.radius !== 'all' && mapPharmacyId === null && Boolean(results?.meta.location?.source) && ['recommended', 'distance'].includes(filters.sort)}
                 governorate={filters.governorate} city={filters.city}
@@ -523,7 +524,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                     <h2 id="medicine-catalog-title">{arabic ? 'الصيدليات' : 'Pharmacies'}</h2>
                     {results && !refreshing && <span className="reference-result-count" role="status">{new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO').format(results.meta.total)} {arabic ? 'نتيجة' : (results.meta.total === 1 ? 'result' : 'results')}</span>}
                 </div>
-                {refreshing || (loading && !results) ? <div className={refreshing ? 'search-list-loading' : undefined}><Skeleton variant="result" count={3} label={words.loading} /></div> : results && <>
+                {refreshing || (loading && !results) ? <div className={refreshing ? 'search-list-loading' : undefined}><div className="reference-pharmacy-grid offer-placeholders"><Skeleton variant="product" count={4} label={words.loading} /></div></div> : results && <>
                     {['expanded', 'country'].includes(scope) && <p className="medicine-meta" role="status">{words[scope]}</p>}
                     {unavailablePack && <div className="reference-pack-empty">
                         <p role="status">{arabic ? 'لا توجد صيدليات توفّر هذه العبوة ' : 'No pharmacies have this pack '}
