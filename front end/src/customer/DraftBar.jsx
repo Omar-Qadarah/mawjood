@@ -7,11 +7,26 @@ function DraftLinks({ language }) {
     const [drafts, setDrafts] = useState(readReservationDrafts);
     const [open, setOpen] = useState(false);
     const ar = language === 'ar';
+    const [leaving, setLeaving] = useState(false);
     useEffect(() => {
-        function refresh() { setDrafts(readReservationDrafts()); }
+        let timer;
+        function refresh() {
+            clearTimeout(timer);
+            const next = readReservationDrafts();
+            const empty = !Object.keys(next).length;
+            if (empty) setOpen(false);
+            if (empty && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                setLeaving(true);
+                timer = setTimeout(() => setDrafts(next), 160);
+            } else {
+                setLeaving(false);
+                setDrafts(next);
+            }
+        }
         window.addEventListener('mawjood:drafts', refresh);
         window.addEventListener('pageshow', refresh);
         return () => {
+            clearTimeout(timer);
             window.removeEventListener('mawjood:drafts', refresh);
             window.removeEventListener('pageshow', refresh);
         };
@@ -24,8 +39,8 @@ function DraftLinks({ language }) {
     const review = ar ? 'مراجعة المسودة' : 'Review draft';
     return <>
         <div className="mw-bar-space" aria-hidden="true" />
-        <aside className="mw-draft-bar" aria-label={title}>
-            <span className="mw-draft-count">{total.toLocaleString(ar ? 'ar-JO' : 'en')}</span>
+        <aside className="mw-draft-bar" inert={leaving} data-leaving={leaving || undefined} aria-label={title}>
+            <span className="mw-draft-count" key={total}>{total.toLocaleString(ar ? 'ar-JO' : 'en')}</span>
             <bdi>{rows.length === 1 ? draft.name : title}</bdi>
             {rows.length === 1
                 ? <a className="mw-draft-action" href={reviewDraftUrl(id, draft, language)}>{review}</a>

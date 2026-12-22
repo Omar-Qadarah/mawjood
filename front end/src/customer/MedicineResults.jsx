@@ -1,3 +1,4 @@
+import useCardMotion from './useCardMotion';
 import QuickSearchOptions from './QuickSearchOptions';
 import { lastPin, rememberPin } from './searchPin';
 import { useLocation } from 'react-router';
@@ -445,6 +446,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
 
     const refreshing = dedicatedSearch && !resultsAvailable && !error;
     const gridRef = useRef(null);
+    useCardMotion(gridRef, results);
     useLayoutEffect(() => {
         const grid = gridRef.current;
         if (!grid || typeof ResizeObserver === 'undefined') return;

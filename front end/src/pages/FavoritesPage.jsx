@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import useCardMotion from '../customer/useCardMotion';
+import Skeleton from '../components/Skeleton';
+import { useRef, useState } from 'react';
 import { MedicinePackageImage } from '../customer/CatalogCard';
 import PublicImage from '../customer/PublicImage';
 import { directoryImage } from '../customer/directoryImage';
@@ -17,7 +19,7 @@ function SavedCard({ item, language }) {
         ? '/search?' + new URLSearchParams({ lang: language, medicine_id: item.id, search: name, in_stock: 1, radius: 'all' })
         : '/pharmacies/' + item.id + '?lang=' + language;
 
-    return <article className="mw-favorite-card">
+    return <article className="mw-favorite-card" data-offer-id={item.id}>
         <a href={href}>
             <div className="mw-favorite-photo" data-kind={item.type}>
                 {drug ? <MedicinePackageImage photo={photo} maxWidth={480} decoding="async" />
@@ -41,6 +43,8 @@ export default function FavoritesPage(page) {
     for (const item of [...items.values()].reverse()) groups[item.type].push(item);
     const selected = choice ?? (!groups.medicine.length && groups.pharmacy.length ? 'pharmacy' : 'medicine');
 
+    const grid = useRef(null);
+    useCardMotion(grid, items, selected);
     return <CustomerLayout page={page} footer>
         <main className="mw-favorites-page">
             <h1>{ar ? 'المفضلة' : 'Favorites'}</h1>
@@ -48,7 +52,9 @@ export default function FavoritesPage(page) {
             {status === 'error' && <button className="mw-draft-action" onClick={() => refresh()}>
                 {ar ? 'تعذّر تحميل المفضلة. أعد المحاولة' : 'Could not load favorites. Retry'}
             </button>}
-            {status === 'loading' && <p role="status">{ar ? 'جاري التحميل…' : 'Loading…'}</p>}
+            {status === 'loading' && <div className="mw-favorites-grid">
+                <Skeleton variant="product" count={4} label={ar ? 'جاري التحميل…' : 'Loading…'} />
+            </div>}
             {status === 'ready' && <>
                 <div className="mw-favorites-tools">
                     <div className="mw-favorites-toggle" role="group" aria-label={ar ? 'نوع المفضلة' : 'Favorite type'}>
@@ -59,7 +65,7 @@ export default function FavoritesPage(page) {
                     </div>
                     <a href={'/' + selected + '-directory?lang=' + language}>{ar ? 'تصفّح الدليل' : 'Browse directory'}</a>
                 </div>
-                <div className="mw-favorites-grid">
+                <div ref={grid} className="mw-favorites-grid">
                     {groups[selected].map(item => <SavedCard key={item.type + item.id} item={item} language={language} />)}
                 </div>
                 {!groups[selected].length && <p role="status">{ar ? 'اضغط على القلب في الدليل للحفظ هنا.' : 'Tap a heart in the directory to save it here.'}</p>}

@@ -146,3 +146,17 @@ button.mw-heart[aria-pressed=true], .mw-saved:has(svg[fill=currentColor]) {
     .mw-favorite-photo[data-kind=medicine] { aspect-ratio: 1; }
     .mw-favorite-photo[data-kind=medicine] img { bottom: 0; height: 72%; }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+    .mw-draft-bar[data-leaving] { animation: draft-leave 160ms ease-in forwards; }
+    .mw-draft-count { animation: draft-count 220ms ease-out; }
+    .mw-heart, .mw-favorites-toggle button { transition: color 140ms, background-color 140ms, border-color 140ms; }
+    .mw-toast.reservation-sent > svg { animation: booking-success 320ms ease-out; }
+    .customer-booking-status[data-status] { animation: booking-status-arrive 240ms ease-out; }
+    .directory-grid[aria-busy=false] > .directory-card:nth-child(-n+8) { animation: directory-reveal 180ms ease-out; }
+    @keyframes booking-success { from { scale: .78; } 55% { scale: 1.12; } to { scale: 1; } }
+    @keyframes draft-leave { to { opacity: 0; translate: 0 10px; } }
+    @keyframes draft-count { from { scale: .8; } 55% { scale: 1.1; } to { scale: 1; } }
+    @keyframes booking-status-arrive { from { opacity: .55; scale: .95; } to { opacity: 1; scale: 1; } }
+    @keyframes directory-reveal { from { opacity: .55; translate: 0 5px; } }
+}

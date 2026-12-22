@@ -129,9 +129,9 @@ export default function CustomerReservationDetails({ id, checkoutOutcome }) {
             <div><h1 id="booking-details-title">{title}</h1>
                 {place.length > 0 && <p>{[...new Set(place)].map(area => <bdi key={area}>{area}</bdi>)}</p>}
             </div>
-            {status && <span className="customer-booking-status" data-status={status}>{customerReservationStatuses[status] ?? status}</span>}
+            {status && <span key={status} className="customer-booking-status" data-status={status}>{customerReservationStatuses[status] ?? status}</span>}
         </header>
-        {notice === 'sent' && status === 'pending' && <Toast onDismiss={() => setNotice('')}>{t('تم إرسال طلب الحجز.', 'Reservation request sent.')}</Toast>}
+        {notice === 'sent' && status === 'pending' && <Toast className="reservation-sent" onDismiss={() => setNotice('')}>{t('تم إرسال طلب الحجز.', 'Reservation request sent.')}</Toast>}
         {notice === 'cancelled' && <Toast onDismiss={() => setNotice('')}>{t('تم إلغاء الحجز.', 'Reservation cancelled.')}</Toast>}
         {notice === 'documents' && <Toast onDismiss={() => setNotice('')}>{t('تم حفظ المستندات.', 'Documents saved.')}</Toast>}
         {notice === 'draftWarning' && <Toast tone="warning" onDismiss={() => setNotice('')}>{t('تم إرسال الحجز وتعذّر حذف المسوّدة من هذا المتصفح. لا ترسلها مرة أخرى.',

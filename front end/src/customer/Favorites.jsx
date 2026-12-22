@@ -131,10 +131,15 @@ export function Favorite({ type, id, name, names, detail = '', language }) {
     const ar = language === 'ar';
     const identity = type + id;
     const active = useSyncExternalStore(subscribe, () => snapshot().has(identity));
-    if (!Number.isSafeInteger(Number(id)) || Number(id) < 1) return null;
     const label = ar ? 'المفضلة' : 'Favorite';
     const [busy, setBusy] = useState(false);
-    async function toggle() {
+    if (!Number.isSafeInteger(Number(id)) || Number(id) < 1) return null;
+    async function toggle(event) {
+        const icon = event.currentTarget.querySelector('svg');
+        if (icon && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            icon.animate([{ scale: 1 }, { scale: active ? .72 : 1.27 }, { scale: 1 }],
+                { id: 'favorite-toggle', duration: 230, easing: 'ease-out' });
+        }
         setBusy(true);
         try { await toggleItem(identity, { type, id: Number(id), name, detail, names }, active); }
         catch { setFailed(true); }
