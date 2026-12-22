@@ -1,3 +1,4 @@
+import RepeatReservation from './RepeatReservation';
 import Toast from '../components/Toast.jsx';
 import { useLocation, useNavigationType } from 'react-router';
 import Skeleton from '../components/Skeleton.jsx';
@@ -140,6 +141,7 @@ export default function CustomerReservationDetails({ id, checkoutOutcome }) {
             <button type="button" className="customer-booking-button" onClick={refresh}>{t('إعادة المحاولة', 'Try again')}</button>
         </div>}
         {reservation && <>
+            {['completed', 'cancelled', 'rejected', 'expired'].includes(status) && <RepeatReservation reservation={reservation} />}
             <ReservationPayment key={reservation.id} reservation={reservation} status={status} onUpdated={refresh}
                 checkoutOutcome={checkoutOutcome} checkoutError={checkoutError} />
             <CustomerReservationPickup key={reservation.id} {...{ reservation, expired }} />
