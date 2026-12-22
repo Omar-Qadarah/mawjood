@@ -194,3 +194,5 @@
 .booking-milestones > span:first-child,
 .booking-milestones[data-stage=confirmed] > span:nth-child(2),
 .booking-milestones[data-stage=completed] > span { background: light-dark(#087c45, #69dfab); }
+
+.customer-bookings .customer-bookings-empty p { color: var(--reference-muted); }

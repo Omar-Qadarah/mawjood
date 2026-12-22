@@ -42,3 +42,9 @@
     .information-hero, .information-split, .information-cards { grid-template-columns:minmax(0,1fr); }
     .information-hero { gap:1.5rem; }
 }
+
+.information-wrap { font-family: Geist, "IBM Plex Sans Arabic", system-ui, sans-serif; }
+[data-customer-theme=dark] .information-wrap :is(p,.information-crumb) { color: #c6cdc9; }
+[data-customer-theme=dark] .information-wrap :is(.information-crumb a,.information-link) { color: #79dfad; }
+[data-customer-theme=dark] .information-wrap .information-preview { background: #13231c; }
+[data-customer-theme=dark] .information-wrap .information-panel { background: #181818; border-color: #393939; color: #fff; }

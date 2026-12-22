@@ -190,7 +190,7 @@ function ReservationList({ checkoutReturn }) {
                     </div>;
                 })}
         </section>
-        {result && <nav className="customer-booking-actions booking-pages" aria-label={t('صفحات الحجوزات', 'Reservation pages')}>
+        {result && result.last_page > 1 && <nav className="customer-booking-actions booking-pages" aria-label={t('صفحات الحجوزات', 'Reservation pages')}>
             <button className="customer-booking-button" type="button" disabled={busy || page === 1}
                 onClick={() => showPage(page - 1)}>{t('السابق', 'Previous')}</button>
             {Array.from({ length: Math.min(5, result.last_page) }, (_, index) => {

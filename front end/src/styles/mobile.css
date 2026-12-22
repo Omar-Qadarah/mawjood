@@ -191,3 +191,72 @@
     html .mw-draft-action { padding-inline: 8px; font-size: 12px; }
     html .quick-search-options button { padding-inline: 4px; font-size: 13px; }
 }
+
+@media (max-width: 480px) {
+    #app .owner-today:is([data-screen=reservations],[data-screen=stock-history]) .owner-today-columns button {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        line-height: 1.25;
+        gap: 1px;
+        font-size: clamp(11px, 3.3vw, 12px);
+    }
+    #app .owner-today[data-screen=reservations] :is(.owner-today-columns,.owner-today-row) {
+        grid-template-columns: 1.25fr .85fr 1fr 1.3fr .75fr;
+        column-gap: 4px;
+        padding-inline: 8px;
+    }
+    #app .owner-today[data-screen=stock-history] :is(.owner-today-columns,.owner-movement-row) {
+        grid-template-columns: 1.25fr 1.3fr .95fr .8fr .72fr;
+        padding-inline: 8px;
+    }
+
+    #app .owner-today[data-screen=inventory] :is(.owner-today-columns,.owner-today-row) {
+        grid-template-columns: minmax(0,1.45fr) minmax(0,1fr) minmax(72px,.8fr);
+        padding-inline: 9px;
+    }
+    #app .admin-title h1 { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+
+    #app .admin-pharmacy-list {
+        --admin-table-columns: minmax(0,1.25fr) minmax(79px,1fr) minmax(0,.8fr) minmax(0,.9fr);
+    }
+    #app .admin-pharmacy-list .admin-pharmacy-selects { grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); }
+    #app .admin-pharmacy-selects > :first-child { grid-column: 1 / -1; }
+    #app :is(.admin-pharmacy-list,.owner-my-pharmacies) .owner-today-columns button {
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 1px;
+        line-height: 1.25;
+    }
+    #app .admin-pharmacy-list .owner-today-columns button:last-child { align-items: flex-end; }
+    #app .owner-my-pharmacies .managed-table-identity { flex-direction: column; align-items: flex-start; }
+    #app .admin-reservation-selects:not(:has(> :nth-child(4))) {
+        grid-template-columns: minmax(0,1fr) minmax(0,1.25fr);
+    }
+    #app .admin-reservation-selects > :nth-child(3):last-child { grid-column: 1 / -1; }
+    #app :is(.admin-reservation-selects,.admin-pharmacy-selects,.owner-reservation-filters) select {
+        padding-inline: 4px;
+        font-size: 14px;
+    }
+}
+@media (max-width: 767px) {
+    #app .directory-grid .directory-medicine-name { min-block-size: 40px; }
+    #app .owner-my-pharmacies .managed-directory { padding-block-end: 0; }
+    /* Leave room to scroll the last row above the floating toolbar. */
+    #app :is(.owner-layout,.admin-root):has(.owner-toolbar-layer[data-moved=false])
+        :is(.owner-today-rows,.admin-review-rows):not(:empty) {
+        padding-block-end: 76px;
+        scroll-padding-block-end: 76px;
+    }
+}
+#app .reference-offer-identity {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-wrap: anywhere;
+}
+#app .directory-medicine-name { min-block-size: 24px; }
+#app .reference-offer-identity .medicine-profile-link {
+    min-block-size: 32px;
+    white-space: normal;
+    line-height: 1.3;
+}
