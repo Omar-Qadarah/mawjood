@@ -129,7 +129,8 @@ export default function OwnerWorkspace({
     const priorityList = live && weekly && !todayRegion;
     const pagination = priorityList ? { view: 'priorities', page: priorityPage || 1, size: priorityPage ? 10 : 5 }
         : paged ? { page: state.page, size: state.size } : null;
-    const records = useOwnerRecords({ pagination, payment: filters.payment, enabled: live && !dashboard && !myPharmacies && !accountProfile, screen, pharmacies: pharmacyOptions, activePharmacy, medicineId, revision });
+    const reference = (archive || inventory) && /^#[0-9]{1,20}$/.test(query) ? query.slice(1) : undefined;
+    const records = useOwnerRecords({ reference, pagination, payment: filters.payment, enabled: live && !dashboard && !myPharmacies && !accountProfile, screen, pharmacies: pharmacyOptions, activePharmacy, medicineId, revision });
     const selection = useOwnerDetail({ enabled: live && !movements && !dashboard && !myPharmacies && !accountProfile, inventory, selected, revision: revision + detailRevision });
     const apiError = sites.error || records.error;
     const busy = loading || Boolean(sites.loading || records.loading);

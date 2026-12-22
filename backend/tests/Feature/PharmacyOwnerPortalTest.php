@@ -48,6 +48,10 @@ class PharmacyOwnerPortalTest extends TestCase
                 'last_page' => 1,
             ]);
         $this->getJson(self::API.'/reservations?view=pending_codes&pharmacy_id='.$other->id)->assertForbidden();
+        $this->getJson(self::API.'/reservations?all_owned=1&reference='.$mine->id)->assertOk()
+            ->assertJsonPath('data.0.id', $mine->id)->assertJsonMissing(['code' => $theirs->code]);
+        $this->getJson(self::API.'/reservations?all_owned=1&reference=abc')->assertUnprocessable();
+        $this->getJson(self::API.'/inventory-items?all_owned=1&reference=abc')->assertUnprocessable();
         $this->getJson(self::API.'/reservations?all_owned=1&per_page=501')->assertUnprocessable();
         $early = $this->reservation($owner, $owned, 'EARLY');
         $early->forceFill(['response_deadline' => now()->addMinutes(5)])->save();

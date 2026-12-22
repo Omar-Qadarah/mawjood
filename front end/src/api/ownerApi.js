@@ -97,12 +97,12 @@ export function useOwnedPharmacies(enabled, revision = 0) {
     })), 'sites');
 }
 
-export function useOwnerRecords({ enabled, screen, pharmacies, activePharmacy, medicineId, revision, payment, pagination }) {
+export function useOwnerRecords({ enabled, screen, pharmacies, activePharmacy, medicineId, revision, payment, pagination, reference }) {
     const ids = pharmacies.filter(pharmacy => !activePharmacy || String(pharmacy.id) === String(activePharmacy)).map(site => site.id);
     const path = screen === 'inventory' ? '/inventory-items' : screen === 'stock-history' ? '/stock-movements' : '/reservations';
-    const key = JSON.stringify([screen, ids, medicineId, revision, payment, pagination]);
+    const key = JSON.stringify([screen, ids, medicineId, revision, payment, pagination, reference]);
     const records = useRequest(enabled && ids.length > 0, key, async signal => {
-        const query = { ...(screen === 'reservations' && payment ? { payment } : {}), ...(activePharmacy ? { pharmacy_id: activePharmacy } : { all_owned: 1 }),
+        const query = { reference, ...(screen === 'reservations' && payment ? { payment } : {}), ...(activePharmacy ? { pharmacy_id: activePharmacy } : { all_owned: 1 }),
             ...(screen === 'stock-history' && medicineId ? { inventory_item_id: medicineId }
                 : screen === 'today' ? { include_priorities: 1, today: 1 } : {}),
         };

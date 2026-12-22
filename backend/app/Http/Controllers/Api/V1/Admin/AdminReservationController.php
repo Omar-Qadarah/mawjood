@@ -33,6 +33,7 @@ class AdminReservationController extends Controller
     {
         $ownerView = $request->routeIs('api.v1.pharmacy-operations.*');
         $filters = $request->validate([
+            'reference' => $ownerView ? ['sometimes', 'regex:/^[0-9]{1,20}$/D'] : ['prohibited'],
             'status' => ['nullable', Rule::enum(ReservationStatus::class)],
             'pharmacy_id' => ['nullable', 'integer', 'min:1', 'exists:pharmacies,id'],
             'governorate' => ['nullable', Rule::in(array_keys(config('jordan')))],
@@ -68,6 +69,16 @@ class AdminReservationController extends Controller
             $reservations->when($ownedIds,
                 fn (Builder $query) => $query->whereIn('pharmacy_id', $ownedIds),
                 fn (Builder $query) => $query->where('pharmacy_id', $filters['pharmacy_id']));
+
+            if (isset($filters['reference'])) {
+                $needle = '%'.$filters['reference'].'%';
+                $reservations->where(function (Builder $query) use ($needle): void {
+                    $query->where('reservations.id', 'like', $needle)->orWhere('code', 'like', $needle)
+                        ->orWhereHas('items', fn (Builder $item) => $item->where('medicine_name_snapshot', 'like', '%#%')
+                            ->orWhereHas('inventoryItem.medicine', fn (Builder $medicine) => $medicine
+                                ->where('name_en', 'like', '%#%')->orWhere('name_ar', 'like', '%#%')));
+                });
+            }
 
             if (($filters['view'] ?? null) === 'pending_codes') {
                 $codes = $reservations->without('pharmacy')

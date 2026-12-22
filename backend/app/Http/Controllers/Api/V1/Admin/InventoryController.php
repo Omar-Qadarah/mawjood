@@ -24,6 +24,8 @@ class InventoryController extends Controller
     {
         $filters = $request->validate([
             'pharmacy_id' => ['nullable', 'integer', 'min:1', 'exists:pharmacies,id'],
+            'reference' => $request->routeIs('api.v1.pharmacy-operations.inventory-items.index')
+                ? ['sometimes', 'regex:/^[0-9]{1,20}$/D'] : ['prohibited'],
             'search' => ['nullable', 'string', 'max:150'],
             'listing' => ['nullable', 'in:listed,unlisted'],
             'stock' => ['nullable', 'in:low'],
@@ -39,6 +41,18 @@ class InventoryController extends Controller
             $items->whereIn('pharmacy_id', $ownedIds);
         } elseif (isset($filters['pharmacy_id'])) {
             $items->where('pharmacy_id', $filters['pharmacy_id']);
+        }
+
+        if (isset($filters['reference'])) {
+            // The client also matches literal # text in medicine labels and pack descriptions.
+            $items->where(function (Builder $query) use ($filters): void {
+                $query->where('inventory_items.id', 'like', '%'.$filters['reference'].'%')
+                    ->orWhereHas('medicine', fn (Builder $medicine) => $medicine
+                        ->where('name_en', 'like', '%#%')->orWhere('name_ar', 'like', '%#%')
+                        ->orWhere('strength_text', 'like', '%#%')->orWhere('pack_unit', 'like', '%#%')
+                        ->orWhereHas('ingredients.activeIngredient', fn (Builder $ingredient) => $ingredient
+                            ->where('name_en', 'like', '%#%')->orWhere('name_ar', 'like', '%#%')));
+            });
         }
 
         if (isset($filters['listing'])) {
