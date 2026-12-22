@@ -55,7 +55,7 @@ export default function OwnerPasswordEditor({ language, onClose, onSaved, owner 
             </label>
             <small id={helpId}>{t('٨ أحرف على الأقل، مع حرف كبير وصغير ورقم ورمز. الحد الأقصى ٧٢ بايت.', 'At least 8 characters with uppercase, lowercase, a number and a symbol. Maximum 72 bytes.')}</small>
             {error && <Toast error onDismiss={() => setError(null)}>{messages[error]}</Toast>}
-            <button type="submit" className="owner-profile-primary owner-profile-submit" disabled={busy}>
+            <button type="submit" className="owner-profile-primary owner-profile-submit" aria-busy={busy} data-error={Boolean(error)} disabled={busy}>
                 {busy ? t('جارٍ تغيير كلمة السر…', 'Changing…') : t('تغيير كلمة السر', 'Change password')}
             </button>
         </form>

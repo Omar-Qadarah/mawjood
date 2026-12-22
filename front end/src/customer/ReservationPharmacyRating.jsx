@@ -58,7 +58,7 @@ export default function ReservationPharmacyRating({ reservation }) {
             </label>
             <small className="reservation-pharmacy-comment-hint" id={visibilityHint}>{t('سيظهر تعليقك في قسم التقييمات على صفحة الصيدلية.', 'Your comment will appear in the reviews on the pharmacy page.')}</small>
         </fieldset>
-        <button type="submit" className="button primary" disabled={busy || !score}>{t('حفظ التقييم', 'Save rating')}</button>
+        <button type="submit" className="button primary" aria-busy={busy} disabled={busy || !score}>{t('حفظ التقييم', 'Save rating')}</button>
         {error && <Toast error>{error}</Toast>}
     </form>;
 }

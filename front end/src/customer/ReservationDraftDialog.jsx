@@ -300,7 +300,7 @@ export default function ReservationDraftDialog({ submitReservation, pharmacyId, 
                         {pricing && <small>{t('يشمل رسوم خدمة موجود', 'Includes Mawjood service fee')} <bdi>({draftAmount(pricing.service_fee)})</bdi></small>}
                     </div>
                     <button type="button" className="draft-secondary" disabled={sending} onClick={close}>{t('أكمل لاحقًا', 'Continue later')}</button>
-                    <button type="submit" className="draft-primary" disabled={!canSend}>
+                    <button type="submit" className="draft-primary" aria-busy={sending} disabled={!canSend}>
                         {sending ? t('جارٍ إرسال الطلب…', 'Sending request…') : t('إرسال طلب الحجز', 'Send reservation request')}
                     </button>
                 </footer>

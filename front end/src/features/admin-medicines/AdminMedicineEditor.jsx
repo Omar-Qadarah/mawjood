@@ -149,7 +149,7 @@ export default function AdminMedicineEditor({ language, item, onClose, onSaved }
                 {error && <Toast error onDismiss={() => setError('')}>{error}</Toast>}
                 <div className="admin-dialog-actions">
                     <button type="button" className="admin-outline" disabled={saving} onClick={onClose}>{t('إلغاء', 'Cancel')}</button>
-                    <button type="submit" className="admin-outline admin-primary" disabled={saving || processing}>
+                    <button type="submit" className="admin-outline admin-primary" aria-busy={saving} data-error={Boolean(error)} disabled={saving || processing}>
                         {saving ? t('جارٍ الحفظ…', 'Saving…') : t('حفظ الدواء', 'Save medicine')}
                     </button>
                 </div>

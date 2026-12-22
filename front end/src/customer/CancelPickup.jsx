@@ -63,7 +63,7 @@ export default function CancelPickup({ reservation, reasons, onCancelled }) {
         <div className="customer-reservation-links">
             <button className="button secondary" type="button" disabled={busy}
                 onClick={() => { setConfirming(false); setError(''); }}>{copy.keep}</button>
-            <button className="button danger" type="submit" disabled={busy}>
+            <button className="button danger" type="submit" aria-busy={busy} data-error={Boolean(error)} disabled={busy}>
                 {busy ? copy.busy : copy.confirm}
             </button>
         </div>

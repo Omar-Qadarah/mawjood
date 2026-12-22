@@ -167,7 +167,7 @@ export default function InventoryEditor({ live, pharmacies, edit, items, photos,
             {kind === 'delete-photo' && <p>{t('تحذف صورة الدواء؟', 'Delete this medicine photo?')}</p>}
             {error && <Toast error onDismiss={() => setError('')}>{error}</Toast>}
             <div className="owner-stock-form-actions">
-                <button type="submit" className="owner-today-primary" disabled={saving || reading || kind === 'photo' && !photo}>
+                <button type="submit" className="owner-today-primary" aria-busy={saving} data-error={Boolean(error)} disabled={saving || reading || kind === 'photo' && !photo}>
                     {isNew ? t('إضافة للمخزون', 'Add to inventory') : kind === 'delete-photo' ? t('حذف الصورة', 'Delete photo') : t('حفظ', 'Save')}
                 </button>
                 <button type="button" onClick={() => popup.current.close()}>{t('إلغاء', 'Cancel')}</button>

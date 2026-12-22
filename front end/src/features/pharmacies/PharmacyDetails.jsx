@@ -98,7 +98,7 @@ export default function PharmacyDetails({ language, details, companies, onEdit, 
             </li>)}</ul> : !suggestion && <p>{t('لا توجد طلبات إضافة.', 'No suggestions submitted.')}</p>}
             {suggestion && <form className="managed-insurance-suggestion" onSubmit={submitSuggestion}>
                 <label>{t('اسم الشركة','Company name')}<input required maxLength={120} value={suggestion.name} onChange={event => setSuggestion({ ...suggestion, name:event.target.value })} /></label>
-                <button type="submit" className="today-primary" disabled={busy}>{t('إرسال للموافقة','Submit for approval')}</button>
+                <button type="submit" className="today-primary" aria-busy={busy} disabled={busy}>{t('إرسال للموافقة','Submit for approval')}</button>
                 {error && <Toast error>{error}</Toast>}
             </form>}
         </div>

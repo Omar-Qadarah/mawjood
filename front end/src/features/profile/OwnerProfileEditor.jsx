@@ -126,7 +126,7 @@ export default function OwnerProfileEditor({ user, language, onClose, onSaved, o
                 <small>{t('JPEG أو PNG أو WebP، حتى ٢ ميغابايت.', 'JPEG, PNG or WebP, up to 2 MB.')}</small>
             </>}
             {error && <Toast error onDismiss={() => { if (error !== 'image') setError(null); }}>{messages[error]}</Toast>}
-            <button type="submit" className="owner-profile-primary owner-profile-submit" disabled={busy || cropping || (Boolean(file) && error === 'image')}>
+            <button type="submit" className="owner-profile-primary owner-profile-submit" aria-busy={busy} data-error={Boolean(error)} disabled={busy || cropping || (Boolean(file) && error === 'image')}>
                 {busy ? t('جارٍ الحفظ…', 'Saving…') : t('حفظ', 'Save')}
             </button>
         </form>

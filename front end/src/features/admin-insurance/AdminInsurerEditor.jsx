@@ -98,7 +98,7 @@ export default function AdminInsurerEditor({ language, insurer, onSaved, onClose
             {message && <Toast error onDismiss={() => setMessage('')}>{message}</Toast>}
             <footer className="admin-dialog-actions">
                 <button type="button" className="admin-outline" disabled={saving} onClick={onClose}>{t('إلغاء', 'Cancel')}</button>
-                <button type="submit" className="admin-outline admin-insurer-save" disabled={saving}>
+                <button type="submit" className="admin-outline admin-insurer-save" aria-busy={saving} data-error={Boolean(message)} disabled={saving}>
                     {saving ? t('جارٍ الحفظ…', 'Saving…') : t('حفظ الشركة', 'Save company')}
                 </button>
             </footer>

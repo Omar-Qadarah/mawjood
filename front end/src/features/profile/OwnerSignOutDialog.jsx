@@ -31,7 +31,7 @@ export default function OwnerSignOutDialog({ language, onClose }) {
             <p>{t('هل تريد تسجيل الخروج؟', 'Are you sure you want to sign out?')}</p>
             {failed && <Toast error>{t('تعذّر تسجيل الخروج. حاول مرة أخرى.', 'Could not sign out. Try again.')}</Toast>}
             <div className="owner-signout-actions">
-                <button type="submit" className="owner-profile-primary" disabled={pending}>
+                <button type="submit" className="owner-profile-primary" aria-busy={pending} disabled={pending}>
                     {pending ? t('جارٍ تسجيل الخروج…', 'Signing out…') : t('تسجيل الخروج', 'Sign out')}
                 </button>
                 <button type="button" className="owner-profile-outline" data-dialog-focus disabled={pending} onClick={onClose}>{t('إلغاء', 'Cancel')}</button>

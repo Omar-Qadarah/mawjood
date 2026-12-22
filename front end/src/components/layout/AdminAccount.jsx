@@ -69,7 +69,7 @@ export default function AdminAccount({ labels, accountName, accountAvatar, login
                     {error && <Toast error>{labels.logoutError}</Toast>}
                     <div className="admin-dialog-actions">
                         <button type="button" className="admin-outline" disabled={pending} onClick={() => dialog.current.close()}>{labels.cancel}</button>
-                        <button type="submit" className="admin-outline admin-primary" disabled={pending}>{labels.logout}</button>
+                        <button type="submit" className="admin-outline admin-primary" aria-busy={pending} disabled={pending}>{labels.logout}</button>
                     </div>
                 </form>
             </dialog>

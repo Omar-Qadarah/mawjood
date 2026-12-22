@@ -210,7 +210,7 @@ export default function CustomerProfile({ user }) {
                             </TablePopover>
                         </div>
                         {(selectedPhoto || crop) && <div className="customer-profile-actions customer-profile-photo-draft">
-                            <button type="submit" className="button primary" disabled={saving}>
+                            <button type="submit" className="button primary" aria-busy={saving} disabled={saving}>
                                 <Icon name="check" />{saving ? copy.saving : copy.save}
                             </button>
                             <button type="button" className="button secondary" disabled={saving}
@@ -240,7 +240,7 @@ export default function CustomerProfile({ user }) {
                 <Notice error onDismiss={() => setNameError('')}>{nameError}</Notice>
                 <footer className="form-actions">
                     <button type="button" className="button secondary" disabled={saving} onClick={() => setDialog(null)}>{copy.cancel}</button>
-                    <button className="button primary" type="submit" disabled={saving}><Icon name="check" />{copy.saveName}</button>
+                    <button className="button primary" type="submit" aria-busy={saving} disabled={saving}><Icon name="check" />{copy.saveName}</button>
                 </footer>
             </form>
         </Modal>}

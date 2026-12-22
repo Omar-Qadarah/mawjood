@@ -198,7 +198,7 @@ export default function AuthPage({ mode: requestedMode, language, theme, session
                             <label><input type="checkbox" name="remember" /> {t('تذكّرني', 'Remember me')}</label>
                             <a className="account-link" href={link(recoverPath)}>{t('نسيت كلمة المرور؟', 'Forgot password?')}</a>
                         </div>}
-                        <button type="submit" className="account-primary" disabled={busy} onMouseDown={event => {
+                        <button type="submit" className="account-primary" aria-busy={busy} data-error={Boolean(error)} disabled={busy} onMouseDown={event => {
                             if (confirmsPassword && checkFocus) event.preventDefault();
                         }}>{busy ? t('جارٍ التنفيذ…', 'Please wait…')
                             : recover ? t('إرسال رابط الاستعادة', 'Send reset link')

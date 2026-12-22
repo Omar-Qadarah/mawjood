@@ -22,10 +22,10 @@
     }
 }
 @media (prefers-reduced-motion: no-preference) {
-    dialog.owner-stock-dialog[open], dialog.admin-dialog[open], dialog.owner-today-document[open], dialog.reference-dialog[open]:not(.smart-search-dialog), .modal-card {
+    dialog[open]:not(.smart-search-dialog), .modal-card {
         animation: mw-dialog-in .18s ease-out;
     }
-    @keyframes mw-dialog-in { from { opacity: 0; scale: .975; } }
+    @keyframes mw-dialog-in { from { opacity: 0; scale: .987; translate: 0 5px; } }
     .smart-medicine-control button[aria-busy=true] svg {
         animation: mw-thinking .8s ease-in-out infinite alternate;
     }
@@ -107,4 +107,74 @@
     }
     .mw-toast-detail [aria-label][dir=ltr] { animation: draft-quantity .26s .3s ease-out; }
     @keyframes draft-quantity { 50% { scale: 1.14; } }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    dialog[open]:not(.smart-search-dialog)::backdrop {
+        animation: mw-shade-in .15s ease-out;
+    }
+
+    @keyframes mw-shade-in { from { opacity: 0; } }
+
+    @media (max-width: 767px) {
+        .directory-toolbar[data-collapsed=false] {
+            animation: mw-filter-in .16s ease-out;
+        }
+    }
+
+    @keyframes mw-filter-in { from { opacity: .45; translate: 0 -4px; } }
+
+    :is(.directory-toolbar, .medicine-filter-fields, .admin-review-filters, .owner-layout) select {
+        transition: border-color .14s, background-color .14s;
+    }
+
+    .medicine-filter-check input:checked,
+    button[aria-pressed=true]:enabled:not([aria-busy=true]) {
+        animation: mw-select .16s ease-out;
+    }
+
+    @keyframes mw-select { from { scale: .97; } }
+
+    :is(button[type=submit], .directory-filter-toggle, .admin-outline, .today-outline, .customer-booking-button):enabled:active {
+        scale: .98;
+    }
+
+    button[type=submit][aria-busy=true] {
+        position: relative;
+        cursor: progress;
+    }
+
+    button[type=submit][aria-busy=true]::before {
+        content: "";
+        position: absolute;
+        pointer-events: none;
+        left: 12%;
+        bottom: 3px;
+        width: 24%;
+        height: 2px;
+        border-radius: 2px;
+        background: currentColor;
+        animation: mw-pending .65s ease-in-out infinite alternate;
+    }
+
+    @keyframes mw-pending { to { translate: 210% 0; } }
+
+    button[data-error=true][aria-busy=false],
+    .mw-toast[data-tone=error] > svg {
+        animation: mw-retry .22s ease-out;
+    }
+
+    @keyframes mw-retry {
+        25% { translate: -3px 0; }
+        65% { translate: 2px 0; }
+    }
+
+    .mw-toast[data-tone=success] > svg {
+        animation: mw-confirm .24s ease-out;
+    }
+
+    @keyframes mw-confirm {
+        from { scale: .84; }
+        65% { scale: 1.06; }
+    }
 }

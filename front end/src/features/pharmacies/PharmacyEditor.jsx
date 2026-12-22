@@ -176,7 +176,7 @@ export default function PharmacyEditor({ language, theme, site, review, companie
             </div>
             <footer className="managed-editor-footer">
                 {error ? <Toast error onDismiss={() => setError('')}>{error}</Toast> : !admin && <p>{t('تُطبّق التغييرات بعد موافقة مسؤول النظام.', 'Changes take effect after admin approval.')}</p>}
-                <button type="submit" className="today-primary" disabled={busy}>{admin ? (busy ? t('جارٍ الحفظ…','Saving…') : t('حفظ','Save')) : (busy ? t('جارٍ الإرسال','Submitting') : t('إرسال للموافقة','Submit for approval'))}</button>
+                <button type="submit" className="today-primary" aria-busy={busy} data-error={Boolean(error)} disabled={busy}>{admin ? (busy ? t('جارٍ الحفظ…','Saving…') : t('حفظ','Save')) : (busy ? t('جارٍ الإرسال','Submitting') : t('إرسال للموافقة','Submit for approval'))}</button>
             </footer>
         </form>
     </Editor>;

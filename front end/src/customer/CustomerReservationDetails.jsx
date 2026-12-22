@@ -175,7 +175,7 @@ export default function CustomerReservationDetails({ id, checkoutOutcome }) {
                     ? <p>{t('أحضر الوصفة والهوية الأصليتين عند الاستلام.', 'Bring the original prescription and ID at pickup.')}</p>
                     : <form onSubmit={sendDocuments}>
                     <PickupDocumentFields busy={uploading} />
-                    <button className="customer-booking-button" type="submit" disabled={uploading}>{t('حفظ المستندات', 'Save documents')}</button>
+                    <button className="customer-booking-button" type="submit" aria-busy={uploading} disabled={uploading}>{t('حفظ المستندات', 'Save documents')}</button>
                     {uploadError && <Toast error>{t('تعذّر حفظ المستندات.', 'Could not save the documents.')}</Toast>}
                 </form>)}
             </section>}
