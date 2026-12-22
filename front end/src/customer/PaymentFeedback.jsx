@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import Toast from '../components/Toast.jsx';
 import { arabic } from './reservationLocale';
 
 const t = (ar, en) => arabic ? ar : en;
@@ -13,23 +13,17 @@ const captions = {
 };
 
 export default function PaymentFeedback({ state, code, amount, onDismiss, onRetry }) {
-    const dialog = useRef(null);
-    useEffect(() => {
-        const node = dialog.current;
-        node.showModal();
-        return () => node.close();
-    }, []);
-
-    return <dialog ref={dialog} className="payment-feedback" data-state={state}
-        aria-labelledby="payment-feedback-title" onCancel={onDismiss}>
-        <span aria-hidden="true">{state === 'paid' ? '✓' : state === 'checking' ? '' : '!'}</span>
-        <h2 id="payment-feedback-title" aria-live="polite">{captions[state]}</h2>
-        <p><bdi>{code}</bdi>{amount && <> · <bdi>USD {amount}</bdi></>}</p>
-        {state === 'paid' && <p>{t('هذه عملية تجريبية. لم يُخصم مبلغ حقيقي.', 'No real money was charged.')}</p>}
-        {['pending', 'unknown'].includes(state) && <p>{t('تابع حالة الحجز قبل محاولة الدفع مجددًا.', 'Check the reservation status before paying again.')}</p>}
-        {onRetry && <button type="button" className="customer-booking-button" onClick={onRetry}>
-            {t('إعادة المحاولة', 'Try again')}</button>}
-        <button type="button" className="customer-booking-button" onClick={onDismiss}>
-            {t('عرض تفاصيل الحجز', 'View reservation details')}</button>
-    </dialog>;
+    const tone = state === 'paid' ? 'success' : state === 'checking' ? 'info'
+        : ['pending', 'closed'].includes(state) ? 'warning' : 'error';
+    const detail = <>
+        <div><bdi>{code}</bdi>{amount && <> · <bdi>USD {amount}</bdi></>}</div>
+        {state === 'paid' && <div>{t('هذه عملية تجريبية. لم يُخصم مبلغ حقيقي.', 'No real money was charged.')}</div>}
+        {['pending', 'unknown'].includes(state) && <div>{t('تابع حالة الحجز قبل محاولة الدفع مجددًا.', 'Check the reservation status before paying again.')}</div>}
+    </>;
+    return <Toast className="payment-feedback" data-state={state} key={state} tone={tone}
+        onDismiss={onDismiss} detail={<div>{detail}</div>}
+        action={onRetry && <button type="button" className="mw-toast-review" onClick={onRetry}>
+            {t('إعادة المحاولة', 'Try again')}</button>}>
+        {captions[state]}
+    </Toast>;
 }

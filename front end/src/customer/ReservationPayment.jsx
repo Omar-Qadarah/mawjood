@@ -1,3 +1,4 @@
+import Toast from '../components/Toast.jsx';
 import { useState } from 'react';
 import { getPickupCode } from '../services/reservations';
 import { arabic, customerReservationStatuses, reservationDateTime, reservationPrice } from './reservationLocale';
@@ -13,7 +14,8 @@ function Progress({ booking, status }) {
     }
     if (booking.paid_at) steps.push([t('تم الدفع', 'Card paid'), booking.paid_at]);
     if (status === 'confirmed') {
-        steps.push([booking.pickup_code_state === 'available' ? t('جاهز للاستلام', 'Ready for pickup')
+        steps.push([booking.pickup_code_state === 'refund_blocked' ? t('الاستلام متوقف بسبب الاسترداد', 'Pickup blocked by refund')
+            : booking.pickup_code_state === 'available' ? t('جاهز للاستلام', 'Ready for pickup')
             : t('بانتظار الدفع أو اختيار النقد', 'Payment choice pending'), null, 'current']);
         steps.push([t('الاستلام', 'Pickup'), null, 'future']);
     } else if (status === 'pending') {
@@ -36,7 +38,13 @@ function Progress({ booking, status }) {
 
 function Refund({ reservation }) {
     const { refund_status: state, payment_refund: refund, refund_started_at: started } = reservation;
-    if (!state && !refund) return null;
+    if (!state && !refund) {
+        if (reservation.status !== 'expired' || !reservation.paid_at) return null;
+        return <div className="booking-refund" role="status">{t(
+            'انتهت مهلة الاستلام. تم تسجيل الدفع ولم يبدأ الاسترداد بعد.',
+            'Pickup expired. Payment was received and the refund has not started yet.'
+        )}</div>;
+    }
     const complete = Boolean(refund || state === 'succeeded');
     const review = !complete && state !== 'pending';
     const cents = refund?.amount_usd_cents ?? reservation.card_amount_cents;
@@ -63,6 +71,8 @@ export default function ReservationPayment({ reservation, status, onUpdated, che
     const confirmed = status === 'confirmed';
     const paid = Boolean(card?.paid || reservation.paid_at || payment === 'card_paid');
     const description = reservation.payment_refund || payment === 'card_refunded' ? t('مستردّ عبر Stripe', 'Refunded via Stripe')
+        : payment === 'card_partially_refunded' ? t('استرداد جزئي قيد المراجعة', 'Partial refund under review')
+        : method === 'refund_blocked' ? t('الاسترداد قيد المعالجة', 'Refund in progress')
         : payment === 'cash_paid' ? t('مدفوع نقدًا', 'Paid in cash')
         : paid ? t('مدفوع بالبطاقة التجريبية', 'Paid by test card')
         : status === 'pending' ? t('خيارات الدفع تظهر بعد تأكيد الصيدلية', 'Payment options appear after confirmation')
@@ -95,7 +105,7 @@ export default function ReservationPayment({ reservation, status, onUpdated, che
                 <button type="button" className="customer-booking-button" disabled={cashBusy || cardBusy} onClick={chooseCash}>
                     {cashBusy ? t('جارٍ التأكيد…', 'Confirming…') : t('اختيار الدفع نقدًا عند الاستلام', 'Choose cash at pickup')}
                 </button>}
-            {cashError && <p role="alert">{t('تعذّر اختيار الدفع نقدًا.', 'Could not choose cash at pickup.')}</p>}
+            {cashError && <Toast error>{t('تعذّر اختيار الدفع نقدًا.', 'Could not choose cash at pickup.')}</Toast>}
             {confirmed && !paid && card?.can_start && <small>{t('بطاقة Stripe تجريبية، لن يُخصم مبلغ حقيقي.', 'Stripe test mode. No real charge.')}</small>}
             {confirmed && !paid && !card?.can_start && method !== 'awaiting_payment' &&
                 <small>{t('الدفع بالبطاقة غير متاح لهذا الحجز.', 'Card payment is unavailable for this reservation.')}</small>}

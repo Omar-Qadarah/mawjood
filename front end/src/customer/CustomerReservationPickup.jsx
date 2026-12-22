@@ -1,3 +1,4 @@
+import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import { useEffect, useState } from 'react';
 import { getPickupCode } from '../services/reservations';
@@ -13,7 +14,8 @@ export default function CustomerReservationPickup({ reservation, expired }) {
     const active = status === 'confirmed' && Boolean(pickupDeadline) && !expired;
     const chooseCash = active && reservation.pickup_code_state === 'choose';
     const waiting = active && reservation.pickup_code_state === 'awaiting_payment';
-    const showCode = active && !chooseCash && !waiting;
+    const refundBlocked = active && reservation.pickup_code_state === 'refund_blocked';
+    const showCode = active && !chooseCash && !waiting && !refundBlocked;
 
     useEffect(() => {
         if (!showCode) return;
@@ -35,6 +37,7 @@ export default function CustomerReservationPickup({ reservation, expired }) {
         : status === 'pending' || !pickupDeadline ? t('مهلة رد الصيدلية', 'Pharmacy response deadline') : t('مهلة الاستلام', 'Pickup deadline');
 
     return <section className="customer-booking-pickup" data-columns={active && !chooseCash ? 'two' : undefined}>
+        {refundBlocked && <p>{t('الاستلام متوقف بسبب استرداد دفعة البطاقة.', 'Pickup is blocked because of a card refund.')}</p>}
         {waiting && <div><h2>{t('رمز الاستلام', 'Pickup code')}</h2>
             <p>{t('يظهر الرمز بعد تأكيد الدفع بالبطاقة.', 'The code appears after card payment is confirmed.')}</p>
         </div>}
@@ -43,8 +46,8 @@ export default function CustomerReservationPickup({ reservation, expired }) {
             {code ? <>
                 <bdi className="customer-pickup-code" dir="ltr">{code}</bdi>
                 <p>{t('أرِ الرمز للصيدلي عند الاستلام.', 'Show this code to the pharmacist at pickup.')}</p>
-            </> : error ? <div role="alert">
-                <p>{t('تعذّر تحميل رمز الاستلام.', 'Could not load the pickup code.')}</p>
+            </> : error ? <div>
+                <Toast error>{t('تعذّر تحميل رمز الاستلام.', 'Could not load the pickup code.')}</Toast>
                 <button type="button" className="customer-booking-button" onClick={() => setAttempt(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button>
             </div> : <Skeleton variant="compact" label={t('جارٍ تحميل رمز الاستلام…', 'Loading pickup code…')} />}
         </div>}

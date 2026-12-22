@@ -1,3 +1,4 @@
+import Toast from '../components/Toast.jsx';
 import { useId, useState } from 'react';
 import { arabic } from './reservationLocale';
 import { rateReservationPharmacy } from '../services/reservations';
@@ -58,6 +59,6 @@ export default function ReservationPharmacyRating({ reservation }) {
             <small className="reservation-pharmacy-comment-hint" id={visibilityHint}>{t('سيظهر تعليقك في قسم التقييمات على صفحة الصيدلية.', 'Your comment will appear in the reviews on the pharmacy page.')}</small>
         </fieldset>
         <button type="submit" className="button primary" disabled={busy || !score}>{t('حفظ التقييم', 'Save rating')}</button>
-        {error && <p role="alert" data-feedback="danger">{error}</p>}
+        {error && <Toast error>{error}</Toast>}
     </form>;
 }

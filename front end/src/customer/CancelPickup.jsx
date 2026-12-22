@@ -1,3 +1,4 @@
+import { rememberReservationFeedback } from './reservationFeedback.js';
 import { useState } from 'react';
 import { Field, Notice } from '../admin/ui';
 import { cancelCustomerReservation } from '../services/reservations';
@@ -41,6 +42,7 @@ export default function CancelPickup({ reservation, reasons, onCancelled }) {
         setError('');
         try {
             await cancelCustomerReservation(reservation.id, reason);
+            rememberReservationFeedback(reservation.id, 'cancelled');
             setConfirming(false);
             onCancelled(reservation);
         } catch (exception) {

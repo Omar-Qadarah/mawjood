@@ -69,12 +69,7 @@ body:has(#reservation-content) .reservation-history-header p { color:#545d57; }
     .reservation-booking-header { background: linear-gradient(115deg, #102436, #103328); }
     .reservation-booking-card { border-color: var(--line); }
     .reservation-booking-steps [aria-current=step] span { color: #061e11; }
-    .reservation-draft-notice {
-        background: var(--surface);
-        border-color: var(--line);
-        color: var(--ink);
-    }
-    :is(.reservation-draft-notice.is-error, .reservation-draft-unavailable h2) { color: var(--danger-text); }
+    .reservation-draft-unavailable h2 { color: var(--danger-text); }
     :is(.button.secondary, .reservation-line-quantity, .reservation-search .smart-medicine-inline) {
         color: var(--ink);
         border-color: var(--line);

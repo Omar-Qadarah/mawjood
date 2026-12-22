@@ -1,3 +1,4 @@
+import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import useLiveRead from '../hooks/useLiveRead.js';
 import { Fragment, lazy, Suspense, useEffect, useState } from 'react';
@@ -140,11 +141,11 @@ function ReservationList({ checkoutReturn }) {
                 </select>
             </label>
         </div>
-        {confirmation && <p role="status">{confirmation}</p>}
+        {confirmation && <Toast>{confirmation}</Toast>}
         <section className="customer-bookings-list" aria-label={title} aria-busy={busy}>
             {busy ? <Skeleton variant="booking" count={6} label={loading} />
-                : error ? <div className="customer-bookings-empty" role="alert">
-                    <p>{t('تعذّر تحميل الحجوزات.', 'Could not load reservations.')}</p>
+                : error ? <div className="customer-bookings-empty">
+                    <Toast error>{t('تعذّر تحميل الحجوزات.', 'Could not load reservations.')}</Toast>
                     <button className="customer-booking-button" type="button" onClick={refresh}>{t('إعادة المحاولة', 'Try again')}</button>
                 </div> : !result?.data.length ? <p className="customer-bookings-empty">{t('لا توجد حجوزات بعد', 'No reservations yet')}</p>
                 : result.data.map(reservation => {

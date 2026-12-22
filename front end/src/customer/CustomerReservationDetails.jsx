@@ -1,4 +1,5 @@
-import { useLocation } from 'react-router';
+import Toast from '../components/Toast.jsx';
+import { useLocation, useNavigationType } from 'react-router';
 import Skeleton from '../components/Skeleton.jsx';
 import useLiveRead from '../hooks/useLiveRead.js';
 import { useCallback, useEffect, useState } from 'react';
@@ -8,7 +9,7 @@ import { uploadPickupDocuments } from '../services/prescriptions';
 import { refreshCheckout } from '../services/checkout';
 import CancelPickup from './CancelPickup';
 import ContactPharmacyLink from './ContactPharmacyLink';
-import { clearHistoryCheckout, paymentUpdateKey } from './PickupCheckout';
+import { clearHistoryCheckout, finishCheckoutReturn, paymentUpdateKey } from './PickupCheckout';
 import ReservationPayment from './ReservationPayment';
 import PickupDocumentFields from './PickupDocumentFields';
 import ReceiptLinks from './ReceiptLinks';
@@ -22,7 +23,11 @@ const t = (ar, en) => arabic ? ar : en;
 const number = new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO');
 const title = t('تفاصيل الحجز', 'Reservation details');
 export default function CustomerReservationDetails({ id, checkoutOutcome }) {
-    const draftSaveFailed = useLocation().state?.draftSaveFailed;
+    const location = useLocation();
+    const navigationType = useNavigationType();
+    const [notice, setNotice] = useState(() => navigationType !== 'POP' && location.state?.draftSaveFailed ? 'draftWarning'
+        : navigationType !== 'POP' && location.state?.reservationSent ? 'sent' : '');
+
     const [reservation, setReservation] = useState(null);
     const [revision, setRevision] = useState(0);
     const [clock, setClock] = useState(Date.now);
@@ -58,6 +63,7 @@ export default function CustomerReservationDetails({ id, checkoutOutcome }) {
             : Promise.resolve();
         if (checkoutOutcome) clearHistoryCheckout(id);
         reconcile.then(() => getCustomerReservation(id, controller.signal)).then(({ data }) => {
+            if (!controller.signal.aborted && checkoutOutcome) finishCheckoutReturn(id);
             if (!controller.signal.aborted) { setReservation(data); setClock(Date.now()); }
         }).catch(error => {
             if (controller.signal.aborted) return;
@@ -99,6 +105,7 @@ export default function CustomerReservationDetails({ id, checkoutOutcome }) {
             const { data: documents } = await uploadPickupDocuments(files);
             const { data } = await attachPickupDocuments(id, documents.id);
             setReservation(data);
+            setNotice('documents');
         } catch {
             setUploadError(true);
         } finally {
@@ -123,10 +130,13 @@ export default function CustomerReservationDetails({ id, checkoutOutcome }) {
             </div>
             {status && <span className="customer-booking-status" data-status={status}>{customerReservationStatuses[status] ?? status}</span>}
         </header>
-        {draftSaveFailed && <p role="alert">{t('تم إرسال الحجز وتعذّر حذف المسوّدة من هذا المتصفح. لا ترسلها مرة أخرى.',
-            'Your reservation was sent, but this browser could not clear the draft. Do not submit it again.')}</p>}
+        {notice === 'sent' && status === 'pending' && <Toast onDismiss={() => setNotice('')}>{t('تم إرسال طلب الحجز.', 'Reservation request sent.')}</Toast>}
+        {notice === 'cancelled' && <Toast onDismiss={() => setNotice('')}>{t('تم إلغاء الحجز.', 'Reservation cancelled.')}</Toast>}
+        {notice === 'documents' && <Toast onDismiss={() => setNotice('')}>{t('تم حفظ المستندات.', 'Documents saved.')}</Toast>}
+        {notice === 'draftWarning' && <Toast tone="warning" onDismiss={() => setNotice('')}>{t('تم إرسال الحجز وتعذّر حذف المسوّدة من هذا المتصفح. لا ترسلها مرة أخرى.',
+            'Your reservation was sent, but this browser could not clear the draft. Do not submit it again.')}</Toast>}
         {!reservation && loading && <Skeleton variant="detail" label={t('جارٍ تحميل تفاصيل الحجز…', 'Loading reservation details…')} />}
-        {failure && <div className="customer-bookings-empty" role="alert"><p>{failure}</p>
+        {failure && <div className="customer-bookings-empty"><Toast error>{failure}</Toast>
             <button type="button" className="customer-booking-button" onClick={refresh}>{t('إعادة المحاولة', 'Try again')}</button>
         </div>}
         {reservation && <>
@@ -166,7 +176,7 @@ export default function CustomerReservationDetails({ id, checkoutOutcome }) {
                     : <form onSubmit={sendDocuments}>
                     <PickupDocumentFields busy={uploading} />
                     <button className="customer-booking-button" type="submit" disabled={uploading}>{t('حفظ المستندات', 'Save documents')}</button>
-                    {uploadError && <p role="alert">{t('تعذّر حفظ المستندات.', 'Could not save the documents.')}</p>}
+                    {uploadError && <Toast error>{t('تعذّر حفظ المستندات.', 'Could not save the documents.')}</Toast>}
                 </form>)}
             </section>}
             {status === 'completed' && <ReservationPharmacyRating reservation={reservation} />}
@@ -186,7 +196,7 @@ export default function CustomerReservationDetails({ id, checkoutOutcome }) {
                         {t('ابدأ بحثًا جديدًا عن الأدوية', 'Start a new medicine search')}
                     </a>}
                 {(!expired || reservation.customer_cancellation_reason) && <CancelPickup reservation={reservation}
-                    reasons={reservation.cancellation_reasons} onCancelled={refresh} />}
+                    reasons={reservation.cancellation_reasons} onCancelled={() => { setNotice('cancelled'); refresh(); }} />}
             </div>
         </>}
     </main>;

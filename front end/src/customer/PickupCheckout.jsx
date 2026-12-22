@@ -8,7 +8,22 @@ const historyCheckoutKey = id => 'mawjood:history-checkout:' + id;
 export const paymentUpdateKey = id => 'mawjood:payment-update:' + id;
 
 export function clearHistoryCheckout(id) {
-    sessionStorage.removeItem(historyCheckoutKey(id));
+    const key = historyCheckoutKey(id);
+    try {
+        if (sessionStorage.getItem(key)?.split(':')[0] === 'details') {
+            localStorage.setItem(key, String(Date.now()));
+        }
+        sessionStorage.removeItem(key);
+    } catch { /* Storage may be disabled. The server still verifies payment. */ }
+}
+
+export function finishCheckoutReturn(id) {
+    const url = new URL(window.location.href);
+    const params = url.searchParams;
+    if (params.get('reservation') !== String(id) || !params.has('checkout')) return;
+    params.delete('checkout');
+    if (params.get('page') === 'details') params.delete('page');
+    window.history.replaceState(window.history.state, '', url);
 }
 
 export function historyCheckoutReturn(query) {
@@ -16,7 +31,8 @@ export function historyCheckoutReturn(query) {
     const outcome = query.get('checkout');
     if (!/^\d+$/.test(id ?? '') || !['returned', 'cancelled'].includes(outcome)) return null;
 
-    const saved = sessionStorage.getItem(historyCheckoutKey(id));
+    let saved;
+    try { saved = sessionStorage.getItem(historyCheckoutKey(id)); } catch { return null; }
     if (!saved) return null;
     const [page, checkoutLanguage, sort, perPage] = saved.split(':');
 
@@ -53,6 +69,27 @@ export default function PickupCheckout({ reservation, page, sort, perPage, onUpd
     const cancellation = !paid && (interrupted || (returned && checkoutReturn.outcome === 'cancelled'));
     const declined = !paid && checkout?.last_attempt_failed;
 
+    const [verification, setVerification] = useState('idle');
+    const needsVerification = details && !paid && checkout?.can_refresh &&
+        (verification === 'unknown' || (verification === 'idle' && Boolean(returnError)));
+    const [verifying, setVerifying] = useState(false);
+
+    async function checkPayment() {
+        if (verifying || paid) return;
+        setVerifying(true);
+        try {
+            const { data } = await refreshCheckout(reservation.id);
+            if (data?.paid) onUpdated();
+            else setVerification('unpaid');
+        } catch {
+            setVerification('unknown');
+            setFeedback('unknown');
+        } finally {
+            setVerifying(false);
+        }
+    }
+
+
     useEffect(() => {
         if (paid) releaseCheckout.current?.();
     }, [paid]);
@@ -62,29 +99,31 @@ export default function PickupCheckout({ reservation, page, sort, perPage, onUpd
         if (!details) return;
         if (paid && (!previousPaid.current || returned)) setFeedback('paid');
         else if (!paid && !busy && !checking && !hosted.current) {
-            if (returnError) setFeedback('unknown');
+            if (needsVerification) setFeedback('unknown');
             else if (declined) setFeedback('declined');
             else if (cancellation) setFeedback('closed');
-            else if (returned) setFeedback('pending');
+            else if (returned && checkout?.can_refresh) setFeedback('pending');
         }
         previousPaid.current = paid;
-    }, [details, paid, returned, returnError, declined, cancellation, checking, busy]);
+    }, [details, paid, returned, needsVerification, declined, cancellation, checking, busy, checkout?.can_refresh]);
 
     useEffect(() => {
-        if (!details || !returned || paid || !checkout?.can_refresh || checkoutReturn.outcome !== 'returned') return;
+        if (verifying || verification !== 'idle' || !details || !returned || paid || !checkout?.can_refresh || checkoutReturn.outcome !== 'returned') return;
         const controller = new AbortController();
         const retry = setTimeout(async () => {
             try {
                 const { data } = await refreshCheckout(reservation.id, controller.signal);
-                if (!controller.signal.aborted && data?.paid) onUpdated();
+                if (controller.signal.aborted) return;
+                if (data?.paid) onUpdated();
+                else setVerification('unpaid');
             } catch {
-                if (!controller.signal.aborted) setFeedback('unknown');
+                if (!controller.signal.aborted) setVerification('unknown');
             }
         }, 6000);
         return () => { clearTimeout(retry); controller.abort(); };
-    }, [details, returned, paid, checkout?.can_refresh, checkoutReturn?.outcome, reservation.id, onUpdated]);
+    }, [verifying, verification, details, returned, paid, checkout?.can_refresh, checkoutReturn?.outcome, reservation.id, onUpdated]);
 
-    useEffect(() => { onBusy?.(busy || checking || Boolean(hosted.current && !paid)); }, [busy, checking, onBusy, paid]);
+    useEffect(() => { onBusy?.(needsVerification || busy || checking || Boolean(hosted.current && !paid)); }, [needsVerification, busy, checking, onBusy, paid]);
     useEffect(() => () => releaseCheckout.current?.(), []);
 
     useEffect(() => {
@@ -98,14 +137,21 @@ export default function PickupCheckout({ reservation, page, sort, perPage, onUpd
             refreshCheckout(reservation.id).then(({ data }) => {
                 setFeedback(data?.paid ? 'pending' : 'closed');
                 if (!data?.paid) setInterrupted(true);
-            }).catch(() => setFeedback('unknown')).finally(() => {
+            }).catch(() => setVerification('unknown')).finally(() => {
                 setChecking(false);
                 onUpdated();
             });
         }
+        function checkoutReturned(event) {
+            if (event.key !== historyCheckoutKey(reservation.id) || !event.newValue || !hosted.current) return;
+            hosted.current = null;
+            releaseCheckout.current?.();
+        }
+        window.addEventListener('storage', checkoutReturned);
         window.addEventListener('focus', verifyOnReturn);
         const interval = window.setInterval(verifyOnReturn, 1000);
         return () => {
+            window.removeEventListener('storage', checkoutReturned);
             window.removeEventListener('focus', verifyOnReturn);
             window.clearInterval(interval);
         };
@@ -114,7 +160,7 @@ export default function PickupCheckout({ reservation, page, sort, perPage, onUpd
     if (!details && !checkout?.can_start && !returnError && !cancellation && !declined) return null;
 
     async function openCheckout() {
-        if (paid || disabled || checking || !checkout?.can_start) return;
+        if (needsVerification || paid || disabled || checking || !checkout?.can_start) return;
         if (hosted.current && !hosted.current.closed) {
             hosted.current.focus();
             return;
@@ -151,14 +197,14 @@ export default function PickupCheckout({ reservation, page, sort, perPage, onUpd
             if (data.url) {
                 const value = [details ? 'details' : page, language, sort, perPage].filter(Boolean).join(':');
                 if (tab && !tab.closed) {
-                    tab.sessionStorage.setItem(historyCheckoutKey(reservation.id), value);
+                    try { tab.sessionStorage.setItem(historyCheckoutKey(reservation.id), value); } catch { /* Use the default return route. */ }
                     tab.opener = null;
                     hosted.current = tab;
                     tab.location.replace(data.url);
                     onUpdated();
                     return true;
                 } else if (!tab) {
-                    sessionStorage.setItem(historyCheckoutKey(reservation.id), value);
+                    try { sessionStorage.setItem(historyCheckoutKey(reservation.id), value); } catch { /* Use the default return route. */ }
                     window.location.assign(data.url);
                 } else {
                     setInterrupted(true);
@@ -171,22 +217,24 @@ export default function PickupCheckout({ reservation, page, sort, perPage, onUpd
         } catch (exception) {
             tab?.close();
             if (details) setFeedback('error');
-            setError(arabic ? 'تعذّر بدء الدفع. حاول مجددًا.' : exception.message);
+            else setError(arabic ? 'تعذّر بدء الدفع. حاول مجددًا.' : exception.message);
         } finally {
             setBusy(false);
         }
         return false;
     }
 
-    return <div className="pickup-checkout">
+    return <div className="pickup-checkout" data-checkout-id={details ? reservation.id : undefined}>
         {details && feedback && <PaymentFeedback state={feedback}
             code={reservation.code} amount={checkout?.amount_usd} onDismiss={() => setFeedback(null)}
             onRetry={!checking && checkout?.can_start && ['declined', 'closed', 'error'].includes(feedback) ? openCheckout : null} />}
-        {(checkout?.can_start || (paid && checkout?.amount_usd)) && <StripePaymentButton details={details} disabled={disabled || checking} amount={checkout.amount_usd} code={reservation.code} busy={busy}
+        {needsVerification ? <button type="button" className="button secondary payment-status-check" disabled={verifying || busy} aria-busy={verifying} onClick={checkPayment}>
+            {arabic ? "التحقق من حالة الدفع" : "Check payment status"}
+        </button> : (checkout?.can_start || (paid && checkout?.amount_usd)) && <StripePaymentButton details={details} disabled={disabled || checking} amount={checkout.amount_usd} code={reservation.code} busy={busy}
             paid={paid} onClick={openCheckout} />}
-        <Notice error>{!paid && (error || (declined && (arabic
+        <Notice error>{!paid && (details ? error : error || (declined && (arabic
             ? 'رفض Stripe البطاقة. يمكنك المحاولة مرة أخرى.' : 'The card was declined. You can try again.')) || returnError)}</Notice>
-        {cancellation && !declined && <p className="table-secondary" role="status">{arabic
+        {!details && cancellation && !declined && <p className="table-secondary" role="status">{arabic
             ? 'أُغلقت صفحة الدفع قبل إتمام العملية. يمكنك إعادة المحاولة.' : 'Checkout closed before payment. You can try again.'}</p>}
     </div>;
 }
