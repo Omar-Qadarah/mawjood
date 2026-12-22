@@ -1,3 +1,4 @@
+import { draftOrigin, flyToDraft } from './draftMotion';
 import Toast from '../components/Toast.jsx';
 import { laravelSettings } from '../services/laravel.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -34,11 +35,11 @@ export function useReservationDraft() {
         return () => window.removeEventListener('pageshow', refreshDrafts);
     }, []);
 
-    function add(pharmacy, name, listing, medicine, available) {
+    function add(pharmacy, name, listing, medicine, available, button) {
         try {
             const result = addToReservationDraft(pharmacy, name, listing, medicine, available);
             setDrafts(result.drafts);
-            setFeedback({ sequence: ++sequence.current, medicine, message: words.added, quantity: result.quantity, reviewUrl: reviewDraftUrl(pharmacy, result.drafts[pharmacy], language) });
+            setFeedback({ sequence: ++sequence.current, origin: draftOrigin(button), medicine, message: words.added, quantity: result.quantity, reviewUrl: reviewDraftUrl(pharmacy, result.drafts[pharmacy], language) });
         } catch (exception) {
             setFeedback({ sequence: ++sequence.current, message: exception.message === 'stock-limit' ? words.limit : words.error, error: true });
         }
@@ -56,11 +57,12 @@ export function useReservationDraft() {
 }
 
 export default function ReservationDraftFeedback({ feedback, onDismiss }) {
+    const animate = useCallback(label => flyToDraft(feedback?.origin, label), [feedback]);
     if (!feedback) return null;
     const { sequence, error, message, medicine, quantity, reviewUrl } = feedback;
     return <Toast key={sequence} error={error} onDismiss={onDismiss}
         detail={medicine && <>
-            <bdi title={medicine}>{medicine}</bdi>
+            <bdi ref={animate} title={medicine}>{medicine}</bdi>
             <span dir="ltr" aria-label={words.quantity(quantity)}>× {quantity}</span>
         </>}
         action={reviewUrl && <a className="mw-toast-review" href={reviewUrl}>{words.review}</a>}>

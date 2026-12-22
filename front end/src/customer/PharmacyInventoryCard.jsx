@@ -28,7 +28,7 @@ export default function PharmacyInventoryCard({ medicine, language, profile, dra
             </div>
             {price && <strong><bdi>{price}</bdi></strong>}
             <button type="button" className="pharmacy-profile-primary" disabled={!available || full}
-                onClick={() => draft.add(profile.id, profile.name, medicine.listing_id, name, medicine.available_quantity)}>
+                onClick={event => draft.add(profile.id, profile.name, medicine.listing_id, name, medicine.available_quantity, event.currentTarget)}>
                 {full ? t('تمت الإضافة', 'Added') : t('احجز للاستلام', 'Reserve for pickup')}
             </button>
         </div>

@@ -59,9 +59,9 @@ export default function PharmacyCard({ dedicatedSearch, pharmacy, busy, quantity
                         <div className="medicine-actions">
                             <button type="button" className="medicine-icon medicine-add" title={full ? words.added : words.add}
                                 aria-label={(full ? words.added : words.add) + ' · ' + title} disabled={busy || full || stock === 'unavailable'}
-                                onClick={() => {
+                                onClick={event => {
+                                    onAdd(pharmacy.id, name, listing.id, title, listing.available_quantity, event.currentTarget);
                                     dialog.current.close();
-                                    onAdd(pharmacy.id, name, listing.id, title, listing.available_quantity);
                                 }}>
                                 {full ? words.added : words.add}
                             </button>
@@ -80,7 +80,7 @@ export default function PharmacyCard({ dedicatedSearch, pharmacy, busy, quantity
     const stocked = pharmacy.listings.some(item => item.available_quantity > 0);
     const Media = onOpenMap ? 'button' : 'a';
     const title = <bdi>{name}</bdi>;
-    return <article className="medicine-pharmacy reference-offer" onPointerEnter={() => onHighlight(pharmacy.id)} onPointerLeave={() => onHighlight(null)}>
+    return <article className="medicine-pharmacy reference-offer" data-offer-id={pharmacy.id} onPointerEnter={() => onHighlight(pharmacy.id)} onPointerLeave={() => onHighlight(null)}>
         <div className="reference-offer-media">
             <PharmacyAvatar name={name} photo={directoryImage(pharmacy.photo_url)} key={pharmacy.photo_url} deferPhoto fallback={<span className="reference-mark" />} />
             <span className="reference-offer-statuses">
