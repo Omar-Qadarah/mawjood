@@ -44,27 +44,33 @@ class PublicMedicineDirectoryController extends Controller
             ->orderBy('packs.pack_size')->orderBy('packs.id')->orderBy('mi.id')
             ->toBase()->cursor();
 
-        $groups = [];
-        $pack = null;
-        $ingredients = [];
-        foreach ($rows as $row) {
-            if ($pack && $row->id !== $pack->id) {
-                $this->addPack($groups, $pack, $ingredients);
-                $ingredients = [];
+        $size = (int) ($filters['per_page'] ?? DirectoryPageSize::DEFAULT_SIZE);
+        $requested = (int) ($filters['page'] ?? 1);
+        $seen = [];
+        $visible = [];
+        foreach ($this->packs($rows) as [$key, $id, $ingredients]) {
+            if (! isset($seen[$key])) {
+                $offset = count($seen);
+                $seen[$key] = true;
+                // Keep the last available page if filters shrink the result set.
+                if ($offset < $requested * $size) {
+                    if ($offset % $size === 0) {
+                        $visible = [];
+                    }
+                    $visible[$key] = ['ids' => [], 'ingredients' => $ingredients];
+                }
             }
-            $pack = $row;
-            if ($row->active_ingredient_id !== null) {
-                $ingredients[] = $row->active_ingredient_id;
+
+            // A second pack can appear much later in the sort order.
+            if (isset($visible[$key])) {
+                $visible[$key]['ids'][] = $id;
             }
-        }
-        if ($pack) {
-            $this->addPack($groups, $pack, $ingredients);
         }
 
-        $size = (int) ($filters['per_page'] ?? DirectoryPageSize::DEFAULT_SIZE);
-        $last = max(1, (int) ceil(count($groups) / $size));
-        $page = min($last, (int) ($filters['page'] ?? 1));
-        $visible = array_slice(array_values($groups), ($page - 1) * $size, $size);
+        $total = count($seen);
+        unset($seen);
+        $last = max(1, (int) ceil($total / $size));
+        $page = min($last, $requested);
         $models = Medicine::query()->publicCatalog()->whereKey(array_merge(...array_column($visible, 'ids')))
             ->get()->keyBy('id');
         $ingredientIds = array_unique(array_merge(...array_column($visible, 'ingredients')));
@@ -89,18 +95,36 @@ class PublicMedicineDirectoryController extends Controller
             'forms' => $forms,
             'per_page' => $size,
             'per_page_options' => DirectoryPageSize::OPTIONS,
-            'total' => count($groups),
+            'total' => $total,
             'current_page' => $page,
             'last_page' => $last,
         ]]);
     }
 
-    private function addPack(array &$groups, object $pack, array $ingredients): void
+    private function packs(iterable $rows): \Generator
     {
-        $set = array_values(array_unique($ingredients));
+        $pack = null;
+        $ingredients = [];
+        foreach ($rows as $row) {
+            if ($pack && $row->id !== $pack->id) {
+                yield [$this->groupKey($pack, $ingredients), $pack->id, $ingredients];
+                $ingredients = [];
+            }
+            $pack = $row;
+            if ($row->active_ingredient_id !== null) {
+                $ingredients[] = $row->active_ingredient_id;
+            }
+        }
+        if ($pack) {
+            yield [$this->groupKey($pack, $ingredients), $pack->id, $ingredients];
+        }
+    }
+
+    private function groupKey(object $pack, array $ingredients): string
+    {
+        $set = array_unique($ingredients);
         sort($set);
-        $key = json_encode([$pack->name_en, $pack->name_ar, $pack->dosage_form, $set], JSON_THROW_ON_ERROR);
-        $groups[$key] ??= ['ids' => [], 'ingredients' => $ingredients];
-        $groups[$key]['ids'][] = $pack->id;
+
+        return json_encode([$pack->name_en, $pack->name_ar, $pack->dosage_form, $set], JSON_THROW_ON_ERROR);
     }
 }

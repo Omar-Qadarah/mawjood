@@ -92,6 +92,26 @@ class CustomerHomeContentTest extends TestCase
         $this->postJson($pharmacies, ['per_page' => 13])->assertUnprocessable();
     }
 
+    public function test_directory_keeps_late_packs_and_clamps_out_of_range_pages(): void
+    {
+        $this->seed(DemoMedicineSeeder::class);
+        $url = '/api/v1/medicines/catalog?per_page=12';
+        $before = $this->getJson($url)->assertOk();
+        $first = Medicine::findOrFail($before->json('data.0.id'));
+        $late = $first->replicate(['barcode', 'jfda_registration_no']);
+        $late->forceFill(['pack_size' => 48])->save();
+        foreach ($first->ingredients as $ingredient) {
+            $late->ingredients()->create($ingredient->only(['active_ingredient_id', 'strength_value', 'strength_unit', 'per_value', 'per_unit']));
+        }
+
+        $page = $this->getJson($url)->assertOk()->assertJsonPath('meta.total', $before->json('meta.total'));
+        $this->assertContains($late->id, array_column($page->json('data.0.packs'), 'id'));
+        $last = $this->getJson($url.'&page='.$page->json('meta.last_page'))->assertOk();
+        $this->getJson($url.'&page=99999')->assertOk()->assertExactJson($last->json());
+        $this->getJson($url.'&page=2&search=missing-xyz-123')->assertOk()
+            ->assertJsonCount(0, 'data')->assertJsonPath('meta.current_page', 1)->assertJsonPath('meta.total', 0);
+    }
+
     public function test_governorate_photos_are_served_from_disk_and_revalidate(): void
     {
         $this->seed(HomeContentSeeder::class);
