@@ -1,3 +1,4 @@
+import Toast from '../components/Toast.jsx';
 import SmartMedicineButton from './SmartMedicineButton.jsx';
 import { useEffect, useState } from 'react';
 import { listPharmacyMedicines } from '../services/pharmacyDirectory';
@@ -13,6 +14,7 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
     const t = (arabic, english) => ar ? arabic : english;
     const number = new Intl.NumberFormat(ar ? 'ar-JO' : 'en-JO');
     const draft = useReservationDraft();
+    const reviewUrl = draft.reviewUrlFor(profile.id);
     const [input, setInput] = useState('');
     const [filters, setFilters] = useState(defaults);
     const [corrected, setCorrected] = useState('');
@@ -82,7 +84,10 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
     }
 
     return <section className="pharmacy-profile-catalog" aria-labelledby="pharmacy-medicines">
-        <h2 id="pharmacy-medicines">{t('أدوية الصيدلية', 'Medicines at this pharmacy')}</h2>
+        <div className="pharmacy-inventory-heading">
+            <h2 id="pharmacy-medicines">{t('أدوية الصيدلية', 'Medicines at this pharmacy')}</h2>
+            {reviewUrl && <a href={reviewUrl}>{t('راجع المسودة', 'Review draft')}</a>}
+        </div>
         {mobileMap}
         {selected && <PharmacyInventoryCard featured medicine={selected} {...{ language, profile, draft, searchUrl }} />}
         <form className="pharmacy-inventory-search" role="search" onSubmit={submit}>
@@ -113,7 +118,7 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
         {corrected && <p role="status">{t('نعرض نتائج البحث عن', 'Showing results for')} <bdi>{corrected}</bdi></p>}
         <ReservationDraftFeedback feedback={draft.feedback} onDismiss={draft.dismiss} />
         <div aria-busy={busy}>
-            {error ? <p role="alert">{t('تعذّر تحميل الأدوية.', 'Could not load medicines.')} {' '}
+            {error ? <p><Toast error>{t('تعذّر تحميل الأدوية.', 'Could not load medicines.')}</Toast> {' '}
                 <button type="button" className="pharmacy-profile-secondary" onClick={() => setFilters(current => ({ ...current }))}>
                     {t('إعادة المحاولة', 'Retry')}
                 </button></p> : <>

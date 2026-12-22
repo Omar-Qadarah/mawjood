@@ -1,3 +1,4 @@
+import Toast from '../components/Toast.jsx';
 import { useEffect, useRef, useState } from 'react';
 import PublicImage from './PublicImage.jsx';
 import CustomerHomeFooter from '../components/auth/CustomerHomeFooter.jsx';
@@ -141,8 +142,8 @@ export default function PharmacyDirectory({ language, governorate }) {
             </div>
             <div className="directory-grid" aria-busy={busy}>
                 {busy ? <p className="directory-status" role="status">{t('جارٍ تحميل الصيدليات…', 'Loading pharmacies…')}</p>
-                    : error ? <div className="directory-status" role="alert">
-                        <p>{t('تعذّر تحميل دليل الصيدليات.', 'The pharmacy directory could not be loaded.')}</p>
+                    : error ? <div className="directory-status">
+                        <Toast error>{t('تعذّر تحميل دليل الصيدليات.', 'The pharmacy directory could not be loaded.')}</Toast>
                         <button type="button" className="directory-secondary" onClick={() => setRetry(current => current + 1)}>
                             {t('إعادة المحاولة', 'Try again')}
                         </button>

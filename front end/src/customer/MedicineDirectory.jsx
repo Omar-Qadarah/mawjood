@@ -1,3 +1,4 @@
+import Toast from '../components/Toast.jsx';
 import SmartMedicineButton from './SmartMedicineButton.jsx';
 import { useEffect, useRef, useState } from 'react';
 import CustomerHomeFooter from '../components/auth/CustomerHomeFooter.jsx';
@@ -122,8 +123,8 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
             {suggestion && <p role="status" className="directory-status">{t('نتائج البحث عن', 'Showing results for')} <bdi>{suggestion}</bdi></p>}
             <div className="directory-grid" aria-busy={loading}>
                 {loading ? <p className="directory-status" role="status">{t('جارٍ تحميل الأدوية…', 'Loading medicines…')}</p>
-                    : error ? <div className="directory-status" role="alert">
-                        <p>{t('تعذّر تحميل دليل الأدوية.', 'The medicine directory could not be loaded.')}</p>
+                    : error ? <div className="directory-status">
+                        <Toast error>{t('تعذّر تحميل دليل الأدوية.', 'The medicine directory could not be loaded.')}</Toast>
                         <button className="directory-secondary" type="button" onClick={() => setRetry(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button>
                     </div>
                     : response?.data.length ? response.data.map(medicine => <MedicineDirectoryCard key={medicine.id} {...{ medicine, language, onOpenMedicine }} />)

@@ -64,6 +64,7 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
     const [reading, setReading] = useState(false);
     const [error, setError] = useState('');
     const [photoUrl, setPhotoUrl] = useState(null);
+    const [strengthsChecked, setStrengthsChecked] = useState(false);
     const [recognized, setRecognized] = useState([]);
     const [showHighlights, setShowHighlights] = useState(true);
     const [confirmReset, setConfirmReset] = useState(false);
@@ -82,7 +83,9 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
 
     const selectedMedicines = medicines?.filter(medicine => medicine.selected) ?? [];
     const tooManySelected = selectedMedicines.length > maxSearchMedicines;
-    const canSearch = !busy && selectedMedicines.length > 0 && !tooManySelected && selectedMedicines.every(isReadyForSearch);
+    const needsStrengthCheck = recognized.length > 0 && selectedMedicines.some(row => !row.manual && row.strength.trim());
+    const validSelection = !busy && selectedMedicines.length > 0 && !tooManySelected && selectedMedicines.every(isReadyForSearch);
+    const canSearch = validSelection && (!needsStrengthCheck || strengthsChecked);
 
     async function read(event) {
         event.preventDefault();
@@ -92,6 +95,7 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
         preview.current?.scrollIntoView({ block: 'nearest' });
         try {
             const { data } = await readPrescription(image, provider, consent);
+            setStrengthsChecked(false);
             setRecognized(data);
             setShowHighlights(true);
             setMedicines(data.map(medicine => ({
@@ -113,6 +117,7 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
     }
 
     function edit(index, field, value) {
+        if (field !== 'quantity') setStrengthsChecked(false);
         setMedicines(current => current.map((row, rowIndex) => rowIndex === index ? { ...row, [field]: value } : row));
         onClearResults();
     }
@@ -124,6 +129,7 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
     }
 
     function selectAll(selected) {
+        setStrengthsChecked(false);
         setMedicines(current => current.map(medicine => ({ ...medicine, selected })));
         onClearResults();
     }
@@ -134,6 +140,7 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
         setConfirmReset(false);
         setMedicines(null);
         setImage(null);
+        setStrengthsChecked(false);
         setRecognized([]);
         setConsent(false);
         setError('');
@@ -230,7 +237,13 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
                                 onChange={event => edit(index, 'quantity', event.target.value)} />
                         </Field>
                     </fieldset>)}
-                    {selectedMedicines.length > 0 && !busy && !canSearch && <p role="status">{tooManySelected
+                    {needsStrengthCheck && <label className="prescription-consent">
+                        <input type="checkbox" checked={strengthsChecked} disabled={busy}
+                            onChange={event => setStrengthsChecked(event.target.checked)} />
+                        <span>{arabic ? 'طابقت تركيز كل دواء محدد ووحدته مع صورة الوصفة.'
+                            : 'I checked each selected strength and unit against the prescription photo.'}</span>
+                    </label>}
+                    {selectedMedicines.length > 0 && !busy && !validSelection && <p role="status">{tooManySelected
                         ? words.max(maxSearchMedicines) : words.required}</p>}
                     {medicines.length > 0 && <button className="button primary" disabled={!canSearch}>
                         {busy ? words.searching : words.confirm}
