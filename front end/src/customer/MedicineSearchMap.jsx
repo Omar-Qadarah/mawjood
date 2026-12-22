@@ -215,10 +215,14 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
                 return;
             }
             if (!pharmacies.length) {
+                if (searchPin && !city && !governorate) {
+                    map.setView([searchPin.latitude, searchPin.longitude], 13, { animate: false });
+                    return;
+                }
                 const tourCenter = cityViews[(city || governorate)?.toLowerCase()]?.center;
                 const region = places[governorate] ?? Object.values(places).find(place => place.cities.includes(city));
                 const center = tourCenter ? [tourCenter[1], tourCenter[0]] : region?.center;
-                map.setView(center ?? [31.2, 36], center ? 13.5 : 8.1, { animate: false });
+                map.setView(center ?? [31.2, 36], tourCenter ? 13.5 : region ? 9 : 8.1, { animate: false });
                 return;
             }
             const bounds = L.bounds(pharmacies.map(item => map.project(item.coordinates, 0)));
@@ -391,7 +395,16 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
     useEffect(() => {
         if (ready && focusedPharmacyId != null) controls.current?.reveal(focusedPharmacyId);
     }, [ready, focusedPharmacyId]);
-    useEffect(() => { if (picking) controls.current?.cancelHoverFlight(); }, [picking]);
+    useEffect(() => {
+        if (!picking) return;
+        controls.current?.cancelHoverFlight();
+        const frame = requestAnimationFrame(() => {
+            const bounds = host.current.getBoundingClientRect();
+            const overflow = bounds.top + bounds.height / 2 + 32 - window.innerHeight;
+            if (overflow > 0) window.scrollBy({ top: overflow, behavior: 'instant' });
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [picking]);
 
     return <section className="medicine-map" ref={host} aria-label={words.mapLabel} aria-busy={!ready}>
         {referenceMode && <canvas className="reference-search-vector" ref={vector} aria-hidden="true" />}

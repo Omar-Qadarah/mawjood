@@ -1,3 +1,4 @@
+import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { request } from '../services/laravel';
@@ -40,7 +41,7 @@ export default function MedicineProfilePanel({ id, language, onBack, onSelect, p
         {pharmacyUrl ? <a className="medicine-profile-control" href={pharmacyUrl}>{back}</a>
             : <button type="button" className="medicine-profile-control" onClick={onBack}>{back}</button>}
         {!result && <Skeleton variant="detail" label={t('جارٍ تحميل الدواء…', 'Loading medicine…')} />}
-        {result?.error && <div role="alert"><p>{t('تعذّر تحميل تفاصيل الدواء.', 'Could not load medicine details.')}</p>
+        {result?.error && <div><Toast error>{t('تعذّر تحميل تفاصيل الدواء.', 'Could not load medicine details.')}</Toast>
             <button type="button" className="medicine-profile-control" onClick={() => { setResult(null); retry(value => value + 1); }}>{t('إعادة المحاولة', 'Try again')}</button></div>}
         {item && <>
             <header className="medicine-profile-hero">

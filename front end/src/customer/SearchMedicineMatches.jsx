@@ -1,3 +1,4 @@
+import Toast from '../components/Toast.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { request } from '../services/laravel';
 import { MedicinePackageImage } from './CatalogCard';
@@ -48,7 +49,7 @@ export default function SearchMedicineMatches({ matches, queryKey, selectedId, o
                     aria-label={t('الأدوية التالية', 'Next medicines')}><span aria-hidden="true">›</span></button>
             </nav>}
         </header>
-        {failed && <p role="alert">{t('تعذّر تحميل الأدوية. حاول مرة أخرى.', 'Could not load medicines. Please try again.')}</p>}
+        {failed && <Toast error>{t('تعذّر تحميل الأدوية. حاول مرة أخرى.', 'Could not load medicines. Please try again.')}</Toast>}
         <div className="search-pack-grid">
             {data.map(pack => {
                 const selected = selectedId === String(pack.id);

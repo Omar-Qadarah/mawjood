@@ -43,7 +43,7 @@ function SearchMapSkeleton({ label }) {
 }
 
 export default function MedicineResults({ startingSearch, busy, quantityFor, onAdd }) {
-    const defaultPageSize = mobileLayout.matches ? 6 : 9;
+    const defaultPageSize = mobileLayout.matches ? 6 : 12;
     const params = new URLSearchParams(window.location.search);
     const { pathname } = useLocation();
     const dedicatedSearch = pathname === '/search';
@@ -53,7 +53,8 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         city: (params.get('city') ?? '').slice(0, 100),
         radius: distances.includes(Number(params.get('radius'))) ? Number(params.get('radius')) : defaultFilters.radius,
         inStock: params.get('in_stock') === '1' || (!params.has('in_stock') && params.has('search')),
-        sort: ['price', 'distance', 'rating'].includes(params.get('sort')) ? params.get('sort') : 'recommended',
+        sort: params.get('location') === 'none' && params.get('sort') === 'distance' ? 'recommended'
+            : ['price', 'distance', 'rating'].includes(params.get('sort')) ? params.get('sort') : 'recommended',
         open: params.get('open_now') === '1',
     };
     if (initialFilters.governorate || initialFilters.city || params.get('radius') === 'all') initialFilters.radius = 'all';
@@ -87,6 +88,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     const [controlHeight, setControlHeight] = useState(114);
     const [perPage, setPerPage] = useState(() => {
         const size = Number(params.get('per_page'));
+        if (size === 9) return 12; // Older search links used nine cards per page.
         return pageSizes.includes(size) ? size : defaultPageSize;
     });
     const [results, setResults] = useState(null);
@@ -124,12 +126,13 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     const resultsAvailable = resultsKey === mapKey;
     const noResults = resultsAvailable && results?.meta.total === 0;
     const noMapMatches = awaitingSearch || noResults;
-    const besideResults = desktop && (picking || (!noMapMatches && (!browseMode || browsePharmacies)));
-    const mapVisible = besideResults || (mapOpen && (picking || !noMapMatches));
+    const canShowMap = !awaitingSearch && (!browseMode || browsePharmacies);
+    const besideResults = desktop && (picking || canShowMap);
+    const mapVisible = besideResults || (mapOpen && (picking || canShowMap));
     const needsMatches = useEffectEvent(() => matchKey && !medicineId && !matches);
     // Read visibility when starting a search. Opening the map later only needs its pins.
     const shouldIncludeMap = useEffectEvent(() => mapVisible && !currentMap);
-    const mapPoints = currentMap?.points;
+    const mapPoints = noMapMatches ? undefined : currentMap?.points;
     const pins = useMemo(() => (mapPoints ?? []).filter(hasMapCoordinates).map(pharmacy => ({
         ...pharmacy, profile_url: pharmacyProfileUrl(pharmacy.profile_url, medicineId),
     })), [mapPoints, medicineId]);
@@ -338,11 +341,12 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     }
 
     function changeSearchLocation(mode, pin = null) {
-        setPage(1);
         setSearchPin(pin);
         setIgnoreSavedLocation(mode !== 'saved');
-        if (mode !== 'clear' && filters.radius === 'all' && !filters.governorate && !filters.city) {
-            updateFilters({ radius: defaultFilters.radius });
+        if (mode === 'clear') {
+            updateFilters({ sort: filters.sort === 'distance' ? 'recommended' : filters.sort });
+        } else {
+            updateFilters({ radius: 'all', sort: 'distance' });
         }
     }
 
@@ -412,6 +416,25 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     }
 
     const refreshing = dedicatedSearch && !resultsAvailable && !error;
+    const gridRef = useRef(null);
+    useLayoutEffect(() => {
+        const grid = gridRef.current;
+        if (!grid || typeof ResizeObserver === 'undefined') return;
+
+        const observer = new ResizeObserver(entries => {
+            for (const entry of entries) {
+                const height = entry.borderBoxSize?.[0]?.blockSize ?? entry.target.offsetHeight;
+                entry.target.style.setProperty('--offer-height', Math.ceil(height));
+            }
+            grid.classList.add('is-measured');
+        });
+        for (const card of grid.children) observer.observe(card, { box: 'border-box' });
+        return () => {
+            observer.disconnect();
+            grid.classList.remove('is-measured');
+        };
+    }, [results, refreshing, profile, directory]);
+
     const medicines = new Map();
     if (preferredPack) medicines.set(String(preferredPack.id), preferredPack);
     const visiblePharmacies = refreshing ? [] : (results?.data ?? []);
@@ -439,16 +462,26 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         <MedicineDirectory language={arabic ? 'ar' : 'en'} prescriptionUrl={prescriptionUrl}
             onOpenMedicine={id => showProfile(id)} />
     </Suspense>;
+    const hasArea = Boolean(filters.governorate || filters.city);
+    const expandSearch = noResults && (hasArea || filters.open) && <div className="search-expand-options">
+        {hasArea && <button type="button" onClick={() => updateFilters({ governorate: '', city: '', radius: 'all' })}>
+            {arabic ? 'البحث في كل الأردن' : 'Search all of Jordan'}
+        </button>}
+        {filters.open && <button type="button" onClick={() => updateFilters({ open: false })}>
+            {arabic ? 'عرض الصيدليات المغلقة أيضًا' : 'Include closed pharmacies'}
+        </button>}
+    </div>;
+
     const resultsMap = mapFailed || error ? <Notice error>{words.mapUnavailable}</Notice> : <>
         <SearchMapSkeleton label={words.mapLoading} />
-        {(mapPoints || noMapMatches) && <Suspense fallback={null}>
+        {(mapPoints || noMapMatches || (refreshing && results)) && <Suspense fallback={null}>
             <MedicineSearchMap referenceMode pharmacies={pins} words={words} localizedName={localizedName}
                 onUnavailable={mapUnavailable} highlight={highlight}
                 focusedPharmacyId={mapOpen ? mapPharmacyId : null}
-                preferNearest={mapPharmacyId === null && Boolean(results?.meta.location?.source) && ['recommended', 'distance'].includes(filters.sort)}
+                preferNearest={filters.radius !== 'all' && mapPharmacyId === null && Boolean(results?.meta.location?.source) && ['recommended', 'distance'].includes(filters.sort)}
                 governorate={filters.governorate} city={filters.city}
                 {...{ picking, searchPin }} onChoosePoint={chooseMapCenter} onCancelPoint={closeMap} />
-            {!pins.length && !picking && <p className="reference-search-map-message" role="status">{missingPins ? words.unmapped(missingPins) : words.noMapPoints}</p>}
+            {!pins.length && !picking && !refreshing && (!noResults || !desktop) && <p className="reference-search-map-message" role="status">{missingPins ? words.unmapped(missingPins) : words.noMapPoints}</p>}
         </Suspense>}
     </>;
 
@@ -465,7 +498,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
             {error && <Notice error>{error}</Notice>}
         </div>
         <div ref={resultsBodyRef} className={`reference-search-body${besideResults ? ' has-map' : ''}`}>
-            {!desktop && (mapVisible || (!noMapMatches && (!browseMode || browsePharmacies))) && <button type="button" className="reference-mobile-map-toggle"
+            {!desktop && (mapVisible || canShowMap) && <button type="button" className="reference-mobile-map-toggle"
                 ref={mapTrigger} aria-expanded={mapOpen} onClick={mapOpen ? closeMap : () => openMobileMap()}>
                 {mapOpen ? words.backToResults : words.showMap}
             </button>}
@@ -503,13 +536,14 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                             {arabic ? 'اختيار عبوة أخرى' : 'Choose another pack'}
                         </button>
                     </div>}
+                    {unavailablePack && expandSearch}
                     {!results.data.length && !unavailablePack && <div className="reference-search-empty" role="status">
                         <h3>{words.emptyTitle}</h3>
-                        <p>{browsePharmacies ? words.noPharmacies : words.empty}</p>
-                        {search && !corrected && <p>{words.emptyHelp}</p>}
+                        <p>{browsePharmacies || expandSearch ? words.noPharmacies : words.empty}</p>
+                        {expandSearch || (search && !corrected && <p>{words.emptyHelp}</p>)}
                         <a href={'/medicine-directory?lang=' + (arabic ? 'ar' : 'en')}>{words.catalog}</a>
                     </div>}
-                    <div className="reference-pharmacy-grid">
+                    <div className="reference-pharmacy-grid" ref={gridRef}>
                         {visiblePharmacies.map(pharmacy => <PharmacyCard dedicatedSearch={dedicatedSearch} key={pharmacy.id} pharmacy={pharmacy} {...{ busy, quantityFor, onAdd }}
                             onOpenMap={!desktop && !mapFailed && hasMapCoordinates(pharmacy) ? openMobileMap : undefined}
                             onHighlight={id => { if (desktop && matchMedia('(hover: hover)').matches) setHighlight(id); }} />)}
@@ -519,7 +553,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                     current={results.meta.current_page} last={results.meta.last_page} loading={loading} onPage={setPage}
                     perPage={perPage} onPageSize={changePageSize} />}
             </div>}
-            {mapVisible && <aside className="reference-search-map-frame" aria-label={words.mapLabel}>
+            {mapVisible && <aside className="reference-search-map-frame" data-no-results={noResults || undefined} aria-label={words.mapLabel}>
                 {resultsMap}
             </aside>}
         </div>

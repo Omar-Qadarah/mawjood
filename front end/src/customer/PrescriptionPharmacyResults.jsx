@@ -40,10 +40,14 @@ function PharmacyMatch({ match, partial, busy, onChoose, arabic }) {
                 const quantity = quantities[index];
                 const selected = selectedPackages[index];
                 const medicine = [item.name, item.strength].filter(Boolean).join(' · ');
+                const strengthWarning = item.strength_mismatch && <p role="status">{arabic
+                    ? 'لا يوجد تطابق مع التركيز المدخل. تحقّق من الوصفة قبل اختيار عبوة بتركيز مختلف.'
+                    : 'No package matches the entered strength. Check the prescription before choosing a different strength.'}</p>;
                 if (item.packages.length === 0) {
                     return <div className="prescription-unavailable" key={index}>
                         <bdi>{medicine}</bdi>
                         <strong>{arabic ? 'غير متوفر هنا' : 'Out of stock here'}</strong>
+                        {strengthWarning}
                     </div>;
                 }
 
@@ -52,9 +56,7 @@ function PharmacyMatch({ match, partial, busy, onChoose, arabic }) {
                     : (arabic ? 'اختر عبوة' : 'Choose a package');
                 return <div className="prescription-stock-option" key={index}>
                     {item.suggested_name && <p role="status">{arabic ? 'هل تقصد' : 'Did you mean'} <bdi>{item.suggested_name}</bdi>?</p>}
-                    {item.strength_mismatch && <p role="status">{arabic
-                        ? 'لا يوجد تطابق مع التركيز المدخل. تحقّق من الوصفة قبل اختيار عبوة بتركيز مختلف.'
-                        : 'No package matches the entered strength. Check the prescription before choosing a different strength.'}</p>}
+                    {strengthWarning}
                     <Field label={<><bdi>{medicine}</bdi> <small>{arabic ? `المطلوب ${item.quantity}` : `${item.quantity} requested`}</small></>}>
                         <span className="prescription-package-picker">
                             {selected && <PublicImage src={selected.medicine.photo_url || laravelSettings.packageImage}

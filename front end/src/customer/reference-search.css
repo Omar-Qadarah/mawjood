@@ -75,6 +75,16 @@
     inline-size: min(100%, 480px); box-sizing: border-box; padding: clamp(20px, 4vw, 36px);
     border: 1px solid var(--reference-edge); border-radius: 16px; background: var(--reference-page); color: var(--reference-text);
 }
+.search-expand-options { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-block-start: 8px; }
+.search-expand-options button {
+    min-height: 44px; padding: 8px 12px; border: 1px solid var(--reference-edge); border-radius: 10px;
+    background: var(--reference-tray); color: var(--reference-text); font: inherit; cursor: pointer;
+}
+.search-expand-options button:first-child { background: var(--reference-text); color: var(--reference-page); }
+.search-expand-options button:hover { border-color: var(--reference-green); }
+.reference-search-body.has-map .reference-search-map-frame[data-no-results] {
+    min-block-size: clamp(280px, 48dvh, 480px);
+}
 .reference-search-empty :is(h2,h3,p) { margin: 0; }
 .reference-search-empty p { color: var(--reference-muted); }
 .reference-search-empty a { justify-self: center; margin-block-start: 6px; color: var(--reference-green); }
@@ -134,8 +144,28 @@
 .reference-map-search-controls { position: absolute; inset-block-start: 10px; inset-inline-end: 10px; z-index: 500; display: flex; gap: 4px; padding: 4px; border: 1px solid var(--reference-edge); border-radius: 12px; background: var(--reference-page); }
 .reference-map-search-controls button { min-block-size: 40px; min-inline-size: 40px; border: 0; border-radius: 8px; padding-inline: 8px; color: inherit; background: var(--reference-tray); font: inherit; cursor: pointer; }
 .reference-picker-cross { position: absolute; inset: 50% auto auto 50%; z-index: 500; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--reference-text); transform: translate(-50%,-50%); pointer-events: none; background: radial-gradient(circle,var(--reference-text) 0 3px,transparent 4px), #ffffff70; }
-.reference-picker-actions { z-index: 520; position: absolute; inset: auto 12px 32px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 10px; border-radius: 12px; border: 1px solid var(--reference-edge); background: var(--reference-page); }
-.reference-picker-actions small { flex-basis: 100%; text-align: center; }
+.reference-search-map-frame:has(.reference-picker-actions) {
+    container: location-picker / inline-size;
+    min-block-size: 300px;
+}
+.reference-picker-actions {
+    position: absolute; inset-block-start: 10px; inset-inline-start: 10px; z-index: 520;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px;
+    box-sizing: border-box; width: min(270px, 100% - 20px); padding: 8px;
+    border: 1px solid var(--reference-edge); border-radius: 12px; background: var(--reference-page);
+    color: var(--reference-text); box-shadow: 0 3px 14px #0002;
+}
+.reference-picker-actions small { flex-basis: 100%; text-align: center; font-size: 13px; line-height: 1.4; }
+.reference-picker-actions button.button {
+    flex: 1 0 auto; min-block-size: 44px; padding: 6px 10px; border: 0; border-radius: 8px;
+    font: inherit; font-weight: 600; cursor: pointer; color: var(--reference-text); background: var(--reference-tray);
+}
+.reference-picker-actions button.primary { background: #087c45; color: white; }
+.reference-picker-actions button.primary:hover { background: #066739; }
+@container location-picker (max-width: 510px) {
+    .reference-picker-actions { inset-inline: 10px; margin-inline: auto; }
+    .reference-map-search-controls { inset-block: auto 28px; }
+}
 .reference-search-map-frame .medicine-map-popup { background: var(--reference-page); color: var(--reference-text); border-color: var(--reference-edge); z-index: 510; }
 .reference-search-map-frame .medicine-map-pin.reference-highlight { outline: 2px solid #19b566; border-radius: 50%; }
 .reference-search-pin { --search-pin-paper: #fff; display: grid; place-items: center; width: 100%; height: 100%; color: #07834d; background: var(--search-pin-paper); border: 1px solid #7cb59b; border-radius: 50%; box-sizing: border-box; box-shadow: 0 1px 4px #07523936; }
@@ -218,6 +248,28 @@
 .reference-results-pager button { cursor: pointer; }
 .reference-results-pager button:disabled { cursor: default; opacity: .5; }
 .reference-pharmacy-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 14px; margin-block-start: 2px; }
+.reference-pharmacy-grid .medicine-icon:not(.medicine-add) {
+    background: var(--reference-tray);
+    color: var(--reference-text);
+    border-color: var(--reference-edge);
+}
+.reference-pharmacy-grid .medicine-icon:not(.medicine-add):is(:hover, :focus-visible) {
+    background: var(--reference-accent);
+    border-color: var(--reference-green);
+}
+/* Pack each column from the top. Single-column layouts keep their natural height. */
+@container search-pharmacies (width > 390px) {
+    .reference-pharmacy-grid.is-measured {
+        grid-auto-flow: dense;
+        grid-auto-rows: 1px;
+        row-gap: 0;
+    }
+    .reference-pharmacy-grid.is-measured > .reference-offer {
+        grid-column: 1;
+        grid-row-end: span calc(var(--offer-height, 1) + 14);
+    }
+    .reference-pharmacy-grid.is-measured > .reference-offer:nth-child(even) { grid-column: 2; }
+}
 .reference-search-results .reference-pharmacy-grid .medicine-pharmacy {
     --pharmacy-inset: 8px; min-width: 0; margin: 0; background: var(--reference-page); border-color: var(--reference-edge); border-radius: 15px;
 }
@@ -243,15 +295,39 @@
 .reference-offer-rating { flex: none; padding: 3px 6px; border-radius: 7px; font-size: 11px; color: var(--reference-muted); background: var(--reference-tray); white-space: nowrap; }
 .reference-offer-media .reference-mark { width: 42px; height: 42px; filter: grayscale(1); opacity: .74; }
 .reference-offer-price { color: var(--reference-text); font-size: 17px; line-height: 1.2; white-space: nowrap; }
-.reference-offer-packages { margin-inline: 7px; min-width: 0; }
-/* Keep the expandable listings above the card's stretched pharmacy link. */
-[data-dedicated-search] .reference-offer-packages { position: relative; z-index: 2; }
-.reference-offer-packages summary { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-block-size: 35px; box-sizing: border-box; border-block-start: 1px solid var(--reference-edge); padding-block: 7px; color: var(--reference-muted); cursor: pointer; font-size: 12px; }
-.reference-offer-packages summary:has(.search-price-prefix) { flex-wrap: wrap; justify-content: flex-start; }
-.reference-offer-packages summary::-webkit-details-marker { display: none; }
-.reference-offer-packages summary svg { margin-inline-start: auto; flex: none; }
-.reference-offer-packages[open] summary svg { transform: rotate(180deg); }
-.reference-search-results .reference-offer .medicine-package { display: flex; flex-wrap: wrap; gap: 8px; }
+.reference-offer-packages {
+    position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between;
+    margin-inline: 7px; min-width: 0; min-block-size: 35px; padding: 7px 0; gap: 6px;
+    border: 0; border-block-start: 1px solid var(--reference-edge); background: transparent;
+    color: var(--reference-muted); font: inherit; font-size: 12px; cursor: pointer;
+}
+.reference-offer-packages:has(.search-price-prefix) { flex-wrap: wrap; justify-content: flex-start; }
+.reference-offer-packages svg { margin-inline-start: auto; flex: none; }
+html:has(.offer-dialog[open]) { overflow: hidden; }
+.reference-dialog.offer-dialog {
+    box-sizing: border-box; margin: auto; padding: 0; width: min(560px, 100% - 24px);
+    max-height: min(80dvh, 650px); overflow: hidden; text-align: start;
+}
+.offer-dialog[open] { display: flex; flex-direction: column; }
+.offer-dialog-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 18px; border-bottom: 1px solid var(--reference-edge);
+}
+.offer-dialog-header h2 { margin: 0; font-size: 18px; line-height: 1.35; overflow-wrap: anywhere; }
+.offer-dialog-header .medicine-icon { font-size: 24px; cursor: pointer; }
+.offer-dialog-body { padding-inline: 18px; overflow-y: auto; overscroll-behavior: contain; }
+.offer-contact { padding-block: 10px; }
+.offer-dialog .medicine-packages li { padding: 14px 0; }
+.offer-dialog .medicine-package { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 12px; }
+.offer-dialog .medicine-identity { overflow-wrap: anywhere; }
+.offer-dialog .medicine-identity h3 { margin: 0; font-size: 15px; }
+.offer-dialog .medicine-package-photo { background: white; }
+.offer-dialog .medicine-actions { flex-wrap: nowrap; }
+@media (max-width: 570px) {
+    .offer-dialog .medicine-package { grid-template-columns: minmax(0,1fr) auto; gap: 8px; }
+    .offer-dialog .medicine-identity { grid-column: 1 / -1; }
+    .offer-dialog .medicine-package > .medicine-actions { grid-column: 2; }
+}
 .reference-search-results :is(.medicine-package-details,.medicine-address-dialog,.medicine-location-status) {
     color: var(--reference-text); background: var(--reference-page); border-color: var(--reference-edge);
 }

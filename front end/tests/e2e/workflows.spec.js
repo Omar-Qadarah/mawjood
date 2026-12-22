@@ -182,7 +182,10 @@ test('medicine search stays on the homepage when blank and shows stocked and emp
     const offer = page.locator('.reference-offer').filter({ hasText: 'Mawjood Demo Stock Pharmacy' });
     await expect(offer).toBeVisible();
     await expect(offer.locator('.reference-offer-stock')).toHaveAttribute('data-positive', 'true');
-    await offer.locator('summary').click();
+    const initialCard = await offer.boundingBox();
+    await offer.locator('.reference-offer-packages').click();
+    await expect(offer.getByRole('dialog')).toBeVisible();
+    expect((await offer.boundingBox()).height).toBe(initialCard.height);
     await expect(offer.getByRole('heading', { name: medicine, exact: true })).toBeVisible();
 
     await page.goto('/?lang=en');
@@ -190,6 +193,10 @@ test('medicine search stays on the homepage when blank and shows stocked and emp
     await submit.click();
     await expect(page).toHaveURL(/\/search\?/);
     await expect(page.getByText('No medicines match these filters.', { exact: true })).toBeVisible();
+    if (page.viewportSize()?.width <= 730) await page.getByRole('button', { name: 'Show map', exact: true }).click();
+    const map = page.locator('.reference-search-map-frame .medicine-map[aria-busy=false]');
+    await expect(map).toBeVisible();
+    await expect(map.locator('.medicine-map-pin')).toHaveCount(0);
 });
 
 test('prescription consent resets when the selected photo or provider changes', async ({ page }) => {
@@ -321,7 +328,18 @@ test('partial prescription keeps the remainder and excludes the first pharmacy a
     await page.getByLabel('Prescription photo').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: photo });
     await page.getByRole('checkbox', { name: /I consent to sending this photo/ }).check();
     await page.getByRole('button', { name: 'Scan', exact: true }).click();
-    await page.getByRole('button', { name: 'Confirm selected and search' }).click();
+    const searchButton = page.getByRole('button', { name: 'Confirm selected and search' });
+    const verified = page.getByRole('checkbox', { name: /I checked each selected strength/ });
+    await expect(searchButton).toBeDisabled();
+    await verified.check();
+    await expect(searchButton).toBeEnabled();
+    const strength = page.locator('.prescription-medicine-line input[maxlength="50"]').first();
+    await strength.fill('50 mg');
+    await expect(verified).not.toBeChecked();
+    await expect(searchButton).toBeDisabled();
+    await strength.fill('500 mg');
+    await verified.check();
+    await searchButton.click();
     await page.getByRole('button', { name: 'Add available medicines to reservation' }).first().click();
     await page.getByRole('button', { name: 'Review total' }).click();
     const order = await confirmAndOpenDetails(page, page.getByRole('button', { name: 'Confirm reservation' }));

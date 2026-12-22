@@ -1,3 +1,4 @@
+import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import { laravelSettings } from '../services/laravel.js';
 import { lazy, Suspense, useEffect, useId, useRef, useState } from 'react';
@@ -288,7 +289,7 @@ export default function CustomerSearchAddress({ onSaved, manage = false, compact
         {compact && <button type="button" className="button secondary" disabled={locating} onClick={() => locate(true)}>
             {locating ? copy.locating : copy.device}
         </button>}
-        {compact && error && !active && <span role="status" className="reference-search-location-error">{error}</span>}
+        {compact && error && !active && <Toast error>{error}</Toast>}
         {searchLocation && !compact && <span className="medicine-location-status" role="status" dir="auto">
             {searchPin ? copy.temporaryLocation : usingSaved ? location.saved_city : copy.nationwide}
         </span>}

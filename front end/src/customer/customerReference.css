@@ -198,6 +198,7 @@ header.reference-header .reference-desktop-preferences button:not(.reference-lan
     border-radius: 8px; border: 0; background: transparent; color: inherit; font: inherit;
 }
 .reference-account-menu :is(a,button):hover { background: var(--reference-tray); }
+.reference-header > #customer-notifications-panel:not([hidden]) { display: contents; }
 .reference-header .reference-notifications {
     box-sizing: border-box; inset-block-start: calc(100% + 4px);
     inline-size: min(355px,calc(100% - 24px)); max-block-size: min(430px,75dvh);

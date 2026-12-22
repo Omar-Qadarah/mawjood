@@ -2,7 +2,7 @@ import { Icon, Notice } from '../admin/ui';
 import { places } from '../places';
 
 export const distances = [2, 5, 10, 20];
-export const pageSizes = [6, 9, 12, 24];
+export const pageSizes = [6, 12, 24];
 
 export function PageSizeField({ value, onChange, label, sizes = pageSizes }) {
     return <label className="medicine-page-size">{label}

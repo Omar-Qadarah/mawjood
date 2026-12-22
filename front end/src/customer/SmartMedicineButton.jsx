@@ -1,3 +1,4 @@
+import Toast from '../components/Toast.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { suggestMedicine } from '../services/smartMedicineSearch';
 import SmartSearchDialog from './SmartSearchDialog.jsx';
@@ -59,6 +60,6 @@ export default function SmartMedicineButton({ language, value, onResult, disable
             </svg>
         </button>
         {search && <SmartSearchDialog {...search} arabic={arabic} onCancel={cancel} />}
-        {message && <span className="smart-medicine-message" role="status">{message}</span>}
+        {message && <Toast error onDismiss={() => setMessage('')}>{message}</Toast>}
     </span>;
 }

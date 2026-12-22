@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Icon } from '../admin/ui';
 import { cityLabel } from '../features/pharmacies/pharmacyData.js';
 import { MedicinePackageImage } from './CatalogCard';
@@ -16,6 +16,7 @@ export function pharmacyProfileUrl(value, medicineId) {
 
 export default function PharmacyCard({ dedicatedSearch, pharmacy, busy, quantityFor, onAdd, onHighlight, onOpenMap }) {
     const [details, setDetails] = useState(null);
+    const dialog = useRef(null);
     const name = localizedName(pharmacy);
     const from = pharmacy.listings.reduce((lowest, item) => !lowest || Number(item.selling_price) < Number(lowest.selling_price) ? item : lowest, null);
     const multiplePacks = dedicatedSearch && pharmacy.listings.length > 1;
@@ -58,7 +59,10 @@ export default function PharmacyCard({ dedicatedSearch, pharmacy, busy, quantity
                         <div className="medicine-actions">
                             <button type="button" className="medicine-icon medicine-add" title={full ? words.added : words.add}
                                 aria-label={(full ? words.added : words.add) + ' · ' + title} disabled={busy || full || stock === 'unavailable'}
-                                onClick={() => onAdd(pharmacy.id, name, listing.id, title, listing.available_quantity)}>
+                                onClick={() => {
+                                    dialog.current.close();
+                                    onAdd(pharmacy.id, name, listing.id, title, listing.available_quantity);
+                                }}>
                                 {full ? words.added : words.add}
                             </button>
                             <button type="button" className="medicine-icon" aria-expanded={shown} aria-controls={information}
@@ -98,16 +102,32 @@ export default function PharmacyCard({ dedicatedSearch, pharmacy, busy, quantity
                     : (arabic ? 'لا تقييمات' : 'No reviews')}</span></div>
             <span className="medicine-meta"><bdi>{cityLabel(pharmacy.city, arabic ? 'ar' : 'en')}</bdi></span>
         </header>
-        <details className="reference-offer-packages">
-            <summary>{multiplePacks && <span className="search-price-prefix">{arabic ? 'ابتداءً من' : 'From'}</span>}
-                {from && <strong className="reference-offer-price"><bdi>{new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO', {
+        <button type="button" className="reference-offer-packages" aria-haspopup="dialog"
+            onClick={() => dialog.current.showModal()}>
+            {multiplePacks && <span className="search-price-prefix">{arabic ? 'ابتداءً من' : 'From'}</span>}
+            {from && <strong className="reference-offer-price"><bdi>{new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO', {
                 style: 'currency', currency: from.currency, maximumFractionDigits: 3, minimumFractionDigits: 2,
             }).format(Number(from.selling_price))}</bdi></strong>}
-                {pharmacy.distance_km !== null && <span>{number.format(pharmacy.distance_km)} {words.km}</span>}
-                <Icon name="chevron" size={14} />
-                <span className="sr-only">{words.details}</span></summary>
-            <div className="medicine-pharmacy-list-actions">{actions}</div>
-            {packages}
-        </details>
+            {pharmacy.distance_km !== null && <span>{number.format(pharmacy.distance_km)} {words.km}</span>}
+            <Icon name="chevron" size={14} />
+            <span className="sr-only">{from ? words.details : (arabic ? 'التفاصيل' : 'Details')}</span>
+        </button>
+        <dialog ref={dialog} className="reference-dialog offer-dialog" aria-label={name}
+            onClose={() => setDetails(null)} onClick={event => {
+                if (event.target === event.currentTarget) dialog.current.close();
+            }}>
+            <div className="offer-dialog-header">
+                <div>
+                    <h2>{title}</h2>
+                    <span className="medicine-meta">{cityLabel(pharmacy.city, arabic ? 'ar' : 'en')}</span>
+                </div>
+                <button type="button" className="medicine-icon" aria-label={arabic ? 'إغلاق' : 'Close'}
+                    onClick={() => dialog.current.close()}>×</button>
+            </div>
+            <div className="offer-dialog-body">
+                <div className="offer-contact">{actions}</div>
+                {packages}
+            </div>
+        </dialog>
     </article>;
 }
