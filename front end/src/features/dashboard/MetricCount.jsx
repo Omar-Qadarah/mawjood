@@ -2,21 +2,35 @@ import { useLayoutEffect, useRef } from 'react';
 
 export default function MetricCount({ value, format }) {
     const label = useRef(null);
-    const first = useRef(value);
+    const displayed = useRef(0);
     const formatted = format(value);
     useLayoutEffect(() => {
         const node = label.current;
-        if (first.current !== value || !Number.isSafeInteger(value) || value < 1 ||
-            document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const from = displayed.current;
+        const motion = matchMedia('(prefers-reduced-motion: reduce)');
+        function finish() {
+            displayed.current = value;
+            node.textContent = formatted;
+        }
+        if (from === value || !Number.isSafeInteger(value) || !Number.isSafeInteger(from) ||
+            document.hidden || motion.matches) {
+            finish();
+            return;
+        }
         const start = performance.now();
         let frame;
-        let last;
+
+        node.textContent = format(from);
         function update(now) {
+            if (document.hidden || motion.matches || now - start >= 360) {
+                finish();
+                return;
+            }
             const progress = Math.min(1, Math.max(0, (now - start) / 360));
-            const count = Math.round(value * (1 - (1 - progress) ** 3));
-            if (count !== last) node.textContent = format(count);
-            last = count;
-            if (progress < 1) frame = requestAnimationFrame(update);
+            const count = Math.round(from + (value - from) * (1 - (1 - progress) ** 3));
+            if (count !== displayed.current) node.textContent = format(count);
+            displayed.current = count;
+            frame = requestAnimationFrame(update);
         }
         frame = requestAnimationFrame(update);
         return () => { cancelAnimationFrame(frame); };

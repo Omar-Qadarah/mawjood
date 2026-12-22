@@ -13,7 +13,7 @@ export function MoneyCard({ name, title, value, language, caption, partial, load
     }).format(value);
     return <div className="overview-metric dashboard-money" data-card={name}>
         <DashboardIcon name={name} /><span>{title}</span>
-        <strong data-long={amount.length > 9 || undefined}>{loading ? <Skeleton variant="compact" /> : <bdi>{amount}</bdi>}<em>{rtl ? 'د.أ' : 'JOD'}</em></strong>
+        <strong data-long={amount.length > 9 || undefined}>{loading ? <Skeleton variant="compact" /> : <bdi key={amount} className="dashboard-amount">{amount}</bdi>}<em>{rtl ? 'د.أ' : 'JOD'}</em></strong>
         <small>{partial ? (rtl ? 'بيانات التكلفة غير مكتملة' : 'Incomplete cost data') : caption}</small>
     </div>;
 }
@@ -42,7 +42,7 @@ export function FinanceChart({ title, language, summary, board, periodControl, m
         <DashboardLazyCard label={pending}>
             {error ? <p className="overview-empty">{t('بيانات الرسم غير متاحة حاليًا.', 'Chart data is currently unavailable.')}</p>
                 : loading ? <Skeleton variant="chart" label={pending} />
-                : <Chart type={type} language={language} rows={summary.points} series={series} monetary monthly={monthly} dashboardPalette />}
+                : <Chart key={type + ':' + summary.points.length} type={type} language={language} rows={summary.points} series={series} monetary monthly={monthly} dashboardPalette />}
         </DashboardLazyCard>
         {summary.excluded > 0 && <p className="dashboard-note">
             {t('استُبعد من الربح كل حجز بتكلفة ناقصة أو بعملة أخرى.', 'Profit excludes pickups with missing costs or a different currency.')}

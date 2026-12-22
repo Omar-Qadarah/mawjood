@@ -3,6 +3,19 @@ import { useLayoutEffect, useRef } from 'react';
 export default function useRowMotion(container, items, scope, start = 0) {
     const previous = useRef(null);
     useLayoutEffect(() => {
+        const motion = matchMedia('(prefers-reduced-motion: reduce)');
+        function stop() {
+            if (!motion.matches) return;
+            previous.current = null;
+            for (const animation of container.current?.getAnimations({ subtree: true }) ?? []) {
+                if (animation.id.startsWith('row-') || animation.id === 'status-change') animation.cancel();
+            }
+        }
+        motion.addEventListener('change', stop);
+        return () => motion.removeEventListener('change', stop);
+    }, [container]);
+
+    useLayoutEffect(() => {
         const list = container.current;
         if (!list || matchMedia('(prefers-reduced-motion: reduce)').matches) {
             previous.current = null;
@@ -16,7 +29,12 @@ export default function useRowMotion(container, items, scope, start = 0) {
             const row = list.children[i];
             const item = items[i + start];
             const id = item.id ?? item.key ?? row;
-            rows.set(id, { text: row.textContent, top: row.offsetTop, price: item.price, status: item.status });
+            const badge = row.querySelector('.owner-portal-badge[data-status], .admin-review-badge[data-status]');
+            rows.set(id, { badge: badge?.dataset.status, text: row.textContent, top: row.offsetTop, price: item.price, status: item.status });
+            if (badge && before?.get(id)?.badge && before.get(id).badge !== badge.dataset.status && !document.hidden) {
+                badge.animate([{ scale: 1 }, { scale: 1.06 }, { scale: 1 }],
+                    { id: 'status-change', duration: 260, easing: 'ease-out' });
+            }
             nodes.set(id, row);
         }
         previous.current = { rows, scope };

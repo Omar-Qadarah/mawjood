@@ -47,10 +47,47 @@
     :is(.admin-primary, .owner-today-primary, .pharmacy-profile-primary, .medicine-add, .customer-booking-button):enabled:active::after {
         opacity: .17; clip-path: circle(12%); transition: none;
     }
-    .admin-circular-disc, .overview-plot > svg, .overview-pie-disc, .overview-styled-bars {
-        animation: mw-plot .42s ease-out;
+    .dashboard-money .dashboard-amount {
+        display: inline-block;
+        animation: mw-amount .24s ease-out;
     }
+    @keyframes mw-amount { from { opacity: .65; translate: 0 2px; } }
+    .overview-plot > svg:not([data-plot=bar]) {
+        animation: mw-plot .38s ease-out;
+    }
+    .overview-plot:dir(rtl) > svg:not([data-plot=bar]) { animation-name: mw-plot-rtl; }
     @keyframes mw-plot { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+    @keyframes mw-plot-rtl { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
+    .overview-plot > svg[data-plot=bar] rect {
+        transform-box: fill-box;
+        transform-origin: bottom;
+    }
+    .overview-styled-bars i, .overview-plot > svg[data-plot=bar] rect {
+        animation: mw-column .36s cubic-bezier(.2,.75,.25,1);
+    }
+    @keyframes mw-column { from { opacity: .35; scale: 1 .05; } }
+    .admin-circular-disc > svg, .overview-pie-disc {
+        animation: mw-disc .38s cubic-bezier(.2,.75,.25,1);
+    }
+    @keyframes mw-disc { from { opacity: .25; scale: .91; rotate: -9deg; } }
+    :is(.admin-dashboard,.owner-dashboard) .overview-tooltip,
+    .admin-circular-tip {
+        animation: mw-tip .14s ease-out;
+    }
+    @keyframes mw-tip { from { opacity: 0; scale: .97; } }
+    :is(.owner-layout,.admin-root) :is(button.overview-metric, .overview-entry, .admin-outline, .today-outline,
+        .admin-nav button, .admin-mobile-nav button, .owner-sidebar-items button):enabled {
+        transition: scale .14s ease-out, background-color .16s ease, color .16s ease;
+        &:active { scale: .975; }
+    }
+    @media (hover:hover) and (pointer:fine) {
+        :is(.owner-dashboard,.admin-dashboard) .overview-board:not([data-editing]) button.overview-metric:enabled > svg {
+            transition: translate .18s ease-out;
+        }
+        :is(.owner-dashboard,.admin-dashboard) .overview-board:not([data-editing]) button.overview-metric:enabled:hover > svg {
+            translate: 0 -2px;
+        }
+    }
     :is(.admin-review-badge,.customer-booking-status,.owner-portal-badge)[data-status] {
         transition: color .2s ease, background-color .2s ease;
     }

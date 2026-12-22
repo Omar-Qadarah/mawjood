@@ -91,13 +91,13 @@ export default function DashboardChart({ rows, series, slices, type, language, m
                 {active && <div className="overview-tooltip" role="tooltip"><strong>{active.content[0]}</strong>{active.content.slice(1).map(value => <span key={value}>{value}</span>)}</div>}
             </div> : <div className="overview-chart" data-styled-bars={styledBars || undefined} ref={chart}>
                 <div className="overview-plot">
-                    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    <svg data-plot={type} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                         {Array.from({ length: 5 }, (_, index) => index * 25).map(at => <line key={at} x1="0" x2="100" y1={at} y2={at} stroke="var(--line)" strokeDasharray="3 4" />)}
                         {!styledBars && series.map((item, column) => {
                             const coords = rows.map((row, index) => row[item.key] == null ? null : [x(index), y(row[item.key])]);
                             if (type === 'bar') {
                                 const w = Math.min(7, 64 / Math.max(1, rows.length) / series.length);
-                                return coords.map((point, index) => point && <rect key={item.key + index} x={point[0] + (column - series.length / 2) * w} width={w * .88} y={Math.min(y(0), point[1])} height={Math.abs(y(0) - point[1])} fill={swatch(column)} />);
+                                return coords.map((point, index) => point && <rect key={item.key + index} style={{ transformOrigin: point[1] > y(0) ? 'top' : 'bottom' }} x={point[0] + (column - series.length / 2) * w} width={w * .88} y={Math.min(y(0), point[1])} height={Math.abs(y(0) - point[1])} fill={swatch(column)} />);
                             }
                             const sections = [];
                             let section = [];
@@ -126,6 +126,7 @@ export default function DashboardChart({ rows, series, slices, type, language, m
                                     {series.map(item => {
                                         const value = row[item.key];
                                         return <span key={item.key}>{value != null && value !== 0 && <i style={{
+                                            transformOrigin: value < 0 ? 'top' : 'bottom',
                                             bottom: 100 - Math.max(y(0), y(value)) + '%',
                                             height: Math.abs(y(0) - y(value)) + '%',
                                         }} />}</span>;
