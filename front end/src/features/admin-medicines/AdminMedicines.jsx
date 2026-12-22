@@ -1,7 +1,7 @@
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import OwnerTable from '../../components/table/OwnerTable.jsx';
 import { useAdminResource } from '../../api/useAdminResource.js';
@@ -83,14 +83,14 @@ export default function AdminMedicines({ pending, language, header, filters, upd
         }
     }
 
-    function openRow(rowId) {
+    const openRow = useCallback(rowId => {
         clearTimeout(searchTimer.current);
         setSearch(savedSearch);
         if (narrowScreen()) mobileScroll.current = window.scrollY;
         setExpandedId(0);
         updateFilters({ ...snapshot.current, id: rowId });
         if (narrowScreen()) window.scrollTo(0, 0);
-    }
+    }, [savedSearch, updateFilters]);
 
     function closeDetail() {
         setExpandedId(0);
@@ -126,6 +126,21 @@ export default function AdminMedicines({ pending, language, header, filters, upd
             openRow(item.id);
         }
     }
+
+    const renderRow = useCallback(row => {
+        const status = visibility(row);
+        const names = row.ingredients?.map(ingredient => medicineName(ingredient, language)).join(' + ');
+        return <button type="button" className="admin-review-row admin-medicine-row" key={row.id} aria-pressed={id === row.id}
+            onClick={() => openRow(row.id)} ref={element => {
+                if (element) rowButtons.current.set(row.id, element);
+                else rowButtons.current.delete(row.id);
+            }}>
+            <span><strong><bdi>{medicineName(row, language)}</bdi></strong>{names && <small><bdi>{names}</bdi></small>}</span>
+            <span><bdi>{medicineStrength(row, language)}</bdi></span>
+            <span><bdi>{packageLabel(row, language)}</bdi></span>
+            <span><span className="admin-review-badge" data-status={status}>{localized(catalogVisibilities[status], language)}</span></span>
+        </button>;
+    }, [id, language, openRow]);
 
     const columns = [
         ['name', t('الدواء', 'Medicine')], ['strength', t('التركيز', 'Strength')],
@@ -167,20 +182,7 @@ export default function AdminMedicines({ pending, language, header, filters, upd
                     ...(values.size ? { per_page: values.size === 10 ? '' : values.size } : {}),
                     ...(values.sort ? { sort: values.order ? values.sort : '', direction: values.order > 0 ? 'asc' : values.order < 0 ? 'desc' : '' } : {}),
                 })}
-                renderRow={row => {
-                    const status = visibility(row);
-                    const names = row.ingredients?.map(ingredient => medicineName(ingredient, language)).join(' + ');
-                    return <button type="button" className="admin-review-row admin-medicine-row" key={row.id} aria-pressed={id === row.id}
-                        onClick={() => openRow(row.id)} ref={element => {
-                            if (element) rowButtons.current.set(row.id, element);
-                            else rowButtons.current.delete(row.id);
-                        }}>
-                        <span><strong><bdi>{medicineName(row, language)}</bdi></strong>{names && <small><bdi>{names}</bdi></small>}</span>
-                        <span><bdi>{medicineStrength(row, language)}</bdi></span>
-                        <span><bdi>{packageLabel(row, language)}</bdi></span>
-                        <span><span className="admin-review-badge" data-status={status}>{localized(catalogVisibilities[status], language)}</span></span>
-                    </button>;
-                }}
+                renderRow={renderRow}
                 empty={<div className="admin-review-empty">{list.loading
                     ? <Skeleton variant="table" label={t('جارٍ تحميل الأدوية…', 'Loading medicines…')} />
                     : list.error

@@ -39,8 +39,12 @@ function unit(value, language) {
     return language === 'ar' ? units[value.toLowerCase()] || value : value;
 }
 
+const quantityOptions = { useGrouping: false, maximumFractionDigits: 4 };
+const arabicQuantity = new Intl.NumberFormat('ar-JO', quantityOptions);
+const englishQuantity = new Intl.NumberFormat('en', quantityOptions);
+
 export function quantity(value, language) {
-    return new Intl.NumberFormat(language === 'ar' ? 'ar-JO' : 'en', { useGrouping: false, maximumFractionDigits: 4 }).format(value);
+    return (language === 'ar' ? arabicQuantity : englishQuantity).format(value);
 }
 
 export function packageLabel(row, language) {

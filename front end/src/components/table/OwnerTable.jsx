@@ -1,5 +1,5 @@
 import useRowMotion from './useRowMotion';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useMemo, useRef } from 'react';
 import { normalizeTableText } from './tableValues.js';
 
 export { normalizeTableText };
@@ -14,6 +14,10 @@ export default function OwnerTable({ language, columns, state, items, renderRow,
     const page = Math.min(state.page, pages);
     const start = pagination ? 0 : (page - 1) * state.size;
     useRowMotion(rowsRef, busy ? null : items, JSON.stringify([page, state.size, state.sort, state.order, state.query, resultsLabel]), start);
+    const size = state.size;
+    const serverPaged = Boolean(pagination);
+    const rows = useMemo(() => (serverPaged ? items : items.slice(start, start + size)).map(renderRow),
+        [items, renderRow, serverPaged, start, size]);
     const field = useRef(null);
     const pageCountId = useId();
 
@@ -43,7 +47,7 @@ export default function OwnerTable({ language, columns, state, items, renderRow,
         </div>
         <div className="owner-today-rows" ref={rowsRef} tabIndex={resultsLabel ? 0 : undefined}
             role={resultsLabel ? 'region' : undefined} aria-label={resultsLabel} aria-busy={busy || undefined}>
-            {(pagination ? items : items.slice((page - 1) * state.size, page * state.size)).map(renderRow)}
+            {rows}
             {!items.length && empty}
         </div>
         <nav className="owner-today-pagination" aria-label={t('صفحات الجدول', 'Table pages')}>

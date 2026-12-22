@@ -1,6 +1,6 @@
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import ReservationDateFilter from '../../components/fields/ReservationDateFilter.jsx';
 import OwnerTable from '../../components/table/OwnerTable.jsx';
@@ -80,14 +80,14 @@ export default function AdminActivity({ pending, language, header, filters, upda
         if (value.trim() !== savedSearch) searchTimer.current = setTimeout(() => change({ search: value.trim() }), 220);
     }
 
-    function openRow(rowId) {
+    const openRow = useCallback(rowId => {
         clearTimeout(searchTimer.current);
         setSearch(savedSearch);
         setExpandedId(0);
         if (narrowScreen()) mobileScroll.current = window.scrollY;
         updateFilters({ ...snapshot.current, id: rowId });
         if (narrowScreen()) window.scrollTo(0, 0);
-    }
+    }, [savedSearch, updateFilters]);
 
     function closeDetail() {
         setExpandedId(0);
@@ -97,6 +97,16 @@ export default function AdminActivity({ pending, language, header, filters, upda
             (rowButtons.current.get(id) ?? searchInput.current)?.focus({ preventScroll: true });
         });
     }
+
+    const renderRow = useCallback(row => <button type="button" className="admin-review-row admin-activity-row" key={row.id} aria-pressed={id === row.id}
+        onClick={() => openRow(row.id)} ref={element => {
+            if (element) rowButtons.current.set(row.id, element);
+            else rowButtons.current.delete(row.id);
+        }}>
+        <span><strong>{auditAction(row, language)}</strong><small><bdi>{auditSubject(row, language)}</bdi></small></span>
+        <span><bdi>{auditActor(row, language)}</bdi></span>
+        <span><bdi>{dateText(row.created_at, language, true)}</bdi></span>
+    </button>, [id, language, openRow]);
 
     const columns = [['activity', t('الإجراء', 'Action')], ['actor', t('المنفّذ', 'Actor')], ['when', t('التاريخ والوقت', 'Date and time')]];
     return <>
@@ -135,15 +145,7 @@ export default function AdminActivity({ pending, language, header, filters, upda
                     ...(values.size ? { per_page: values.size === 10 ? '' : values.size } : {}),
                     ...(values.sort ? { sort: values.order ? values.sort : '', direction: values.order > 0 ? 'asc' : values.order < 0 ? 'desc' : '' } : {}),
                 })}
-                renderRow={row => <button type="button" className="admin-review-row admin-activity-row" key={row.id} aria-pressed={id === row.id}
-                    onClick={() => openRow(row.id)} ref={element => {
-                        if (element) rowButtons.current.set(row.id, element);
-                        else rowButtons.current.delete(row.id);
-                    }}>
-                    <span><strong>{auditAction(row, language)}</strong><small><bdi>{auditSubject(row, language)}</bdi></small></span>
-                    <span><bdi>{auditActor(row, language)}</bdi></span>
-                    <span><bdi>{dateText(row.created_at, language, true)}</bdi></span>
-                </button>}
+                renderRow={renderRow}
                 empty={<div className="admin-review-empty">{list.loading
                     ? <Skeleton variant="table" label={t('جارٍ تحميل سجل النشاط…', 'Loading activity…')} />
                     : list.error

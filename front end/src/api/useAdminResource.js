@@ -1,5 +1,5 @@
 import useLiveRead from '../hooks/useLiveRead.js';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { request } from '../services/laravel.js';
 
 const firstPages = new Map([
@@ -31,7 +31,7 @@ export function useAdminResource(path, query, revision, pending) {
     const [result, setResult] = useState(null);
     const key = path !== null ? JSON.stringify([path, query, revision]) : null;
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (path === null) return;
         const initial = pending?.current;
         if (pending) pending.current = null;

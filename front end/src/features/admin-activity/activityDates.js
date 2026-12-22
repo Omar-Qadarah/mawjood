@@ -1,8 +1,15 @@
+const formatters = new Map();
+
 export function dateText(value, language, withTime = false) {
     if (!value || !Number.isFinite(Date.parse(value))) return '—';
-    return new Intl.DateTimeFormat(language === 'ar' ? 'ar-JO' : 'en-GB', {
-        dateStyle: 'medium', ...(withTime ? { timeStyle: 'short' } : {}), timeZone: 'Asia/Amman',
-    }).format(new Date(value.length === 10 ? value + 'T12:00:00Z' : value));
+    const locale = language === 'ar' ? 'ar-JO' : 'en-GB';
+    const key = withTime ? locale + '-time' : locale;
+    if (!formatters.has(key)) {
+        formatters.set(key, new Intl.DateTimeFormat(locale, {
+            dateStyle: 'medium', ...(withTime ? { timeStyle: 'short' } : {}), timeZone: 'Asia/Amman',
+        }));
+    }
+    return formatters.get(key).format(new Date(value.length === 10 ? value + 'T12:00:00Z' : value));
 }
 
 export function validActivityDay(value) {
