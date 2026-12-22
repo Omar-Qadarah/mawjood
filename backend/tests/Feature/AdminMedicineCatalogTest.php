@@ -65,6 +65,10 @@ class AdminMedicineCatalogTest extends TestCase
         $this->getJson(self::ENDPOINT.'?search=Caffeine&catalog_status=archived')->assertOk()
             ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.catalog_status', 'archived')
             ->assertJsonPath('meta.catalog_statuses', ['active', 'archived']);
+        $this->getJson(self::ENDPOINT.'?view=table&search=Caffeine&sort=name&page=2')->assertOk()
+            ->assertJsonCount(0, 'data')->assertJsonPath('meta.total', 1)->assertJsonPath('meta.current_page', 2);
+        $this->getJson(self::ENDPOINT.'?view=table&search=Caffeine&sort=name')->assertOk()
+            ->assertJsonCount(2, 'data.0.ingredients')->assertJsonFragment(['name_en' => 'Caffeine']);
         $this->getJson(self::ENDPOINT.'?search=Caffeine&catalog_status=active')->assertOk()->assertJsonPath('meta.total', 0);
 
         ActiveIngredient::create(['name_en' => 'Unused Demo Ingredient']);

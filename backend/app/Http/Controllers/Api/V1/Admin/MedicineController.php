@@ -8,6 +8,7 @@ use App\Http\Requests\Api\V1\Admin\SaveMedicineRequest;
 use App\Http\Resources\Api\V1\Admin\MedicineResource;
 use App\Models\Medicine;
 use App\Support\AdminPageSize;
+use App\Support\AdminSearchPage;
 use App\Support\AdminTableSort;
 use App\Support\AuditActivity;
 use Illuminate\Database\QueryException;
@@ -81,8 +82,11 @@ class MedicineController extends Controller
         if ($compact) {
             $medicines->select(['id', 'name_en', 'name_ar', 'strength_text', 'pack_size', 'pack_unit', 'catalog_status']);
         }
-        $page = $medicines->orderBy('name_en')->orderBy('id')
-            ->paginate(AdminPageSize::fromRequest($request, 10))->withQueryString();
+        $page = AdminSearchPage::paginate(
+            $medicines->orderBy('name_en')->orderBy('id'),
+            AdminPageSize::fromRequest($request, 10),
+            isset($filters['search']) || isset($filters['name']),
+        );
         $rows = MedicineResource::collection($page);
 
         return $compact ? $rows : $rows->additional([

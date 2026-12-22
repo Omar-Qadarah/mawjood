@@ -10,6 +10,7 @@ use App\Models\Prescription;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Support\AdminPageSize;
+use App\Support\AdminSearchPage;
 use App\Support\AdminTableSort;
 use App\Support\AmmanDates;
 use Illuminate\Database\Eloquent\Builder;
@@ -61,7 +62,7 @@ class AuditLogController extends Controller
         ])
             ->orderByDesc('id');
 
-        return AuditLogResource::collection($events->paginate(AdminPageSize::fromRequest($request, 20))->withQueryString())
+        return AuditLogResource::collection(AdminSearchPage::paginate($events, AdminPageSize::fromRequest($request, 20), $search !== ''))
             ->additional(['filters' => ['actions' => $actions, 'action_labels' => array_intersect_key(config('audit.actions'), array_flip($actions->all()))]]);
     }
 
