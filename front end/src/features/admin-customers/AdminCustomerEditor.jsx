@@ -1,7 +1,7 @@
 import dismissDialog from '../../components/dismissDialog';
 import Toast from '../../components/Toast.jsx';
 import { displayEmail, isPlaceholderEmail } from '../../displayEmail.js';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useLayoutEffect, useId, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import { request } from '../../services/laravel.js';
 
@@ -19,7 +19,7 @@ export default function AdminCustomerEditor({ language, customer, onSaved, onClo
     const [message, setMessage] = useState('');
     const passwordRule = t('استخدم ١٠ محارف على الأقل، تتضمن حرفًا ورقمًا.', 'Use at least 10 characters, including a letter and a number.');
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         const element = dialog.current;
         element.showModal();
         return () => element.close();

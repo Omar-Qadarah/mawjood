@@ -89,7 +89,7 @@
     border:1px solid var(--managed-line); border-radius:16px; padding:14px; background:var(--managed-surface); color:var(--managed-text);
     box-shadow:0 12px 38px #0006; overflow:hidden;
 }
-:is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-editor[open] { display:grid; grid-template-rows:auto minmax(0,1fr); inset:0; margin:auto; width:min(650px,calc(100% - 20px)); max-height:calc(100dvh - 20px); }
+:is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-editor[open] { box-sizing:border-box; display:grid; grid-template-rows:auto minmax(0,1fr); inset:0; margin:auto; width:min(650px,calc(100% - 20px)); max-height:calc(100dvh - 20px); }
 :is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-editor::backdrop { background:#0006; backdrop-filter:blur(6px); }
 :is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-editor > header { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-block-end:8px; }
 :is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-editor form { display:grid; grid-template-rows:minmax(0,1fr) auto; min-height:0; }

@@ -131,7 +131,10 @@ export default function AdminLayout({ accountName, accountAvatar, loginUrl, logo
                     <AdminNavigation {...navigation} />
                     <AdminAccount {...account} />
                 </aside>
-                <Suspense fallback={<main className="admin-panel" aria-busy="true" aria-labelledby="admin-page-title"><header className="admin-header">{header()}</header>
+                <Suspense fallback={<main className="admin-panel" aria-busy="true" aria-labelledby="admin-page-title">
+                    <header className="admin-header">
+                        <div className="admin-title"><h1 id="admin-page-title">{copy[section]}</h1></div>
+                    </header>
                     <Skeleton variant={section === 'dashboard' ? 'chart' : 'table'} />
                 </main>}>
                     {section === 'dashboard' ? (

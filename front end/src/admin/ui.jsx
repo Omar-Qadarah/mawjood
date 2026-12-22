@@ -1,5 +1,5 @@
 import Toast from '../components/Toast.jsx';
-import { Children, cloneElement, useEffect, useId, useRef, useState } from 'react';
+import { Children, cloneElement, useEffect, useLayoutEffect, useId, useRef, useState } from 'react';
 import logo from './mawjood-logo.png';
 
 export function Icon({ name, size = 19 }) {
@@ -102,7 +102,10 @@ export function TablePopover({ icon, label, variant, onClose, triggerValue, chil
         </button>
         <div className={'table-popover ' + variant + '-menu'} id={id} ref={menu} popover="auto" onToggle={onToggle}
             role="group" aria-label={label} tabIndex={-1}>
-            {children(() => menu.current.hidePopover())}
+            {children(() => {
+                menu.current.hidePopover();
+                trigger.current?.focus({ preventScroll: true });
+            })}
         </div>
     </>;
 }
@@ -174,7 +177,7 @@ export function Modal({ title, onClose, children, wide = false }) {
     const ref = useRef(null);
     const backdropPointer = useRef(false);
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         const dialog = ref.current;
         dialog.showModal();
         return () => dialog.close();
@@ -189,7 +192,7 @@ export function Modal({ title, onClose, children, wide = false }) {
         onClick={(event) => { if (backdropPointer.current && event.target === event.currentTarget) onClose(); }}
     >
         <div className="modal-card">
-            <header className="modal-header"><h2>{title}</h2><button className="icon-button" type="button" aria-label="Close dialog" onClick={onClose}><Icon name="close" /></button></header>
+            <header className="modal-header"><h2>{title}</h2><button className="icon-button" type="button" aria-label={document.documentElement.lang === 'ar' ? 'إغلاق النافذة' : 'Close dialog'} onClick={onClose}><Icon name="close" /></button></header>
             {children}
         </div>
     </dialog>;

@@ -1,6 +1,6 @@
 import dismissDialog from '../../components/dismissDialog';
 import Toast from '../../components/Toast.jsx';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useLayoutEffect, useId, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import { request } from '../../services/laravel.js';
 import { insurerNames } from './insurerNames.js';
@@ -17,7 +17,7 @@ export default function AdminInsurerEditor({ language, insurer, onSaved, onClose
     const [errors, setErrors] = useState({});
     const [message, setMessage] = useState('');
 
-    useEffect(() => {
+    useLayoutEffect(() => {
         const element = dialog.current;
         element.showModal();
         return () => element.close();
