@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { lazy, Suspense } from 'react';
@@ -10,7 +11,7 @@ const demoCode = '482731';
 const blankPickup = { code: '', originals: false, error: '' };
 
 export default function ReservationDetails({
-    live, actionError, item, language, onClose, onUpdate, onNext, result, onDecision, canAdvance, onExpand, expanded, region, pharmacy, onRefreshDocuments,
+    live, actionError, clearActionError, item, language, onClose, onUpdate, onNext, result, onDecision, canAdvance, onExpand, expanded, region, pharmacy, onRefreshDocuments,
 }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
     const id = useId();
@@ -50,7 +51,7 @@ export default function ReservationDetails({
         awaitingDocuments || (item.documents && reviewed < kinds.length
             ? t('راجع الوصفة وهوية المستلم قبل تأكيد الحجز.', 'Review the prescription and pickup ID before confirming.') : ''),
     ].filter(Boolean).join(' ');
-    const locked = (item.attempts || 0) >= 5;
+    const locked = item.pickupCodeLocked ?? ((item.attempts || 0) >= 5);
     const errors = {
         format: t('أدخل رمزًا من ٦ أرقام.', 'Enter a six-digit code.'),
         originals: t('أكّد التحقق من أصول الوثائق أولًا.', 'Verify the original documents first.'),
@@ -101,17 +102,18 @@ export default function ReservationDetails({
             </div>
         </header>
         <div className="owner-today-detail-body">
-            {(message || ['pending', 'confirmed'].includes(item.state)) && <p className="owner-today-banner" data-status={result} role={message ? 'status' : undefined}>
+            {message && <Toast error={['expired', 'pickupExpired'].includes(result)}>{message}</Toast>}
+            {['pending', 'confirmed'].includes(item.state) && <p className="owner-today-banner">
                 <span className="owner-today-banner-label">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                         <circle cx="12" cy="12" r="10" />
-                        <path d={!message || ['expired', 'pickupExpired'].includes(result) ? 'M12 6v6h4' : 'm9 12 2 2 4-4'} />
+                        <path d="M12 6v6h4" />
                     </svg>
-                    {message ? <strong>{message}</strong> : item.state === 'pending'
+                    {item.state === 'pending'
                         ? t('متبقّي للرد', 'Time to respond') : t('آخر موعد للاستلام', 'Pickup by')}
                 </span>
-                {(!message || result === 'confirmed') && <strong>{item.state === 'pending'
-                    ? t(digits(item.minutes) + ' دقيقة', item.minutes + ' min') : item.pickup[language]}</strong>}
+                <strong>{item.state === 'pending'
+                    ? t(digits(item.minutes) + ' دقيقة', item.minutes + ' min') : item.pickup[language]}</strong>
             </p>}
             <section className="owner-today-medicines">
                 <div className="owner-today-between"><h3>{t('الأدوية المطلوبة', 'Reserved medicines')}</h3>
@@ -170,7 +172,7 @@ export default function ReservationDetails({
             </>}
         </div>
 
-        {actionError && <p className="owner-today-warning owner-today-error" role="alert">{actionError}</p>}
+        {actionError && <Toast error onDismiss={clearActionError}>{actionError}</Toast>}
         {message && canAdvance && <div className="owner-today-actions"><button type="button" className="owner-today-primary" onClick={onNext}>{t('الحجز التالي', 'Next reservation')}</button></div>}
         {!message && item.state === 'pending' && (declining ? (
             <form className="owner-today-decline" onSubmit={event => {
@@ -194,7 +196,8 @@ export default function ReservationDetails({
             <button type="button" className="destructive-action" onClick={() => setDeclining(true)}>{t('رفض الحجز', 'Decline')}</button>
             {approvalProblem && <p className="owner-today-warning" id={id + '-approval'}>{approvalProblem}</p>}
         </div>)}
-        {!message && item.state === 'confirmed' && (missing.length ?
+        {item.state === 'confirmed' && (['succeeded', 'partial', 'pending', 'requires_action'].includes(item.refundStatus) ?
+            <p role="alert" className="owner-today-warning">{t('التسليم متوقف بسبب استرداد دفعة البطاقة.', 'Pickup is blocked because of a card refund.')}</p> : missing.length ?
             <p className="owner-today-pickup">{awaitingDocuments} {t('تحقّق من وصول المستندات قبل تأكيد الاستلام.', 'Check for the missing documents before confirming pickup.')}</p> :
             <form className="owner-today-pickup" onSubmit={completePickup} noValidate>
                 {item.documents && <label className="owner-today-check"><input type="checkbox" checked={pickup.originals} disabled={locked}
@@ -204,7 +207,8 @@ export default function ReservationDetails({
                     disabled={locked} aria-invalid={Boolean(pickup.error || locked)} onChange={event => setPickup({ ...pickup, error: '',
                         code: event.target.value.replace(/[٠-٩]/g, digit => '٠١٢٣٤٥٦٧٨٩'.indexOf(digit)).replace(/\D/g, '').slice(0, 6) })} />
                 {!live && <small>{t('رمز المعاينة', 'Preview code')} <bdi>{demoCode}</bdi></small>}
-                {(locked || pickup.error) && <p className="owner-today-warning" role="alert">{errors[locked ? 'locked' : pickup.error]}</p>}
+                {locked ? <p className="owner-today-warning" role="alert">{errors.locked}</p>
+                    : pickup.error && <Toast error key={item.attempts}>{errors[pickup.error]}</Toast>}
                 <div className="owner-today-actions"><button className="owner-today-primary" type="submit" disabled={locked}>{t('تأكيد الاستلام', 'Confirm pickup')}</button></div>
             </form>)}
 

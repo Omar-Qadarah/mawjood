@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import { useEffect, useId, useMemo, useState } from 'react';
 import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
 import { useAdminResource } from '../../api/useAdminResource.js';
@@ -56,7 +57,7 @@ export default function MedicineIngredientFields({ language, row, index, onChang
             })}
         </div>
         {result.loading && <p role="status">{t('جارٍ تحميل المواد الفعالة…', 'Loading active ingredients…')}</p>}
-        {result.error && <p role="alert">{t('تعذّر تحميل المواد الفعالة.', 'Could not load active ingredients.')} <button type="button"
+        {result.error && <p><Toast error>{t('تعذّر تحميل المواد الفعالة.', 'Could not load active ingredients.')}</Toast> <button type="button"
             className="admin-outline" onClick={() => setRetry(n => n + 1)}>{t('إعادة المحاولة', 'Try again')}</button></p>}
         {!result.loading && !result.error && term && !matches.length && <p role="status">{t('لا توجد مواد فعالة مطابقة.', 'No active ingredients match.')}</p>}
         {onRemove && <button type="button" className="admin-outline" onClick={onRemove}><AdminIcon name="close" />

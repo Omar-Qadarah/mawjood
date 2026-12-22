@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 
 export default function AdminReviewDecision({ review, busy, error, labels, date, onDecide, canReject = true, confirmation }) {
@@ -44,13 +45,13 @@ export default function AdminReviewDecision({ review, busy, error, labels, date,
                 dateTime={review.decided_at}>{date(review.decided_at)}</time></>}
         </p>
         {review.rejection_reason && <p dir="auto" data-feedback="danger">{review.rejection_reason}</p>}
-        {error && <p role="alert">{error}</p>}
+        {error && <Toast error>{error}</Toast>}
     </div>;
 
     const rejectingInModal = modalAction === 'reject';
     return <>
         <div className="admin-review-actions" aria-busy={busy}>
-            {error && !modalAction && <p role="alert">{error}</p>}
+            {error && !modalAction && <Toast error>{error}</Toast>}
             <div className="admin-review-decision-buttons">
                 <button type="button" className="admin-outline admin-primary" disabled={busy}
                     aria-haspopup="dialog" onClick={event => start(event, 'approve')}>
@@ -76,7 +77,7 @@ export default function AdminReviewDecision({ review, busy, error, labels, date,
                 {confirmation.subject && <p className="admin-review-confirmation-subject"><bdi>{confirmation.subject}</bdi></p>}
                 <p id={id + '-description'}>{rejectingInModal ? labels.rejectDescription : confirmation.approveDescription}</p>
                 {rejectingInModal && reasonField}
-                {(invalid || error) && <p role="alert">{invalid ? labels.reasonRequired : error}</p>}
+                {(invalid || error) && <Toast error>{invalid ? labels.reasonRequired : error}</Toast>}
                 <div className="admin-dialog-actions admin-review-decision-buttons">
                     <button ref={cancelButton} type="button" className="admin-outline" disabled={busy}
                         onClick={() => dialog.current.close()}>{labels.cancel}</button>

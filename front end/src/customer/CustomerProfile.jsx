@@ -189,7 +189,7 @@ export default function CustomerProfile({ user }) {
                                 onClick={() => { setSelectedPhoto(null); setCrop(null); setPhotoError(''); }}><Icon name="close" />{copy.cancel}</button>
                         </div>}
                     </form>
-                    <Notice error>{photoError}</Notice>
+                    <Notice error onDismiss={() => setPhotoError('')}>{dialog !== 'remove' && photoError}</Notice>
                     <Notice>{photoStatus}</Notice>
                 </section>
                 <section className="customer-profile-card customer-profile-address" aria-labelledby="customer-profile-address">
@@ -216,7 +216,7 @@ export default function CustomerProfile({ user }) {
         </Modal>}
         {dialog === 'remove' && <Modal title={copy.confirm} onClose={() => { if (!saving) setDialog(null); }}>
             <p>{copy.removeHelp}</p>
-            <Notice error>{photoError}</Notice>
+            <Notice error onDismiss={() => setPhotoError('')}>{photoError}</Notice>
             <footer className="form-actions">
                 <button type="button" className="button secondary" disabled={saving} onClick={() => setDialog(null)}><Icon name="close" />{copy.cancel}</button>
                 <button type="button" className="button danger" disabled={saving} onClick={removePhoto}><Icon name="delete" />{copy.remove}</button>

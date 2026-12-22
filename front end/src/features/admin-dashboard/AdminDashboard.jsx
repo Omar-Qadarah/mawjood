@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import { FinanceChart, MoneyCard } from '../dashboard/DashboardFinance.jsx';
 import { financialSummary } from '../dashboard/dashboardData.js';
 import DashboardCardEditor from '../dashboard/DashboardCardEditor.jsx';
@@ -147,7 +148,7 @@ export default function AdminDashboard({ header, language, filters, navigate, up
                     {region && <button type="button" className="admin-outline" onClick={() => onRegion('')}>{t('عرض الكل', 'Show all')}</button>}
                 </div>
             </div>
-            {result.error && <p className="dashboard-notice" role="alert">{t('تعذّر تحميل بيانات اللوحة.', 'Dashboard data could not load.')}
+            {result.error && <p className="dashboard-notice"><Toast error>{t('تعذّر تحميل بيانات اللوحة.', 'Dashboard data could not load.')}</Toast>
                 <button className="admin-outline" type="button" onClick={() => setRevision(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button>
             </p>}
             {editing && <div className="overview-arrange-tools" role="group" aria-label={t('ترتيب البطاقات', 'Arrange cards')}>

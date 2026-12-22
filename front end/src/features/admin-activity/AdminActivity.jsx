@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import ReservationDateFilter from '../../components/fields/ReservationDateFilter.jsx';
@@ -145,7 +146,7 @@ export default function AdminActivity({ language, header, filters, updateFilters
                 empty={<div className="admin-review-empty">{list.loading
                     ? <p role="status">{t('جارٍ تحميل سجل النشاط…', 'Loading activity…')}</p>
                     : list.error
-                        ? <><p role="alert">{t('تعذّر تحميل سجل النشاط.', 'Could not load activity.')}</p>
+                        ? <><Toast error>{t('تعذّر تحميل سجل النشاط.', 'Could not load activity.')}</Toast>
                             <button className="admin-outline" type="button" onClick={() => setListRevision(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></>
                         : <><p role="status">{t('لا توجد إجراءات مطابقة.', 'No activity matches your filters.')}</p>
                             {(savedSearch || actor || action || from || to) && <button className="admin-outline" type="button" onClick={() => {

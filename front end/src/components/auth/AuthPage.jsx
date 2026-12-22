@@ -1,3 +1,4 @@
+import Toast from '../Toast.jsx';
 import { lazy, Suspense, useEffect, useId, useState } from 'react';
 import { requestAdminPasswordReset, requestPasswordReset, resetAdminPassword, resetPassword, signIn, signUp } from '../../services/auth.js';
 import { useNewPassword } from '../../admin/NewPasswordFields.jsx';
@@ -26,6 +27,7 @@ export default function AuthPage({ mode: requestedMode, language: initialLanguag
     const [busy, setBusy] = useState(false);
     const [checkFocus, setCheckFocus] = useState(false);
     const [signupNeedsLogin, setSignupNeedsLogin] = useState(false);
+    const [attempt, setAttempt] = useState(0);
     const [notice, setNotice] = useState('');
     const [error, setError] = useState('');
     const setup = useNewPassword();
@@ -79,6 +81,7 @@ export default function AuthPage({ mode: requestedMode, language: initialLanguag
     async function submit(event) {
         event.preventDefault();
         if (busy || signupNeedsLogin || invalidLink) return;
+        setAttempt(number => number + 1);
         setNotice('');
         setError('');
         const form = event.currentTarget;
@@ -163,9 +166,9 @@ export default function AuthPage({ mode: requestedMode, language: initialLanguag
                 {recover && <p className="account-note">{adminRecovery
                     ? t('أدخل بريد حساب الإدارة لإرسال رابط الاستعادة.', 'Enter your administrator account email to request a reset link.')
                     : t('أدخل بريد حسابك لإرسال رابط الاستعادة.', 'Enter your account email to request a reset link.')}</p>}
-                {notice === 'emailSent' && <p className="account-note" role="status">{t('إذا كان البريد مرتبطًا بحساب مؤهّل، فسيصلك رابط الاستعادة.', 'If the email is linked to an eligible account, you’ll receive a reset link.')}</p>}
-                {login && query.get('reset') === '1' && <p className="account-note" role="status">{t('تم تغيير كلمة المرور. يمكنك تسجيل الدخول الآن.', 'Your password was reset. You can sign in now.')}</p>}
-                {message && <p className="account-error" role="alert">{message}</p>}
+                {notice === 'emailSent' && <Toast>{t('إذا كان البريد مرتبطًا بحساب مؤهّل، فسيصلك رابط الاستعادة.', 'If the email is linked to an eligible account, you’ll receive a reset link.')}</Toast>}
+                {login && query.get('reset') === '1' && <Toast>{t('تم تغيير كلمة المرور. يمكنك تسجيل الدخول الآن.', 'Your password was reset. You can sign in now.')}</Toast>}
+                {message && <Toast error key={attempt}>{message}</Toast>}
                 {recover && !adminRecovery && <p className="account-note"><a className="account-link" href={link('/admin/forgot-password')}>{t('استعادة حساب الأدمن', 'Recover administrator account')}</a></p>}
                 {signupNeedsLogin ? <a className="account-link" href={link('/login', role === 'owner')}>{t('تسجيل الدخول', 'Sign in')}</a> :
                     (invalidLink || error === 'invalidLink') ? <a className="account-link" href={link(recoverPath)}>{t('اطلب رابطًا جديدًا', 'Request a new link')}</a> :

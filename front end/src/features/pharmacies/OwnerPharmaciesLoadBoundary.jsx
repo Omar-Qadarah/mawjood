@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import { Component } from 'react';
 
 export default class OwnerPharmaciesLoadBoundary extends Component {
@@ -12,8 +13,8 @@ export default class OwnerPharmaciesLoadBoundary extends Component {
 
         const ar = this.props.language === 'ar';
         return <section className="owner-today">
-            <div className="owner-today-empty" role="alert">
-                <p>{ar ? 'تعذّر فتح صفحة صيدلياتي.' : 'My pharmacies could not be opened.'}</p>
+            <div className="owner-today-empty">
+                <Toast error>{ar ? 'تعذّر فتح صفحة صيدلياتي.' : 'My pharmacies could not be opened.'}</Toast>
                 <button type="button" className="today-outline" onClick={() => window.location.reload()}>
                     {ar ? 'إعادة تحميل الصفحة' : 'Reload page'}
                 </button>

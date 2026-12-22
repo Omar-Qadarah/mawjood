@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import ReservationDateFilter from '../../components/fields/ReservationDateFilter.jsx';
@@ -55,7 +56,7 @@ export default function AdminMedicineEditor({ language, item, onClose, onSaved }
             const result = await request('/admin/medicines' + (item ? '/' + item.id : ''), {
                 method: item && !(body instanceof FormData) ? 'PATCH' : 'POST', body,
             });
-            onSaved(result.data, Boolean(item));
+            onSaved(result.data, Boolean(item), photo);
         } catch (failure) {
             const validation = failure.validationErrors ?? {};
             setErrors(validation);
@@ -145,7 +146,7 @@ export default function AdminMedicineEditor({ language, item, onClose, onSaved }
                     processing={processing} setProcessing={setProcessing} invalid={Boolean(errors.package_photo)} />
             </div>
             <footer>
-                {error && <p role="alert" className="admin-medicine-editor-error">{error}</p>}
+                {error && <Toast error onDismiss={() => setError('')}>{error}</Toast>}
                 <div className="admin-dialog-actions">
                     <button type="button" className="admin-outline" disabled={saving} onClick={onClose}>{t('إلغاء', 'Cancel')}</button>
                     <button type="submit" className="admin-outline admin-primary" disabled={saving || processing}>

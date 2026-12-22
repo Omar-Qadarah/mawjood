@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import { displayEmail } from '../../displayEmail.js';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
@@ -164,7 +165,7 @@ export default function AdminCustomers({ language, header, filters, updateFilter
                 empty={<div className="admin-review-empty">{list.loading
                     ? <p role="status">{t('جارٍ تحميل حسابات العملاء…', 'Loading customer accounts…')}</p>
                     : list.error
-                        ? <><p role="alert">{t('تعذّر تحميل حسابات العملاء.', 'Could not load customer accounts.')}</p>
+                        ? <><Toast error>{t('تعذّر تحميل حسابات العملاء.', 'Could not load customer accounts.')}</Toast>
                             <button className="admin-outline" type="button" onClick={() => setListRevision(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></>
                         : <><p role="status">{t('لا توجد حسابات عملاء مطابقة.', 'No customer accounts match.')}</p>
                             {(savedSearch || status) && <button className="admin-outline" type="button" onClick={() => {
@@ -175,8 +176,8 @@ export default function AdminCustomers({ language, header, filters, updateFilter
         {id > 0 && <AdminCustomerDetails key={id} id={id} row={items.find(row => row.id === id)} result={detail}
             language={language} expanded={expanded} onClose={closeDetail}
             onExpand={() => setExpandedId(expanded ? 0 : id)} onRetry={() => setDetailRevision(value => value + 1)} onEdit={openEditor} />}
-        {notice && <span className="admin-customer-announcement" role="status">{notice === 'created'
-            ? t('تمت إضافة العميل.', 'Customer added.') : t('تم حفظ بيانات العميل.', 'Customer details saved.')}</span>}
+        {notice && <Toast>{notice === 'created'
+            ? t('تمت إضافة العميل.', 'Customer added.') : t('تم حفظ بيانات العميل.', 'Customer details saved.')}</Toast>}
         {editor && <Suspense fallback={<span className="admin-customer-announcement" role="status">{t('جارٍ فتح النافذة…', 'Opening dialog…')}</span>}>
             <CustomerEditor language={language} customer={editor.customer} onClose={closeEditor} onSaved={saved} />
         </Suspense>}

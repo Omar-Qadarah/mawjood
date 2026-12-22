@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import { displayEmail, isPlaceholderEmail } from '../../displayEmail.js';
 import { useEffect, useId, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
@@ -31,7 +32,9 @@ export default function AdminCustomerEditor({ language, customer, onSaved, onClo
         setMessage('');
         setErrors({});
         if (!values.name) {
-            setErrors({ name: [t('أدخل الاسم الكامل للعميل.', 'Enter the customer’s full name.')] });
+            const feedback = t('أدخل الاسم الكامل للعميل.', 'Enter the customer’s full name.');
+            setErrors({ name: [feedback] });
+            setMessage(feedback);
             form.current.elements.namedItem('name').focus();
             return;
         }
@@ -41,7 +44,9 @@ export default function AdminCustomerEditor({ language, customer, onSaved, onClo
         if (!customer) {
             const password = data.get('password');
             if (!/\p{L}/u.test(password) || !/\p{N}/u.test(password) || [...password].length < 10 || new TextEncoder().encode(password).length > 72) {
-                setErrors({ password: [t('أدخل كلمة مرور تستوفي الشروط وتجنّب كلمات المرور الطويلة جدًا.', 'Enter a password that meets the requirements and fits within 72 bytes.')] });
+                const feedback = t('أدخل كلمة مرور تستوفي الشروط وتجنّب كلمات المرور الطويلة جدًا.', 'Enter a password that meets the requirements and fits within 72 bytes.');
+                setErrors({ password: [feedback] });
+                setMessage(feedback);
                 form.current.elements.namedItem('password').focus();
                 return;
             }
@@ -72,8 +77,8 @@ export default function AdminCustomerEditor({ language, customer, onSaved, onClo
                 };
                 const fields = Object.fromEntries(Object.keys(validation).map(key => [key, [translated[key] ?? validation[key][0]]]));
                 setErrors(fields);
-                if (!Object.keys(fields).length) setMessage(t('تحقّق من البيانات المدخلة.', 'Check the submitted details.'));
                 const first = Object.keys(fields)[0];
+                setMessage(fields[first]?.[0] || t('تحقّق من البيانات المدخلة.', 'Check the submitted details.'));
                 if (first) requestAnimationFrame(() => form.current?.elements.namedItem(first)?.focus?.());
             } else if (failure.status === 409 && failure.message.includes('Assign another active owner')) {
                 setMessage(t('عيّن مالكًا نشطًا آخر لكل صيدلية مرتبطة قبل تعطيل هذا الحساب.',
@@ -90,7 +95,7 @@ export default function AdminCustomerEditor({ language, customer, onSaved, onClo
     }
 
     function fieldError(key) {
-        return errors[key] && <small className="admin-customer-validation" role="alert">{errors[key][0]}</small>;
+        return errors[key] && <small className="admin-customer-validation">{errors[key][0]}</small>;
     }
 
     return <dialog ref={dialog} className="admin-dialog admin-customer-editor" aria-labelledby={title}
@@ -133,7 +138,7 @@ export default function AdminCustomerEditor({ language, customer, onSaved, onClo
                     {fieldError('password')}
                 </label>}
             </div>
-            {message && <p role="alert" className="admin-customer-validation">{message}</p>}
+            {message && <Toast error onDismiss={() => setMessage('')}>{message}</Toast>}
             <footer className="admin-dialog-actions">
                 <button type="button" className="admin-outline" disabled={saving} onClick={onClose}>{t('إلغاء', 'Cancel')}</button>
                 <button type="submit" className="admin-outline admin-customer-save" disabled={saving}>

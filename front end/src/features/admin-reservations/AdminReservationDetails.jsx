@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import ReservationPaymentBadge from '../reservations/ReservationPaymentBadge.jsx';
 import { useEffect, useRef } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
@@ -38,9 +39,8 @@ export default function AdminReservationDetails({ id, row, result, language, exp
         </header>
         <div className="admin-review-detail-body" aria-busy={result.loading || undefined}>
             {result.loading && <p role="status">{t('جارٍ تحميل تفاصيل الحجز…', 'Loading reservation details…')}</p>}
-            {result.error && <div className="admin-reservation-error" role="alert">
-                <p>{result.error.status === 404 ? t('الحجز غير متاح.', 'This reservation is unavailable.')
-                    : t('تعذّر تحميل تفاصيل الحجز.', 'Could not load reservation details.')}</p>
+            {result.error && <div className="admin-reservation-error">
+                {result.error.status === 404 ? <p role="alert">{t('الحجز غير متاح.', 'This reservation is unavailable.')}</p> : <Toast error>{t('تعذّر تحميل تفاصيل الحجز.', 'Could not load reservation details.')}</Toast>}
                 {result.error.status !== 404 && <button className="admin-outline" type="button" onClick={onRetry}>{t('إعادة المحاولة', 'Try again')}</button>}
             </div>}
             {booking && <>

@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import { request } from '../../services/laravel.js';
@@ -94,7 +95,7 @@ export default function AdminInsurerEditor({ language, insurer, onSaved, onClose
                     {fieldError('is_active', 'اختر حالة الشركة.')}
                 </label>
             </div>
-            {message && <p role="alert" className="admin-insurer-validation">{message}</p>}
+            {message && <Toast error onDismiss={() => setMessage('')}>{message}</Toast>}
             <footer className="admin-dialog-actions">
                 <button type="button" className="admin-outline" disabled={saving} onClick={onClose}>{t('إلغاء', 'Cancel')}</button>
                 <button type="submit" className="admin-outline admin-insurer-save" disabled={saving}>

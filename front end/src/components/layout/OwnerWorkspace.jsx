@@ -1,3 +1,4 @@
+import Toast from '../Toast.jsx';
 import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
 import '../../styles/owner.css';
 import { getSession } from '../../services/auth.js';
@@ -73,6 +74,7 @@ export default function OwnerWorkspace({
     const movementReturn = useRef(null);
     const [stock, setStock] = useState(readStock);
     const [stockFilters, setStockFilters] = useState(blankStockFilters);
+    const [stockNotice, setStockNotice] = useState('');
     const [stockEdit, setStockEdit] = useState(null);
     const { language, setLanguage, theme, setTheme } = usePortalPreferences({
         defaultLanguage: 'ar',
@@ -94,6 +96,7 @@ export default function OwnerWorkspace({
     const [mobileOpen, setMobileOpen] = useState(false);
     const [revision, refresh] = useState(0);
     const [detailRevision, refreshDetail] = useState(0);
+    const decisionPending = useRef(false);
     const [apiActionError, setApiActionError] = useState('');
     const showGlassFeedback = useGlassFeedback();
     const rows = useRef(null), detailPanel = useRef(null), rowAnchor = useRef(null), agenda = useRef(null);
@@ -220,6 +223,7 @@ export default function OwnerWorkspace({
         setMovementQuery('');
         setFeedback(null);
         setDateRequest(0);
+        setStockNotice('');
         setStockEdit(null);
         rowAnchor.current = anchor?.list || null;
         if (rows.current) rows.current.scrollTop = 0;
@@ -259,13 +263,27 @@ export default function OwnerWorkspace({
     }
 
     function openStockEditor(kind, item, batch) {
+        setStockNotice('');
         setStockEdit({ kind, item, batch });
+    }
+
+    function finishStockEdit() {
+        const messages = {
+            create: t('تمت إضافة الدواء للمخزون.', 'Medicine added to inventory.'),
+            price: t('تم تحديث سعر العبوة.', 'Package price updated.'),
+            status: t('تم تحديث إتاحة الدواء للحجز.', 'Booking availability updated.'),
+            batch: stockEdit.batch ? t('تم تحديث الدفعة.', 'Batch updated.') : t('تمت إضافة الدفعة.', 'Batch added.'),
+            photo: t('تم حفظ صورة الدواء.', 'Medicine photo saved.'),
+            'delete-photo': t('تم حذف صورة الدواء.', 'Medicine photo deleted.'),
+        };
+        setStockNotice(messages[stockEdit.kind]);
+        setStockEdit(null);
     }
 
     async function saveStock(item, photo) {
         if (live) {
             const id = await saveInventory({ kind: stockEdit.kind, item, previous: stockEdit.item, batch: stockEdit.batch, photo });
-            setStockEdit(null);
+            finishStockEdit();
             refresh(value => value + 1);
             if (stockEdit.kind === 'create') {
                 setStockFilters(blankStockFilters);
@@ -287,7 +305,7 @@ export default function OwnerWorkspace({
             return false;
         }
         setStock(next);
-        setStockEdit(null);
+        finishStockEdit();
         if (!previous) {
             setStockFilters(blankStockFilters);
             updateList({ ...blankList, size: state.size });
@@ -393,6 +411,8 @@ export default function OwnerWorkspace({
 
     async function decide(next, reason, pickupInput) {
         if (live) {
+            if (decisionPending.current) return false;
+            decisionPending.current = true;
             setApiActionError('');
             try {
                 await decideReservation(selected, next, reason, pickupInput);
@@ -400,6 +420,9 @@ export default function OwnerWorkspace({
                 refresh(value => value + 1);
                 return true;
             } catch (error) {
+                if (next === 'completed' && (error.message === 'The pickup code is incorrect.' || error.message === 'The pickup code attempt limit has been reached.')) {
+                    reloadSelectedDetails();
+                }
                 const messages = {
                     'The pickup code is incorrect.': 'رمز الاستلام غير صحيح.',
                     'The pickup code attempt limit has been reached.': 'بلغت الحد الأقصى لمحاولات إدخال رمز الاستلام.',
@@ -408,6 +431,8 @@ export default function OwnerWorkspace({
                 const fallback = t('تعذّر تنفيذ الإجراء. تحقّق من حالة الحجز وحاول مرة أخرى.', 'Could not complete the action. Check the reservation status and try again.');
                 setApiActionError(language === 'ar' ? messages[error.message] || fallback : error.message || fallback);
                 return false;
+            } finally {
+                decisionPending.current = false;
             }
         }
         const pickup = { ar: '٢:٣٠ ظهرًا', en: '2:30 PM' };
@@ -466,7 +491,7 @@ export default function OwnerWorkspace({
     }
 
     const listFeedback = apiError ? <div className="owner-today-empty">
-        <p role="alert">{t('تعذّر تحميل البيانات.', 'Could not load the data.')}</p>
+        <Toast error>{t('تعذّر تحميل البيانات.', 'Could not load the data.')}</Toast>
         <button type="button" onClick={retryRecords}>{t('إعادة المحاولة', 'Try again')}</button>
     </div> : busy ? <p className="owner-today-empty" role="status">{t('جارٍ التحميل…', 'Loading…')}</p> : null;
 
@@ -689,14 +714,14 @@ export default function OwnerWorkspace({
                 <section className="owner-today-detail" hidden={movements} ref={detailPanel} inert={!detailOpen || undefined} aria-label={inventory ? t('تفاصيل الدواء', 'Medicine details') : t('تفاصيل الحجز', 'Reservation details')}>
                     <Suspense fallback={<p className="owner-today-blank">{t('جارٍ التحميل…', 'Loading…')}</p>}>
                     {live && selected && selection.error ? <div className="owner-today-empty">
-                        <p role="alert">{t('تعذّر تحميل التفاصيل.', 'Could not load details.')}</p>
+                        <Toast error>{t('تعذّر تحميل التفاصيل.', 'Could not load details.')}</Toast>
                         <button type="button" onClick={reloadSelectedDetails}>{t('إعادة المحاولة', 'Try again')}</button>
                         <button type="button" onClick={() => select(null)}>{t('العودة إلى القائمة', 'Back to list')}</button>
                     </div> : live && selected && selection.loading ? <p className="owner-today-blank" role="status">{t('جارٍ التحميل…', 'Loading…')}</p>
                     : !current ? null : inventory ? <OwnerInventoryDetails live={live} item={current} pharmacy={current && pharmacyName(current.pharmacyId)}
                         photo={current && (live ? current.photo : stock.photos[current.medicineId])} language={language} expanded={expanded}
                         onExpand={() => setExpanded(value => !value)} onClose={() => select(null)} onEdit={openStockEditor} onHistory={openStockHistory} />
-                        : <TodayReservationDetails live={live} actionError={apiActionError} item={current} language={language} onClose={() => select(null)}
+                        : <TodayReservationDetails live={live} actionError={apiActionError} clearActionError={() => setApiActionError('')} item={current} language={language} onClose={() => select(null)}
                         expanded={expanded} onExpand={() => setExpanded(value => !value)}
                         region={archive && current ? regionName(current.region) : undefined}
                         pharmacy={archive || current?.history?.length ? pharmacyName(current.pharmacyId) : undefined}
@@ -706,6 +731,7 @@ export default function OwnerWorkspace({
                     </Suspense>
                 </section>
                 <TodayScrollShadows key={weekly ? 'week' : 'table'} />
+                {inventory && stockNotice && <Toast onDismiss={() => setStockNotice('')}>{stockNotice}</Toast>}
                 {inventory && stockEdit && <Suspense fallback={null}><InventoryEditor live={live} pharmacies={pharmacyOptions} edit={stockEdit} items={live ? scopedStock : stock.items} photos={stock.photos} activePharmacy={activePharmacy}
                     language={language} onSave={saveStock} onClose={() => setStockEdit(null)} /></Suspense>}
             </div>}

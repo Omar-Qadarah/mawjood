@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import { catalogVisibilities, componentStrength, localized, medicineForm, medicineName, medicinePolicy, medicineStrength, packageLabel, visibility } from './medicineDisplay.js';
@@ -64,8 +65,8 @@ export default function AdminMedicineDetails({ id, row, result, language, expand
         </header>
         <div className="admin-review-detail-body" aria-busy={result.loading || undefined}>
             {result.loading && <p role="status">{t('جارٍ تحميل تفاصيل الدواء…', 'Loading details…')}</p>}
-            {result.error && <div role="alert">
-                <p>{result.error.status === 404 ? t('هذا الدواء غير متاح.', 'This medicine is unavailable.') : t('تعذّر تحميل التفاصيل.', 'Could not load details.')}</p>
+            {result.error && <div>
+                {result.error.status === 404 ? <p role="alert">{t('هذا الدواء غير متاح.', 'This medicine is unavailable.')}</p> : <Toast error>{t('تعذّر تحميل التفاصيل.', 'Could not load details.')}</Toast>}
                 {result.error.status !== 404 && <button type="button" className="admin-outline" onClick={onRetry}>{t('إعادة المحاولة', 'Try again')}</button>}
             </div>}
             {item && <>

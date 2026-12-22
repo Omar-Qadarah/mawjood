@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { governorates as reviewGovernorates } from '../admin-dashboard/dashboardConfig.js';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
@@ -164,8 +165,8 @@ export default function ReviewRequests({ language, header, governorate, onClearG
                 <div className="admin-review-columns" aria-hidden="true"><span>{labels.request}</span><span>{labels.type}</span><span>{labels.submitted}</span></div>
                 <div className="admin-review-rows" ref={rows} aria-busy={!list}>
                     {!list && <p className="admin-review-empty" role="status">{labels.loading}</p>}
-                    {list?.error && <div className="admin-review-empty" role="alert">
-                        <p>{loadError(list.error, 'loadError')}</p>
+                    {list?.error && <div className="admin-review-empty">
+                        <Toast error>{loadError(list.error, 'loadError')}</Toast>
                         <button type="button" className="admin-outline" onClick={() => setRevision(previous => previous + 1)}>{labels.retry}</button>
                     </div>}
                     {list?.data?.data.map(row => (

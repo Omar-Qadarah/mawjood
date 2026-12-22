@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import { displayEmail } from '../../displayEmail.js';
 import { useEffect, useState } from 'react';
 import AdminPharmacyReviewSummary from './AdminPharmacyReviewSummary.jsx';
@@ -83,8 +84,8 @@ export default function AdminPharmacyDetails({ id, row, result, language, expand
         </header>
         <div className="admin-review-detail-body" aria-busy={result.loading || undefined}>
             {result.loading && <p role="status">{t('جارٍ تحميل تفاصيل الصيدلية…', 'Loading pharmacy details…')}</p>}
-            {result.error && <div role="alert">
-                <p>{result.error.status === 404 ? t('هذه الصيدلية غير متاحة.', 'This pharmacy is unavailable.') : t('تعذّر تحميل التفاصيل.', 'Could not load pharmacy details.')}</p>
+            {result.error && <div>
+                {result.error.status === 404 ? <p role="alert">{t('هذه الصيدلية غير متاحة.', 'This pharmacy is unavailable.')}</p> : <Toast error>{t('تعذّر تحميل التفاصيل.', 'Could not load pharmacy details.')}</Toast>}
                 {result.error.status !== 404 && <button type="button" className="admin-outline" onClick={onRetry}>{t('إعادة المحاولة', 'Try again')}</button>}
             </div>}
             {pharmacy && <>
@@ -122,8 +123,8 @@ export default function AdminPharmacyDetails({ id, row, result, language, expand
             review={review ?? { status: 'pending' }} labels={labels} date={date} busy={deciding}
             error={labels[actionError]} canReject={Boolean(review)} onDecide={saveDecision} confirmation={confirmation} />}
         {pharmacy?.status === 'active' && (approved || actionError) && <div className="admin-review-actions">
-            {approved && <p role="status">{t('تم قبول الصيدلية.', 'Pharmacy approved.')}</p>}
-            {actionError && <p role="alert">{labels[actionError]}</p>}
+            {approved && <Toast>{t('تم قبول الصيدلية.', 'Pharmacy approved.')}</Toast>}
+            {actionError && <Toast error>{labels[actionError]}</Toast>}
         </div>}
     </aside>;
 }

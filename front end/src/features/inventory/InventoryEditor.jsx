@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import ReservationDateFilter from '../../components/fields/ReservationDateFilter.jsx';
@@ -138,7 +139,7 @@ export default function InventoryEditor({ live, pharmacies, edit, items, photos,
                             .map(row => <option key={row.id} value={row.id}>{row.name[language]} · {row.pack[language]}</option>)}
                     </select></label>
                     {price}
-                    {catalog.error && <p role="alert">{t('تعذّر تحميل الكتالوج.', 'Unable to load the catalog.')}</p>}
+                    {catalog.error && <Toast error>{t('تعذّر تحميل الكتالوج.', 'Unable to load the catalog.')}</Toast>}
                 </div>
                 <h3>{t('أول دفعة', 'First batch')}</h3>
             </>}
@@ -163,7 +164,7 @@ export default function InventoryEditor({ live, pharmacies, edit, items, photos,
                 <label className="owner-stock-upload">{t('اختر صورة', 'Choose photo')}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={choosePhoto} /></label>
             </>}
             {kind === 'delete-photo' && <p>{t('تحذف صورة الدواء؟', 'Delete this medicine photo?')}</p>}
-            {error && <p role="alert">{error}</p>}
+            {error && <Toast error onDismiss={() => setError('')}>{error}</Toast>}
             <div className="owner-stock-form-actions">
                 <button type="submit" className="owner-today-primary" disabled={saving || reading || kind === 'photo' && !photo}>
                     {isNew ? t('إضافة للمخزون', 'Add to inventory') : kind === 'delete-photo' ? t('حذف الصورة', 'Delete photo') : t('حفظ', 'Save')}

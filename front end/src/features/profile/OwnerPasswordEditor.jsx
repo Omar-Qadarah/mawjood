@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import { useId, useState } from 'react';
 import { updatePassword } from '../../services/profile.js';
 import { useNewPassword } from '../../admin/NewPasswordFields.jsx';
@@ -53,7 +54,7 @@ export default function OwnerPasswordEditor({ language, onClose, onSaved, owner 
                     disabled={busy} aria-invalid={error === 'match' || undefined} onChange={event => { setConfirmation(event.target.value); setError(null); }} />
             </label>
             <small id={helpId}>{t('٨ أحرف على الأقل، مع حرف كبير وصغير ورقم ورمز. الحد الأقصى ٧٢ بايت.', 'At least 8 characters with uppercase, lowercase, a number and a symbol. Maximum 72 bytes.')}</small>
-            {error && <p className="owner-profile-error" role="alert">{messages[error]}</p>}
+            {error && <Toast error onDismiss={() => setError(null)}>{messages[error]}</Toast>}
             <button type="submit" className="owner-profile-primary owner-profile-submit" disabled={busy}>
                 {busy ? t('جارٍ تغيير كلمة السر…', 'Changing…') : t('تغيير كلمة السر', 'Change password')}
             </button>

@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import OwnerTable, { normalizeTableText, ownerTableDefaults } from '../../components/table/OwnerTable.jsx';
 import { directory, insuranceCompanies, pharmacyDetails, savePharmacy, suggestInsurer } from './pharmacyApi.js';
@@ -117,9 +118,9 @@ export default function OwnerPharmacies({ language, theme, pharmacyId, onOpen, o
     return <div className={`owner-today owner-my-pharmacies${pharmacyId ? ' managed-pharmacy' : ''}`} data-screen="my-pharmacies">
         <section className={pharmacyId ? 'managed-page' : 'owner-today-list managed-directory'}>
             <header className="managed-heading"><h2 title={title}>{title}</h2>{buttons}</header>
-            {notice && <p className="managed-request" role="status">{t('أُرسل الطلب إلى مسؤول النظام للمراجعة.', 'The request was sent for admin review.')}</p>}
+            {notice && <Toast>{t('أُرسل الطلب إلى مسؤول النظام للمراجعة.', 'The request was sent for admin review.')}</Toast>}
             {!loaded && <div className="managed-skeleton" aria-label={t('جارٍ تحميل الصيدليات','Loading pharmacies')} role="status"><span /><span /><span /></div>}
-            {failed && <p className="managed-request" role="alert">{t('تعذّر تحميل الصيدليات.', 'Pharmacies could not be loaded.')}
+            {failed && <p className="managed-request"><Toast error>{t('تعذّر تحميل الصيدليات.', 'Pharmacies could not be loaded.')}</Toast>
                 <button type="button" className="today-outline" onClick={refresh}>{t('إعادة المحاولة','Try again')}</button></p>}
             {pharmacyId ? selected && <Suspense fallback={<div className="managed-skeleton" aria-busy="true" />}><Details language={language} details={selected} companies={companies}
                 onEdit={() => setEditing('edit')} onRefresh={refresh} onSuggest={async (name,id) => { await suggestInsurer(pharmacyId,name,id); setRevision(value => value+1); }} /></Suspense>
@@ -156,8 +157,8 @@ export default function OwnerPharmacies({ language, theme, pharmacyId, onOpen, o
                         </button>} />}
                 </>}
         </section>
-        {editing && companyResult?.error && <div className="managed-request" role="alert">
-            {t('تعذّر تحميل شركات التأمين.', 'Insurance companies could not be loaded.')}
+        {editing && companyResult?.error && <div className="managed-request">
+            <Toast error>{t('تعذّر تحميل شركات التأمين.', 'Insurance companies could not be loaded.')}</Toast>
             <button type="button" className="today-outline" onClick={() => { setCompanies(null); setRevision(value => value+1); }}>{t('إعادة المحاولة','Try again')}</button>
             <button type="button" className="today-outline" onClick={() => setEditing('')}>{t('إغلاق','Close')}</button>
         </div>}

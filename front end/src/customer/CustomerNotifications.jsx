@@ -1,3 +1,4 @@
+import Toast from '../components/Toast.jsx';
 import { useNavigate } from 'react-router';
 import { useEffect, useRef, useState } from 'react';
 import { importLegacyNotificationState, listCustomerNotifications, updateCustomerNotifications } from '../services/customerNotifications';
@@ -11,8 +12,9 @@ const labels = {
     cancelled: ['أُلغي الحجز', 'Reservation cancelled'],
     expired: ['انتهت مهلة الحجز', 'Reservation expired'],
     pickup_reminder: ['اقترب آخر موعد للاستلام', 'Pickup deadline approaching'],
-    paid: ['تم الدفع والحجز جاهز للاستلام', 'Payment complete · ready for pickup'],
+    paid: ['تم تأكيد الدفع', 'Payment confirmed'],
     payment_failed: ['فشل الدفع', 'Payment failed'],
+    refund_review: ['الاسترداد يحتاج متابعة', 'Refund needs review'],
     refunded: ['استُردّ مبلغ الحجز', 'Reservation payment refunded'],
 };
 const rejectionReasons = {
@@ -155,8 +157,8 @@ export default function CustomerNotifications({ language, accountId, open, onCou
                 {t('حذف الكل', 'Clear all')}
             </button>
         </div>
-        {error && <div role="alert"><p>{error === 'load' ? t('تعذّر تحميل الإشعارات.', 'Could not load notifications.')
-            : t('تعذّر تحديث الإشعار.', 'Could not update the notification.')}</p>
+        {error && <div><Toast error>{error === 'load' ? t('تعذّر تحميل الإشعارات.', 'Could not load notifications.')
+            : t('تعذّر تحديث الإشعار.', 'Could not update the notification.')}</Toast>
             <button type="button" onClick={() => retry(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></div>}
         {!accountId ? <p>{t('سجّل الدخول لعرض إشعارات حجوزاتك.', 'Sign in to see reservation notifications.')}</p>
             : !result && !error ? <p role="status">{t('جارٍ التحميل…', 'Loading…')}</p>

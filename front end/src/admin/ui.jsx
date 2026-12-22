@@ -1,3 +1,4 @@
+import Toast from '../components/Toast.jsx';
 import { Children, cloneElement, useEffect, useId, useRef, useState } from 'react';
 import logo from './mawjood-logo.png';
 
@@ -124,28 +125,25 @@ export function RowActions({ rowName, children }) {
 export function CopyableValue({ value, copyLabel, children }) {
     const [feedback, setFeedback] = useState(null);
     const request = useRef(0);
-    const copied = feedback?.message === 'Copied';
+    const copied = feedback?.copied;
 
-    useEffect(() => {
-        if (feedback?.message !== 'Copied') return;
-        const timer = window.setTimeout(() => setFeedback(null), 2000);
-        return () => window.clearTimeout(timer);
-    }, [feedback]);
 
     if (!value) return '—';
 
     async function copyValue(event) {
         const button = event.currentTarget;
         const attempt = ++request.current;
-        let message;
+        const arabic = button.closest("[lang]")?.lang.startsWith("ar");
+        let success = false;
         try {
             await navigator.clipboard.writeText(value);
-            message = 'Copied';
+            success = true;
         } catch {
-            message = 'Couldn’t copy';
+            success = false;
         }
+        const message = success ? (arabic ? 'تم النسخ' : 'Copied') : (arabic ? 'تعذّر النسخ' : 'Couldn’t copy');
 
-        if (attempt === request.current && button.isConnected) setFeedback({ message });
+        if (attempt === request.current && button.isConnected) setFeedback({ message, copied: success });
     }
 
     return <span className="copyable-value">
@@ -154,7 +152,7 @@ export function CopyableValue({ value, copyLabel, children }) {
             title={copyLabel} onClick={copyValue}>
             <Icon name={copied ? 'check' : 'copy'} size={18} />
         </button>
-        <span className="copy-value-feedback" role="status">{feedback?.message}</span>
+        {feedback && <Toast key={request.current} error={!copied} onDismiss={() => setFeedback(null)}>{feedback.message}</Toast>}
     </span>;
 }
 
@@ -205,8 +203,8 @@ export function Field({ label, wide, children }) {
     return <label className={wide ? 'field wide' : 'field'}><span>{label}</span>{children}</label>;
 }
 
-export function Notice({ error, children }) {
-    return children ? <p className={'notice' + (error ? ' error' : '')} role={error ? 'alert' : 'status'}>{children}</p> : null;
+export function Notice({ error, children, onDismiss }) {
+    return <Toast error={error} onDismiss={onDismiss}>{children}</Toast>;
 }
 
 export function Details({ values }) {

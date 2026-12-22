@@ -36,6 +36,7 @@ function reservation(row) {
     const documents = row.pickup_documents_required ? Object.fromEntries(Object.entries(documentUrls).map(([kind, url]) => [kind, url ? 'received' : 'missing'])) : null;
     return { id: row.id, code: row.code, pharmacyId: row.pharmacy.id, state: row.status, minutes,
         pickup: localized(time(0), time(1)), pickupMinutes: pickupTime?.getTime() ?? 0,
+        pickupCodeLocked: Boolean(row.pickup_code_locked),
         responseDeadline: row.response_deadline, pickupDeadline: row.pickup_deadline,
         priorityDocuments: row.priority_documents, heldQuantity: row.held_quantity,
         region: row.governorate, dateKey: ammanDate(row.created_at), pickupDate: ammanDate(row.pickup_deadline),

@@ -1,3 +1,4 @@
+import Toast from '../../components/Toast.jsx';
 import { displayEmail } from '../../displayEmail.js';
 import { useEffect, useRef } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
@@ -62,8 +63,8 @@ export default function ReviewRequestDetails({ row, detail, loading, error, acti
             </header>
             <div className="admin-review-detail-body" aria-busy={loading}>
                 {loading && <p role="status">{labels.loading}</p>}
-                {error && <div role="alert">
-                    <p>{error}</p>
+                {error && <div>
+                    <Toast error>{error}</Toast>
                     <button type="button" className="admin-outline" onClick={onRetry}>{labels.retry}</button>
                 </div>}
                 {detail && <>
