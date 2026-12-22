@@ -40,7 +40,7 @@ class WarmDirectoryImages extends Command
             foreach (['cover', 'profile'] as $kind) {
                 $path = $pharmacy->photoPath($kind);
                 $prepareFile($path);
-                if ($static && preg_match('~\Adirectory-pharmacy-photos/(demo/)?(generated-)?[a-f0-9]{64}\.(jpg|png|webp)\z~', $path ?? '')) {
+                if ($static && preg_match('~\Adirectory-pharmacy-photos/(?:(?:demo/)?(?:generated-)?[a-f0-9]{64}\.(?:jpg|png|webp)|storefronts/[a-f0-9]{64}\.webp)\z~', $path ?? '')) {
                     $static->add($pharmacy->photoUrl($kind), BundledDirectoryImage::source($path));
                 }
             }
