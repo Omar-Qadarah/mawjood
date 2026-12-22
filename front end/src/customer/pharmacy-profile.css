@@ -50,6 +50,7 @@ body:has(#pharmacy-content) { background: var(--reference-tray); }
 .pharmacy-profile a.pharmacy-profile-phone { color: var(--reference-green); text-underline-offset: 3px; }
 .pharmacy-profile-insurance ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 6px 0 0; list-style: none; }
 .pharmacy-profile-insurance li { padding: 4px 8px; border-radius: 7px; background: var(--reference-tray); }
+.pharmacy-profile .pharmacy-profile-info-grid section > p { color: var(--reference-muted); }
 .pharmacy-profile-insurance p { padding-block-start: 7px; font-size: 13px; color: var(--reference-muted); }
 .pharmacy-profile-content { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(235px,1fr); align-items: start; gap: 16px; margin-block-start: 24px; }
 .pharmacy-profile-catalog { min-width: 0; scroll-margin-block-start: 76px; }
@@ -98,15 +99,15 @@ body:has(#pharmacy-content) { background: var(--reference-tray); }
 }
 .pharmacy-inventory-search .smart-medicine-query svg { flex: none; }
 .pharmacy-inventory-search input { min-width: 0; width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-size: 16px; }
-.pharmacy-inventory-filters { display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: thin; padding: 2px 2px 5px; }
-.pharmacy-inventory-filters > * { flex: none; }
+.pharmacy-inventory-filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 2px 2px 5px; }
+.pharmacy-inventory-filters > * { max-inline-size: 100%; }
 .pharmacy-inventory-filters label {
     display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding-inline: 8px; border: 1px solid var(--reference-edge);
     border-radius: 9px; background: var(--reference-page);
 }
 .pharmacy-inventory-filters input { accent-color: var(--reference-green); }
 .pharmacy-profile select { color: inherit; background: var(--reference-page); font: inherit; }
-.pharmacy-inventory-filters select { border: 0; }
+.pharmacy-inventory-filters select { border: 0; min-inline-size: 0; }
 .pharmacy-profile .pharmacy-inventory-count { margin-block: 5px 8px; font-size: 12px; color: var(--reference-muted); }
 .pharmacy-inventory-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
 .pharmacy-inventory-card {
@@ -175,4 +176,15 @@ body:has(#pharmacy-content) { background: var(--reference-tray); }
 @media (max-width: 410px) {
     .pharmacy-profile-heading h1 { font-size: clamp(25px,8vw,33px); }
     .pharmacy-profile-cover { height: clamp(185px,65vw,232px); }
+}
+
+@media (max-width: 760px) {
+    .pharmacy-profile-hero { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .pharmacy-profile-hero > * { grid-area: 1 / 1; }
+    .pharmacy-profile-heading { position: relative; inset: auto; align-self: start; padding: 16px; }
+    .pharmacy-profile-cover { height: auto; min-height: clamp(185px, 65vw, 263px); }
+    .pharmacy-profile-cover img { position: absolute; inset: 0; }
+    .pharmacy-profile-hero[data-cover=false] .pharmacy-profile-heading { padding-block-end: 80px; }
+    .pharmacy-profile-cover .reference-mark { align-self: end; margin: 0 0 14px; width: 52px; height: 52px; }
+    .pharmacy-inventory-filters label { min-height: 44px; }
 }
