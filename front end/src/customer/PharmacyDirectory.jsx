@@ -5,15 +5,12 @@ import DirectoryFilters from './DirectoryFilters.jsx';
 import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import { useEffect, useRef, useState } from 'react';
-import PublicImage from './PublicImage.jsx';
 import CustomerHomeFooter from '../components/auth/CustomerHomeFooter.jsx';
 import { cityLabel, regionLabel } from '../features/pharmacies/pharmacyData.js';
 import { searchPharmacies } from '../services/pharmacyDirectory';
-import { request } from '../services/laravel';
 import CustomerIcon from './CustomerIcon';
 import CustomerSearchAddress from './CustomerSearchAddress';
 import PharmacyDirectoryCard from './PharmacyDirectoryCard';
-import { directoryImage } from './directoryImage';
 import PharmacyDirectoryPagination from './PharmacyDirectoryPagination';
 import '../admin/admin.css';
 import './reservation.css';
@@ -22,7 +19,6 @@ import './medicine-directory.css';
 import './pharmacy-directory.css';
 
 const defaults = { governorate: '', city: '', search: '', open_now: false, sort: '' };
-const photoRegions = ['Irbid', 'Aqaba', 'Amman'];
 
 export default function PharmacyDirectory({ language, governorate }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
@@ -31,8 +27,6 @@ export default function PharmacyDirectory({ language, governorate }) {
     const [filters, setFilters] = useState({ ...defaults, governorate });
     const [input, setInput] = useState('');
     const [response, setResponse] = useState(null);
-    const [heroPhotos, setHeroPhotos] = useState({});
-    const [failedPhotos, setFailedPhotos] = useState([]);
     const [pin, setPin] = useState(null);
     const [ignoreSaved, setIgnoreSaved] = useState(initial.get('location') === 'none');
     const [page, setPage] = useState(1);
@@ -43,17 +37,6 @@ export default function PharmacyDirectory({ language, governorate }) {
     const heading = useRef(null);
     const destination = useNavigation().location;
     const leaving = Boolean(destination && destination.pathname !== '/pharmacy-directory');
-
-    useEffect(() => {
-        if (leaving) return;
-        const controller = new AbortController();
-        request('/customer/home', { signal: controller.signal }).then(({ data }) => {
-            if (!controller.signal.aborted) {
-                setHeroPhotos(Object.fromEntries(data.governorates.map(item => [item.id, item.photo_url])));
-            }
-        }).catch(() => {});
-        return () => controller.abort();
-    }, [leaving]);
 
     useEffect(() => {
         if (leaving) return;
@@ -98,17 +81,9 @@ export default function PharmacyDirectory({ language, governorate }) {
 
     return <>
         <main className="directory-page pharmacy-directory-page" aria-labelledby="directory-title">
-            <header className="directory-head">
-                <div className="pharmacy-mosaic" aria-hidden="true">
-                    {photoRegions.filter(region => heroPhotos[region] && !failedPhotos.includes(region)).map(region =>
-                        <PublicImage key={region} maxWidth={480} fetchPriority="high" src={directoryImage(heroPhotos[region])} alt="" decoding="async"
-                            onError={() => setFailedPhotos(current => [...current, region])} />
-                    )}
-                    <span><CustomerIcon name="pharmacy" /></span>
-                </div>
-                <div className="directory-intro">
+            <header className="pharmacy-storefront" lang={language}>
+                <div className="storefront-sign">
                     <h1 id="directory-title">{t('دليل الصيدليات', 'Pharmacies')}</h1>
-                    <p>{t('تصفّح الصيدليات وابحث بالاسم أو الحي.', 'Browse pharmacies and search by name or neighbourhood.')}</p>
                     <form className="directory-hero-search" role="search" onSubmit={submit}>
                         <div className="pharmacy-directory-query">
                             <CustomerIcon name="search" />
