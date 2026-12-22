@@ -1,3 +1,4 @@
+import { useNavigation } from 'react-router';
 import DirectoryFilters from './DirectoryFilters.jsx';
 import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
@@ -37,8 +38,11 @@ export default function PharmacyDirectory({ language, governorate }) {
     const [busy, setBusy] = useState(true);
     const [error, setError] = useState(false);
     const heading = useRef(null);
+    const destination = useNavigation().location;
+    const leaving = Boolean(destination && destination.pathname !== '/pharmacy-directory');
 
     useEffect(() => {
+        if (leaving) return;
         const controller = new AbortController();
         request('/customer/home', { signal: controller.signal }).then(({ data }) => {
             if (!controller.signal.aborted) {
@@ -46,9 +50,10 @@ export default function PharmacyDirectory({ language, governorate }) {
             }
         }).catch(() => {});
         return () => controller.abort();
-    }, []);
+    }, [leaving]);
 
     useEffect(() => {
+        if (leaving) return;
         const controller = new AbortController();
         setBusy(true);
         setError(false);
@@ -57,7 +62,7 @@ export default function PharmacyDirectory({ language, governorate }) {
             .catch(() => { if (!controller.signal.aborted) setError(true); })
             .finally(() => { if (!controller.signal.aborted) setBusy(false); });
         return () => controller.abort();
-    }, [filters, page, pin, ignoreSaved, retry]);
+    }, [filters, page, pin, ignoreSaved, retry, leaving]);
 
     function update(change) {
         setFilters(current => ({ ...current, ...change }));

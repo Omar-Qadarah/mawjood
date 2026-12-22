@@ -1,3 +1,4 @@
+import { listenForIntent } from './hoverPrefetch.js';
 import usePageTransition from './usePageTransition.js';
 import PageError from '../pages/ErrorPage.jsx';
 import Skeleton from '../components/Skeleton.jsx';
@@ -90,18 +91,24 @@ function Page({ Screen }) {
     return <Screen key={data.mode === 'reset' ? location.key + location.hash : key} {...data} />;
 }
 
+function routeForLink(link) {
+    if (!link || link.target || link.hasAttribute('download') || link.origin !== window.location.origin) return;
+    if (link.pathname.startsWith('/pharmacies/') && !/^\/pharmacies\/\d+$/.test(link.pathname)) return;
+    const requested = new URLSearchParams(link.search).get('lang');
+    if (requested && requested !== initialLanguage) return;
+    return matchRoutes(routes, link.pathname)?.[0].route.id;
+}
+
 function Navigation() {
     usePageTransition();
+    useLayoutEffect(() => listenForIntent(routeForLink), []);
     const navigation = useNavigation();
     const navigate = useNavigate();
     useLayoutEffect(() => {
         function follow(event) {
             if (event.defaultPrevented || event.button || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
             const link = event.target.closest('a[href]');
-            if (!link || link.target || link.hasAttribute('download') || link.origin !== window.location.origin) return;
-            if (!matchRoutes(routes, link.pathname) || (link.pathname.startsWith('/pharmacies/') && !/^\/pharmacies\/\d+$/.test(link.pathname))) return;
-            const requested = new URLSearchParams(link.search).get('lang');
-            if (requested && requested !== initialLanguage) return;
+            if (!routeForLink(link)) return;
             event.preventDefault();
             const from = window.location.pathname + window.location.search;
             navigate(link.pathname + link.search + link.hash, { state: link.pathname === '/reserve' ? { from } : null });

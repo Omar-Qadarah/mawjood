@@ -6,32 +6,35 @@ use Illuminate\Support\Facades\Vite;
 
 final class PageAssets
 {
-    /** Start fetching only the initial route's static dependencies alongside the router. */
-    public static function preloads(string $path): array
+    private const ROUTES = [
+        'HomePage' => ['/'],
+        'AboutPage' => ['/about'],
+        'PharmacyPartnerPage' => ['/for-pharmacies'],
+        'PharmacyDirectory' => ['/pharmacy-directory'],
+        'CustomerSearchPage' => ['/search'],
+        'OwnerPage' => ['/owner'],
+        'AdminPage' => ['/admin'],
+        'ReservationPage' => ['/reserve', '/medicine-directory', '/read-prescription', '/my-profile', '/my-reservations'],
+        'PharmacyProfile' => ['/pharmacies/:pharmacy'],
+        'AuthLayout' => ['/login', '/signup', '/forgot-password', '/admin/login', '/admin/forgot-password'],
+    ];
+
+    /** Share the initial route's manifest lookup with the browser's navigation hints. */
+    public static function navigation(string $path): array
     {
         $file = public_path('build/manifest.json');
         if (Vite::isRunningHot() || ! is_file($file)) {
-            return [];
+            return [[], []];
         }
 
-        $name = match ($path) {
-            '/' => 'HomePage',
-            '/about' => 'AboutPage',
-            '/for-pharmacies' => 'PharmacyPartnerPage',
-            '/pharmacy-directory' => 'PharmacyDirectory',
-            '/search' => 'CustomerSearchPage',
-            '/owner' => 'OwnerPage',
-            '/admin' => 'AdminPage',
-            '/reserve', '/medicine-directory', '/read-prescription', '/my-profile', '/my-reservations' => 'ReservationPage',
-            default => str_starts_with($path, '/pharmacies/') ? 'PharmacyProfile' : 'AuthLayout',
-        };
         $manifest = json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
         $entry = 'src/main.jsx';
-        foreach ($manifest[$entry]['dynamicImports'] ?? [] as $key) {
-            if (($manifest[$key]['name'] ?? null) !== $name) {
+        $groups = [];
+        foreach (array_unique($manifest[$entry]['dynamicImports'] ?? []) as $key) {
+            $name = $manifest[$key]['name'];
+            if (! isset(self::ROUTES[$name])) {
                 continue;
             }
-
             $assets = [];
             foreach ([$key, ...($manifest[$key]['imports'] ?? [])] as $dependency) {
                 if ($dependency === $entry) {
@@ -43,10 +46,34 @@ final class PageAssets
                     $assets[$style] = 'preload';
                 }
             }
-
-            return $assets;
+            $groups[$name] = $assets;
         }
 
-        return [];
+        $route = str_starts_with($path, '/pharmacies/') ? '/pharmacies/:pharmacy' : $path;
+        $initial = $groups['AuthLayout'] ?? [];
+        foreach (self::ROUTES as $name => $paths) {
+            if (in_array($route, $paths, true)) {
+                $initial = $groups[$name] ?? [];
+                break;
+            }
+        }
+
+        $files = $routes = [];
+        foreach ($groups as $name => $assets) {
+            // A small group already finishes alongside the page request.
+            if (count(array_diff_key($assets, $initial)) <= 3) {
+                continue;
+            }
+            $indexes = [];
+            foreach (array_diff_key($assets, $initial) as $asset => $_) {
+                $files[$asset] ??= count($files);
+                $indexes[] = $files[$asset];
+            }
+            foreach (self::ROUTES[$name] as $target) {
+                $routes[$target] = $indexes;
+            }
+        }
+
+        return [$initial, ['base' => asset('build').'/', 'files' => array_keys($files), 'routes' => $routes]];
     }
 }

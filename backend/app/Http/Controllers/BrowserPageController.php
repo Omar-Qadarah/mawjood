@@ -82,7 +82,7 @@ class BrowserPageController extends Controller
             'photo' => asset('images/customer/pharmacy-partner-pickup.jpg'),
         ];
 
-        $preloads = PageAssets::preloads($path);
+        [$preloads, $settings['navigationAssets']] = PageAssets::navigation($path);
 
         return response()->view('app', compact('data', 'settings', 'preloads') + $details, 200, $headers);
     }
