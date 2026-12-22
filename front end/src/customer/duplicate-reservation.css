@@ -1,0 +1,16 @@
+.duplicate-booking {
+    position: fixed; inset: 0; margin: auto; box-sizing: border-box;
+    width: min(460px, calc(100% - 24px)); max-height: calc(100dvh - 24px);
+    padding: 22px; border: 1px solid var(--reference-edge); border-radius: 18px;
+    background: var(--reference-page); color: var(--reference-text); text-align: start;
+}
+.duplicate-booking::backdrop { background: #0008; }
+.duplicate-booking h2 { font-size: 1.2rem; margin: 0; }
+.duplicate-booking p { margin: 12px 0 20px; line-height: 1.6; }
+.duplicate-booking form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.duplicate-booking :is(button, a) {
+    display: grid; place-items: center; flex: auto; min-height: 44px; padding: 8px 12px;
+    border: 1px solid var(--reference-edge); border-radius: 10px; font: inherit;
+    color: inherit; background: transparent; cursor: pointer; text-align: center;
+}
+.duplicate-booking button[value="repeat"] { flex-basis: 100%; background: #08764b; color: white; }

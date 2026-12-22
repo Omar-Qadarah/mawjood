@@ -1,3 +1,4 @@
+import Toast from '../components/Toast.jsx';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { language } from './reservationLocale';
 
@@ -59,7 +60,7 @@ export default function ReservationDraftDocument({ kind, label, file, onChange, 
             }}>{t('إزالة الصورة', 'Remove image')}</button>}
         </div>
         <input ref={input} hidden type="file" accept={formats.join(',')} data-draft-document={kind} aria-label={label} onChange={select} />
-        {error && <small className="draft-error" role="alert">{error}</small>}
+        {error && <Toast error onDismiss={() => setError('')}>{error}</Toast>}
         {file && preview && <button type="button" className="draft-thumbnail" aria-label={t('معاينة ', 'Preview ') + label}
             onClick={() => setViewing(true)}><img src={preview} alt="" /></button>}
         {viewing && preview && <div className="draft-viewer-shell">

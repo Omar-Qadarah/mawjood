@@ -1,3 +1,4 @@
+import Toast from '../components/Toast.jsx';
 import SmartMedicineButton from './SmartMedicineButton.jsx';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
@@ -37,6 +38,7 @@ function newReservationKey() {
 
 function ReservationPage({ prescriptionPage }) {
     const navigate = useNavigate();
+    const { submitReservation, duplicateDialog } = useReservationSubmission();
     const [startingQuery] = useState(() => new URLSearchParams(location.search));
     const startingReservation = startingQuery.get('reservation');
     const resumeId = prescriptionPage ? startingQuery.get('continue_from') : null;
@@ -66,6 +68,7 @@ function ReservationPage({ prescriptionPage }) {
     const [pickupDocumentId, setPickupDocumentId] = useState(null);
     const [loadingResume, setLoadingResume] = useState(Boolean(resumeId));
     const [review, setReview] = useState(null);
+    const [sent, setSent] = useState(false);
     const [reservation, setReservation] = useState(null);
     const [pickupCode, setPickupCode] = useState(null);
     const [busy, setBusy] = useState(false);
@@ -177,6 +180,7 @@ function ReservationPage({ prescriptionPage }) {
         try {
             await action();
         } catch (exception) {
+            if (['reservation_match_changed', 'reservation_total_changed', 'reservation_stock_changed'].includes(exception.code)) setReview(null);
             setError(exception.message);
         } finally {
             running.current = false;
@@ -277,9 +281,10 @@ function ReservationPage({ prescriptionPage }) {
     const pharmacyName = (arabic ? pharmacy?.name_ar || pharmacy?.name_en : pharmacy?.name_en) ?? '';
 
     if (persistedDraft && !reservation) return <main className="reservation-draft-page">
+        {duplicateDialog}
         {user === undefined ? <p role="status">{draftsCopy.loading}</p> : user?.portal === 'customer' &&
             <Suspense fallback={<p role="status">{draftsCopy.loading}</p>}>
-                <ReservationDraftDialog pharmacyId={cardSelection.pharmacy} {...{ cart, unavailable, updateCart, loadingSelection, selectionUnavailable, error }}
+                <ReservationDraftDialog submitReservation={submitReservation} pharmacyId={cardSelection.pharmacy} {...{ cart, unavailable, updateCart, loadingSelection, selectionUnavailable, error }}
                     onSent={data => {
                         try { saveReservationDraft(cardSelection.pharmacy, '', []); }
                         catch {
@@ -287,13 +292,14 @@ function ReservationPage({ prescriptionPage }) {
                             showReservation(data);
                             return;
                         }
-                        return navigate(historyUrl, { replace: true });
+                        return navigate(historyUrl, { replace: true, state: { reservationSent: data.status === 'pending' } });
                     }} />
             </Suspense>}
     </main>;
 
     return <main className={'reservation-page' + (medicineSearchPage ? ' medicine-search-page' : '') + (prescriptionPage ? ' prescription-page' : '')
         + (dedicatedBooking ? ' reservation-booking-page' : '')}>
+        {duplicateDialog}
         {dedicatedBooking ? <header className="reservation-booking-header">
             <div className="reservation-booking-nav">
                 <a href={(cardSelection && !selectionUnavailable && !reservation ? '/pharmacies/' + cardSelection.pharmacy : '/reserve') + '?lang=' + language}>
@@ -301,6 +307,7 @@ function ReservationPage({ prescriptionPage }) {
                 </a>
                 <a href={historyUrl}>{draftsCopy.history}</a>
             </div>
+            {sent && <Toast onDismiss={() => setSent(false)}>{tr('تم إرسال طلب الحجز.', 'Reservation request sent.')}</Toast>}
             <h1>{reservation?.receipt ? (arabic ? 'إيصال الاستلام' : 'Pickup receipt') : reservation || startingReservation ? (arabic ? 'تفاصيل الحجز' : 'Reservation details') : persistedDraft ? draftsCopy.title : (arabic ? 'حجز دواء' : 'Reserve medicine')}</h1>
         </header> : !medicineSearchPage && <header>
             {!prescriptionPage && <a href="/" className="reservation-brand">Mawjood</a>}
@@ -433,13 +440,15 @@ function ReservationPage({ prescriptionPage }) {
                                     prescriptionId = documents.id;
                                     setPickupDocumentId(prescriptionId);
                                 }
-                                const { data } = await createReservation({
+                                const response = await submitReservation({
                                     ...(review.pickup_documents_required && prescriptionId && { prescription_id: prescriptionId }),
                                     ...payload(), idempotency_key: key, expected_total: review.total, expected_currency: review.currency,
                                     ...(prescriptionPage && { remaining_items: remainingItems, continued_from_reservation_id: continuedFromId,
                                         ...(continuedFromId && { continuation_version: continuationVersion }), }),
                                 });
-                                showReservation(data);
+                                if (!response) return;
+                                setSent(response.data.status === 'pending');
+                                showReservation(response.data);
                             });
                         } else {
                             run(async () => setReview((await quoteReservation(payload())).data));

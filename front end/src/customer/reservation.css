@@ -69,32 +69,7 @@
     margin-block: clamp(1rem, 4vw, 3rem);
     gap: 1.25rem;
 }
-.reservation-draft-notifications {
-    position: fixed;
-    inset: auto 1rem calc(1rem + env(safe-area-inset-bottom));
-    z-index: 30;
-    display: flex;
-    justify-content: flex-end;
-    pointer-events: none;
-}
-.reservation-draft-notice {
-    display: flex;
-    align-items: center;
-    gap: .75rem;
-    max-width: 100%;
-    padding: .75rem;
-    border: 1px solid #b8dcd8;
-    border-radius: .75rem;
-    background: #fff;
-    color: #11534f;
-    box-shadow: 0 .4rem 1.5rem #12334a24;
-    pointer-events: auto;
-}
-.reservation-draft-notice.is-error,
 .reservation-draft-unavailable h2 { color: #9b2431; }
-.reservation-draft-notice p { margin: 0; }
-.reservation-draft-notice a { color: inherit; text-decoration: underline; }
-.reservation-draft-notice > svg { flex: none; }
 .reservation-draft-list { margin-block-end: 1.5rem; }
 .reservation-draft-list h3 { margin: 0; }
 .reservation-draft-unavailable { margin-block-end: 1rem; }
