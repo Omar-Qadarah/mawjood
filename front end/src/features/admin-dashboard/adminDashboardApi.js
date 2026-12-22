@@ -3,6 +3,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { request } from '../../services/laravel.js';
 import { dashboardQuery } from './dashboardConfig.js';
 
+// A fresh observation time alone does not change any displayed metric.
+function visibleSummary(data) {
+    return JSON.stringify(data, (key, value) => key === 'as_of' ? undefined : value);
+}
+
 export default function useAdminDashboard(governorate, period, revision) {
     const query = useMemo(() => dashboardQuery(governorate, period), [governorate, period, revision]);
     const [result, setResult] = useState(null);
@@ -16,7 +21,7 @@ export default function useAdminDashboard(governorate, period, revision) {
 
     useLiveRead('dashboard', result?.query === query, query,
         signal => request('/admin/dashboard/summary', { query, signal }), data => {
-            if (JSON.stringify(data) !== JSON.stringify(result.data)) setResult({ query, data });
+            if (visibleSummary(data) !== visibleSummary(result.data)) setResult({ query, data });
         });
 
     return result?.query === query ? result : { loading: true };

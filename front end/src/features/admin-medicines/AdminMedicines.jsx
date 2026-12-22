@@ -47,7 +47,7 @@ export default function AdminMedicines({ language, header, filters, updateFilter
         id: id || '', page: page === 1 ? '' : page, per_page: size === 10 ? '' : size };
 
     const query = useMemo(() => ({
-        search: savedSearch || undefined, catalog_visibility: catalog || undefined, form_group: form || undefined,
+        view: 'table', search: savedSearch || undefined, catalog_visibility: catalog || undefined, form_group: form || undefined,
         sort: sort === 'name' && language === 'ar' ? 'name_ar' : sort || undefined,
         direction: direction || undefined, page, per_page: size,
     }), [savedSearch, catalog, form, sort, direction, language, page, size]);

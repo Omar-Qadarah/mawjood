@@ -34,6 +34,7 @@ class MedicineController extends Controller
             'name' => ['sometimes', 'string', 'max:100'],
             'catalog_status' => ['nullable', 'string', 'max:20'],
             'catalog_visibility' => ['nullable', 'in:listed,unlisted'],
+            'view' => ['sometimes', 'in:table'],
             'form_group' => ['nullable', 'in:tablet,capsule,liquid,other'],
         ]);
         $medicines = Medicine::with([
@@ -76,8 +77,17 @@ class MedicineController extends Controller
             'price' => 'official_price',
         ]);
 
-        return MedicineResource::collection($medicines->orderBy('name_en')->orderBy('id')->paginate(AdminPageSize::fromRequest($request, 10))->withQueryString())
-            ->additional(['meta' => ['catalog_statuses' => Medicine::query()->distinct()->orderBy('catalog_status')->pluck('catalog_status')]]);
+        $compact = ($filters['view'] ?? null) === 'table';
+        if ($compact) {
+            $medicines->select(['id', 'name_en', 'name_ar', 'strength_text', 'pack_size', 'pack_unit', 'catalog_status']);
+        }
+        $page = $medicines->orderBy('name_en')->orderBy('id')
+            ->paginate(AdminPageSize::fromRequest($request, 10))->withQueryString();
+        $rows = MedicineResource::collection($page);
+
+        return $compact ? $rows : $rows->additional([
+            'meta' => ['catalog_statuses' => Medicine::query()->distinct()->orderBy('catalog_status')->pluck('catalog_status')],
+        ]);
     }
 
     public function show(Medicine $medicine): MedicineResource

@@ -70,9 +70,16 @@ export default function AdminReservations({ language, header, filters, updateFil
         sort: sort === 'pharmacy' && language === 'ar' ? 'pharmacy_ar' : sort || undefined,
         direction: direction || undefined, page, per_page: size,
     }), [scope, today, day, bookers, customerId, sort, direction, language, page, size]);
-    const sites = useAdminResource('/admin/pharmacy-sites', undefined, siteRevision);
     const list = useAdminResource(endpoint, query, listRevision);
     const detail = useAdminResource(id && !bookers ? endpoint + '/' + id : null, undefined, detailRevision);
+    // Prioritize the rows and skip the secondary lookup on a quick departure.
+    const [loadSites, setLoadSites] = useState(Boolean(pharmacyId));
+    useEffect(() => {
+        if (loadSites || list.loading) return;
+        const timer = setTimeout(() => setLoadSites(true), 180);
+        return () => clearTimeout(timer);
+    }, [loadSites, list.loading]);
+    const sites = useAdminResource(loadSites || pharmacyId ? '/admin/pharmacy-sites?view=options' : null, undefined, siteRevision);
     const items = list.data?.data ?? [];
     const pharmacyRows = sites.data?.data ?? [];
     const pharmacies = pharmacyRows.filter(item => !governorate || item.governorate === governorate);

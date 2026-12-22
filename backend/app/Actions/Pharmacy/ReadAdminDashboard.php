@@ -38,34 +38,38 @@ final class ReadAdminDashboard
         $created = AmmanDates::filter(clone $reservations, 'reservations.created_at', $window);
         $pickedUp = AmmanDates::filter((clone $reservations)->where('reservations.status', $completed), 'reservations.status_changed_at', $window);
         $registered = AmmanDates::filter(clone $pharmacies, 'pharmacies.created_at', $window);
-        $revenue = $this->revenue($pickedUp);
-        $bookedCount = (clone $created)->count();
-        $bookedCompleted = (clone $created)->where('reservations.status', $completed)
-            ->where('reservations.status_changed_at', '<=', $asOf)->count();
+        $cohort = (clone $created)->selectRaw('COUNT(*) AS total, COUNT(DISTINCT reservations.user_id) AS customers,
+            COUNT(CASE WHEN reservations.status = ? AND reservations.status_changed_at <= ? THEN 1 END) AS completed',
+            [$completed, $asOf])->toBase()->first();
+        $bookedCount = (int) $cohort->total;
+        $bookedCompleted = (int) $cohort->completed;
+        $pickups = (clone $pickedUp)->selectRaw('COUNT(*) AS total,
+            SUM(CASE WHEN pricing_currency = ? THEN service_fee END) AS fees', ['JOD'])->toBase()->first();
+        $series = $this->series($from, $to, $registered, $created, $pickedUp);
 
-        $regionalPharmacies = Pharmacy::query()->whereNotNull('governorate')
+        $regionalPharmacies = Pharmacy::query()
             ->selectRaw('governorate, COUNT(*) AS total, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS active', [$active])
-            ->groupBy('governorate')->get()->keyBy('governorate');
+            ->groupBy('governorate')->toBase()->get()->keyBy('governorate');
         $regionalCompleted = AmmanDates::filter(Reservation::query()->where('reservations.status', $completed),
             'reservations.status_changed_at', $window)
             ->join('pharmacies', 'pharmacies.id', '=', 'reservations.pharmacy_id')
             ->whereNotNull('pharmacies.governorate')
             ->selectRaw('pharmacies.governorate, COUNT(*) AS total, SUM(CASE WHEN reservations.pricing_currency = ? THEN reservations.service_fee END) AS fees', ['JOD'])
-            ->groupBy('pharmacies.governorate')->get()->keyBy('governorate');
+            ->groupBy('pharmacies.governorate')->toBase()->get()->keyBy('governorate');
 
         return [
             'scope' => $window + ['governorate' => $governorate, 'timezone' => AmmanDates::ZONE, 'as_of' => $asOf->toISOString()],
             'metrics' => [
                 'pending_review_requests' => (clone $reviews)->count(),
-                'active_pharmacies' => (clone $pharmacies)->where('status', $active)->count(),
-                'new_pharmacies' => (clone $registered)->count(),
+                'active_pharmacies' => ($governorate === null ? (int) $regionalPharmacies->sum('active') : (int) ($regionalPharmacies->get($governorate)?->active ?? 0)),
+                'new_pharmacies' => array_sum(array_column($series, 'new_pharmacies')),
                 'created_reservations' => $bookedCount,
-                'completed_reservations' => (clone $pickedUp)->count(),
-                'reserving_customers' => (clone $created)->distinct()->count('reservations.user_id'),
+                'completed_reservations' => (int) $pickups->total,
+                'reserving_customers' => (int) $cohort->customers,
                 'upcoming_reservations' => (clone $reservations)->nearingDeadline($asOf)->count(),
-                'service_fee_revenue' => $revenue,
+                'service_fee_revenue' => $this->money($pickups->fees),
             ],
-            'series' => $this->series($from, $to, $registered, $created, $pickedUp),
+            'series' => $series,
             'series_granularity' => $allTime ? 'month' : 'day',
             'booking_cohort' => ['completed' => $bookedCompleted, 'other' => $bookedCount - $bookedCompleted],
             'regions' => collect(array_keys(config('jordan')))->mapWithKeys(function (string $region) use ($regionalPharmacies, $regionalCompleted) {
@@ -122,13 +126,7 @@ final class ReadAdminDashboard
             $result->withSalesTotals()->selectRaw('SUM(CASE WHEN pricing_currency = ? THEN service_fee END) AS fees', ['JOD']);
         }
 
-        return $result->groupBy('day_key')->get()->keyBy('day_key');
-    }
-
-    private function revenue(Builder $pickedUp): string
-    {
-        return $this->money((clone $pickedUp)->where('pricing_currency', 'JOD')
-            ->selectRaw('SUM(service_fee) AS fees')->first()->fees);
+        return $result->groupBy('day_key')->toBase()->get()->keyBy('day_key');
     }
 
     private function money(string|int|float|null $value): string

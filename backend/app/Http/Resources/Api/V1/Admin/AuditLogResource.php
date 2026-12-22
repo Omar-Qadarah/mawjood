@@ -21,7 +21,9 @@ class AuditLogResource extends JsonResource
         $legacy = $this->action === AuditLog::UPDATED_WITHOUT_ACTOR;
         $action = $legacy ? 'pharmacy.updated' : $this->action;
         $details = $request->routeIs('api.v1.admin.activity-log.show');
-        $names = fn ($field) => $this->new_values[$field] ?? $this->old_values[$field] ?? null;
+        $after = $this->new_values;
+        $before = $this->old_values;
+        $names = fn ($field) => $after[$field] ?? $before[$field] ?? null;
         $nameEn = $names('name_en') ?? $names('name');
         $nameAr = $names('name_ar');
         $pharmacy = $this->relationLoaded('pharmacy') ? $this->pharmacy : null;
@@ -39,9 +41,9 @@ class AuditLogResource extends JsonResource
             'subject_available' => $details ? $this->available() : $pharmacy !== null,
             'actor' => $this->actor?->name ?? ($legacy ? 'Actor not recorded' : 'System'),
             'actor_type' => $actorType,
-            'status' => $this->subject_type === Pharmacy::class ? ($this->new_values['status'] ?? null) : null,
+            'status' => $this->subject_type === Pharmacy::class ? ($after['status'] ?? null) : null,
             'customer_cancellation_reason' => $this->when($this->action === 'reservation.cancelled',
-                fn () => $this->new_values['customer_cancellation_reason'] ?? null),
+                fn () => $after['customer_cancellation_reason'] ?? null),
             'created_at' => $this->created_at,
             'changes' => $this->when($details, fn () => AuditActivity::changes($this->resource)),
         ];

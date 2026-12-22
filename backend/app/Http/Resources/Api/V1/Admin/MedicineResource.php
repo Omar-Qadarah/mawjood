@@ -10,6 +10,16 @@ class MedicineResource extends JsonResource
 {
     public function toArray(Request $request): array
     {
+        if ($request->routeIs('api.v1.admin.medicines.index') && $request->query('view') === 'table') {
+            return [
+                ...$this->resource->only(['id', 'name_en', 'name_ar', 'strength_text', 'pack_size', 'pack_unit', 'catalog_status']),
+                'ingredients' => $this->ingredients->map(fn ($component) => [
+                    ...$component->only(['strength_value', 'strength_unit', 'per_value', 'per_unit']),
+                    ...$component->activeIngredient->only(['name_en', 'name_ar']),
+                ]),
+            ];
+        }
+
         return [
             'id' => $this->id,
             'name_en' => $this->name_en,

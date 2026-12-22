@@ -21,11 +21,16 @@ class AdminMedicineCatalogTest extends TestCase
         $this->seed(DemoMedicineSeeder::class);
         $this->actingAs($this->admin(), 'web');
 
+        $compact = $this->getJson(self::ENDPOINT.'?view=table')->assertOk()
+            ->assertJsonCount(10, 'data')->assertJsonMissingPath('meta.catalog_statuses')
+            ->assertJsonMissingPath('data.0.official_price')
+            ->assertJsonStructure(['data' => [['name_en', 'name_ar', 'pack_size', 'ingredients' => [['name_ar', 'strength_value', 'per_unit']]]]]);
         $first = $this->getJson(self::ENDPOINT)->assertOk()
             ->assertJsonCount(10, 'data')
             ->assertJsonPath('meta.current_page', 1)
             ->assertJsonPath('meta.total', 20)
             ->assertJsonStructure(['data' => [['ingredients' => [['name_en', 'strength_value', 'strength_unit']], 'official_price', 'currency']]]);
+        $this->assertSame(array_column($first->json('data'), 'id'), array_column($compact->json('data'), 'id'));
         $second = $this->getJson(self::ENDPOINT.'?page=2')->assertOk()
             ->assertJsonCount(10, 'data')
             ->assertJsonPath('meta.current_page', 2);
