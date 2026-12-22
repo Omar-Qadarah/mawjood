@@ -23,7 +23,9 @@ class CompleteReservationAction
             $now = now();
             abort_unless($reservation->status === ReservationStatus::Confirmed && $reservation->pickup_deadline?->greaterThan($now),
                 409, 'Only a confirmed reservation within its pickup window can be completed.');
-            abort_if($reservation->pickup_payment_method === 'card' && ! $reservation->sandboxPayment?->paid_at,
+            $payment = $reservation->sandboxPayment()->lockForUpdate()->first();
+            abort_if($payment?->refundBlocksPickup(), 409, 'Pickup is unavailable because of a card refund.');
+            abort_if($reservation->pickup_payment_method === 'card' && ! $payment?->paid_at,
                 409, 'The card payment must be confirmed before completing pickup.');
             $requiresDocuments = $reservation->requiresPickupDocuments();
             abort_if($requiresDocuments && ! $reservation->hasPickupDocuments(), 409,
@@ -31,7 +33,7 @@ class CompleteReservationAction
             abort_if($requiresDocuments && ! $originalsVerified, 422,
                 'Verify the original pickup person’s ID and prescription before completing pickup.');
             abort_if($reservation->pickup_code_hash === null, 409, 'The customer must request their pickup code first.');
-            abort_if($reservation->pickup_attempts >= 5, 429, 'The pickup code attempt limit has been reached.');
+            abort_if($reservation->pickupCodeLocked(), 429, 'The pickup code attempt limit has been reached.');
             if (! hash_equals($reservation->pickup_code_hash, $reservation->hashPickupCode($code))) {
                 $reservation->increment('pickup_attempts');
 

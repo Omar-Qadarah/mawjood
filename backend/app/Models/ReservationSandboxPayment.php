@@ -14,6 +14,11 @@ class ReservationSandboxPayment extends Model
         return $this->belongsTo(Reservation::class);
     }
 
+    public function refundBlocksPickup(): bool
+    {
+        return in_array($this->expiry_refund_status, ['pending', 'requires_action', 'partial', 'succeeded'], true);
+    }
+
     public function blocksCancellationLocally(): bool
     {
         return $this->paid_at !== null || $this->expires_at->isFuture();

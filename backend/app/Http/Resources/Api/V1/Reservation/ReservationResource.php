@@ -22,7 +22,7 @@ class ReservationResource extends JsonResource
             'items.inventoryItem.medicine:id,name_ar', 'pharmacy:id,name_en,name_ar,status,phone,city,address,license_no',
             'sandboxPayment:id,reservation_id,usd_cents,expires_at,paid_at,stripe_session_id,expiry_refund_status',
         ]);
-        $refund = $this->sandboxPayment?->paid_at
+        $refund = $this->sandboxPayment?->paid_at && $this->sandboxPayment->expiry_refund_status !== 'failed'
             ? ReservationNotification::where('reservation_id', $this->id)->where('event', 'refunded')->first(['occurred_at']) : null;
         $prescription = $this->prescription;
         $requiresDocuments = $this->requiresPickupDocuments();

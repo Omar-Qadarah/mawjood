@@ -37,8 +37,8 @@ class StripeReservationWebhookController extends Controller
                 => $checkout->recordPaid($object),
             $object instanceof PaymentIntent && $event->type === 'payment_intent.payment_failed' && is_int($event->created)
                 => $checkout->recordFailure($object, $event->created),
-            $object instanceof Refund && in_array($event->type, ['refund.created', 'refund.updated'], true) && is_int($event->created)
-                => $checkout->recordRefund($object, $event->created),
+            $object instanceof Refund && in_array($event->type, ['refund.created', 'refund.updated', 'refund.failed'], true) && is_int($event->created)
+                => $checkout->recordRefund($object, $event->created, $event->type === 'refund.failed'),
             default => null,
         };
 

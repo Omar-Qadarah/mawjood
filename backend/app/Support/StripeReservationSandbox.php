@@ -72,6 +72,9 @@ final class StripeReservationSandbox
 
     public static function pickupCodeState(Reservation $reservation, User $customer): string
     {
+        if ($reservation->sandboxPayment?->refundBlocksPickup()) {
+            return 'refund_blocked';
+        }
         if ($reservation->pickup_payment_method === 'card') {
             return $reservation->sandboxPayment?->paid_at ? 'available' : 'awaiting_payment';
         }
