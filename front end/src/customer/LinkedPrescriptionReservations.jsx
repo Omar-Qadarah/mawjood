@@ -15,6 +15,9 @@ function PharmacyPickupCode({ reservation }) {
     const [error, setError] = useState('');
     const chooseCash = reservation.pickup_code_state === 'choose';
 
+    if (reservation.pickup_code_state === 'refund_blocked') {
+        return <p>{arabic ? 'الاستلام متوقف بسبب استرداد دفعة البطاقة.' : 'Pickup is blocked because of a card refund.'}</p>;
+    }
     if (reservation.pickup_code_state === 'awaiting_payment') {
         return <p>{arabic ? 'يظهر رمز الاستلام بعد تأكيد الدفع بالبطاقة.' : 'The pickup code appears after card payment is confirmed.'}</p>;
     }

@@ -7,7 +7,22 @@ const historyCheckoutKey = id => 'mawjood:history-checkout:' + id;
 export const paymentUpdateKey = id => 'mawjood:payment-update:' + id;
 
 export function clearHistoryCheckout(id) {
-    sessionStorage.removeItem(historyCheckoutKey(id));
+    const key = historyCheckoutKey(id);
+    try {
+        if (sessionStorage.getItem(key)?.split(':')[0] === 'details') {
+            localStorage.setItem(key, String(Date.now()));
+        }
+        sessionStorage.removeItem(key);
+    } catch { /* Storage may be disabled. The server still verifies payment. */ }
+}
+
+export function finishCheckoutReturn(id) {
+    const url = new URL(window.location.href);
+    const params = url.searchParams;
+    if (params.get('reservation') !== String(id) || !params.has('checkout')) return;
+    params.delete('checkout');
+    if (params.get('page') === 'details') params.delete('page');
+    window.history.replaceState(window.history.state, '', url);
 }
 
 export function historyCheckoutReturn(query) {
@@ -15,7 +30,8 @@ export function historyCheckoutReturn(query) {
     const outcome = query.get('checkout');
     if (!/^\d+$/.test(id ?? '') || !['returned', 'cancelled'].includes(outcome)) return null;
 
-    const saved = sessionStorage.getItem(historyCheckoutKey(id));
+    let saved;
+    try { saved = sessionStorage.getItem(historyCheckoutKey(id)); } catch { return null; }
     if (!saved) return null;
     const [page, checkoutLanguage] = saved.split(':');
 
@@ -49,6 +65,27 @@ export default function PickupCheckout({ reservation, page, onUpdated, checkoutR
     const cancellation = !paid && (interrupted || (returned && checkoutReturn.outcome === 'cancelled'));
     const declined = !paid && checkout?.last_attempt_failed;
 
+    const [verification, setVerification] = useState('idle');
+    const needsVerification = details && !paid && checkout?.can_refresh &&
+        (verification === 'unknown' || (verification === 'idle' && Boolean(returnError)));
+    const [verifying, setVerifying] = useState(false);
+
+    async function checkPayment() {
+        if (verifying || paid) return;
+        setVerifying(true);
+        try {
+            const { data } = await refreshCheckout(reservation.id);
+            if (data?.paid) onUpdated();
+            else setVerification('unpaid');
+        } catch {
+            setVerification('unknown');
+            setError(arabic ? 'تعذّر التحقق من الدفع.' : 'Unable to verify payment.');
+        } finally {
+            setVerifying(false);
+        }
+    }
+
+
     useEffect(() => {
         if (paid) releaseCheckout.current?.();
     }, [paid]);
@@ -61,11 +98,18 @@ export default function PickupCheckout({ reservation, page, onUpdated, checkoutR
             hosted.current = null;
             releaseCheckout.current?.();
             setInterrupted(true);
-            refreshCheckout(reservation.id).catch(() => {}).finally(onUpdated);
+            refreshCheckout(reservation.id).catch(() => setVerification('unknown')).finally(onUpdated);
         }
+        function checkoutReturned(event) {
+            if (event.key !== historyCheckoutKey(reservation.id) || !event.newValue || !hosted.current) return;
+            hosted.current = null;
+            releaseCheckout.current?.();
+        }
+        window.addEventListener('storage', checkoutReturned);
         window.addEventListener('focus', verifyOnReturn);
         const interval = window.setInterval(verifyOnReturn, 1000);
         return () => {
+            window.removeEventListener('storage', checkoutReturned);
             window.removeEventListener('focus', verifyOnReturn);
             window.clearInterval(interval);
         };
@@ -111,14 +155,14 @@ export default function PickupCheckout({ reservation, page, onUpdated, checkoutR
             if (data.url) {
                 const value = `${details ? 'details' : page}:${language}`;
                 if (tab && !tab.closed) {
-                    tab.sessionStorage.setItem(historyCheckoutKey(reservation.id), value);
+                    try { tab.sessionStorage.setItem(historyCheckoutKey(reservation.id), value); } catch { /* Use the default return route. */ }
                     tab.opener = null;
                     hosted.current = tab;
                     tab.location.replace(data.url);
                     onUpdated();
                     return true;
                 } else if (!tab) {
-                    sessionStorage.setItem(historyCheckoutKey(reservation.id), value);
+                    try { sessionStorage.setItem(historyCheckoutKey(reservation.id), value); } catch { /* Use the default return route. */ }
                     window.location.assign(data.url);
                 } else {
                     setInterrupted(true);
@@ -137,11 +181,13 @@ export default function PickupCheckout({ reservation, page, onUpdated, checkoutR
         return false;
     }
 
-    return <div className="pickup-checkout">
-        {(checkout?.can_start || showPaid) && <StripePaymentButton amount={checkout.amount_usd} code={reservation.code} busy={busy}
+    return <div className="pickup-checkout" data-checkout-id={details ? reservation.id : undefined}>
+        {needsVerification ? <button type="button" className="button secondary payment-status-check" disabled={verifying || busy} aria-busy={verifying} onClick={checkPayment}>
+            {arabic ? "التحقق من حالة الدفع" : "Check payment status"}
+        </button> : (checkout?.can_start || showPaid) && <StripePaymentButton amount={checkout.amount_usd} code={reservation.code} busy={busy}
             paid={paid} onClick={openCheckout} />}
         <Notice error>{!paid && (error || (declined && (arabic
-            ? 'رفض Stripe البطاقة. يمكنك المحاولة مرة أخرى.' : 'The card was declined. You can try again.')) || returnError)}</Notice>
+            ? 'رفض Stripe البطاقة. يمكنك المحاولة مرة أخرى.' : 'The card was declined. You can try again.')) || (verification === 'idle' && returnError))}</Notice>
         {cancellation && !declined && <p className="table-secondary" role="status">{arabic
             ? 'أُغلقت صفحة الدفع قبل إتمام العملية. يمكنك إعادة المحاولة.' : 'Checkout closed before payment. You can try again.'}</p>}
     </div>;

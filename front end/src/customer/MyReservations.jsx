@@ -1,3 +1,5 @@
+import { useLocation, useNavigationType } from 'react-router';
+import Toast from '../components/Toast.jsx';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import CustomerHomeFooter from '../components/auth/CustomerHomeFooter.jsx';
 import { refreshCheckout } from '../services/checkout';
@@ -25,7 +27,9 @@ function ReservationList({ checkoutReturn }) {
     const [error, setError] = useState(false);
     const [busy, setBusy] = useState(true);
     const [revision, setRevision] = useState(0);
-    const [confirmation, setConfirmation] = useState('');
+    const location = useLocation();
+    const navigationType = useNavigationType();
+    const [confirmation, setConfirmation] = useState(() => navigationType !== 'POP' && location.state?.reservationSent ? t('تم إرسال طلب الحجز.', 'Reservation request sent.') : '');
 
     useEffect(() => {
         function refresh(event) {
@@ -83,11 +87,11 @@ function ReservationList({ checkoutReturn }) {
             <h1 id="my-bookings-title">{title}</h1>
             <a className="customer-booking-button" href={searchUrl}>{t('البحث عن دواء', 'Find medicine')}</a>
         </header>
-        {confirmation && <p role="status">{confirmation}</p>}
+        {confirmation && <Toast>{confirmation}</Toast>}
         <section className="customer-bookings-list" aria-label={title} aria-busy={busy}>
             {busy ? <p className="customer-bookings-empty" role="status">{loading}</p>
-                : error ? <div className="customer-bookings-empty" role="alert">
-                    <p>{t('تعذّر تحميل الحجوزات.', 'Could not load reservations.')}</p>
+                : error ? <div className="customer-bookings-empty">
+                    <Toast error>{t('تعذّر تحميل الحجوزات.', 'Could not load reservations.')}</Toast>
                     <button className="customer-booking-button" type="button" onClick={refresh}>{t('إعادة المحاولة', 'Try again')}</button>
                 </div> : !result?.data.length ? <p className="customer-bookings-empty">{t('لا توجد حجوزات بعد', 'No reservations yet')}</p>
                 : result.data.map(reservation => {
