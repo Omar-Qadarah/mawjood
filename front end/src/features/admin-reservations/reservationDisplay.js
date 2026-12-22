@@ -11,12 +11,18 @@ export function reservationStatusText(status, language) {
     return reservationStatuses[status]?.[language === 'ar' ? 0 : 1] ?? '—';
 }
 
+const dateFormats = new Map();
+
 export function reservationDate(value, language, withTime = false) {
     if (!value || !Number.isFinite(Date.parse(value))) return '—';
     const date = value.length === 10 ? value + 'T12:00:00Z' : value;
-    return new Intl.DateTimeFormat(language === 'ar' ? 'ar-JO' : 'en-GB', {
-        dateStyle: 'medium', ...(withTime ? { timeStyle: 'short' } : {}), timeZone: 'Asia/Amman',
-    }).format(new Date(date));
+    const key = language + (withTime ? '-time' : '-date');
+    if (!dateFormats.has(key)) {
+        dateFormats.set(key, new Intl.DateTimeFormat(language === 'ar' ? 'ar-JO' : 'en-GB', {
+            dateStyle: 'medium', ...(withTime ? { timeStyle: 'short' } : {}), timeZone: 'Asia/Amman',
+        }));
+    }
+    return dateFormats.get(key).format(new Date(date));
 }
 
 export function reservationId(value) {

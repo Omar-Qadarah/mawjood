@@ -100,3 +100,11 @@
         margin-block-start: 0;
     }
 }
+
+@media (min-width: 851px) {
+    /* Keep the scroll surface opaque so Chrome can reuse the painted rows and clocks. */
+    .admin-reservation-list .owner-today-rows {
+        background: var(--surface);
+        will-change: scroll-position;
+    }
+}

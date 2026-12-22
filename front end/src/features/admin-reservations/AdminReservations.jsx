@@ -49,7 +49,7 @@ export default function AdminReservations({ language, header, filters, updateFil
     const [listRevision, setListRevision] = useState(0);
     const [detailRevision, setDetailRevision] = useState(0);
     const [siteRevision, retrySites] = useState(0);
-    const [previousPages, setPreviousPages] = useState(1);
+    const previousPages = useRef(1);
     const rows = useRef(null);
     const rowButtons = useRef(new Map());
     const searchInput = useRef(null);
@@ -88,7 +88,7 @@ export default function AdminReservations({ language, header, filters, updateFil
 
     useEffect(() => {
         if (!pages) return;
-        setPreviousPages(pages);
+        previousPages.current = pages;
         if (page > pages) updateFilters({ ...snapshot.current, page: pages > 1 ? pages : '' }, true);
     }, [pages, page, updateFilters]);
 
@@ -211,7 +211,7 @@ export default function AdminReservations({ language, header, filters, updateFil
                 </div>}
             </header>
             <OwnerTable language={language} columns={columns} state={{ page, size, sort, order: direction === 'desc' ? -1 : direction ? 1 : 0, query: savedSearch }}
-                items={items} pagination={{ pages: pages ?? Math.max(page, previousPages) }} rowsRef={rows}
+                items={items} pagination={{ pages: pages ?? Math.max(page, previousPages.current) }} rowsRef={rows}
                 busy={list.loading} resultsLabel={t('نتائج الحجوزات', 'Reservation results')}
                 onChange={values => change({
                     page: values.page > 1 ? values.page : '',
