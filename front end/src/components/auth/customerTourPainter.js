@@ -54,7 +54,10 @@ function loadDistrict(city) {
     const blob = new Blob([Uint8Array.from(atob(district.geometry), value => value.charCodeAt(0))]);
     const bytes = new Uint8Array(await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
     let index = 0, x = 0, y = 0;
-    const buildings = new Path2D();
+    const buildings = [];
+    let path;
+    let polygons = 0;
+    let start = performance.now();
     function readInt() {
       let value = 0, scale = 1, byte;
       do {
@@ -69,14 +72,24 @@ function loadDistrict(city) {
       return value % 2 ? -(value + 1) / 2 : value / 2;
     }
     while (index < bytes.length) {
+      // Bound path complexity and yield between batches during map startup.
+      if (polygons++ % 128 === 0) {
+        if (performance.now() - start > 6) {
+          if (globalThis.scheduler?.yield) await globalThis.scheduler.yield();
+          else await new Promise(resolve => setTimeout(resolve, 0));
+          start = performance.now();
+        }
+        path = new Path2D();
+        buildings.push(path);
+      }
       const count = readInt();
       for (let point = 0; point < count; point++) {
         x += readDelta();
         y += readDelta();
-        if (point === 0) buildings.moveTo(x / 2, y / 2);
-        else buildings.lineTo(x / 2, y / 2);
+        if (point === 0) path.moveTo(x / 2, y / 2);
+        else path.lineTo(x / 2, y / 2);
       }
-      buildings.closePath();
+      path.closePath();
     }
     return {
       buildings, names: district.names, labels: district.labels,
@@ -121,7 +134,7 @@ export async function createTourPainter(scene, canvas, camera, getLanguage, isAc
     const { paths, buildings } = districts.get(city);
     brush.lineCap='round';brush.lineJoin='round';
     for(const key of ['park','water']){brush.fillStyle=palette[key];brush.fill(paths[key]);}
-    brush.fillStyle=palette.building;brush.fill(buildings);brush.lineWidth=.32;brush.strokeStyle=palette['building-edge'];brush.stroke(buildings);
+    brush.fillStyle=palette.building;for (const path of buildings) brush.fill(path);brush.lineWidth=.32;brush.strokeStyle=palette['building-edge'];for (const path of buildings) brush.stroke(path);
     brush.strokeStyle=palette.water;brush.lineWidth=2;brush.stroke(paths.coast);
     for(const [key,width,edge] of [['roads',1.35,.48],['avenues',2.5,.7]]){
       brush.strokeStyle=palette['street-edge'];brush.lineWidth=width+edge;brush.stroke(paths[key]);
