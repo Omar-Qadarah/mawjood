@@ -32,8 +32,22 @@ for (const lang of ['ar', 'en']) {
         for (const path of ['/pharmacy-directory', '/medicine-directory']) {
             await page.goto(path + '?lang=' + lang);
             const toolbar = page.locator('.directory-toolbar');
+            const toggle = page.locator('.directory-filter-toggle');
+            await expect(toolbar).toBeHidden();
+            await toggle.tap();
+            await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+            await expect(toolbar).toBeVisible();
             await expectControlsToFit(toolbar);
             await expect(toolbar.locator('select').first()).toHaveCSS('font-size', '16px');
+            const check = toolbar.locator('.directory-check').last();
+            await check.tap();
+            await toggle.tap();
+            await expect(toolbar).toBeHidden();
+            await expect(toggle).toContainText('(1)');
+            await toggle.tap();
+            await expect(check.locator('input')).toBeChecked();
+            await toolbar.locator('button.directory-secondary').tap();
+            await expect(check.locator('input')).not.toBeChecked();
         }
         await page.setViewportSize({ width: 430, height: 844 });
         await expect(page.locator('.directory-card').first()).toBeVisible();

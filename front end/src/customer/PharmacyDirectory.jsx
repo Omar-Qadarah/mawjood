@@ -1,3 +1,4 @@
+import DirectoryFilters from './DirectoryFilters.jsx';
 import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import { useEffect, useRef, useState } from 'react';
@@ -35,7 +36,7 @@ export default function PharmacyDirectory({ language, governorate }) {
     const [retry, setRetry] = useState(0);
     const [busy, setBusy] = useState(true);
     const [error, setError] = useState(false);
-    const toolbar = useRef(null);
+    const heading = useRef(null);
 
     useEffect(() => {
         const controller = new AbortController();
@@ -63,20 +64,29 @@ export default function PharmacyDirectory({ language, governorate }) {
         setPage(1);
     }
 
+    const clearFilters = <button type="button" className="directory-secondary" onClick={() => {
+        setInput('');
+        setFilters({ ...defaults, per_page: filters.per_page });
+        setPage(1);
+    }}>{t('مسح الفلاتر', 'Clear filters')}</button>;
+
     function submit(event) {
         event.preventDefault();
+        event.currentTarget.querySelector('input[type="search"]')?.blur();
         update({ search: input.trim() });
-        toolbar.current?.scrollIntoView({ block: 'start' });
+        heading.current?.scrollIntoView({ block: 'start' });
     }
 
     function changePage(next) {
         setPage(next);
-        toolbar.current?.scrollIntoView({ block: 'start' });
+        heading.current?.scrollIntoView({ block: 'start' });
     }
 
     const pharmacies = response?.pharmacies;
     const defaultSort = response?.location?.source ? 'near' : 'asc';
     const searchLabel = t('اسم الصيدلية أو الحي', 'Pharmacy or neighbourhood');
+
+    const activeCount = [filters.governorate, filters.city, filters.open_now, filters.sort && filters.sort !== defaultSort].filter(Boolean).length;
 
     return <>
         <main className="directory-page pharmacy-directory-page" aria-labelledby="directory-title">
@@ -95,14 +105,14 @@ export default function PharmacyDirectory({ language, governorate }) {
                     <form className="directory-hero-search" role="search" onSubmit={submit}>
                         <div className="pharmacy-directory-query">
                             <CustomerIcon name="search" />
-                            <input type="search" dir={input ? 'auto' : undefined} placeholder={searchLabel} aria-label={searchLabel} autoComplete="off"
+                            <input type="search" enterKeyHint="search" dir={input ? 'auto' : undefined} placeholder={searchLabel} aria-label={searchLabel} autoComplete="off"
                                 maxLength={100} value={input} onChange={event => setInput(event.target.value)} />
                         </div>
                         <button type="submit" className="directory-action">{t('بحث', 'Search')}</button>
                     </form>
                 </div>
             </header>
-            <div className="directory-toolbar" ref={toolbar}>
+            <DirectoryFilters t={t} count={activeCount}>
                 <label>{t('المحافظة', 'Governorate')}
                     <select value={filters.governorate} onChange={event => update({ governorate: event.target.value, city: '' })}>
                         <option value="">{t('جميع المحافظات', 'All governorates')}</option>
@@ -126,18 +136,14 @@ export default function PharmacyDirectory({ language, governorate }) {
                         <option value="desc">{t('الاسم تنازليًا', 'Name descending')}</option>
                     </select>
                 </label>
-                <button type="button" className="directory-secondary" onClick={() => {
-                    setInput('');
-                    setFilters({ ...defaults, per_page: filters.per_page });
-                    setPage(1);
-                }}>{t('مسح الفلاتر', 'Clear filters')}</button>
-            </div>
+                {clearFilters}
+            </DirectoryFilters>
             {(filters.sort || defaultSort) === 'near' && <div className="pharmacy-directory-location">
                 <CustomerSearchAddress searchPin={pin} location={response?.location}
                     onPinChange={point => { setPin(point); setIgnoreSaved(true); setPage(1); }}
                     onUseSaved={() => { setPin(null); setIgnoreSaved(false); setPage(1); }} />
             </div>}
-            <div className="directory-result-head">
+            <div className="directory-result-head" ref={heading}>
                 <h2>{t('نتائج البحث', 'Search results')}</h2>
                 {pharmacies && <span role="status">{number.format(pharmacies.total)}</span>}
             </div>
@@ -150,7 +156,9 @@ export default function PharmacyDirectory({ language, governorate }) {
                         </button>
                     </div> : pharmacies?.data.length ? pharmacies.data.map((pharmacy, index) =>
                         <PharmacyDirectoryCard priority={index < 2} key={pharmacy.id} {...{ pharmacy, language, number }} />)
-                    : <p className="directory-status">{t('لا توجد نتائج مطابقة.', 'No matching results.')}</p>}
+                    : <div className="directory-status"><p>{t('لا توجد نتائج مطابقة.', 'No matching results.')}</p>
+                        {(activeCount > 0 || filters.search) && clearFilters}
+                    </div>}
             </div>
             {pharmacies && <PharmacyDirectoryPagination key={pharmacies.current_page} {...{ busy, number, t }}
                 current={pharmacies.current_page} last={pharmacies.last_page} size={filters.per_page ?? pharmacies.per_page}

@@ -100,7 +100,7 @@
     #app :is(.owner-today-controls button, .owner-stock-add, .owner-reservation-date-trigger, .admin-pharmacy-add,
         #reservation-content .smart-medicine-control > button) { min-inline-size: 44px; min-block-size: 44px; }
     #app .owner-today-columns { min-block-size: 44px; padding-block: 0; }
-    #app .owner-today-columns > button { min-block-size: 42px; }
+    #app .owner-today-columns > button { min-block-size: 44px; }
     #app .owner-toolbar button { min-block-size: 44px; min-inline-size: 44px; }
     #app .owner-toolbar-actions { min-inline-size: 0; overflow-x: auto; }
     #app .owner-today-pagination { padding-block: 6px; gap: 6px; }
@@ -135,4 +135,29 @@
     #app .owner-today-pagination button:last-child::before,
     #app .owner-today-pagination:dir(rtl) button:first-child::before { transform: scaleX(-1); }
     #app .owner-today-pagination:dir(rtl) button:last-child::before { transform: none; }
+}
+
+#app .directory-filter-toggle { display: none; }
+#app .directory-status p + button { margin-block-start: 12px; min-block-size: 44px; }
+
+@media (max-width: 767px) {
+    #app .directory-filter-toggle {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        inline-size: 100%;
+        min-block-size: 46px;
+        margin-block: 14px;
+        font-weight: 600;
+    }
+    #app .directory-filter-toggle svg:last-child { margin-inline-start: auto; }
+    #app .directory-filter-toggle[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+    #app .directory-toolbar[data-collapsed=true] { display: none; }
+    #app .directory-toolbar[data-collapsed=false] { margin-block-start: 0; }
+    #app .directory-toolbar :is(select, .directory-check, button),
+    #app :is(.booking-tools select, .customer-booking-button, .prescription-page select,
+        .pharmacy-inventory-filters label, .pharmacy-inventory-pager button, .pharmacy-inventory-pager input,
+        .table-filters .table-search input, .table-filters button, .admin-review-search input,
+        .owner-today-search-row input, .managed-search-row input) { min-block-size: 44px; }
+    #app .pharmacy-profile-catalog [data-inventory-results] { scroll-margin-block-start: 80px; }
 }

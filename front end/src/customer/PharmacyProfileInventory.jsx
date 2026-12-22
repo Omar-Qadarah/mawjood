@@ -2,7 +2,7 @@ import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import { useLiveStock } from '../hooks/useLiveRead.js';
 import SmartMedicineButton from './SmartMedicineButton.jsx';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { listPharmacyMedicines } from '../services/pharmacyDirectory';
 import CustomerIcon from './CustomerIcon.jsx';
 import PharmacyInventoryCard from './PharmacyInventoryCard.jsx';
@@ -69,6 +69,7 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
             if (item) setSelected(item.data[0] ?? null);
         });
 
+    const results = useRef(null);
     const lastPage = result?.meta.last_page ?? 1;
     useEffect(() => {
         const normalized = pageText.replace(/[٠-٩۰-۹]/g, digit => '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'.indexOf(digit) % 10);
@@ -85,11 +86,15 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
 
     function submit(event) {
         event.preventDefault();
+        event.currentTarget.querySelector('input[type="search"]')?.blur();
         setCorrected('');
         filter({ search: input.trim() });
     }
 
     function move(page) {
+        if (window.matchMedia('(max-width: 767px)').matches) {
+            results.current?.scrollIntoView({ block: 'start' });
+        }
         setPageText(String(page));
         setFilters(current => ({ ...current, page }));
     }
@@ -102,7 +107,7 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
         {mobileMap}
         {selected && <PharmacyInventoryCard featured medicine={selected} {...{ language, profile, draft, searchUrl }} />}
         <form className="pharmacy-inventory-search" role="search" onSubmit={submit}>
-            <div className="smart-medicine-query"><CustomerIcon name="search" /><input type="search" value={input} maxLength={150}
+            <div className="smart-medicine-query"><CustomerIcon name="search" /><input type="search" enterKeyHint="search" value={input} maxLength={150}
                 placeholder={t('ابحث عن دواء', 'Search medicines')} aria-label={t('ابحث عن دواء', 'Search medicines')}
                 onChange={event => { setCorrected(''); setInput(event.target.value); }} />
                 <SmartMedicineButton language={language} value={input} onResult={term => {
@@ -128,7 +133,7 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
         </div>
         {corrected && <p role="status">{t('نعرض نتائج البحث عن', 'Showing results for')} <bdi>{corrected}</bdi></p>}
         <ReservationDraftFeedback feedback={draft.feedback} onDismiss={draft.dismiss} />
-        <div aria-busy={busy}>
+        <div ref={results} data-inventory-results="" aria-busy={busy}>
             {error ? <p><Toast error>{t('تعذّر تحميل الأدوية.', 'Could not load medicines.')}</Toast> {' '}
                 <button type="button" className="pharmacy-profile-secondary" onClick={() => setFilters(current => ({ ...current }))}>
                     {t('إعادة المحاولة', 'Retry')}

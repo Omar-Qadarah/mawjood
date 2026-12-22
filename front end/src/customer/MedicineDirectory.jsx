@@ -1,3 +1,4 @@
+import DirectoryFilters from './DirectoryFilters.jsx';
 import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import SmartMedicineButton from './SmartMedicineButton.jsx';
@@ -59,8 +60,13 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
         setPage(1);
     }
 
+    const clearFilters = <button className="directory-secondary" type="button" onClick={() => {
+        setInput(''); setSearch(''); setSuggestion(''); setFilters(defaults); setPage(1);
+    }}>{t('مسح الفلاتر', 'Clear filters')}</button>;
+
     function submit(event) {
         event.preventDefault();
+        event.currentTarget.querySelector('input[type="search"]')?.blur();
         setSuggestion('');
         setSearch(input.trim());
         setPage(1);
@@ -76,6 +82,8 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
     const lastPage = response?.meta.last_page ?? 1;
     const number = (value) => new Intl.NumberFormat(ar ? 'ar-JO' : 'en-JO').format(value);
 
+    const activeCount = Object.values(filters).filter(Boolean).length;
+
     return <>
         <section className="directory-page" aria-labelledby="medicine-directory-title">
             <header className="directory-head medicine-directory-hero">
@@ -85,7 +93,7 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
                     <form className="directory-hero-search" role="search" onSubmit={submit}>
                         <PrescriptionSearchField href={prescriptionUrl}>
                             <span className="directory-query-icon" aria-hidden="true"><CustomerIcon name="search" /></span>
-                            <input type="search" aria-label={t('ابحث في دليل الأدوية', 'Search the medicine directory')}
+                            <input type="search" enterKeyHint="search" aria-label={t('ابحث في دليل الأدوية', 'Search the medicine directory')}
                                 placeholder={t('اسم الدواء أو المادة الفعّالة', 'Medicine or active ingredient')} maxLength={100}
                                 value={input} onChange={event => { setSuggestion(''); setInput(event.target.value); }} />
                             <SmartMedicineButton language={language} value={input} onResult={term => {
@@ -96,7 +104,7 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
                     </form>
                 </div>
             </header>
-            <div className="directory-toolbar">
+            <DirectoryFilters t={t} count={activeCount}>
                 <label>{t('الشكل الدوائي', 'Dosage form')}<select value={filters.form} onChange={e => filter('form', e.target.value)}>
                     <option value="">{t('جميع الأشكال', 'All forms')}</option>
                     {response?.meta.forms.map(form => <option key={form} value={form}>{medicineForm(form, language)}</option>)}
@@ -113,10 +121,8 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
                     <option value="asc">{t('الاسم تصاعديًا', 'Name ascending')}</option>
                     <option value="desc">{t('الاسم تنازليًا', 'Name descending')}</option>
                 </select></label>
-                <button className="directory-secondary" type="button" onClick={() => {
-                    setInput(''); setSearch(''); setSuggestion(''); setFilters(defaults); setPage(1);
-                }}>{t('مسح الفلاتر', 'Clear filters')}</button>
-            </div>
+                {clearFilters}
+            </DirectoryFilters>
             <div className="directory-result-head" ref={heading}>
                 <h2>{t('نتائج البحث', 'Search results')}</h2>
                 {response && <span role="status">{number(response.meta.total)} {t('نتيجة', 'results')}</span>}
@@ -129,7 +135,9 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
                         <button className="directory-secondary" type="button" onClick={() => setRetry(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button>
                     </div>
                     : response?.data.length ? response.data.map((medicine, index) => <MedicineDirectoryCard priority={index < 2} key={medicine.id} {...{ medicine, language, onOpenMedicine }} />)
-                    : <p className="directory-status">{t('لا توجد أدوية تطابق البحث والفلاتر.', 'No medicines match your search and filters.')}</p>}
+                    : <div className="directory-status"><p>{t('لا توجد أدوية تطابق البحث والفلاتر.', 'No medicines match your search and filters.')}</p>
+                        {(activeCount > 0 || search) && clearFilters}
+                    </div>}
             </div>
             {response && <div className="directory-pagination">
                 <label>{t('النتائج في الصفحة', 'Results per page')} <select value={size ?? response.meta.per_page} onChange={e => { setSize(Number(e.target.value)); setPage(1); }}>
