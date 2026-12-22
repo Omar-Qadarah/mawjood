@@ -42,7 +42,7 @@ class AdminReservationController extends Controller
             'date_basis' => $ownerView ? ['prohibited'] : ['nullable', Rule::in(['created', 'completed'])],
             'has_service_fee' => $ownerView ? ['prohibited'] : ['sometimes', 'boolean'],
             'deadline' => ['nullable', Rule::in($ownerView ? ['upcoming', 'awaiting_response'] : ['upcoming'])],
-            'view' => ['nullable', Rule::in($ownerView ? ['week'] : ['bookers', 'week'])],
+            'view' => ['nullable', Rule::in($ownerView ? ['week', 'pending_codes', 'priorities'] : ['bookers', 'week'])],
             'day' => ['sometimes', 'required', 'date_format:Y-m-d'],
             'customer_id' => $ownerView ? ['prohibited'] : ['nullable', 'integer', 'min:1'],
             'issue' => $ownerView ? ['nullable', Rule::in(['blocked_stock'])] : ['prohibited'],
@@ -67,7 +67,18 @@ class AdminReservationController extends Controller
             $ownedIds = $request->attributes->get('owner_pharmacy_ids');
             $reservations->when($ownedIds,
                 fn (Builder $query) => $query->whereIn('pharmacy_id', $ownedIds),
-                fn (Builder $query) => $query->where('pharmacy_id', $filters['pharmacy_id']))
+                fn (Builder $query) => $query->where('pharmacy_id', $filters['pharmacy_id']));
+
+            if (($filters['view'] ?? null) === 'pending_codes') {
+                $codes = $reservations->without('pharmacy')
+                    ->where('status', ReservationStatus::Pending->value)
+                    ->orderBy('id')
+                    ->paginate(AdminPageSize::fromRequest($request, 5000), ['id', 'code', 'status']);
+
+                return response()->json(['data' => $codes->items(), 'last_page' => $codes->lastPage()]);
+            }
+
+            $reservations
                 ->with(['pharmacy:id,name_en,governorate,status', 'items.inventoryItem.medicine',
                     'sandboxPayment:id,reservation_id,paid_at,expiry_refund_status,usd_cents'])
                 ->withSum(['allocations as held_quantity' => fn (Builder $query) => $query
@@ -193,7 +204,14 @@ class AdminReservationController extends Controller
             'deadline' => \Illuminate\Support\Facades\DB::raw("CASE WHEN status = 'pending' OR (status = 'expired' AND pickup_deadline IS NULL) THEN response_deadline WHEN status IN ('confirmed', 'expired') THEN pickup_deadline END"),
         ]);
 
-        $page = $reservations->latest('id')->paginate(AdminPageSize::fromRequest($request, 10))->withQueryString();
+        if ($ownerView && ($filters['view'] ?? null) === 'priorities') {
+            $deadline = "CASE WHEN status = 'pending' THEN response_deadline ELSE pickup_deadline END";
+            $reservations->reorder()->orderByRaw("($deadline) IS NULL, $deadline, id");
+        } else {
+            $reservations->latest('id');
+        }
+
+        $page = $reservations->paginate(AdminPageSize::fromRequest($request, 10))->withQueryString();
         if ($ownerView && $request->boolean('include_priorities')) {
             $page->getCollection()
                 ->filter(fn (Reservation $reservation) => $reservation->pharmacyDocumentWindowOpen())

@@ -42,6 +42,18 @@ class PharmacyOwnerPortalTest extends TestCase
             ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $owned->id);
         $this->getJson(self::API.'/reservations?pharmacy_id='.$owned->id)->assertOk()
             ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.code', $mine->code);
+        $this->getJson(self::API.'/reservations?all_owned=1&view=pending_codes&per_page=500')
+            ->assertOk()->assertExactJson([
+                'data' => [['id' => $mine->id, 'code' => $mine->code, 'status' => 'pending']],
+                'last_page' => 1,
+            ]);
+        $this->getJson(self::API.'/reservations?view=pending_codes&pharmacy_id='.$other->id)->assertForbidden();
+        $this->getJson(self::API.'/reservations?all_owned=1&per_page=501')->assertUnprocessable();
+        $early = $this->reservation($owner, $owned, 'EARLY');
+        $early->forceFill(['response_deadline' => now()->addMinutes(5)])->save();
+        $mine->forceFill(['response_deadline' => now()->addMinutes(30)])->save();
+        $this->getJson(self::API.'/reservations?all_owned=1&view=priorities&today=1&per_page=5')
+            ->assertOk()->assertJsonPath('meta.total', 2)->assertJsonPath('data.0.id', $early->id);
         $this->getJson(self::API.'/reservations/'.$mine->id)->assertOk()
             ->assertJsonPath('data.code', $mine->code);
         $this->getJson(self::API.'/reservations?pharmacy_id='.$other->id)->assertForbidden();

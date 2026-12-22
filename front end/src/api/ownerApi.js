@@ -21,7 +21,7 @@ function pack(row) {
 
 function medicine(row) {
     const ingredient = row.ingredients || [];
-    return { id: row.id, name: label(row), pack: localized(pack(row), pack(row)),
+    return { id: row.id, name: label(row), pack: localized(pack(row)),
         ingredient: localized(ingredient.map(value => value.ar || value.en).filter(Boolean).join(' · '),
             ingredient.map(value => value.en || value.ar).filter(Boolean).join(' · ')) };
 }
@@ -61,11 +61,12 @@ function listing(row) {
         })) };
 }
 
-async function pages(path, query, signal) {
+async function pages(path, query, signal, transform) {
+    const size = path === '/stock-movements' ? 100 : 500;
     const result = [];
     for (let page = 1; ; page++) {
-        const response = await api(path, { query: { ...query, page, per_page: 100 }, signal });
-        result.push(...response.data);
+        const response = await api(path, { query: { ...query, page, per_page: query.view === 'pending_codes' ? undefined : size }, signal });
+        result.push(...(transform ? response.data.map(transform) : response.data));
         if (page >= (response.meta?.last_page ?? response.last_page ?? 1)) return result;
     }
 }
@@ -96,21 +97,25 @@ export function useOwnedPharmacies(enabled, revision = 0) {
     })), 'sites');
 }
 
-export function useOwnerRecords({ enabled, screen, pharmacies, activePharmacy, medicineId, revision, payment }) {
+export function useOwnerRecords({ enabled, screen, pharmacies, activePharmacy, medicineId, revision, payment, pagination }) {
     const ids = pharmacies.filter(pharmacy => !activePharmacy || String(pharmacy.id) === String(activePharmacy)).map(site => site.id);
     const path = screen === 'inventory' ? '/inventory-items' : screen === 'stock-history' ? '/stock-movements' : '/reservations';
-    const key = JSON.stringify([screen, ids, medicineId, revision, payment]);
-    return useRequest(enabled && ids.length > 0, key, async signal => {
+    const key = JSON.stringify([screen, ids, medicineId, revision, payment, pagination]);
+    const records = useRequest(enabled && ids.length > 0, key, async signal => {
         const query = { ...(screen === 'reservations' && payment ? { payment } : {}), ...(activePharmacy ? { pharmacy_id: activePharmacy } : { all_owned: 1 }),
             ...(screen === 'stock-history' && medicineId ? { inventory_item_id: medicineId }
                 : screen === 'today' ? { include_priorities: 1, today: 1 } : {}),
         };
-        const data = await pages(path, query, signal);
+        const transform = screen === 'inventory' ? listing : screen === 'stock-history' ? null : reservation;
+        if (pagination) {
+            const response = await api(path, { query: { ...query, page: pagination.page, per_page: pagination.size, view: pagination.view }, signal });
+            return { items: response.data.map(transform), pages: response.meta.last_page, total: response.meta.total };
+        }
+        const data = await pages(path, query, signal, transform);
         if (ids.length > 1 && screen !== 'stock-history') {
             const order = new Map(ids.map((id, index) => [id, index]));
-            data.sort((a, b) => order.get(a.pharmacy.id) - order.get(b.pharmacy.id));
+            data.sort((a, b) => order.get(a.pharmacyId) - order.get(b.pharmacyId));
         }
-        if (screen === 'inventory') return data.map(listing);
         if (screen === 'stock-history') {
             const rows = new Map();
             for (const entry of data) {
@@ -122,12 +127,13 @@ export function useOwnerRecords({ enabled, screen, pharmacies, activePharmacy, m
             }
             return [...rows.values()];
         }
-        return data.map(reservation);
+        return data;
     }, screen === 'inventory' || screen === 'stock-history' ? 'inventory' : 'reservations');
+    return pagination ? { ...records, data: records.data?.items, pages: records.data?.pages, total: records.data?.total } : records;
 }
 
 export function usePendingReservations(enabled, activePharmacy) {
-    const query = { status: 'pending', ...(activePharmacy ? { pharmacy_id: activePharmacy } : { all_owned: 1 }) };
+    const query = { view: 'pending_codes', ...(activePharmacy ? { pharmacy_id: activePharmacy } : { all_owned: 1 }) };
     return useRequest(enabled, JSON.stringify(query), async signal => {
         const rows = await pages('/reservations', query, signal);
         return rows.map(row => ({ id: row.id, code: row.code, state: row.status }));

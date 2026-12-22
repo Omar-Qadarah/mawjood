@@ -11,10 +11,12 @@ function deadline(item, live) {
     return item.state === 'pending' ? item.minutes : item.pickupMinutes;
 }
 
-export default function TodayPriorities({ items, language, live, scope, pharmacyName, loading, unavailable, onOpen }) {
+export default function TodayPriorities({ items, language, live, scope, pharmacyName, loading, unavailable, priorityList, onOpen }) {
     const titleId = useId();
     const listId = useId();
-    const [showAll, setShowAll] = useState(false);
+    const [expanded, setExpanded] = useState(false);
+    const showAll = priorityList ? priorityList.page > 0 : expanded;
+    const toggle = () => priorityList ? priorityList.change(showAll ? 0 : 1) : setExpanded(!expanded);
     const t = (ar, en) => language === 'ar' ? ar : en;
     const time = new Intl.DateTimeFormat(t('ar-JO', 'en-JO'), { timeStyle: 'short', timeZone: 'Asia/Amman' });
     const digits = new Intl.NumberFormat(t('ar-JO', 'en'));
@@ -47,12 +49,17 @@ export default function TodayPriorities({ items, language, live, scope, pharmacy
     return <section className="owner-today-priorities" aria-labelledby={titleId}>
         <header>
             <h2 id={titleId}>{t('إشعارات المتابعة', 'Follow-up alerts')}</h2>
-            <span>{scope}{!unavailable && !loading && ' · ' + digits.format(rows.length)}</span>
+            <span>{scope}{!unavailable && !loading && ' · ' + digits.format(priorityList?.total ?? rows.length)}</span>
         </header>
         {unavailable ? <p role="status">{t('جرّب إعادة تحميل الحجوزات لعرض الأولويات.', 'Retry loading reservations to see priorities.')}</p>
             : loading ? <Skeleton variant="notification" count={2} label={t('جارٍ تحميل الأولويات…', 'Loading priorities…')} />
                 : !rows.length ? <p role="status">{t('لا توجد حجوزات تحتاج إلى رد أو استلامات مجدولة اليوم.', 'No reservations need a response and no pickups are scheduled today.')}</p>
                     : <>
+                        {showAll && priorityList?.pages > 1 && <nav className="agenda-pages" aria-label={t('صفحات التنبيهات', 'Alert pages')}>
+                            <button type="button" disabled={priorityList.page <= 1} onClick={() => priorityList.change(priorityList.page - 1)}>{t('السابق', 'Previous')}</button>
+                            <bdi>{digits.format(priorityList.page)} / {digits.format(priorityList.pages)}</bdi>
+                            <button type="button" disabled={priorityList.page >= priorityList.pages} onClick={() => priorityList.change(priorityList.page + 1)}>{t('التالي', 'Next')}</button>
+                        </nav>}
                         <ol id={listId}>
                             {(showAll ? rows : rows.slice(0, initialCount)).map(({ item, due }) => {
                                 const { text, blocked } = followUp(item);
@@ -79,8 +86,8 @@ export default function TodayPriorities({ items, language, live, scope, pharmacy
                                 </li>;
                             })}
                         </ol>
-                        {rows.length > initialCount && <button type="button" className="today-outline" aria-expanded={showAll}
-                            aria-controls={listId} onClick={() => setShowAll(value => !value)}>
+                        {(showAll || (priorityList?.total ?? rows.length) > initialCount) && <button type="button" className="today-outline" aria-expanded={showAll}
+                            aria-controls={listId} onClick={toggle}>
                             {showAll ? t('عرض الأقرب فقط', 'Show nearest only') : t('عرض كل الإشعارات', 'Show all alerts')}
                         </button>}
                     </>}

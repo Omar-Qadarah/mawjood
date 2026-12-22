@@ -73,6 +73,7 @@ export default function OwnerWorkspace({
     const [dashboardShortcut, setDashboardShortcut] = useState(null);
     const [todayRegion, setTodayRegion] = useState('');
     const [period, setPeriod] = useState('week');
+    const [priorityPage, setPriorityPage] = useState(0);
     const weekly = screen === 'today' && period === 'week';
     const [movementQuery, setMovementQuery] = useState('');
     const movementReturn = useRef(null);
@@ -110,7 +111,7 @@ export default function OwnerWorkspace({
     const query = normalize(state.query);
     const t = (ar, en) => language === 'ar' ? ar : en;
     const pageTitle = movements ? t('حركات المخزون', 'Stock movements') : inventory ? t('المخزون', 'Inventory') : archive ? t('الحجوزات', 'Reservations') : t('جدول المتابعة', 'Schedule');
-    const digits = value => new Intl.NumberFormat(language === 'ar' ? 'ar-JO' : 'en', { useGrouping: false }).format(value);
+    const digits = new Intl.NumberFormat(language === 'ar' ? 'ar-JO' : 'en', { useGrouping: false }).format;
     useEffect(() => {
         const titles = { dashboard: ['لوحة المعلومات', 'Dashboard'], today: ['جدول المتابعة', 'Schedule'], reservations: ['الحجوزات', 'Reservations'],
             inventory: ['المخزون', 'Inventory'], 'stock-history': ['حركات المخزون', 'Stock movements'],
@@ -119,7 +120,16 @@ export default function OwnerWorkspace({
     }, [language, screen]);
     const sites = useOwnedPharmacies(live, sitesVersion);
     const pharmacyOptions = live ? sites.data || [] : (recordView || dashboard ? archivePharmacies : pharmacies);
-    const records = useOwnerRecords({ payment: filters.payment, enabled: live && !dashboard && !myPharmacies && !accountProfile, screen, pharmacies: pharmacyOptions, activePharmacy, medicineId, revision });
+    // Local search, sorting and multi-site grouping need the complete matching set.
+    const singleSite = Boolean(activePharmacy) || pharmacyOptions.length === 1;
+    const paged = live && singleSite && !query && !state.order && (
+        (inventory && !stockFilters.pharmacy && !stockFilters.status) ||
+        (archive && !filters.pharmacy && !filters.region && !filters.status && !filters.from && !filters.to)
+    );
+    const priorityList = live && weekly && !todayRegion;
+    const pagination = priorityList ? { view: 'priorities', page: priorityPage || 1, size: priorityPage ? 10 : 5 }
+        : paged ? { page: state.page, size: state.size } : null;
+    const records = useOwnerRecords({ pagination, payment: filters.payment, enabled: live && !dashboard && !myPharmacies && !accountProfile, screen, pharmacies: pharmacyOptions, activePharmacy, medicineId, revision });
     const selection = useOwnerDetail({ enabled: live && !movements && !dashboard && !myPharmacies && !accountProfile, inventory, selected, revision: revision + detailRevision });
     const apiError = sites.error || records.error;
     const busy = loading || Boolean(sites.loading || records.loading);
@@ -159,9 +169,9 @@ export default function OwnerWorkspace({
     const sorted = !state.order && screen === 'today'
         ? [...entries].sort((a, b) => sortKeys.deadline(a) - sortKeys.deadline(b))
         : sortRows(entries, (inventory ? stockSort : sortKeys)[state.sort], state.order, language);
-    const pages = Math.max(1, Math.ceil(sorted.length / state.size));
+    const pages = records.pages ?? Math.max(1, Math.ceil(sorted.length / state.size));
     const page = Math.min(state.page, pages), start = (page - 1) * state.size;
-    const visible = sorted.slice(start, start + state.size);
+    const visible = paged ? sorted : sorted.slice(start, start + state.size);
     const selectedRow = movements ? null : (inventory ? scopedStock : scoped).find(item => item.id === selected);
     const detail = live && selected ? selection.data : null;
     const current = detail && feedback === 'reviewed'
@@ -171,6 +181,12 @@ export default function OwnerWorkspace({
     const layout = expanded && detailOpen ? 'detail' : detailOpen ? 'split' : 'list';
     const movementItem = movements ? scopedStock.find(item => item.id === medicineId) || (live ? movementReturn.current?.item?.id === medicineId ? movementReturn.current.item : null : null) : null;
     const updateList = changes => setList(previous => ({ ...previous, [listKey]: { ...previous[listKey], ...changes } }));
+    useEffect(() => {
+        if (priorityList && records.pages && priorityPage > records.pages) setPriorityPage(records.pages);
+        if (paged && records.pages && state.page > records.pages) {
+            setList(previous => ({ ...previous, [listKey]: { ...previous[listKey], page: records.pages } }));
+        }
+    }, [records.pages, state.page, listKey, paged, priorityList, priorityPage]);
     const columns = inventory ? [
         ['medicine', t('الدواء', 'Medicine')],
         ['pharmacy', t('الصيدلية', 'Pharmacy')],
@@ -209,6 +225,7 @@ export default function OwnerWorkspace({
         if (screen !== 'dashboard') setDashboardShortcut(null);
         if (screen !== 'my-pharmacies') setPharmacyShortcut(null);
         if (screen !== 'owner-profile') setProfileShortcut(null);
+        setPriorityPage(0);
         setPeriod(target ? 'today' : 'week');
         setTodayRegion(target?.region || '');
         if (target) {
@@ -314,6 +331,7 @@ export default function OwnerWorkspace({
     }
 
     function changePharmacy(id) {
+        setPriorityPage(0);
         setActivePharmacy(id);
         if (movements) {
             if (id && movementItem && String(movementItem.pharmacyId) !== id) onNavigate?.('stock-history');
@@ -557,7 +575,7 @@ export default function OwnerWorkspace({
                 select(item.id);
             }}>
             {live && pharmacyOptions.length > 0 && <IncomingReservations key={activePharmacy || 'all'} activePharmacy={activePharmacy}
-                language={language} records={records.data} useList={screen === 'today' || (archive && !filters.payment)} />}
+                language={language} records={records.data} useList={screen === 'today' && !priorityList} />}
             {accountProfile ? <Suspense fallback={<Skeleton variant="detail" />}><OwnerProfile
                 language={language} theme={theme} shortcut={profileShortcut} session={account ?? (live ? null : { error: true })}
                 onReload={() => { setAccount(null); setAccountRevision(value => value + 1); }} onProfileSaved={user => setAccount({ user })}
@@ -672,6 +690,7 @@ export default function OwnerWorkspace({
                     </header>
                     {weekly ? <div ref={agenda} className="owner-agenda">
                         {apiError ? listFeedback : <OwnerAgenda key={[activePharmacy, todayRegion].join(':')} {...{ language, live, activePharmacy, revision }}
+                            priorityList={priorityList ? { page: priorityPage, change: setPriorityPage, total: records.total, pages: records.pages } : null}
                             region={todayRegion} enabled={pharmacyOptions.length > 0}
                             items={scoped.filter(matchesTodayRegion)} scope={activePharmacy ? pharmacyName(activePharmacy) : t('كل صيدلياتي', 'All my pharmacies')}
                             pharmacyName={activePharmacy ? undefined : pharmacyName} loading={busy}
@@ -705,7 +724,7 @@ export default function OwnerWorkspace({
                                     {tab === 'pending' ? t('عرض استلامات اليوم', 'View today’s pickups') : t('عرض الحجوزات التي تحتاج إلى رد', 'View reservations that need a response')}
                                 </button>}
                         </div>}
-                        busy={busy} items={sorted} renderRow={item => inventory
+                        busy={busy} pagination={paged ? { pages: records.pages ?? state.page } : undefined} items={sorted} renderRow={item => inventory
                             ? <InventoryRow key={item.id} item={item} photo={live ? item.photo : stock.photos[item.medicineId]}
                                 {...{ selected, language, digits, t, pharmacyName, select, openStockEditor }} />
                             : <OwnerReservationRow key={item.id} item={item} code={sortKeys.reservation(item)}
