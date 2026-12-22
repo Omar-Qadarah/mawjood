@@ -16,6 +16,7 @@ class StoreReservationRequest extends QuoteReservationRequest
             'remaining_items.*.quantity' => ['required', 'integer', 'between:1,4294967295'],
             'prescription_id' => ['nullable', 'integer', 'min:1'],
             'customer_note' => ['nullable', 'string', 'max:500'],
+            'confirmed_duplicate_of' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'idempotency_key' => ['required', 'string', 'max:64', 'regex:/^[a-zA-Z0-9._:-]+$/D'],
             'expected_total' => ['required_with:expected_currency', 'string', 'regex:/^\d{1,23}\.\d{3}$/D'],
             'expected_currency' => ['required_with:expected_total', 'string', 'regex:/^[A-Z]{3}$/D'],

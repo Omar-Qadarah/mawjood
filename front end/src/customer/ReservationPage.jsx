@@ -1,10 +1,12 @@
+import { alreadyAnnounced, rememberReservationFeedback } from './reservationFeedback.js';
 import Skeleton from '../components/Skeleton.jsx';
 import SmartMedicineButton from './SmartMedicineButton.jsx';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { laravelSettings } from '../services/laravel';
 import { AuthProvider, useAuth } from '../context/AuthContext';
-import { createReservation, getCustomerReservation, getPharmacyReservationStock, quoteReservation } from '../services/reservations';
+import useReservationSubmission from './useReservationSubmission';
+import { getCustomerReservation, getPharmacyReservationStock, quoteReservation } from '../services/reservations';
 import { Icon, Notice } from '../admin/ui';
 import '../admin/admin.css';
 import './reservation.css';
@@ -36,6 +38,7 @@ function newReservationKey() {
 
 function ReservationPage({ prescriptionPage }) {
     const navigate = useNavigate();
+    const { submitReservation, duplicateDialog } = useReservationSubmission();
     const [startingQuery] = useState(() => new URLSearchParams(location.search));
     const resumeId = prescriptionPage ? startingQuery.get('continue_from') : null;
     const startingSearch = startingQuery.get('search')?.trim().slice(0, 150) ?? '';
@@ -167,6 +170,7 @@ function ReservationPage({ prescriptionPage }) {
         try {
             await action();
         } catch (exception) {
+            if (['reservation_match_changed', 'reservation_total_changed', 'reservation_stock_changed'].includes(exception.code)) setReview(null);
             setError(exception.message);
         } finally {
             running.current = false;
@@ -256,28 +260,32 @@ function ReservationPage({ prescriptionPage }) {
         };
     }
 
-    function showReservation({ id }) {
+    function showReservation({ id, status }) {
+        const reservationSent = status === 'pending' && !alreadyAnnounced({ reservation_id: id, event: 'pending' });
+        rememberReservationFeedback(id, 'pending');
         let draftSaveFailed = false;
         if (persistedDraft) {
             try { saveReservationDraft(cardSelection.pharmacy, '', []); }
             catch { draftSaveFailed = true; }
         }
-        return navigate(reservationDetailsUrl(id), { replace: true, state: { draftSaveFailed } });
+        return navigate(reservationDetailsUrl(id), { replace: true, state: { reservationSent, draftSaveFailed } });
     }
 
     const pharmacy = cart[0]?.listing.pharmacy;
     const pharmacyName = (arabic ? pharmacy?.name_ar || pharmacy?.name_en : pharmacy?.name_en) ?? '';
 
     if (persistedDraft) return <main className="reservation-draft-page">
+        {duplicateDialog}
         {user === undefined ? <Skeleton variant="detail" label={draftsCopy.loading} /> : user?.portal === 'customer' &&
             <Suspense fallback={<Skeleton variant="detail" label={draftsCopy.loading} />}>
-                <ReservationDraftDialog pharmacyId={cardSelection.pharmacy} {...{ cart, unavailable, updateCart, loadingSelection, selectionUnavailable, error }}
+                <ReservationDraftDialog submitReservation={submitReservation} pharmacyId={cardSelection.pharmacy} {...{ cart, unavailable, updateCart, loadingSelection, selectionUnavailable, error }}
                     onSent={showReservation} />
             </Suspense>}
     </main>;
 
     return <main className={'reservation-page' + (medicineSearchPage ? ' medicine-search-page' : '') + (prescriptionPage ? ' prescription-page' : '')
         + (cardSelection ? ' reservation-booking-page' : '')}>
+        {duplicateDialog}
         {cardSelection ? <header className="reservation-booking-header">
             <div className="reservation-booking-nav">
                 <a href={(!selectionUnavailable ? '/pharmacies/' + cardSelection.pharmacy : '/reserve') + '?lang=' + language}>
@@ -343,13 +351,13 @@ function ReservationPage({ prescriptionPage }) {
                                     prescriptionId = documents.id;
                                     setPickupDocumentId(prescriptionId);
                                 }
-                                const { data } = await createReservation({
+                                const response = await submitReservation({
                                     ...(review.pickup_documents_required && prescriptionId && { prescription_id: prescriptionId }),
                                     ...payload(), idempotency_key: key, expected_total: review.total, expected_currency: review.currency,
                                     ...(prescriptionPage && { remaining_items: remainingItems, continued_from_reservation_id: continuedFromId,
                                         ...(continuedFromId && { continuation_version: continuationVersion }), }),
                                 });
-                                showReservation(data);
+                                if (response) showReservation(response.data);
                             });
                         } else {
                             run(async () => setReview((await quoteReservation(payload())).data));

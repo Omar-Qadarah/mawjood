@@ -1,8 +1,9 @@
+import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import { useLiveStock } from '../hooks/useLiveRead.js';
 import { useLocation, useNavigate } from 'react-router';
 import { useEffect, useRef, useState } from 'react';
-import { createReservation, getPharmacyReservationStock, quoteReservation } from '../services/reservations';
+import { getPharmacyReservationStock, quoteReservation } from '../services/reservations';
 import { uploadPickupDocuments } from '../services/prescriptions';
 import ReservationDraftDocument from './ReservationDraftDocument';
 import ReservationDraftLine, { draftAmount, draftMedicineName, draftPackSpec, validDraftQuantity } from './ReservationDraftLine';
@@ -30,6 +31,7 @@ function continueLater(navigate, previous) {
 }
 
 function apiError(error, defaultMessage) {
+    if (['reservation_match_changed', 'reservation_connection_lost'].includes(error.code)) return error.message;
     if (error.code === 'active_reservation_limit') return t('لديك ثلاثة حجوزات نشطة. أكمل أحدها أو ألغِه قبل إرسال حجز جديد.',
         'You have three active reservations. Complete or cancel one before sending a new request.');
     if (error.code === 'reservation_total_changed') return t('تغيّر إجمالي الحجز. راجع المبلغ المحدّث قبل الإرسال.',
@@ -39,7 +41,7 @@ function apiError(error, defaultMessage) {
     return ar ? defaultMessage : error.message || defaultMessage;
 }
 
-export default function ReservationDraftDialog({ pharmacyId, cart, unavailable, updateCart, loadingSelection, selectionUnavailable, error, onSent }) {
+export default function ReservationDraftDialog({ submitReservation, pharmacyId, cart, unavailable, updateCart, loadingSelection, selectionUnavailable, error, onSent }) {
     const navigate = useNavigate();
     const previous = useLocation().state?.from ?? document.referrer;
     const dialog = useRef(null);
@@ -175,14 +177,14 @@ export default function ReservationDraftDialog({ pharmacyId, cart, unavailable, 
                 }
                 prescriptionId = upload.current.id;
             }
-            const { data } = await createReservation({ ...JSON.parse(payload), idempotency_key: key.current,
+            const response = await submitReservation({ ...JSON.parse(payload), idempotency_key: key.current,
                 expected_total: pricing.total, expected_currency: pricing.currency,
                 ...(prescriptionId && { prescription_id: prescriptionId }) });
-            await onSent(data);
+            if (response) await onSent(response.data);
         } catch (failure) {
             setNotice(apiError(failure, t('تعذّر إرسال الحجز. حاول مرة أخرى.', 'Could not send the reservation. Try again.')));
             if (failure.code === 'active_reservation_limit') setLimitReached(true);
-            if (['reservation_total_changed', 'reservation_stock_changed'].includes(failure.code)) {
+            if (['reservation_match_changed', 'reservation_total_changed', 'reservation_stock_changed'].includes(failure.code)) {
                 setRefreshStock(value => value + 1);
                 setRefreshPrice(value => value + 1);
             }
@@ -253,7 +255,7 @@ export default function ReservationDraftDialog({ pharmacyId, cart, unavailable, 
                             setSelected('');
                         }}>{t('إضافة', 'Add')}</button>
                     </div>
-                    {stockFailed && <p className="draft-error">{t('تعذّر تحميل العبوات المتوفرة.', 'Could not load available packs.')}{' '}
+                    {stockFailed && <p className="draft-error"><Toast error>{t('تعذّر تحميل العبوات المتوفرة.', 'Could not load available packs.')}</Toast>{' '}
                         <button type="button" className="draft-secondary" onClick={() => setRefreshStock(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button>
                     </p>}
                     {requiresDocuments && <section className="draft-documents" aria-labelledby="draft-documents-title">
@@ -275,12 +277,13 @@ export default function ReservationDraftDialog({ pharmacyId, cart, unavailable, 
                         <label><input type="radio" name="payment-display" disabled aria-describedby="draft-card-note" />{t('بطاقة أونلاين', 'Online card')}</label>
                     </fieldset>
                     <p id="draft-card-note" className="draft-help">{t('يظهر خيار البطاقة بعد الموافقة للحجوزات المؤهلة.', 'Card checkout appears after approval for eligible reservations.')}</p>
-                    {Boolean(error && !selectionUnavailable) && <p className="draft-error" role="alert">{error}</p>}
-                    {(notice || limitReached) && <div className="draft-error" role="alert">
-                        {limitReached ? <>{apiError({ code: 'active_reservation_limit' })}{' '}
-                            <a className="draft-secondary" href={'/my-reservations?lang=' + language}>{t('افتح حجوزاتي', 'Open My reservations')}</a></> : notice}
+                    {Boolean(error && !selectionUnavailable) && <Toast error>{error}</Toast>}
+                    {notice && !limitReached && <Toast error>{notice}</Toast>}
+                    {limitReached && <div className="draft-error" role="alert">
+                        {apiError({ code: 'active_reservation_limit' })}{' '}
+                        <a className="draft-secondary" href={'/my-reservations?lang=' + language}>{t('افتح حجوزاتي', 'Open My reservations')}</a>
                     </div>}
-                    {quoteError && <div className="draft-error" role="alert">{quoteError}{' '}
+                    {quoteError && <div className="draft-error"><Toast error>{quoteError}</Toast>{' '}
                         <button type="button" className="draft-secondary" onClick={() => {
                             setRefreshStock(value => value + 1);
                             setRefreshPrice(value => value + 1);

@@ -467,6 +467,64 @@ class CreateReservationTest extends TestCase
         ];
     }
 
+    public function test_matching_tabs_require_explicit_confirmation_of_the_latest_active_reservation(): void
+    {
+        [$customer, $item] = $this->stock();
+        $this->actingAs($customer, 'web');
+        $body = $this->payload($item, 1) + ['confirmed_duplicate_of' => null];
+        $first = $this->postJson(self::ENDPOINT, $body)->assertCreated()->json('data.id');
+        $this->postJson(self::ENDPOINT, $body)->assertOk()->assertJsonPath('data.id', $first);
+        $body['idempotency_key'] = 'second-tab';
+        $this->postJson(self::ENDPOINT, $body)->assertConflict()
+            ->assertJsonPath('code', 'duplicate_reservation')->assertJsonPath('reservation_id', $first);
+        $this->assertDatabaseCount('reservations', 1);
+        $this->assertSame(1, (int) $item->batches()->sum('quantity_held'));
+        $body['confirmed_duplicate_of'] = $first;
+        $second = $this->postJson(self::ENDPOINT, $body)->assertCreated()->json('data.id');
+        $this->assertNotSame($first, $second);
+        $this->postJson(self::ENDPOINT, $body)->assertOk()->assertJsonPath('data.id', $second);
+        $body['idempotency_key'] = 'third-tab';
+        $this->postJson(self::ENDPOINT, $body)->assertConflict()->assertJsonPath('reservation_id', $second);
+        $body['items'][0]['quantity'] = 2;
+        $body['confirmed_duplicate_of'] = null;
+        $this->postJson(self::ENDPOINT, $body)->assertCreated();
+        $this->assertSame(4, (int) $item->batches()->sum('quantity_held'));
+    }
+
+    public function test_cancelled_match_needs_a_fresh_submission_and_retries_keep_the_original_result(): void
+    {
+        [$customer, $item] = $this->stock();
+        $this->actingAs($customer, 'web');
+        $body = $this->payload($item, 1) + ['confirmed_duplicate_of' => null];
+        $first = $this->postJson(self::ENDPOINT, $body)->assertCreated()->json('data.id');
+        $this->postJson(self::ENDPOINT.'/'.$first.'/cancel', ['reason' => 'ordered_by_mistake'])->assertOk();
+        $this->postJson(self::ENDPOINT, $body)->assertOk()->assertJsonPath('data.id', $first);
+        $body['idempotency_key'] = 'old-tab';
+        $body['confirmed_duplicate_of'] = $first;
+        $this->postJson(self::ENDPOINT, $body)->assertConflict()->assertJsonPath('code', 'reservation_match_changed');
+        $this->assertDatabaseCount('reservations', 1);
+        $this->assertSame(0, (int) $item->batches()->sum('quantity_held'));
+        $body['confirmed_duplicate_of'] = null;
+        $this->postJson(self::ENDPOINT, $body)->assertCreated();
+        $this->assertSame(1, (int) $item->batches()->sum('quantity_held'));
+    }
+
+    public function test_reordered_items_match_but_expired_confirmation_cannot_hold_more_stock(): void
+    {
+        [$customer, $item, $liquid] = $this->stock();
+        $this->actingAs($customer, 'web');
+        $body = $this->payload($item, 1) + ['confirmed_duplicate_of' => null];
+        $body['items'][] = ['inventory_item_id' => $liquid->id, 'quantity' => 2];
+        $first = $this->postJson(self::ENDPOINT, $body)->assertCreated()->json('data.id');
+        $body['items'] = array_reverse($body['items']);
+        $body['idempotency_key'] = 'reordered';
+        $this->postJson(self::ENDPOINT, $body)->assertConflict()->assertJsonPath('reservation_id', $first);
+        $this->travelTo(Reservation::findOrFail($first)->response_deadline);
+        $body['confirmed_duplicate_of'] = $first;
+        $this->postJson(self::ENDPOINT, $body)->assertConflict()->assertJsonPath('code', 'reservation_match_changed');
+        $this->assertDatabaseCount('reservations', 1);
+    }
+
     private function payload(InventoryItem $item, int $quantity): array
     {
         return [
