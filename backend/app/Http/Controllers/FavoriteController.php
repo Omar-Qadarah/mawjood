@@ -21,7 +21,9 @@ final class FavoriteController
             }
             $columns = ['id', 'name_en', 'name_ar'];
             if ($type === 'medicine') {
-                $columns[] = 'strength_text';
+                array_push($columns, 'strength_text', 'catalog_status', 'package_photo_path', 'package_photo_removed', 'demo_photos');
+            } else {
+                array_push($columns, 'city', 'cover_photo_path', 'profile_photo_path');
             }
             $records = $this->catalog($type)->whereKey($ids->all())->get($columns)->keyBy('id');
             foreach ($ids as $id) {
@@ -30,6 +32,9 @@ final class FavoriteController
                         'type' => $type, 'id' => $id,
                         'name' => $record->name_en ?: $record->name_ar,
                         'names' => ['en' => $record->name_en, 'ar' => $record->name_ar],
+                        'photo' => $type === 'medicine' ? $record->publicPackagePhotoUrl()
+                            : ($record->photoUrl('cover') ?? $record->photoUrl('profile')),
+                        'city' => $record->city ?? null,
                         'detail' => $record->strength_text ?? '',
                     ];
                 }
