@@ -1,3 +1,4 @@
+import { forgetReview } from './useReviewPosition';
 import { alreadyAnnounced, rememberReservationFeedback } from './reservationFeedback.js';
 import Skeleton from '../components/Skeleton.jsx';
 import SmartMedicineButton from './SmartMedicineButton.jsx';
@@ -271,7 +272,7 @@ function ReservationPage({ prescriptionPage }) {
         rememberReservationFeedback(id, 'pending');
         let draftSaveFailed = false;
         if (persistedDraft) {
-            try { saveReservationDraft(cardSelection.pharmacy, '', []); }
+            try { saveReservationDraft(cardSelection.pharmacy, '', []); forgetReview(cardSelection.pharmacy); }
             catch { draftSaveFailed = true; }
         }
         return navigate(reservationDetailsUrl(id), { replace: true, state: { reservationSent, draftSaveFailed } });

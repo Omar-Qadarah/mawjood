@@ -147,7 +147,11 @@ function ReservationList({ checkoutReturn }) {
                 : error ? <div className="customer-bookings-empty">
                     <Toast error>{t('تعذّر تحميل الحجوزات.', 'Could not load reservations.')}</Toast>
                     <button className="customer-booking-button" type="button" onClick={refresh}>{t('إعادة المحاولة', 'Try again')}</button>
-                </div> : !result?.data.length ? <p className="customer-bookings-empty">{t('لا توجد حجوزات بعد', 'No reservations yet')}</p>
+                </div> : !result?.data.length ? <div className="customer-bookings-empty">
+                    <strong>{t('لا توجد حجوزات بعد', 'No reservations yet')}</strong>
+                    <p>{t('ابحث عن الدواء واختر الصيدلية لبدء حجزك الأول.', 'Find a medicine and choose a pharmacy to start your first reservation.')}</p>
+                    <a className="mw-context-action" href={searchUrl}>{t('ابحث عن دواء', 'Find medicine')}</a>
+                </div>
                 : result.data.map(reservation => {
                     if (reservation.linked_reservations) return <div className="customer-bookings-empty" key={reservation.id}>
                         <LinkedPrescriptionReservations reservations={reservation.linked_reservations} reasons={result.cancellation_reasons}

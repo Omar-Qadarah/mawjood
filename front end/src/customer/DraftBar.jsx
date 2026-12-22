@@ -36,7 +36,7 @@ function DraftLinks({ language }) {
     const [id, draft] = rows[0];
     const total = rows.reduce((sum, [, row]) => sum + row.items.reduce((n, item) => n + item.quantity, 0), 0);
     const title = ar ? 'مسودات الحجز' : 'Reservation drafts';
-    const review = ar ? 'مراجعة المسودة' : 'Review draft';
+    const review = ar ? 'استكمال الحجز' : 'Resume reservation';
     return <>
         <div className="mw-bar-space" aria-hidden="true" />
         <aside className="mw-draft-bar" inert={leaving} data-leaving={leaving || undefined} aria-label={title}>

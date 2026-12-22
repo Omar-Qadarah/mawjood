@@ -1,3 +1,4 @@
+import useReviewPosition from './useReviewPosition';
 import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import { useLiveStock } from '../hooks/useLiveRead.js';
@@ -151,6 +152,7 @@ export default function ReservationDraftDialog({ submitReservation, pharmacyId, 
     const pharmacy = cart[0]?.listing.pharmacy ?? stock?.[0]?.pharmacy;
     const name = pharmacy && ((ar && pharmacy.name_ar) || pharmacy.name_en || pharmacy.name_ar);
     const available = stock?.filter(listing => !cart.some(line => line.listing.id === listing.id)) ?? [];
+    const savePosition = useReviewPosition(dialog, pharmacyId, Boolean(pricing && ready));
     const canSend = Boolean(pricing && ready && (!requiresDocuments || hasDocuments) && !sending);
 
     function changeCart(next, missing = unavailable) {
@@ -195,7 +197,9 @@ export default function ReservationDraftDialog({ submitReservation, pharmacyId, 
     }
 
     function close() {
-        if (!sending) continueLater(navigate, previous);
+        if (sending) return;
+        savePosition();
+        continueLater(navigate, previous);
     }
 
     return <>
