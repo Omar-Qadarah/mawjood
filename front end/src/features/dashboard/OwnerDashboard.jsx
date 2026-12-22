@@ -168,6 +168,7 @@ export default function OwnerDashboard({
         {editing && <div className="overview-arrange-tools" role="group" aria-label={t('ترتيب البطاقات', 'Arrange cards')}>
             <button type="button" className="today-outline" onClick={board.auto}>{t('ترتيب تلقائي', 'Auto arrange')}</button>
             <button type="button" className="today-outline" disabled={!board.canUndo} onClick={board.undo}>{t('تراجع', 'Undo')}</button>
+            <button type="button" className="today-outline" disabled={!board.canRedo} onClick={board.redo}>{t('إعادة', 'Redo')}</button>
             <button type="button" className="today-outline" onClick={board.reset}>{t('الترتيب الافتراضي', 'Reset layout')}</button>
         </div>}
         <dialog className="overview-card-picker" ref={picker} aria-labelledby={pickerTitle} onClick={event => { if (event.target === picker.current) picker.current.close(); }}>

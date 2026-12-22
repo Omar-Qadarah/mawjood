@@ -32,7 +32,15 @@
 .owner-toolbar button.owner-toolbar-mobile-menu { display:none; }
 .owner-toolbar button.owner-toolbar-search { border-color:var(--owner-layout-divider); }
 .owner-toolbar kbd { font:inherit; padding:0 4px; border:1px solid var(--owner-layout-divider); border-radius:4px; }
-.owner-toolbar-actions { display:flex; min-inline-size:0; gap:5px; }
+.owner-toolbar-actions {
+    display:flex;
+    min-inline-size:0;
+    gap:5px;
+    overflow-x:auto;
+    scrollbar-width:thin;
+    overscroll-behavior-inline:contain;
+}
+.owner-toolbar-actions button:focus-visible { outline-offset:-2px; }
 .owner-toolbar-divider { width:1px; height:20px; flex:none; background:var(--owner-layout-divider); }
 .owner-toolbar-picker, .owner-toolbar-dialog {
     box-sizing:border-box; background:var(--owner-layout-surface); color:var(--owner-layout-text);

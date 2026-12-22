@@ -48,6 +48,8 @@ const actions = {
 };
 
 const icons = {
+    back: 'M20 12H4m7-7-7 7 7 7',
+    forward: 'M4 12h16m-7-7 7 7-7 7',
     shop: 'M3 10l2-5h14l2 5v2a2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0 2 2 0 0 1-4 0v-2m0 4v6h14v-6',
     search: 'm21 21-4-4m2-6a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z',
     menu: 'M4 6h16M4 12h16M4 18h16',
@@ -101,6 +103,31 @@ const icon = (name, strokeWidth = 1.8) => (
     <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth={strokeWidth}
         strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={icons[name]} /></svg>
 );
+
+function HistoryButtons({ locale }) {
+    const navigation = window.navigation;
+    const current = () => [navigation?.canGoBack ?? history.length > 1, navigation?.canGoForward ?? true];
+    const [[back, forward], setAvailable] = useState(current);
+    useEffect(() => {
+        const refresh = () => setAvailable(current());
+        navigation?.addEventListener('currententrychange', refresh);
+        window.addEventListener('pageshow', refresh);
+        return () => {
+            navigation?.removeEventListener('currententrychange', refresh);
+            window.removeEventListener('pageshow', refresh);
+        };
+    }, [navigation]);
+
+    const rtl = locale === 'ar';
+    const previous = rtl ? 'رجوع' : 'Back';
+    const next = rtl ? 'تقدّم' : 'Forward';
+    return <>
+        <button type="button" className="owner-toolbar-back" title={previous} aria-label={previous}
+            disabled={!back} onClick={() => history.back()}>{icon(rtl ? 'forward' : 'back')}</button>
+        <button type="button" className="owner-toolbar-forward" title={next} aria-label={next}
+            disabled={!forward} onClick={() => history.forward()}>{icon(rtl ? 'back' : 'forward')}</button>
+    </>;
+}
 
 export default function OwnerFloatingToolbar({
     language = 'ar', activePage = 'reservations', mobileOpen = false, onToggleMobile, onNavigate,
@@ -308,6 +335,7 @@ export default function OwnerFloatingToolbar({
                 <button type="button" className="owner-toolbar-mobile-menu" hidden={admin ? !sidebarId : !onToggleMobile}
                     aria-expanded={admin ? undefined : mobileOpen} aria-controls={sidebarId} popoverTarget={admin ? sidebarId : undefined}
                     aria-label={ui.sections} onClick={onToggleMobile}>{icon('menu')}</button>
+                <HistoryButtons locale={locale} />
                 <button type="button" className="owner-toolbar-search" aria-label={ui.search} title={ui.search} onClick={openSearch}>
                     {icon('search')}{!folded && <><span>{ui.search}</span><kbd dir="ltr">Ctrl + K</kbd></>}
                 </button>

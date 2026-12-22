@@ -79,6 +79,7 @@ export default function useDashboardLayout(editing, rtl, config = ownerBoard) {
     const pointer = useRef(null);
     const [layout, setLayout] = useState(config.read);
     const [history, setHistory] = useState([]);
+    const [future, setFuture] = useState([]);
     const [drag, setDrag] = useState(null);
     const [measured, setMeasured] = useState({ width: 0, compact: false });
 
@@ -100,13 +101,24 @@ export default function useDashboardLayout(editing, rtl, config = ownerBoard) {
     const height = Math.max(0, ...Object.values(packed).map(card => card.y + card.h), drag ? drag.y + drag.h : 0);
 
     function commit(next) {
+        setFuture([]);
         setHistory(previous => [...previous.slice(-29), layout]);
+        setLayout(next);
+        config.save(next);
+    }
+
+    function redo() {
+        if (!future.length) return;
+        const next = future.at(-1);
+        setFuture(future.slice(0, -1));
+        setHistory(previous => [...previous, layout]);
         setLayout(next);
         config.save(next);
     }
 
     function undo() {
         if (!history.length) return;
+        setFuture(previous => [...previous, layout]);
         const previous = history.at(-1);
         setHistory(history.slice(0, -1));
         setLayout(previous);
@@ -223,6 +235,6 @@ export default function useDashboardLayout(editing, rtl, config = ownerBoard) {
             && !Object.values(packed).some(other => other.key !== key && overlaps(target, other, gap))) positionCard(key, target);
     }
 
-    return { board, layout, packed, height, drag, editing, measured, commit: commitCardChange, undo, canUndo: history.length > 0,
+    return { board, layout, packed, height, drag, editing, measured, commit: commitCardChange, redo, canRedo: future.length > 0, undo, canUndo: history.length > 0,
         start, move, finish, keyboardMove, reset: () => commit(config.defaults), auto };
 }

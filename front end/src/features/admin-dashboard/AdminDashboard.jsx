@@ -159,6 +159,7 @@ export default function AdminDashboard({ header, language, filters, navigate, up
             {editing && <div className="overview-arrange-tools" role="group" aria-label={t('ترتيب البطاقات', 'Arrange cards')}>
                 <button type="button" className="admin-outline" onClick={board.auto}>{t('ترتيب تلقائي', 'Auto arrange')}</button>
                 <button type="button" className="admin-outline" onClick={board.undo} disabled={!board.canUndo}>{t('تراجع', 'Undo')}</button>
+                <button type="button" className="admin-outline" onClick={board.redo} disabled={!board.canRedo}>{t('إعادة', 'Redo')}</button>
                 <button type="button" className="admin-outline" onClick={board.reset}>{t('الترتيب الافتراضي', 'Reset layout')}</button>
             </div>}
             <dialog className="overview-card-picker" ref={picker} aria-labelledby={pickerId} onClick={event => { if (event.target === picker.current) picker.current.close(); }}>
