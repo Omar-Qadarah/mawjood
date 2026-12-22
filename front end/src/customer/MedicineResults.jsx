@@ -119,6 +119,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     }
     // The pack chooser stays available when one medicine narrows the pharmacy list.
     const matchKey = dedicatedSearch && search ? baseQuery.toString() : null;
+    const cacheMatches = useCallback(value => setMatchPage({ key: matchKey, value }), [matchKey]);
     const matches = matchKey && matchPage?.key === matchKey ? matchPage.value : null;
     if (medicineId) baseQuery.set('medicine_id', medicineId);
     const mapKey = baseQuery.toString();
@@ -516,7 +517,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                 </p>}
                 {matches?.total > 1 ? <SearchMedicineMatches key={matchKey} queryKey={matchKey} matches={matches}
                     arabic={arabic} selectedId={medicineId} onPick={pickMatch}
-                    onPage={value => setMatchPage({ key: matchKey, value })} />
+                    desktop={desktop} preferredPack={preferredPack} onLoaded={cacheMatches} />
                     : !browseMode && <SearchResultSummary {...{ medicines, arabic }} selectedId={medicineId}
                         onPick={id => pickMatch(medicines.get(String(id)) ?? null)}
                         onReset={dedicatedSearch && medicineId && search ? () => pickMatch(null) : null} />}

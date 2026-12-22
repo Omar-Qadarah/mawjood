@@ -421,3 +421,32 @@ html:has(.offer-dialog[open]) { overflow: hidden; }
     }
     .reference-search-map-frame :is(.medicine-map-pharmacy, .medicine-map-pharmacy-select) { padding-inline-end: 42px; }
 }
+
+.search-matches header .picker-open { margin-inline-start: auto; }
+.search-matches .picker-open { min-height: 44px; justify-self: stretch; background: var(--reference-accent); }
+body:has(.pack-picker[open]) { overflow: hidden; }
+.pack-picker {
+    width: min(620px, 94vw); padding: 0; margin: auto; border: 1px solid var(--reference-edge);
+    background: var(--reference-page); color: var(--reference-text); border-radius: 20px;
+    max-height: 92dvh; box-sizing: border-box;
+}
+.pack-picker::backdrop { background: rgb(0 0 0 / .5); }
+.picker-body { display: flex; flex-direction: column; padding: 16px; gap: 8px; max-height: 90dvh; box-sizing: border-box; }
+.picker-body :is(button, input, select) {
+    min-width: 0; min-height: 44px; padding-inline: 10px; border-radius: 10px; font: inherit;
+    background: var(--reference-page); color: var(--reference-text); border: 1px solid var(--reference-edge);
+}
+.picker-body header button { font-size: 24px; min-width: 44px; }
+.picker-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.picker-filters input { grid-column: 1/-1; }
+.picker-count, .picker-body nav, .picker-list button { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.picker-count { min-height: 44px; color: var(--reference-muted); font-size: 14px; }
+.picker-list { overflow-y: auto; overscroll-behavior: contain; min-height: 90px; }
+.picker-list h3 { margin: 12px 0 5px; font-size: 16px; overflow-wrap: anywhere; }
+.picker-list button { width: 100%; text-align: start; font-size: 14px; margin-bottom: 4px; overflow-wrap: anywhere; cursor: pointer; }
+.picker-list button span { color: var(--reference-green); font-size: 20px; }
+.picker-list button[aria-pressed=true] { background: var(--reference-accent); border-color: var(--reference-green); }
+@media (max-height: 520px) {
+    .picker-body { max-height: none; }
+    .picker-list { max-height: 60dvh; }
+}
