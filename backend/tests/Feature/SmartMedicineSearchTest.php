@@ -74,6 +74,24 @@ class SmartMedicineSearchTest extends TestCase
             ->assertJsonPath('suggested_term', 'امنه');
     }
 
+    public function test_arabic_brand_matches_an_oral_suspension_without_matching_a_longer_brand(): void
+    {
+        User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);
+        $this->seed([DemoMedicineSeeder::class, DemoInventorySeeder::class]);
+        $medicine = Medicine::where('name_en', 'Demo Paracetamol Tablets')->sole();
+        $medicine->fill(['name_ar' => 'أدول معلق فموي'])->save();
+        Medicine::whereKeyNot($medicine->id)->firstOrFail()->fill(['name_ar' => 'بانادول أقراص'])->save();
+        Http::preventStrayRequests();
+        Http::fake(['http://127.0.0.1:11434/api/chat' => Http::response($this->modelReply('أدول'))]);
+
+        foreach (['ادول', 'أدول', 'إدول'] as $search) {
+            $this->postJson(self::URL, ['search' => $search])->assertOk()
+                ->assertJsonPath('suggested_term', 'أدول')
+                ->assertJsonPath('meta.total', 1)
+                ->assertJsonPath('data.0.medicine.id', $medicine->id);
+        }
+    }
+
     public function test_smart_search_corrects_catalog_typos_in_english_and_arabic(): void
     {
         $this->seed(DemoMedicineSeeder::class);

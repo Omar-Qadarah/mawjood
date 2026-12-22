@@ -8,7 +8,7 @@ use Illuminate\Support\LazyCollection;
 
 final class ResolveMedicineSearchName
 {
-    private const FORM = 'tablets?|tabs?|capsules?|caps?|suspension|syrup|cream|gel|drops?|[اأإآ]قراص|قرص|كبسولات?|كبسول[ةه]|شراب|كريم|معلق';
+    private const FORM = 'tablets?|tabs?|capsules?|caps?|suspension|syrup|cream|gel|drops?|[اأإآ]قراص|قرص|كبسولات?|كبسول[ةه]|شراب|كريم|معلق(?:\s+فموي)?|مرهم|جل|شامبو|بخاخ(?:\s+(?:للاستنشاق|[أا]نفي(?:\s+محدد\s+الجرع[ةه])?))?';
 
     private const VOWELS = 'aeiou';
 
