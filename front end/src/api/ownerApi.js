@@ -125,7 +125,7 @@ async function pages(path, query, signal, transform) {
     }
 }
 
-function useRequest(enabled, key, load, topic) {
+function useRequest(enabled, key, load, topic, unchanged) {
     const [current, setCurrent] = useState(null);
 
     useEffect(() => {
@@ -140,7 +140,10 @@ function useRequest(enabled, key, load, topic) {
     }, [enabled, key]);
 
     useLiveRead(topic, enabled && current?.key === key, key, load,
-        data => setCurrent({ key, data, error: null }));
+        data => {
+            if (!current?.error && unchanged?.(current.data, data)) return;
+            setCurrent({ key, data, error: null });
+        });
 
     return enabled && current?.key === key ? current : { data: null, error: null, loading: enabled };
 }
@@ -237,12 +240,17 @@ export function useOwnerRecords({ enabled, screen, pharmacies, activePharmacy, m
     return pagination ? { ...records, data: records.data?.items, pages: records.data?.pages, total: records.data?.total } : records;
 }
 
+function samePending(previous, next) {
+    return previous?.length === next.length && next.every((row, i) =>
+        row.id === previous[i].id && row.code === previous[i].code && row.state === previous[i].state);
+}
+
 export function usePendingReservations(enabled, activePharmacy) {
     const query = { view: 'pending_codes', ...(activePharmacy ? { pharmacy_id: activePharmacy } : { all_owned: 1 }) };
     return useRequest(enabled, JSON.stringify(query), async signal => {
         const rows = await pages('/reservations', query, signal);
         return rows.map(row => ({ id: row.id, code: row.code, state: row.status }));
-    }, 'reservations');
+    }, 'reservations', samePending);
 }
 
 export function useOwnerWeek({ enabled, activePharmacy, region, day, page, revision }) {

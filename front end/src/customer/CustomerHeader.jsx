@@ -1,6 +1,6 @@
 import wipeTheme from '../themeWipe.js';
 import Skeleton from '../components/Skeleton.jsx';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useImperativeHandle, useEffect, useRef, useState } from 'react';
 import CustomerAccountMenu from './CustomerAccountMenu.jsx';
 import CustomerDialog from './CustomerDialog.jsx';
 import CustomerIcon from './CustomerIcon.jsx';
@@ -10,12 +10,21 @@ import './customerReference.css';
 const Notifications = lazy(() => import('./CustomerNotifications.jsx'));
 const preferenceKey = 'mawjood.portal.preferences.v1';
 
+function AlertCount({ ref, language }) {
+    const [count, setCount] = useState(0);
+    useImperativeHandle(ref, () => setCount, []);
+    return count > 0 && <span className="reference-alert-count">
+        {new Intl.NumberFormat(language === 'ar' ? 'ar-JO' : 'en').format(count)}
+    </span>;
+}
+
 export default function CustomerHeader({ language, mode, role, accountId, name, initials, avatar, csrf, logout, theme: selectedTheme, onLanguage, onTheme }) {
     const ar = language === 'ar';
     const t = (a, b) => ar ? a : b;
     const [panel, setPanel] = useState('');
     const [signInOpen, setSignInOpen] = useState(false);
-    const [count, setCount] = useState(0);
+    const counter = useRef(null);
+    const setCount = useCallback(value => counter.current?.(value), []);
     const [requestedAlerts, setRequestedAlerts] = useState(role === 'customer');
     const [updatedProfile, setUpdatedProfile] = useState(null);
     const [theme, setTheme] = useState(() => {
@@ -109,7 +118,7 @@ export default function CustomerHeader({ language, mode, role, accountId, name, 
                     }}><span className="reference-search-icon" aria-hidden="true" /></a>
                 <button type="button" className="reference-alert-trigger" aria-label={t('إشعارات الحجوزات', 'Booking notifications')} aria-expanded={panel === 'alerts'}
                     aria-controls={requestedAlerts ? 'customer-notifications-panel' : undefined}
-                    onClick={event => toggle(event, 'alerts')}><span className="reference-bell-icon" aria-hidden="true" />{count > 0 && <span className="reference-alert-count">{new Intl.NumberFormat(ar ? 'ar-JO' : 'en').format(count)}</span>}</button>
+                    onClick={event => toggle(event, 'alerts')}><span className="reference-bell-icon" aria-hidden="true" /><AlertCount ref={counter} language={language} /></button>
             </div>
             <div className="reference-desktop-preferences">{preferences}</div>
             {role ? <button type="button" className="reference-account reference-account-avatar" aria-label={t('الحساب', 'Account')} aria-expanded={panel === 'account'}

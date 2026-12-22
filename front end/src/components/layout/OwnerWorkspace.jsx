@@ -592,7 +592,7 @@ export default function OwnerWorkspace({
                 select(item.id);
             }}>
             {live && pharmacyOptions.length > 0 && <IncomingReservations key={activePharmacy || 'all'} activePharmacy={activePharmacy}
-                language={language} records={records.data} useList={screen === 'today' && !priorityList} />}
+                language={language} records={screen === 'today' && !priorityList ? records.data : null} useList={screen === 'today' && !priorityList} />}
             {accountProfile ? <Suspense fallback={<Skeleton variant="detail" />}><OwnerProfile
                 language={language} theme={theme} shortcut={profileShortcut} session={account ?? (live ? null : { error: true })}
                 onReload={() => { setAccount(null); setAccountRevision(value => value + 1); }} onProfileSaved={user => setAccount({ user })}

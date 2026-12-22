@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import Toast from '../../components/Toast.jsx';
 import { usePendingReservations } from '../../api/ownerApi.js';
 
-export default function IncomingReservations({ records, useList, activePharmacy, language }) {
+function IncomingReservations({ records, useList, activePharmacy, language }) {
     const pending = usePendingReservations(!useList, activePharmacy);
     const rows = useList ? records : pending.data;
     const seen = useRef(null);
@@ -14,13 +14,17 @@ export default function IncomingReservations({ records, useList, activePharmacy,
         const ids = new Set(requests.map(row => row.id));
         if (seen.current) {
             const added = requests.filter(row => !seen.current.has(row.id));
-            setQueue(previous => previous.filter(row => ids.has(row.id)).concat(added));
+            if (added.length || queue.some(row => !ids.has(row.id))) {
+                setQueue(previous => previous.filter(row => ids.has(row.id)).concat(added));
+            }
         }
         seen.current = ids;
-    }, [rows]);
+    }, [rows, queue]);
 
     const first = queue[0];
     return first && <Toast key={first.id} tone="info" onDismiss={() => setQueue(previous => previous.filter(row => row.id !== first.id))}>
         {language === 'ar' ? 'طلب حجز جديد' : 'New reservation request'} · <bdi>{first.code}</bdi>
     </Toast>;
 }
+
+export default memo(IncomingReservations);

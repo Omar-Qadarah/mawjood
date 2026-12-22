@@ -187,11 +187,12 @@ export default function CustomerNotifications({ language, accountId, open, onCou
         }
     }
 
+    if (!open) return notice && <LiveNotice event={notice.event} onDismiss={() => setNotices(queue => queue.filter(item => item.id !== notice.id))} key={notice.id} title={[t(...labels[notice.event]), notice.amount_usd_cents != null && usd.format(notice.amount_usd_cents / 100)].filter(Boolean).join(' · ')}
+            href={'/my-reservations?reservation=' + notice.reservation_id + '&lang=' + language} />;
+
     const items = result?.data ?? [];
     const count = result?.unread_count ?? 0;
     return <section ref={body} className="reference-notifications" aria-labelledby="customer-notifications-title">
-        {notice && !open && <LiveNotice event={notice.event} onDismiss={() => setNotices(queue => queue.filter(item => item.id !== notice.id))} key={notice.id} title={[t(...labels[notice.event]), notice.amount_usd_cents != null && usd.format(notice.amount_usd_cents / 100)].filter(Boolean).join(' · ')}
-            href={'/my-reservations?reservation=' + notice.reservation_id + '&lang=' + language} />}
         <header><h2 id="customer-notifications-title">{t('إشعارات الحجوزات', 'Reservation notifications')}</h2>
             <button type="button" disabled={!count || busy} onClick={async () => {
                 if (await change('read')) onFocusTrigger();

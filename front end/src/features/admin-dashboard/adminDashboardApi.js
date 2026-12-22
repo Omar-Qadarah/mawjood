@@ -15,7 +15,9 @@ export default function useAdminDashboard(governorate, period, revision) {
     }, [query]);
 
     useLiveRead('dashboard', result?.query === query, query,
-        signal => request('/admin/dashboard/summary', { query, signal }), data => setResult({ query, data }));
+        signal => request('/admin/dashboard/summary', { query, signal }), data => {
+            if (JSON.stringify(data) !== JSON.stringify(result.data)) setResult({ query, data });
+        });
 
     return result?.query === query ? result : { loading: true };
 }

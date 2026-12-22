@@ -1,13 +1,13 @@
-import MetricCount from '../dashboard/MetricCount';
+import Count from '../dashboard/MetricCount';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
-import { FinanceChart, MoneyCard } from '../dashboard/DashboardFinance.jsx';
+import { FinanceChart, MoneyCard as FinanceCard } from '../dashboard/DashboardFinance.jsx';
 import { financialSummary } from '../dashboard/dashboardData.js';
 import DashboardCardEditor from '../dashboard/DashboardCardEditor.jsx';
-import { lazy, useId, useRef, useState } from 'react';
+import { lazy, memo, useMemo, useId, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import OwnerFloatingToolbar from '../../components/layout/OwnerFloatingToolbar.jsx';
-import DashboardIcon from '../dashboard/DashboardIcon.jsx';
+import Icon from '../dashboard/DashboardIcon.jsx';
 import DashboardLazyCard from '../dashboard/DashboardLazyCard.jsx';
 import useDashboardLayout from '../dashboard/useDashboardLayout.js';
 import useAdminDashboard from './adminDashboardApi.js';
@@ -16,6 +16,9 @@ import { adminBoard, cards, destinationFilters, governorates, kinds, metrics } f
 import '../dashboard/dashboard.css';
 import './adminDashboard.css';
 
+const MetricCount = memo(Count);
+const MoneyCard = memo(FinanceCard);
+const DashboardIcon = memo(Icon);
 const Chart = lazy(() => import('../dashboard/DashboardChart.jsx'));
 const Circular = lazy(() => import('./AdminCircularChart.jsx'));
 const JordanMap = lazy(() => import('./AdminDashboardMap.jsx'));
@@ -25,7 +28,7 @@ export default function AdminDashboard({ header, language, filters, navigate, up
     const rtl = language === 'ar';
     const t = (ar, en) => rtl ? ar : en;
     const local = pair => pair[rtl ? 0 : 1];
-    const number = new Intl.NumberFormat(t('ar-JO', 'en'));
+    const number = useMemo(() => new Intl.NumberFormat(rtl ? 'ar-JO' : 'en'), [rtl]);
     const money = new Intl.NumberFormat(t('ar-JO', 'en-JO'), { style: 'currency', currency: 'JOD', currencyDisplay: 'code' });
     const calendar = new Intl.DateTimeFormat(t('ar-JO', 'en-GB'), { dateStyle: 'medium', timeZone: 'UTC' });
     const day = value => calendar.format(new Date(value + 'T12:00:00Z'));

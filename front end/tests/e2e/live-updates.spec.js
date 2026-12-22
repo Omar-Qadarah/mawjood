@@ -51,7 +51,7 @@ test('customer, owner and admin see reservation changes without navigation', asy
         await expect(stock).toBeVisible();
         const pages = [owner, admin, dashboard, customer, inventory];
         for (const page of pages) await page.evaluate(() => { window.stillHere = true; });
-        const metric = page => page.locator(page === admin ? '[data-card="bookingCustomers"] strong' : '[data-card="pending"] strong');
+        const metric = page => page.locator(page === admin ? '[data-card="bookingCustomers"] strong .metric-label' : '[data-card="pending"] strong .metric-label');
         for (const page of [admin, dashboard]) await expect(metric(page)).toHaveText('0', { timeout: 12000 });
         const { data: booking } = await api(customer, '/reservations', 'POST', {
             pharmacy_id: item.pharmacy.id, idempotency_key: randomUUID(), items: [{ inventory_item_id: item.id, quantity: 1 }],
@@ -78,6 +78,8 @@ test('customer, owner and admin see reservation changes without navigation', asy
         await expect(inventory.getByText(String(item.available_quantity - 1), { exact: true }).first()).toBeVisible({ timeout: 15000 });
         await expect(metric(dashboard)).toHaveText('0', { timeout: 15000 });
         await expect(metric(admin)).toHaveText('1');
+        await expect(customer.locator('.reference-alert-row')).toHaveCount(2);
+        await expect(customer.locator('.reference-alert-row').filter({ hasText: 'Your reservation was confirmed' })).toHaveCount(1);
         const category = customer.getByLabel('Notification type');
         const filtered = customer.waitForResponse(r => r.url().includes('/customer/notifications?') && r.url().includes('category=payments'));
         await category.selectOption('payments');
