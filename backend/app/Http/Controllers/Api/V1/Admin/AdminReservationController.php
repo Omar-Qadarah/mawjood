@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Actions\Pharmacy\ReadOwnerTable;
 use App\Actions\Reservation\CancelReservationAction;
 use App\Actions\Reservation\CompleteReservationAction;
 use App\Actions\Reservation\ReadReservationWeek;
@@ -29,7 +30,7 @@ use Illuminate\Validation\Rule;
 
 class AdminReservationController extends Controller
 {
-    public function index(Request $request, ReadReservationWeek $week): AnonymousResourceCollection|JsonResponse
+    public function index(Request $request, ReadReservationWeek $week, ReadOwnerTable $table): AnonymousResourceCollection|JsonResponse
     {
         $ownerView = $request->routeIs('api.v1.pharmacy-operations.*');
         $filters = $request->validate([
@@ -43,7 +44,7 @@ class AdminReservationController extends Controller
             'date_basis' => $ownerView ? ['prohibited'] : ['nullable', Rule::in(['created', 'completed'])],
             'has_service_fee' => $ownerView ? ['prohibited'] : ['sometimes', 'boolean'],
             'deadline' => ['nullable', Rule::in($ownerView ? ['upcoming', 'awaiting_response'] : ['upcoming'])],
-            'view' => ['nullable', Rule::in($ownerView ? ['week', 'pending_codes', 'priorities'] : ['bookers', 'week'])],
+            'view' => ['nullable', Rule::in($ownerView ? ['week', 'pending_codes', 'priorities', 'table'] : ['bookers', 'week'])],
             'day' => ['sometimes', 'required', 'date_format:Y-m-d'],
             'customer_id' => $ownerView ? ['prohibited'] : ['nullable', 'integer', 'min:1'],
             'issue' => $ownerView ? ['nullable', Rule::in(['blocked_stock'])] : ['prohibited'],
@@ -179,6 +180,10 @@ class AdminReservationController extends Controller
 
         if (($filters['view'] ?? null) === 'week') {
             return $week->execute($reservations, $request, $filters['day'] ?? null, $ownerView);
+        }
+
+        if ($ownerView && ($filters['view'] ?? null) === 'table') {
+            return $table->reservations($reservations);
         }
 
         if ($bookers) {

@@ -10,9 +10,11 @@ use Symfony\Component\HttpFoundation\Response;
 
 class OwnerInventoryPhotoController extends Controller
 {
+    public const DIRECTORY = 'owner-inventory-photos';
+
     public static function path(InventoryItem $item): string
     {
-        return 'owner-inventory-photos/'.$item->id;
+        return self::DIRECTORY.'/'.$item->id;
     }
 
     public function __invoke(Request $request, InventoryItem $inventoryItem): Response

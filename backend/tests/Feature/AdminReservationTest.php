@@ -12,6 +12,7 @@ use App\Models\User;
 use Database\Seeders\DemoInventorySeeder;
 use Database\Seeders\DemoMedicineSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AdminReservationTest extends TestCase
@@ -43,6 +44,23 @@ class AdminReservationTest extends TestCase
         $this->getJson($base.'reservations?all_owned=1')->assertOk()
             ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $reservation->id);
         $this->getJson($base.'reservations?all_owned=1&today=1')->assertOk()->assertJsonPath('meta.total', 1);
+        $compact = $this->getJson($base.'reservations?all_owned=1&view=table')->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $reservation->id)
+            ->assertJsonMissingPath('data.0.customer_note')->assertJsonMissingPath('data.0.user_id')
+            ->assertJsonPath('data.0.total', $reservation->pricing()['total'])->json('data.0');
+        $this->assertSame($reservation->items()->count(), count($compact['packages']));
+        $this->getJson($base.'reservations?all_owned=1&view=table&status=cancelled')
+            ->assertOk()->assertJsonCount(0, 'data');
+        Storage::fake('local');
+        $ownedItem = InventoryItem::where('pharmacy_id', $reservation->pharmacy_id)->orderBy('id')->firstOrFail();
+        Storage::disk('local')->put('owner-inventory-photos/'.$ownedItem->id, 'test');
+        $this->getJson($base.'inventory-items?all_owned=1&view=table')->assertOk()
+            ->assertJsonPath('data.0.photo_url', $base.'inventory-items/'.$ownedItem->id.'/photo')
+            ->assertJsonMissing(['id' => $foreignItem->id, 'pharmacy_id' => $other->id])
+            ->assertJsonPath('data.0.pharmacy_id', $reservation->pharmacy_id);
+        foreach (['reservations', 'inventory-items'] as $endpoint) {
+            $this->getJson($base.$endpoint.'?view=table&pharmacy_id='.$other->id)->assertForbidden();
+        }
         $week = $base.'reservations?all_owned=1&view=week';
         $days = $this->getJson($week)->assertOk()->assertJsonCount(7, 'week.days')
             ->assertJsonMissingPath('week.alerts')->json('week.days');

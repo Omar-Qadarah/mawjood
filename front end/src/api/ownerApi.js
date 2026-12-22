@@ -53,7 +53,7 @@ function reservation(row) {
 }
 
 function listing(row) {
-    return { id: row.id, medicineId: row.medicine.id, medicine: medicine(row.medicine), pharmacyId: row.pharmacy.id,
+    return { id: row.id, medicineId: row.medicine.id, medicine: medicine(row.medicine), pharmacyId: row.pharmacy_id ?? row.pharmacy.id,
         price: row.selling_price, photo: row.photo_url, listed: row.is_listed, available: row.available_quantity, batches: (row.batches || []).map(batch => ({
             id: batch.id, code: batch.batch_no, expiry: batch.expiry_date, onHand: batch.quantity_on_hand,
             status: batch.status, available: batch.available_quantity,
@@ -61,11 +61,21 @@ function listing(row) {
         })) };
 }
 
+function archiveRow(row) {
+    const total = row.total ?? row.packages.reduce((sum, item) => sum + item.quantity * Number(item.unit_price), 0);
+    return {
+        id: row.id, code: row.code, pharmacyId: row.pharmacy_id, state: row.status,
+        region: row.governorate, dateKey: ammanDate(row.created_at), total: Number(total).toFixed(3),
+        paymentStatus: row.payment_status, refundStatus: row.refund_status,
+        medicines: row.packages.map(item => ({ name: label(item) })),
+    };
+}
+
 async function pages(path, query, signal, transform) {
     const size = path === '/stock-movements' ? 100 : 500;
     const result = [];
     for (let page = 1; ; page++) {
-        const response = await api(path, { query: { ...query, page, per_page: query.view === 'pending_codes' ? undefined : size }, signal });
+        const response = await api(path, { query: { ...query, page, per_page: query.view ? undefined : size }, signal });
         result.push(...(transform ? response.data.map(transform) : response.data));
         if (page >= (response.meta?.last_page ?? response.last_page ?? 1)) return result;
     }
@@ -111,10 +121,13 @@ export function useOwnerRecords({ enabled, screen, pharmacies, activePharmacy, m
             const response = await api(path, { query: { ...query, page: pagination.page, per_page: pagination.size, view: pagination.view }, signal });
             return { items: response.data.map(transform), pages: response.meta.last_page, total: response.meta.total };
         }
-        const data = await pages(path, query, signal, transform);
+        const compact = screen === 'inventory' || screen === 'reservations';
+        const data = await pages(path, compact ? { ...query, view: 'table' } : query, signal,
+            screen === 'reservations' ? archiveRow : transform);
         if (ids.length > 1 && screen !== 'stock-history') {
-            const order = new Map(ids.map((id, index) => [id, index]));
-            data.sort((a, b) => order.get(a.pharmacyId) - order.get(b.pharmacyId));
+            const groups = new Map(ids.map(id => [id, []]));
+            for (const row of data) groups.get(row.pharmacyId).push(row);
+            return ids.flatMap(id => groups.get(id));
         }
         if (screen === 'stock-history') {
             const rows = new Map();

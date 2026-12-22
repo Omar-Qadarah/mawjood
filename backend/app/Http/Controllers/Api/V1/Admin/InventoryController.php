@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Actions\Inventory\RecordStockMovementAction;
+use App\Actions\Pharmacy\ReadOwnerTable;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\SaveInventoryListingRequest;
 use App\Http\Resources\Api\V1\Admin\InventoryItemResource;
@@ -20,10 +21,12 @@ use Illuminate\Support\Facades\DB;
 
 class InventoryController extends Controller
 {
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(Request $request, ReadOwnerTable $table): AnonymousResourceCollection|JsonResponse
     {
         $filters = $request->validate([
             'pharmacy_id' => ['nullable', 'integer', 'min:1', 'exists:pharmacies,id'],
+            'view' => $request->routeIs('api.v1.pharmacy-operations.inventory-items.index')
+                ? ['sometimes', 'in:table'] : ['prohibited'],
             'reference' => $request->routeIs('api.v1.pharmacy-operations.inventory-items.index')
                 ? ['sometimes', 'regex:/^[0-9]{1,20}$/D'] : ['prohibited'],
             'search' => ['nullable', 'string', 'max:150'],
@@ -32,10 +35,7 @@ class InventoryController extends Controller
         ]);
 
         $date = today('Asia/Amman')->toDateString();
-        $items = InventoryItem::query()
-            ->with(['pharmacy', 'medicine.ingredients.activeIngredient'])
-            ->withCount('batches')
-            ->withAvailableQuantity($date);
+        $items = InventoryItem::query()->withAvailableQuantity($date);
 
         if ($ownedIds = $request->attributes->get('owner_pharmacy_ids')) {
             $items->whereIn('pharmacy_id', $ownedIds);
@@ -78,6 +78,11 @@ class InventoryController extends Controller
             });
         }
 
+        if (($filters['view'] ?? null) === 'table') {
+            return $table->inventory($items);
+        }
+
+        $items->with(['pharmacy', 'medicine.ingredients.activeIngredient'])->withCount('batches');
         $items = AdminTableSort::apply($request, $items, [
             'pharmacy' => \Illuminate\Support\Facades\DB::raw('(SELECT name_en FROM pharmacies WHERE pharmacies.id = inventory_items.pharmacy_id)'),
             'medicine' => \Illuminate\Support\Facades\DB::raw('(SELECT name_en FROM medicines WHERE medicines.id = inventory_items.medicine_id)'),
