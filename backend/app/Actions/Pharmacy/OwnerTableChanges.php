@@ -16,6 +16,12 @@ final class OwnerTableChanges
             return [];
         }
 
+        if (OwnerChangeIndex::enabled()) {
+            $token = request()->validate(['cursor' => ['sometimes', 'string', 'max:16384']]);
+
+            return (new OwnerChangeIndex)->restrict($query, $token['cursor'] ?? null);
+        }
+
         $cursor = request()->validate(['cursor' => ['sometimes', 'string', 'size:64', 'alpha_num:ascii']])['cursor'] ?? null;
         $index = (clone $query)->reorder();
         if ($index->getModel() instanceof InventoryItem) {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Pharmacy\OwnerChangeIndex;
 use App\Enums\MembershipRole;
 use App\Models\InventoryBatch;
 use App\Models\InventoryItem;
@@ -41,24 +42,31 @@ final class LiveUpdateController
                 $items->whereIn('pharmacy_id', $ids);
                 $bookings->whereIn('pharmacy_id', $ids);
             }
-            $batches = InventoryBatch::whereIn('inventory_item_id', (clone $items)->select('id'));
-            $versions['inventory'] = [
-                $this->signature($items, 'id, updated_at, selling_price, is_listed'),
-                $this->signature($batches, 'id, updated_at, quantity_on_hand, quantity_held, status, expiry_date'),
-                InventoryMovement::whereIn('batch_id', (clone $batches)->select('id'))->max('id'),
-            ];
+            if ($role === 'owner' && OwnerChangeIndex::enabled()) {
+                $versions['inventory'] = OwnerChangeIndex::heads($ids, 'inventory');
+                $versions['reservations'] = OwnerChangeIndex::heads($ids, 'reservations');
+            } else {
+                $batches = InventoryBatch::whereIn('inventory_item_id', (clone $items)->select('id'));
+                $versions['inventory'] = [
+                    $this->signature($items, 'id, updated_at, selling_price, is_listed'),
+                    $this->signature($batches, 'id, updated_at, quantity_on_hand, quantity_held, status, expiry_date'),
+                    InventoryMovement::whereIn('batch_id', (clone $batches)->select('id'))->max('id'),
+                ];
+            }
             $versions['sites'] = $this->signature($sites, 'id, updated_at, status');
         }
 
-        $payments = ReservationSandboxPayment::whereIn('reservation_id', (clone $bookings)->select('id'));
-        $versions['reservations'] = [
-            $this->signature($bookings, 'id, updated_at, status, prescription_id, pickup_payment_method, pharmacy_score, attention_reason'),
-            $this->signature($payments, 'id, updated_at, paid_at, expiry_refund_status'),
-            $role === 'customer' ? $this->signature(
-                ReservationNotification::where('user_id', $user->id)->whereIn('event', ['payment_failed', 'refund_started']),
-                'id, event'
-            ) : null,
-        ];
+        if (! isset($versions['reservations'])) {
+            $payments = ReservationSandboxPayment::whereIn('reservation_id', (clone $bookings)->select('id'));
+            $versions['reservations'] = [
+                $this->signature($bookings, 'id, updated_at, status, prescription_id, pickup_payment_method, pharmacy_score, attention_reason'),
+                $this->signature($payments, 'id, updated_at, paid_at, expiry_refund_status'),
+                $role === 'customer' ? $this->signature(
+                    ReservationNotification::where('user_id', $user->id)->whereIn('event', ['payment_failed', 'refund_started']),
+                    'id, event'
+                ) : null,
+            ];
+        }
         if ($role !== 'customer') {
             $versions['dashboard'] = [
                 $versions['reservations'], $versions['inventory'], $versions['sites'],

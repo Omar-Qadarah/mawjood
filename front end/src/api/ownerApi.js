@@ -72,11 +72,19 @@ function archiveRow(row) {
 }
 
 async function syncOwnerTable(path, query, ids, previous, signal) {
+    let state = previous;
+    do {
+        state = await readOwnerChanges(path, query, ids, state, signal);
+    } while (state.more && !signal.aborted);
+    return state;
+}
+
+async function readOwnerChanges(path, query, ids, previous, signal) {
     const inventory = path === '/inventory-items';
     const transform = inventory ? listing : archiveRow;
     const first = await api(path, { query: { ...query, page: 1, cursor: previous?.cursor }, signal });
-    const { cursor, delta, removed = [] } = first;
-    if (delta && !first.data.length && !removed.length) return { items: previous.items, cursor };
+    const { cursor, delta, more, removed = [] } = first;
+    if (delta && !first.data.length && !removed.length) return { items: previous.items, cursor, more };
 
     const rows = first.data.map(transform);
     for (let page = 2; page <= first.last_page; page++) {
@@ -104,7 +112,7 @@ async function syncOwnerTable(path, query, ids, previous, signal) {
         const index = group.findIndex(item => inventory ? item.id > row.id : item.id < row.id);
         group.splice(index < 0 ? group.length : index, 0, row);
     }
-    return { items: ids.flatMap(id => groups.get(id)), cursor };
+    return { items: ids.flatMap(id => groups.get(id)), cursor, more };
 }
 
 async function pages(path, query, signal, transform) {

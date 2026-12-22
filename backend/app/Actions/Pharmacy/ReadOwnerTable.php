@@ -47,6 +47,11 @@ final class ReadOwnerTable
             ];
         });
 
+        if (isset($changes['candidates'])) {
+            $changes['removed'] = array_values(array_diff($changes['candidates'], $rows->pluck('id')->all()));
+            unset($changes['candidates']);
+        }
+
         return response()->json($changes + ['data' => $rows, 'last_page' => $page->lastPage()]);
     }
 
@@ -78,6 +83,11 @@ final class ReadOwnerTable
             'total' => $row->pricing()['total'] ?? null,
             'packages' => $packages->get($row->id, []),
         ]);
+
+        if (isset($changes['candidates'])) {
+            $changes['removed'] = array_values(array_diff($changes['candidates'], $rows->pluck('id')->all()));
+            unset($changes['candidates']);
+        }
 
         return response()->json($changes + ['data' => $rows, 'last_page' => $page->lastPage()]);
     }
