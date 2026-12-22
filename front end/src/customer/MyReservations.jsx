@@ -171,6 +171,10 @@ function ReservationList({ checkoutReturn }) {
                                 {reservation.status === 'completed' && ['cash_paid', 'card_paid'].includes(reservation.payment_status)
                                     && t(' · مدفوع', ' · Paid')}
                             </span>
+                            {['pending', 'confirmed', 'completed'].includes(reservation.status) &&
+                                <span className="booking-milestones" data-stage={reservation.status} aria-hidden="true">
+                                    <span /><span /><span />
+                                </span>}
                             <span className="customer-booking-medicines">{names.map((name, index) =>
                                 <Fragment key={name}>{index > 0 && ' · '}<bdi>{name}</bdi></Fragment>)}</span>
                             <strong className="customer-booking-amount"><bdi>{reservationPrice(reservation.pricing?.currency, reservation.pricing?.total)}</bdi>

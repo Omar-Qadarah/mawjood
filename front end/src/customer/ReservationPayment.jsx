@@ -20,6 +20,7 @@ function Progress({ booking, status }) {
         steps.push([t('الاستلام', 'Pickup'), null, 'future']);
     } else if (status === 'pending') {
         steps.push([t('بانتظار الصيدلية', 'Awaiting pharmacy'), null, 'current']);
+        steps.push([t('الاستلام بعد التأكيد', 'Pickup after confirmation'), null, 'future']);
     } else {
         steps.push([customerReservationStatuses[status] ?? status,
             booking.status === status ? booking.status_changed_at : booking.pickup_deadline || booking.response_deadline,
@@ -27,13 +28,16 @@ function Progress({ booking, status }) {
     }
     if (booking.refund_started_at) steps.push([t('بدأ الاسترداد', 'Refund started'), booking.refund_started_at]);
     if (booking.payment_refund) steps.push([t('استُردّ المبلغ', 'Refunded'), booking.payment_refund.occurred_at]);
-    return <ol className="booking-progress" aria-label={t('مسار الحجز', 'Reservation progress')}>
-        {steps.map(([label, date, state = 'done'], index) => <li key={index} data-state={state}>
-            <span aria-hidden="true">{state === 'done' ? '✓' : state === 'ended' ? '×' : ''}</span>
-            <strong>{label}</strong>
-            {date && <time dateTime={date}>{reservationDateTime.format(new Date(date))}</time>}
-        </li>)}
-    </ol>;
+    return <details className="booking-tracker" open>
+        <summary>{t('تتبّع الحجز', 'Track reservation')}</summary>
+        <ol className="booking-progress" aria-label={t('مسار الحجز', 'Reservation progress')}>
+            {steps.map(([label, date, state = 'done'], index) => <li key={index} data-state={state} aria-current={state === 'current' ? 'step' : undefined}>
+                <span aria-hidden="true">{state === 'done' ? '✓' : state === 'ended' ? '×' : ''}</span>
+                <strong>{label}</strong>
+                {date && <time dateTime={date}>{reservationDateTime.format(new Date(date))}</time>}
+            </li>)}
+        </ol>
+    </details>;
 }
 
 function Refund({ reservation }) {

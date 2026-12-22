@@ -22,6 +22,7 @@
 .booking-progress [data-state=future] span, .booking-progress [data-state=ended] span { background: var(--reference-tray); color: var(--reference-muted); }
 .booking-progress time { grid-column: 2; }
 .booking-pay { display: grid; gap: 10px; padding: 16px; border-radius: 14px; background: var(--reference-tray); }
+.customer-booking-details .booking-pay > p[role=status] { color: var(--reference-text); }
 .booking-pay-title { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
 .booking-pay-title :is(h2,strong) { font-size: 17px; }
 .booking-progress time, .booking-pay small, .booking-progress [data-state=future] { color: var(--reference-muted); font-size: 13px; }
@@ -44,3 +45,37 @@
 .booking-refund { display: grid; gap: 5px; border-inline-start: 3px solid; color: var(--pay-green); padding-inline-start: 12px; }
 .booking-refund[data-review=true] { color: var(--pay-warning); }
 .booking-refund time { font-size: 13px; color: var(--reference-muted); }
+
+.booking-tracker { min-width: 0; }
+.booking-tracker summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    cursor: pointer;
+    list-style: none;
+    font-weight: 650;
+}
+.booking-tracker summary::-webkit-details-marker { display: none; }
+.booking-tracker summary::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    margin-inline: 8px;
+    border-inline-end: 2px solid var(--reference-green);
+    border-bottom: 2px solid var(--reference-green);
+    transform: rotate(45deg);
+}
+.booking-tracker:dir(rtl) summary::after { transform: rotate(-45deg); }
+.booking-tracker[open] summary::after { transform: rotate(225deg); }
+.booking-tracker[open]:dir(rtl) summary::after { transform: rotate(135deg); }
+.booking-tracker .booking-progress { padding-block: 8px; }
+.booking-progress [data-state=done]:not(:last-child)::before { border-color: var(--pay-green); }
+.booking-progress [data-state=done] span { background: var(--pay-green); color: var(--reference-page); }
+.booking-progress [data-state=current] strong { color: var(--pay-green); }
+.booking-progress [data-state=current] span { outline: 1px solid currentColor; }
+.booking-progress [data-state=ended] span { color: var(--pay-warning); }
+@media (prefers-reduced-motion: no-preference) {
+    .booking-progress [data-state=current] span::after { animation: booking-arrival .38s ease-out; }
+    @keyframes booking-arrival { from { transform: scale(.45); } to { transform: scale(1); } }
+}

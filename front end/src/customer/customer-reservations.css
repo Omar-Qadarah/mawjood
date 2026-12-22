@@ -177,3 +177,15 @@
     .customer-booking-line { column-gap: 6px; }
     .customer-booking-status { max-width: 140px; }
 }
+
+.booking-summary .booking-milestones {
+    grid-area: status;
+    align-self: end;
+    display: flex;
+    gap: 4px;
+    transform: translateY(7px);
+}
+.booking-milestones > span { flex: 1; height: 3px; border-radius: 4px; background: var(--reference-edge); }
+.booking-milestones > span:first-child,
+.booking-milestones[data-stage=confirmed] > span:nth-child(2),
+.booking-milestones[data-stage=completed] > span { background: light-dark(#087c45, #69dfab); }
