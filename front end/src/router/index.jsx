@@ -16,6 +16,7 @@ const routes = [
     page('/medicine-directory', () => import('../pages/ReservationPage.jsx')),
     page('/pharmacies/:pharmacy', () => import('../pages/PharmacyProfile.jsx')),
     page('/for-pharmacies', () => import('../pages/PharmacyPartnerPage.jsx')),
+    page('/favorites', () => import('../pages/FavoritesPage.jsx')),
     page('/pharmacy-directory', () => import('../pages/PharmacyDirectory.jsx')),
     page('/search', () => import('../pages/CustomerSearchPage.jsx')),
     page('/', () => import('../pages/HomePage.jsx')),

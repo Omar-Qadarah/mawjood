@@ -1,7 +1,4 @@
-import { createPortal } from 'react-dom';
-import { useState, useSyncExternalStore } from 'react';
-import { useLocation } from 'react-router';
-import CustomerDialog from './CustomerDialog';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import Toast from '../components/Toast';
 
 const key = 'mawjood.favorites.v1.' + (window.mawjood.settings.accountId ?? 'guest');
@@ -21,26 +18,105 @@ function snapshot() {
     return entries ??= read();
 }
 
-function refresh(event) {
-    if (event?.type === 'storage' && event.key && event.key !== key) return;
-    entries = read();
+const { accountId } = window.mawjood.settings;
+const endpoint = '/api/v1/favorites';
+const signalKey = key + '.changed';
+let state = accountId ? 'loading' : 'ready';
+let loading;
+let pending = 0;
+let stale = false;
+
+function publish() {
     listeners.forEach(notify => notify());
+}
+
+async function request(data) {
+    const response = await fetch(endpoint, {
+        method: data ? 'PUT' : 'GET',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content },
+        body: data && JSON.stringify(data),
+        cache: 'no-store',
+        keepalive: Boolean(data),
+    });
+    if (!response.ok) throw Error('Favorites request failed');
+    if (!data) return response.json();
+}
+
+export function refresh(event) {
+    if (event?.type === 'storage' && event.key !== (accountId ? signalKey : key)) return;
+    if (!accountId) {
+        entries = read();
+        publish();
+        return;
+    }
+    if (pending) { stale = true; return; }
+    if (loading) {
+        if (event?.type === 'storage') stale = true;
+        return loading;
+    }
+    loading = (async () => {
+        try {
+            const old = [...read().values()].map(({ type, id }) => ({ type, id }));
+            while (old.length) {
+                await request({ items: old.splice(0, 100), import: true });
+                if (!old.length) localStorage.removeItem(key);
+            }
+            const data = await request();
+            entries = new Map(data.map(item => [item.type + item.id, item]));
+            state = 'ready';
+        } catch {
+            state = 'error';
+        } finally {
+            loading = null;
+            publish();
+            if (stale) { stale = false; refresh(); }
+        }
+    })();
+    return loading;
 }
 
 function subscribe(notify) {
     if (!listeners.size) {
         window.addEventListener('storage', refresh);
-        window.addEventListener('pageshow', refresh);
+        window.addEventListener('focus', refresh);
+        if (state !== 'ready' || !accountId) refresh();
     }
     listeners.add(notify);
     return () => {
         listeners.delete(notify);
         if (!listeners.size) {
             window.removeEventListener('storage', refresh);
-            window.removeEventListener('pageshow', refresh);
-            entries = undefined;
+            window.removeEventListener('focus', refresh);
         }
     };
+}
+
+export function useFavorites() {
+    const items = useSyncExternalStore(subscribe, snapshot);
+    const status = useSyncExternalStore(subscribe, () => state);
+    useEffect(() => { if (accountId) refresh(); }, []);
+    return { items, status };
+}
+
+async function toggleItem(identity, item, active) {
+    if (accountId) {
+        if (loading || state !== 'ready') await refresh();
+        if (state !== 'ready') throw Error('Unavailable');
+        pending++;
+        try {
+            await request({ items: [{ type: item.type, id: item.id }], remove: active });
+            try { localStorage.setItem(signalKey, String(Date.now())); } catch { /* Optional tab sync */ }
+        } finally {
+            pending--;
+            if (!pending && stale) { stale = false; refresh(); }
+        }
+    }
+    const next = accountId ? new Map(snapshot()) : read();
+    if (active) next.delete(identity);
+    else next.set(identity, item);
+    if (!accountId) localStorage.setItem(key, JSON.stringify([...next.values()]));
+    entries = next;
+    publish();
 }
 
 function Heart({ filled }) {
@@ -57,62 +133,27 @@ export function Favorite({ type, id, name, names, detail = '', language }) {
     const active = useSyncExternalStore(subscribe, () => snapshot().has(identity));
     if (!Number.isSafeInteger(Number(id)) || Number(id) < 1) return null;
     const label = ar ? 'المفضلة' : 'Favorite';
-    function toggle() {
-        try {
-            const next = read();
-            if (active) next.delete(identity);
-            else next.set(identity, { type, id: Number(id), name, detail, names });
-            localStorage.setItem(key, JSON.stringify([...next.values()]));
-            refresh();
-        } catch { setFailed(true); }
+    const [busy, setBusy] = useState(false);
+    async function toggle() {
+        setBusy(true);
+        try { await toggleItem(identity, { type, id: Number(id), name, detail, names }, active); }
+        catch { setFailed(true); }
+        finally { setBusy(false); }
     }
     return <>
-        <button type="button" className="mw-heart" aria-pressed={active} onClick={toggle}
+        <button type="button" className="mw-heart" aria-pressed={active} disabled={busy} onClick={toggle}
             aria-label={[label, name, detail].filter(Boolean).join(' · ')}
             title={active ? (ar ? 'إزالة من المفضلة' : 'Remove from favorites') : (ar ? 'إضافة للمفضلة' : 'Add to favorites')}>
             <Heart filled={active} />
         </button>
-        {failed && <Toast error onDismiss={() => setFailed(false)}>{ar ? 'تعذّر حفظ المفضلة على هذا المتصفح.' : 'Could not save favorites in this browser.'}</Toast>}
+        {failed && <Toast error onDismiss={() => setFailed(false)}>{ar ? 'تعذّر حفظ المفضلة.' : 'Could not save favorites.'}</Toast>}
     </>;
 }
 
 export function Favorites({ language }) {
-    const { key: page } = useLocation();
-    const [opened, setOpened] = useState(null);
-    const items = useSyncExternalStore(subscribe, snapshot);
-    const ar = language === 'ar';
-    const title = ar ? 'المفضلة' : 'Favorites';
-    return <>
-        <button className="mw-saved" type="button" aria-label={title} title={title} aria-haspopup="dialog" onClick={() => setOpened(page)}>
-            <Heart filled={items.size > 0} /><span>{title}</span>
-        </button>
-        {opened === page && createPortal(<CustomerDialog title={title} onClose={() => setOpened(null)}>
-            <div className="mw-saved-list">
-                <p>{ar ? 'محفوظة في هذا المتصفح' : 'Saved in this browser'}</p>
-                {!items.size && <p>{ar ? 'اضغط على القلب بجانب دواء أو صيدلية لحفظها هنا.' : 'Use the heart on a medicine or pharmacy to save it here.'}</p>}
-                {['medicine', 'pharmacy'].map(type => {
-                    const group = [...items.values()].filter(item => item.type === type).reverse();
-                    const drug = type === 'medicine';
-                    if (!group.length) return null;
-                    return <section key={type}>
-                        <h3>{drug ? (ar ? 'الأدوية' : 'Medicines') : (ar ? 'الصيدليات' : 'Pharmacies')}</h3>
-                        {group.map(item => {
-                            const localized = item.names?.[language];
-                            const name = typeof localized === 'string' && localized ? localized : item.name;
-                            return <div className="mw-saved-row" key={item.id}>
-                            <a onClick={() => setOpened(null)} href={drug
-                                ? '/search?' + new URLSearchParams({ lang: language, medicine_id: item.id, search: name, in_stock: 1, radius: 'all' })
-                                : '/pharmacies/' + item.id + '?lang=' + language}>
-                                <bdi>{name}</bdi>
-                                {typeof item.detail === 'string' && item.detail && <small><bdi>{item.detail}</bdi></small>}
-                            </a>
-                            <Favorite {...item} name={name} language={language} />
-                            </div>;
-                        })}
-                    </section>;
-                })}
-            </div>
-            <button type="button" className="mw-draft-action" onClick={() => setOpened(null)}>{ar ? 'إغلاق' : 'Close'}</button>
-        </CustomerDialog>, document.body)}
-    </>;
+    if (accountId) return null;
+    const title = language === 'ar' ? 'المفضلة' : 'Favorites';
+    return <a className="mw-saved" href={'/favorites?lang=' + language} aria-label={title}>
+        <Heart /><span>{title}</span>
+    </a>;
 }

@@ -24,6 +24,7 @@ Route::get('/my-reservations', BrowserPageController::class)
     ->middleware(EnsurePortalAccess::class.':customer')->name('customer.reservations');
 Route::get('/my-profile', BrowserPageController::class)
     ->middleware(EnsurePortalAccess::class.':customer')->name('customer.profile');
+Route::get('/favorites', BrowserPageController::class)->name('customer.favorites');
 Route::get('/pharmacy-directory', BrowserPageController::class)->name('customer.pharmacies');
 Route::post('/pharmacy-directory/search', PharmacyDirectoryController::class)
     ->middleware('throttle:45,1')->name('customer.pharmacies.search');

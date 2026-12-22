@@ -1,4 +1,3 @@
-import { Favorites } from './Favorites';
 import { useRef } from 'react';
 
 const links = [
@@ -24,7 +23,6 @@ export default function CustomerNavigation({ language, opened, children }) {
         <ul onPointerOver={e => { if (e.target.matches('a')) point(e.target); }} onPointerLeave={() => point(null)}
             onFocus={e => point(e.target)} onBlur={() => point(null)}>
             <li className="nav-indicator" aria-hidden="true" ref={indicator} />
-            <li><Favorites language={language} /></li>
             {links.map(([path, ar, en]) => <li key={path}>
             <a href={path + '?lang=' + language} aria-current={location.pathname === path ? 'page' : undefined}>{language === 'ar' ? ar : en}</a>
         </li>)}</ul>

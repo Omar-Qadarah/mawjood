@@ -29,6 +29,7 @@ class BrowserPageController extends Controller
         $page = match ($path) {
             '/about' => ['customer-information', $arabic ? 'عن موجود · موجود' : 'About Mawjood · Mawjood'],
             '/for-pharmacies' => ['customer-partner', $arabic ? 'انضم بصيدليتك · موجود' : 'For pharmacies · Mawjood'],
+            '/favorites' => ['customer-favorites-shell', $arabic ? 'موجود · المفضلة' : 'Mawjood · Favorites'],
             '/pharmacy-directory' => ['pharmacy-directory-shell', $arabic ? 'موجود · دليل الصيدليات' : 'Mawjood · Pharmacies'],
             '/owner' => ['portal', 'موجود · اليوم'],
             '/admin/login' => ['', $arabic ? 'موجود · دخول الإدارة' : 'Mawjood · Admin sign in'],

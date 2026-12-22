@@ -32,7 +32,7 @@ button.mw-heart[aria-pressed=true], .mw-saved:has(svg[fill=currentColor]) {
 }
 .pharmacy-inventory-card-body > .mw-heart { float: inline-end; margin-inline-start: 6px; }
 .pharmacy-profile-heading > .mw-heart { margin-inline-end: 8px; vertical-align: middle; }
-.reference-navigation .mw-saved, .directory-result-head .mw-saved {
+.directory-result-head .mw-saved {
     color: var(--reference-green);
     background: var(--reference-tray);
     border: 1px solid var(--reference-edge);
@@ -42,8 +42,6 @@ button.mw-heart[aria-pressed=true], .mw-saved:has(svg[fill=currentColor]) {
     font-weight: 600;
 }
 .directory-result-head { flex-wrap: wrap; gap: 8px; }
-.reference-navigation .mw-saved span { display: none; }
-.reference-navigation[data-open] .mw-saved span { display: inline; }
 .mw-saved-list { overflow: auto; max-block-size: 55dvh; margin-block: 10px 16px; }
 .mw-saved-list p, .mw-repeat p { margin: 0; font-size: 14px; color: var(--reference-muted); }
 .mw-saved-list h3 { font-size: 16px; margin: 16px 0 4px; }
@@ -99,3 +97,10 @@ button.mw-heart[aria-pressed=true], .mw-saved:has(svg[fill=currentColor]) {
     .mw-draft-bar { animation: mw-bar-rise .2s ease-out; }
     @keyframes mw-bar-rise { from { opacity: .3; translate: 0 8px; } }
 }
+
+.mw-favorites-page { margin: auto; width: min(1120px, 92%); min-height: 60vh; padding-block: 32px; color: var(--reference-text); }
+.mw-favorites-groups { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,360px),1fr)); gap: 20px; align-items: start; }
+.mw-favorites-groups section { padding: 20px; border-radius: 18px; border: 1px solid var(--reference-edge); background: var(--reference-tray); }
+.mw-favorites-groups h2 { margin: 0; font-size: 1.25rem; }
+.mw-favorites-groups section > a { display: inline-block; margin-block: 10px 18px; color: var(--reference-green); }
+.mw-favorites-groups p { color: var(--reference-muted); }
