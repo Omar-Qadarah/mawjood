@@ -31,7 +31,7 @@ function Progress({ booking, status }) {
     return <details className="booking-tracker" open>
         <summary>{t('تتبّع الحجز', 'Track reservation')}</summary>
         <ol className="booking-progress" aria-label={t('مسار الحجز', 'Reservation progress')}>
-            {steps.map(([label, date, state = 'done'], index) => <li key={index} data-state={state} aria-current={state === 'current' ? 'step' : undefined}>
+            {steps.map(([label, date, state = 'done'], index) => <li key={index + state} style={{ '--progress-index': index }} data-state={state} aria-current={state === 'current' ? 'step' : undefined}>
                 <span aria-hidden="true">{state === 'done' ? '✓' : state === 'ended' ? '×' : ''}</span>
                 <strong>{label}</strong>
                 {date && <time dateTime={date}>{reservationDateTime.format(new Date(date))}</time>}

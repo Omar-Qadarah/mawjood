@@ -217,3 +217,19 @@
     margin-inline: auto;
     line-height: 1.6;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+    .reservation-booking-steps li span { transition: color 160ms, background-color 160ms; }
+    .reservation-booking-steps [aria-current=step] span,
+    .booking-progress li:not([data-state=future]) > span {
+        animation: progress-mark 260ms ease-out backwards;
+        animation-delay: calc(var(--progress-index, 0) * 35ms);
+    }
+    .booking-progress li[data-state=done]::before {
+        transform-origin: top;
+        animation: progress-line 220ms ease-out backwards;
+        animation-delay: calc(var(--progress-index, 0) * 35ms);
+    }
+    @keyframes progress-line { from { transform: scaleY(0); } }
+    @keyframes progress-mark { from { scale: .8; opacity: .45; } 60% { scale: 1.08; } to { scale: 1; opacity: 1; } }
+}

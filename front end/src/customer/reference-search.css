@@ -400,8 +400,8 @@ html:has(.offer-dialog[open]) { overflow: hidden; }
     @keyframes offer-arrive { from { opacity: 0; } }
     .reference-search-list[aria-busy=true] .reference-pharmacy-grid:has(.reference-offer) { opacity: .68; }
     .reference-pharmacy-grid { transition: opacity 150ms ease; }
-    .medicine-map-pin > .pin-arrival { animation: pin-enter 190ms ease-out; }
-    @keyframes pin-enter { from { opacity: .3; scale: .8; } }
+    .medicine-map-pin > .pin-arrival { animation: pin-enter 200ms ease-out backwards; }
+    @keyframes pin-enter { from { opacity: .25; scale: .8; translate: 0 5px; } }
 }
 
 @media (prefers-reduced-motion: reduce) {

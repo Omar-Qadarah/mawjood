@@ -23,6 +23,7 @@ function PharmacyPhoto({ pharmacy, name }) {
 export default function MedicineSearchMap({ pharmacies, words, localizedName, onUnavailable, fitAll, highlightRef, referenceMode = false,
     picking, searchPin, onChoosePoint, onCancelPoint, preferNearest = false, governorate, city, focusedPharmacyId, profileMode = false }) {
     const host = useRef(null);
+    const previousPins = useRef(new Set());
     const mapHost = useRef(null);
     const vector = useRef(null);
     const controls = useRef(null);
@@ -171,14 +172,17 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
             }
             // Leaflet projects existing markers itself. Keep their focus and listeners
             // when a zoom splits a different cluster.
-            const next = new Map(groups.map(({ items }) => [items.map(item => item.id).join(','), items]));
+            const next = new Map(groups.map(({ items }) => [items.map(item => item.id).sort((a, b) => a - b).join(','), items]));
             for (const [key, marker] of markerGroups) {
                 if (next.has(key)) continue;
                 layers.removeLayer(marker);
                 markerGroups.delete(key);
                 clearCards();
             }
+            const prior = previousPins.current;
+            if (next.size) previousPins.current = new Set(next.keys());
             const bounds = map.getBounds();
+            let arrivals = 0;
             for (const [key, items] of next) {
                 if (markerGroups.has(key)) continue;
                 const multi = items.length > 1;
@@ -191,7 +195,10 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
                     art.append(symbol.content.cloneNode(true));
                 }
                 else { art.src = heroPin; art.alt = ''; }
-                if (referenceMode && bounds.contains(coordinates)) art.classList.add('pin-arrival');
+                if (referenceMode && !prior.has(key) && arrivals < 18 && bounds.contains(coordinates)) {
+                    art.classList.add('pin-arrival');
+                    art.style.animationDelay = Math.min(90, arrivals++ * 12) + 'ms';
+                }
                 const marker = L.marker(coordinates, {
                     icon: L.divIcon({ html: art, className: 'medicine-map-pin' + (multi ? ' medicine-map-cluster' : ''),
                         iconSize: multi || referenceMode ? [34, 34] : [36, 36], iconAnchor: multi || referenceMode ? [17, 17] : [18, 36] }),
