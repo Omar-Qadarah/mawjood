@@ -86,15 +86,22 @@ export default function useLiveRead(topic, enabled, key, read, apply) {
     const commit = useEffectEvent(apply);
     useEffect(() => {
         if (!topic || !enabled || !laravelSettings.accountId) return;
+        const started = Date.now();
         let current, version, refreshed = 0, retryAt = 0, backoff = 2000;
         const reader = {
             topic,
             async refresh(next) {
                 if (current || Date.now() < retryAt) return;
+                // A version-only subscriber is already loading its initial page.
+                if (!read && !refreshed && Date.now() - started < 2000) {
+                    version = next;
+                    refreshed = Date.now();
+                    return;
+                }
                 if (version === next && Date.now() - refreshed < 60000) return;
                 current = new AbortController();
                 try {
-                    const data = await load(current.signal);
+                    const data = read ? await load(current.signal) : null;
                     if (current.signal.aborted) return;
                     commit(data);
                     version = next;
@@ -115,6 +122,7 @@ export default function useLiveRead(topic, enabled, key, read, apply) {
             window.addEventListener('focus', resume);
             schedule(4000);
         }
+        if (!read) schedule(0);
         return () => {
             current?.abort();
             readers.delete(reader);

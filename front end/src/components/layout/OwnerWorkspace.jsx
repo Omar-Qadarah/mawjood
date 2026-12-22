@@ -123,7 +123,7 @@ export default function OwnerWorkspace({
     const regionOptions = live ? Object.fromEntries(Object.values(governorates).map(region => [
         ({ 'Al Balqa': 'Balqa', 'Ma’an': 'Maan', "Ma'an": 'Maan', 'Tafilah': 'Tafileh' })[region.en] || region.en, region,
     ])) : governorates;
-    const paged = live && (inventory || archive);
+    const windowed = live && (inventory || archive);
     const column = state.order ? state.sort : undefined;
     const labels = column === 'region' ? regionOptions : column === 'status' ? reservationStatuses : null;
     const ranks = labels ? Object.keys(labels).sort((a, b) =>
@@ -139,9 +139,10 @@ export default function OwnerWorkspace({
     };
     const priorityList = live && weekly && !todayRegion;
     const pagination = priorityList ? { view: 'priorities', page: priorityPage || 1, size: priorityPage ? 10 : 5 }
-        : paged ? { view: 'window', page: state.page, size: state.size, params } : null;
+        : windowed ? { view: 'window', page: state.page, size: state.size, params } : null;
     const listSite = inventory ? stockFilters.pharmacy : archive ? filters.pharmacy : '';
     const records = useOwnerRecords({ pagination, payment: filters.payment, enabled: live && !dashboard && !myPharmacies && !accountProfile, screen, pharmacies: pharmacyOptions, activePharmacy: activePharmacy || listSite, medicineId, revision });
+    const paged = windowed && !records.complete;
     const selection = useOwnerDetail({ enabled: live && !movements && !dashboard && !myPharmacies && !accountProfile, inventory, selected, revision: revision + detailRevision });
     const apiError = sites.error || records.error;
     const busy = loading || Boolean(sites.loading || records.loading);

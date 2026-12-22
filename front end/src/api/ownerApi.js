@@ -1,5 +1,5 @@
 import useLiveRead from '../hooks/useLiveRead.js';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { request } from '../services/laravel.js';
 
 const operations = '/pharmacy-operations';
@@ -61,6 +61,16 @@ function listing(row) {
         })) };
 }
 
+function archiveRow(row) {
+    const total = row.total ?? row.packages.reduce((sum, item) => sum + item.quantity * Number(item.unit_price), 0);
+    return {
+        id: row.id, code: row.code, pharmacyId: row.pharmacy_id, state: row.status,
+        region: row.governorate, dateKey: ammanDate(row.created_at), total: Number(total).toFixed(3),
+        paymentStatus: row.payment_status, refundStatus: row.refund_status,
+        medicines: row.packages.map(item => ({ name: label(item) })),
+    };
+}
+
 async function pages(path, query, signal, transform) {
     const size = path === '/stock-movements' ? 100 : 500;
     const result = [];
@@ -101,9 +111,13 @@ export function useOwnerRecords({ enabled, screen, pharmacies, activePharmacy, m
     const ids = pharmacies.filter(pharmacy => !activePharmacy || String(pharmacy.id) === String(activePharmacy)).map(site => site.id);
     const path = screen === 'inventory' ? '/inventory-items' : screen === 'stock-history' ? '/stock-movements' : '/reservations';
     const key = JSON.stringify([screen, ids, medicineId, revision, payment, pagination]);
-    const nextPage = useRef(null);
     const windowed = pagination?.view === 'window';
-    const pageKey = page => JSON.stringify([screen, ids, revision, payment, pagination?.params, pagination?.size, page]);
+    const [snapshot, setSnapshot] = useState(null);
+    const [generation, setGeneration] = useState(0);
+    const base = enabled && windowed && ids.length
+        ? JSON.stringify([screen, ids, activePharmacy, payment, revision]) : null;
+    const scope = base && base + generation;
+    const complete = scope && snapshot?.scope === scope;
     const readPage = async (page, signal) => {
         const query = {
             ...pagination.params, page, per_page: pagination.size, view: pagination.view,
@@ -114,15 +128,8 @@ export function useOwnerRecords({ enabled, screen, pharmacies, activePharmacy, m
         return { items: response.data.map(screen === 'inventory' ? listing : reservation),
             pages: response.meta.last_page, total: response.meta.total };
     };
-    const records = useRequest(enabled && ids.length > 0, key, async signal => {
-        if (pagination) {
-            const cached = nextPage.current;
-            nextPage.current = null;
-            if (windowed && cached?.key === pageKey(pagination.page) && cached.expires > Date.now()) {
-                return cached.data;
-            }
-            return readPage(pagination.page, signal);
-        }
+    const records = useRequest(enabled && ids.length > 0 && !complete, windowed ? key + generation : key, async signal => {
+        if (pagination) return readPage(pagination.page, signal);
         const query = {
             ...(activePharmacy ? { pharmacy_id: activePharmacy } : { all_owned: 1 }),
             ...(screen === 'stock-history' && medicineId ? { inventory_item_id: medicineId }
@@ -146,24 +153,43 @@ export function useOwnerRecords({ enabled, screen, pharmacies, activePharmacy, m
             return [...rows.values()];
         }
         return data;
-    }, screen === 'inventory' || screen === 'stock-history' ? 'inventory' : 'reservations');
+    }, windowed ? null : screen === 'inventory' || screen === 'stock-history' ? 'inventory' : 'reservations');
+    // Keep fetching across page, search and sort changes, but never expose a partial list.
+    const [ready, setReady] = useState(null);
     useEffect(() => {
-        if (!windowed || !records.data || pagination.page >= records.data.pages) return;
+        if (scope && records.data) setReady(scope);
+    }, [scope, records.data]);
+    useEffect(() => {
+        setSnapshot(null);
+        if (!scope || ready !== scope || navigator.connection?.saveData) return;
         const controller = new AbortController();
-        const page = pagination.page + 1;
-        const timer = setTimeout(() => {
-            if (document.hidden || navigator.connection?.saveData) return;
-            readPage(page, controller.signal).then(data => {
-                if (!controller.signal.aborted) {
-                    nextPage.current = { key: pageKey(page), data, expires: Date.now() + 10000 };
+        const query = {
+            view: 'table',
+            ...(screen === 'reservations' && payment ? { payment } : {}),
+            ...(activePharmacy ? { pharmacy_id: activePharmacy } : { all_owned: 1 }),
+        };
+        const timer = setTimeout(async () => {
+            try {
+                const rows = await pages(path, query, controller.signal, screen === 'inventory' ? listing : archiveRow);
+                if (controller.signal.aborted) return;
+                const groups = new Map(ids.map(id => [id, []]));
+                const seen = new Set();
+                for (const row of rows) {
+                    if (seen.has(row.id) || !groups.has(row.pharmacyId)) return;
+                    seen.add(row.id);
+                    groups.get(row.pharmacyId).push(row);
                 }
-            }).catch(() => { /* Navigation retries a failed prefetch normally. */ });
+                setSnapshot({ scope, items: ids.flatMap(id => groups.get(id)) });
+            } catch { /* Keep server pagination available when a background request fails. */ }
         }, 250);
         return () => {
             clearTimeout(timer);
             controller.abort();
         };
-    }, [key, records.data, windowed]);
+    }, [scope, ready]);
+    useLiveRead(screen === 'inventory' ? 'inventory' : 'reservations', Boolean(base), base,
+        null, () => setGeneration(value => value + 1));
+    if (complete) return { data: snapshot.items, complete: true };
     return pagination ? { ...records, data: records.data?.items, pages: records.data?.pages, total: records.data?.total } : records;
 }
 
