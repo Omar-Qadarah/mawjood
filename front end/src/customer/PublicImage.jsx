@@ -4,8 +4,8 @@ import { publicImageUrl } from './publicImageUrl.js';
 
 function revealImage(event) {
     const image = event.currentTarget;
-    if (image.loading === 'lazy' && image.fetchPriority !== 'high' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        image.animate?.([{ opacity: 0.35 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+    if (!document.hidden && (image.loading === 'lazy' || image.decoding === 'async') && image.fetchPriority !== 'high' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        image.animate?.([{ opacity: 0.55 }, { opacity: 1 }], { id: 'image-reveal', duration: 200, easing: 'ease-out' });
     }
 }
 

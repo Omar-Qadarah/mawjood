@@ -1,3 +1,4 @@
+import dismissDialog from '../../components/dismissDialog';
 import Toast from '../../components/Toast.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
@@ -7,6 +8,7 @@ import { insurerNames } from './insurerNames.js';
 export default function AdminInsurerEditor({ language, insurer, onSaved, onClose }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
     const dialog = useRef(null);
+    const dismiss = () => dismissDialog(dialog.current, onClose);
     const form = useRef(null);
     const inFlight = useRef(false);
     const title = useId();
@@ -65,15 +67,15 @@ export default function AdminInsurerEditor({ language, insurer, onSaved, onClose
     }
 
     return <dialog ref={dialog} className="admin-dialog admin-insurer-editor" aria-labelledby={title}
-        onCancel={event => { event.preventDefault(); if (!inFlight.current) onClose(); }}
+        onCancel={event => { event.preventDefault(); if (!inFlight.current) dismiss(); }}
         onClick={event => {
             if (event.currentTarget !== event.target || inFlight.current) return;
             const box = event.currentTarget.getBoundingClientRect();
-            if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) onClose();
+            if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dismiss();
         }}>
         <header>
             <h2 id={title}>{insurer ? t('تعديل شركة التأمين', 'Edit insurance company') : t('إضافة شركة تأمين', 'Add insurance company')}</h2>
-            <button type="button" className="admin-outline admin-icon-button" aria-label={t('إغلاق النافذة', 'Close dialog')} disabled={saving} onClick={onClose}>
+            <button type="button" className="admin-outline admin-icon-button" aria-label={t('إغلاق النافذة', 'Close dialog')} disabled={saving} onClick={dismiss}>
                 <AdminIcon name="close" />
             </button>
         </header>
@@ -97,7 +99,7 @@ export default function AdminInsurerEditor({ language, insurer, onSaved, onClose
             </div>
             {message && <Toast error onDismiss={() => setMessage('')}>{message}</Toast>}
             <footer className="admin-dialog-actions">
-                <button type="button" className="admin-outline" disabled={saving} onClick={onClose}>{t('إلغاء', 'Cancel')}</button>
+                <button type="button" className="admin-outline" disabled={saving} onClick={dismiss}>{t('إلغاء', 'Cancel')}</button>
                 <button type="submit" className="admin-outline admin-insurer-save" aria-busy={saving} data-error={Boolean(message)} disabled={saving}>
                     {saving ? t('جارٍ الحفظ…', 'Saving…') : t('حفظ الشركة', 'Save company')}
                 </button>

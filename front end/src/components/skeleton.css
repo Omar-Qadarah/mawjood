@@ -9,7 +9,6 @@
 
 .mw-placeholder {
     --mw-fill: color-mix(in srgb, currentColor 10%, transparent);
-    --mw-glint: color-mix(in srgb, #20b971 15%, var(--mw-fill));
     display: block;
     box-sizing: border-box;
     position: relative;
@@ -107,17 +106,17 @@
     pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-    .mw-placeholder :is(i, .mw-placeholder-line, .mw-placeholder-photo) {
-        background-image: linear-gradient(105deg, transparent 32%, var(--mw-glint) 50%, transparent 68%);
-        background-size: 250% 100%;
-        animation: mw-loading-sweep 1.65s ease-in-out infinite;
+    .mw-placeholder-shapes {
+        animation: mw-loading-pulse 1.45s ease-in-out infinite;
     }
-    .mw-placeholder:dir(rtl) :is(i, .mw-placeholder-line, .mw-placeholder-photo) { animation-direction: reverse; }
     .mw-route-progress {
         background: linear-gradient(90deg, transparent 30%, #16b568 50%, transparent 70%) 0 0 / 250% 100%;
         animation: mw-loading-sweep 1.3s ease-in-out 150ms infinite backwards;
     }
     .mw-route-progress:dir(rtl) { animation-direction: reverse; }
+}
+@keyframes mw-loading-pulse {
+    50% { opacity: .62; }
 }
 @keyframes mw-loading-sweep {
     from { background-position: 100% 0; }

@@ -1,3 +1,4 @@
+import dismissDialog from '../../components/dismissDialog';
 import Toast from '../../components/Toast.jsx';
 import { displayEmail, isPlaceholderEmail } from '../../displayEmail.js';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -7,6 +8,7 @@ import { request } from '../../services/laravel.js';
 export default function AdminCustomerEditor({ language, customer, onSaved, onClose }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
     const dialog = useRef(null);
+    const dismiss = () => dismissDialog(dialog.current, onClose);
     const form = useRef(null);
     const inFlight = useRef(false);
     const title = useId();
@@ -99,15 +101,15 @@ export default function AdminCustomerEditor({ language, customer, onSaved, onClo
     }
 
     return <dialog ref={dialog} className="admin-dialog admin-customer-editor" aria-labelledby={title}
-        onCancel={event => { event.preventDefault(); if (!inFlight.current) onClose(); }}
+        onCancel={event => { event.preventDefault(); if (!inFlight.current) dismiss(); }}
         onClick={event => {
             if (event.currentTarget !== event.target || inFlight.current) return;
             const box = event.currentTarget.getBoundingClientRect();
-            if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) onClose();
+            if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dismiss();
         }}>
         <header>
             <h2 id={title}>{customer ? t('تعديل بيانات العميل', 'Edit customer details') : t('إضافة عميل', 'Add customer')}</h2>
-            <button type="button" className="admin-outline admin-icon-button" aria-label={t('إغلاق النافذة', 'Close dialog')} disabled={saving} onClick={onClose}>
+            <button type="button" className="admin-outline admin-icon-button" aria-label={t('إغلاق النافذة', 'Close dialog')} disabled={saving} onClick={dismiss}>
                 <AdminIcon name="close" />
             </button>
         </header>
@@ -140,7 +142,7 @@ export default function AdminCustomerEditor({ language, customer, onSaved, onClo
             </div>
             {message && <Toast error onDismiss={() => setMessage('')}>{message}</Toast>}
             <footer className="admin-dialog-actions">
-                <button type="button" className="admin-outline" disabled={saving} onClick={onClose}>{t('إلغاء', 'Cancel')}</button>
+                <button type="button" className="admin-outline" disabled={saving} onClick={dismiss}>{t('إلغاء', 'Cancel')}</button>
                 <button type="submit" className="admin-outline admin-customer-save" aria-busy={saving} data-error={Boolean(message)} disabled={saving}>
                     {saving ? t('جارٍ الحفظ…', 'Saving…') : t('حفظ بيانات العميل', 'Save customer')}
                 </button>

@@ -42,17 +42,25 @@ export default function useRowMotion(container, items, scope, start = 0) {
         if (before.size && !rows.size) {
             list.animate([{ opacity: .5 }, { opacity: 1 }], { id: 'row-empty', duration: 160 });
         }
+        let remaining = 16;
         for (const [id, current] of rows) {
             const row = nodes.get(id);
             const old = before.get(id);
+            if (!remaining) break;
+            const changed = old && (old.text !== current.text || old.price !== current.price || old.status !== current.status);
+            const shifted = old && before.size !== rows.size && old.top !== current.top;
+            if (old && !changed && !shifted) continue;
+            const bounds = row.getBoundingClientRect();
+            if (bounds.bottom < 0 || bounds.top > window.innerHeight) continue;
+            remaining--;
             if (!old) {
                 row.animate([{ opacity: .3, translate: '0 5px' }, { opacity: 1, translate: '0 0' }],
                     { id: 'row-enter', duration: 180, easing: 'ease-out' });
-            } else if (old.text !== current.text || old.price !== current.price || old.status !== current.status) {
+            } else if (changed) {
                 row.animate([{ backgroundColor: 'rgb(25 181 102 / 16%)' },
                     { backgroundColor: 'transparent' }], { id: 'row-change', duration: 540 });
-            } else if (before.size > rows.size && old.top !== current.top) {
-                row.animate([{ translate: '0 ' + (old.top - current.top) + 'px' }, { translate: '0 0' }],
+            } else if (shifted) {
+                row.animate([{ translate: '0 ' + Math.max(-64, Math.min(64, old.top - current.top)) + 'px' }, { translate: '0 0' }],
                     { id: 'row-shift', duration: 190, easing: 'ease-out' });
             }
         }

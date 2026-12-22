@@ -1,8 +1,10 @@
+import dismissDialog from '../../components/dismissDialog';
 import { useEffect, useId, useRef } from 'react';
 import '../../styles/ownerAccountDialog.css';
 
 export default function OwnerProfileDialog({ title, closeLabel, onClose, busy, children, iconClose = false }) {
     const dialog = useRef(null);
+    const dismiss = () => dismissDialog(dialog.current, onClose);
     const outside = useRef(false);
     const headingId = useId();
 
@@ -19,7 +21,7 @@ export default function OwnerProfileDialog({ title, closeLabel, onClose, busy, c
 
     function close(event) {
         event.preventDefault();
-        if (!busy) onClose();
+        if (!busy) dismiss();
     }
 
     return <dialog className="owner-account-dialog" ref={dialog} aria-labelledby={headingId} aria-busy={busy || undefined}

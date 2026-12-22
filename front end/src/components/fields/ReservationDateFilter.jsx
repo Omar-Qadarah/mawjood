@@ -1,3 +1,4 @@
+import dismissDialog from '../dismissDialog';
 import { useEffect, useId, useRef, useState } from 'react';
 import { demoDate } from '../../data/ownerReservationData.js';
 
@@ -9,6 +10,7 @@ export default function ReservationDateFilter({ language, from, to, onChange, op
     const dialogId = useId();
     const titleId = dialogId + "-title";
     const button = useRef(null), dialog = useRef(null);
+    const dismiss = () => dismissDialog(dialog.current, () => dialog.current?.close());
     const [open, setOpen] = useState(false);
     const [field, setField] = useState('from');
     const [month, setMonth] = useState(null);
@@ -81,14 +83,15 @@ export default function ReservationDateFilter({ language, from, to, onChange, op
             <span aria-hidden="true" />
         </button>
         <dialog id={dialogId} ref={dialog} className="owner-reservation-date" aria-labelledby={titleId}
+            onCancel={event => { event.preventDefault(); dismiss(); }}
             onClose={() => { setOpen(false); button.current?.focus({ preventScroll: true }); }}
             onClick={event => {
                 const popup = event.currentTarget, box = popup.getBoundingClientRect();
                 if (event.target === popup && (event.clientX < box.left || event.clientX > box.right ||
-                    event.clientY < box.top || event.clientY > box.bottom)) popup.close();
+                    event.clientY < box.top || event.clientY > box.bottom)) dismiss();
             }}>
             <header><h2 id={titleId}>{single ? singleLabel || t('تاريخ الصلاحية', 'Expiry date') : t('الفترة الزمنية', 'Date range')}</h2>
-                <button type="button" aria-label={t('إغلاق', 'Close')} onClick={() => dialog.current.close()}>×</button>
+                <button type="button" aria-label={t('إغلاق', 'Close')} onClick={dismiss}>×</button>
             </header>
             {!single && <div className="owner-reservation-date-fields">
                 {['from', 'to'].map(key => <button key={key} type="button" data-field={key} aria-pressed={field === key} onClick={() => setField(key)}>
