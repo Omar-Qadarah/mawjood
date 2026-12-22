@@ -23,13 +23,6 @@
     background-image: url('./storefront-night.webp');
 }
 [data-customer-theme=dark] .pharmacy-storefront::after { opacity: 1; }
-/* Make the ink available during the first snapshot, even without an HTTP cache. */
-:root.theme-wipe:has(.pharmacy-storefront)::view-transition-new(root) {
-    --ink-texture: url('../styles/themeInk.webp?inline');
-}
-:root.theme-wipe.theme-milk:has(.pharmacy-storefront)::view-transition-new(root) {
-    --ink-texture: url('../styles/themeMilk.webp?inline');
-}
 .storefront-sign {
     position: absolute;
     inset: 0;

@@ -13,16 +13,7 @@
     border-radius: 22px; padding: 22px;
     background: radial-gradient(ellipse at 50% 85%, color-mix(in srgb, var(--reference-green) 14%, var(--reference-page)), var(--reference-tray) 75%);
 }
-.directory-head.medicine-directory-hero {
-    background:
-        radial-gradient(ellipse 58% 90% at center,
-            color-mix(in srgb, var(--reference-tray) 96%, transparent) 16%,
-            color-mix(in srgb, var(--reference-tray) 88%, transparent) 44%,
-            color-mix(in srgb, var(--reference-tray) 14%, transparent) 100%),
-        var(--reference-tray) url('./medicine-directory-shelves.webp') center / cover;
-}
 .directory-intro { width: min(48%, 570px); }
-.medicine-directory-hero .directory-intro { width: min(68%, 570px); }
 .directory-page .directory-head h1 { font-size: clamp(34px, 5.6vw, 78px); line-height: 1.12; letter-spacing: -.03em; text-wrap: balance; }
 .directory-page .directory-head p {
     margin: 15px auto 0; max-width: 36ch; color: var(--reference-muted);
@@ -116,17 +107,6 @@
     .directory-collage { position: relative; inset: auto; width: 100%; height: 138px; gap: 8px; padding: 0 8px; }
     .directory-hero-side .directory-hero-tile:nth-child(n) { --offset: 0px; height: 82%; }
     .directory-hero-search { margin-top: 14px; }
-    .directory-head.medicine-directory-hero {
-        min-height: 280px;
-        padding: 24px 16px;
-        background:
-            linear-gradient(180deg,
-                color-mix(in srgb, var(--reference-tray) 35%, transparent),
-                color-mix(in srgb, var(--reference-tray) 92%, transparent) 38% 73%,
-                color-mix(in srgb, var(--reference-tray) 64%, transparent)),
-            var(--reference-tray) url('./medicine-directory-shelves.webp') 42% center / cover;
-    }
-    .medicine-directory-hero .directory-intro { width: 100%; }
 }
 @media (max-width: 560px) {
     .directory-grid { grid-template-columns: minmax(0, 1fr); }
@@ -138,3 +118,108 @@
     .directory-card:is(:hover, :focus-within) :is(.directory-card-body, .directory-photo img) { transform: none; }
 }
 
+
+/* Make the ink available during the first snapshot, even without an HTTP cache. */
+:root.theme-wipe:has(.pharmacy-storefront, .medicine-directory-hero)::view-transition-new(root) {
+    --ink-texture: url('../styles/themeInk.webp?inline');
+}
+:root.theme-wipe.theme-milk:has(.pharmacy-storefront, .medicine-directory-hero)::view-transition-new(root) {
+    --ink-texture: url('../styles/themeMilk.webp?inline');
+}
+.medicine-directory-hero {
+    position: relative;
+    container-type: inline-size;
+    width: 100%;
+    aspect-ratio: 3.06;
+    min-height: 192px;
+    border-radius: 18px;
+    background-color: #dbe9d6;
+    /* One WebP holds the aligned day and night frames, without the outer gutters. */
+    background-image: url('./medicine-counter.webp');
+    background-size: max(490px, 101%) 207%;
+    background-position: center 1%;
+    background-repeat: no-repeat;
+}
+[data-customer-theme=dark] .medicine-directory-hero {
+    background-position: center 99%;
+    background-color: #09271a;
+}
+.medicine-directory-hero .directory-intro {
+    position: absolute;
+    width: max(58%, 392px);
+    max-width: 100%;
+    inset: 0;
+    margin-inline: auto;
+}
+.medicine-directory-hero h1 {
+    position: absolute;
+    inset: 28% 7% auto;
+    height: 31%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .32em;
+    font-size: clamp(30px, 5.6cqw, 82px);
+    line-height: 1;
+    color: #083f20;
+    background-color: #d1e3cd;
+    --grout: #ffffff70;
+    background-image: linear-gradient(var(--grout) 1px, transparent 1px), linear-gradient(90deg,var(--grout) 1px, transparent 1px);
+    background-size: .7em .7em;
+    border-radius: 12px;
+    box-shadow: 0 0 8px 5px #d1e3cd;
+}
+.medicine-directory-hero[lang=ar] h1 { clip-path: inset(50%); }
+.medicine-directory-hero[lang=en] h1::after {
+    content: "";
+    width: 1.13em;
+    height: .55em;
+    border: .075em solid currentColor;
+    border-radius: 1em;
+    transform: rotate(-45deg);
+    background: linear-gradient(90deg, transparent 46%, currentColor 46% 54%, transparent 54%);
+}
+[data-customer-theme=dark] .medicine-directory-hero h1 {
+    background-color: #092719;
+    --grout: #ffffff12;
+    box-shadow: 0 0 8px 5px #092719;
+    color: #fffdf3;
+    text-shadow: 0 0 10px #ffc061;
+}
+[data-customer-theme=dark] .medicine-directory-hero h1::after { color: #baffe0; filter: drop-shadow(0 0 5px #00ff41); }
+.medicine-directory-hero .directory-hero-search {
+    position: absolute;
+    top: 67%;
+    width: 100%;
+    height: 20%;
+    min-height: 54px;
+    max-width: none;
+    margin: 0;
+    box-sizing: border-box;
+    padding: clamp(5px, .8cqw, 12px);
+    background: white;
+    border-radius: 60px;
+    color: #00442a;
+    box-shadow: 0 4px 14px #082b1830;
+}
+.medicine-directory-hero .medicine-prescription-field { background: white; border-radius: 40px; }
+.medicine-directory-hero .directory-query-icon { color: inherit; }
+.medicine-directory-hero .directory-hero-search input { min-height: 0; font-size: clamp(16px, 1.75cqw, 24px); color: #15271b; }
+.medicine-directory-hero input::placeholder { color: #686e6a; opacity: 1; }
+.medicine-directory-hero .directory-action {
+    background: #004529; color: white; font-weight: 700; border-radius: 40px;
+    padding: 0 clamp(13px, 2.2cqw, 32px);
+    min-height: 0;
+    font-size: clamp(15px, 1.8cqw, 24px);
+}
+.medicine-directory-hero .directory-action:hover { background: #087c45; }
+.medicine-directory-hero .directory-hero-search:focus-within { outline: 3px solid #2fbc80; }
+.medicine-directory-hero .directory-hero-search svg { width: clamp(18px, 2cqw, 28px); height: auto; }
+.medicine-directory-hero .medicine-prescription-link { color: inherit; }
+@container (max-width: 610px) {
+    .medicine-directory-hero .directory-intro { width: min(98%, 392px); }
+    .medicine-directory-hero .directory-query-icon { display: none; }
+    .medicine-directory-hero .directory-hero-search input { padding-inline: 9px 2px; }
+    .medicine-directory-hero h1 { inset-inline: 5%; }
+    .medicine-directory-hero .directory-hero-search { top: 64%; }
+}

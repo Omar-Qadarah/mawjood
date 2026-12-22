@@ -84,7 +84,6 @@
     #app .directory-hero-search .medicine-prescription-link { display: grid; place-items: center; min-height: 44px; }
 }
 @media (max-width: 480px) {
-    #app .directory-head.medicine-directory-hero { min-height: 0; padding: 24px 10px; }
     #app .directory-hero-search .directory-query-icon { display: none; }
     #app .directory-hero-search input { padding-inline: 6px; }
     #app .directory-head .directory-collage { height: 100px; }

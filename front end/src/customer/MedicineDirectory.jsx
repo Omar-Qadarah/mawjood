@@ -18,6 +18,13 @@ const defaults = { form: '', dispensing: '', in_stock: false, sort: '' };
 export default function MedicineDirectory({ language, prescriptionUrl, onOpenMedicine }) {
     const ar = language === 'ar';
     const t = (arabic, english) => ar ? arabic : english;
+    const [compact, setCompact] = useState(() => matchMedia('(max-width: 870px)').matches);
+    useEffect(() => {
+        const media = matchMedia('(max-width: 870px)');
+        const resize = () => setCompact(media.matches);
+        media.addEventListener('change', resize);
+        return () => media.removeEventListener('change', resize);
+    }, []);
     const [input, setInput] = useState('');
     const [search, setSearch] = useState('');
     const [filters, setFilters] = useState(defaults);
@@ -89,15 +96,14 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
 
     return <>
         <section className="directory-page" aria-labelledby="medicine-directory-title">
-            <header className="directory-head medicine-directory-hero">
+            <header className="medicine-directory-hero" lang={language}>
                 <div className="directory-intro">
                     <h1 id="medicine-directory-title">{t('دليل الأدوية', 'Medicines')}</h1>
-                    <p>{t('تصفّح الأدوية واختر العبوة التي تبحث عنها.', 'Browse medicines and choose the pack you need.')}</p>
                     <form className="directory-hero-search" role="search" onSubmit={submit}>
                         <PrescriptionSearchField href={prescriptionUrl}>
                             <span className="directory-query-icon" aria-hidden="true"><CustomerIcon name="search" /></span>
                             <input type="search" enterKeyHint="search" aria-label={t('ابحث في دليل الأدوية', 'Search the medicine directory')}
-                                placeholder={t('اسم الدواء أو المادة الفعّالة', 'Medicine or active ingredient')} maxLength={100}
+                                placeholder={compact ? t('اسم الدواء', 'Medicine') : t('اسم الدواء أو المادة الفعّالة', 'Medicine or active ingredient')} maxLength={100}
                                 value={input} onChange={event => { setSuggestion(''); setInput(event.target.value); }} />
                             <SmartMedicineButton language={language} value={input} onResult={term => {
                                 setSuggestion(term); setInput(term); setSearch(term); setPage(1);
