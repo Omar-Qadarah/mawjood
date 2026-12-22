@@ -6,6 +6,9 @@ test('administrator sign-in and recovery stay separate from the public site', as
     await expect(page).toHaveURL(/\/admin\/login\?lang=ar$/);
     await expect(page.getByRole('heading', { name: 'دخول الإدارة' })).toBeVisible();
     await expect(page.locator('header, footer, a[href^="/signup"]')).toHaveCount(0);
+    await expect(page.locator('.account-panel .account-banner')).toBeVisible();
+    await expect(page.locator('.account-panel .account-content')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.getByRole('button', { name: 'English' }).click();
     await page.getByRole('button', { name: 'Dark mode' }).click();
     await page.getByRole('link', { name: 'Forgot password?' }).click();

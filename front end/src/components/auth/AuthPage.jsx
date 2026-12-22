@@ -146,12 +146,14 @@ export default function AuthPage({ mode: requestedMode, language, theme, session
     return applying ? <Suspense fallback={<Skeleton variant="detail" label={t('جارٍ التحميل…', 'Loading…')} />}>
             <PharmacyApplication language={language} theme={theme} />
         </Suspense> : <main className="account-panel">
-            {!admin && <aside className="account-banner">
+            <aside className="account-banner">
                 <div>
                     <h2>{t('أهلًا بك في موجود.', 'Welcome to Mawjood.')}</h2>
-                    <p>{t('سجّل الدخول للعثور على الدواء أو إدارة صيدليتك.', 'Sign in to find medicine or manage your pharmacy.')}</p>
+                    <p>{admin
+                            ? t('سجّل الدخول للوصول إلى لوحة الإدارة.', 'Sign in to access the admin dashboard.')
+                            : t('سجّل الدخول للعثور على الدواء أو إدارة صيدليتك.', 'Sign in to find medicine or manage your pharmacy.')}</p>
                 </div>
-            </aside>}
+            </aside>
             <section className="account-content" aria-labelledby="account-heading">
                 <h1 id="account-heading">{admin && login ? t('دخول الإدارة', 'Admin sign in') : title}</h1>
                 {recover && <p className="account-note">{admin
