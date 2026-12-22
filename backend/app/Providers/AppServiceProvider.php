@@ -2,7 +2,10 @@
 
 namespace App\Providers;
 
+use App\Models\Medicine;
+use App\Models\Pharmacy;
 use App\Models\Reservation;
+use App\Observers\DirectoryImageObserver;
 use App\Observers\ReservationNotificationObserver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -26,6 +29,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Medicine::observe(DirectoryImageObserver::class);
+        Pharmacy::observe(DirectoryImageObserver::class);
         Reservation::observe(ReservationNotificationObserver::class);
 
         RateLimiter::for('smart-search', function (Request $request) {

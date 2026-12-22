@@ -3,7 +3,7 @@ export function localPreview(src, width, images, origin, density) {
     const url = new URL(src, origin);
     if (url.origin !== origin) return null;
     url.searchParams.delete('preview');
-    if (!/^\/(?:pharmacies\/\d+\/photos\/(?:cover|profile)|demo\/medicines\/\d+\/photos\/(?:package|combined)|api\/v1\/customer\/governorates\/[a-zA-Z0-9]+\/photo)$/.test(url.pathname)) return null;
+    if (!/^\/(?:pharmacies\/\d+\/photos\/(?:cover|profile)|api\/v1\/medicines\/catalog\/\d+\/package-photo|demo\/medicines\/\d+\/photos\/(?:package|combined)|api\/v1\/customer\/governorates\/[a-zA-Z0-9]+\/photo)$/.test(url.pathname)) return null;
     const variants = images[url.pathname + url.search];
     if (!variants) return null;
 

@@ -56,7 +56,7 @@ class Medicine extends Model
         }
 
         return $this->package_photo_path
-            ? route('api.v1.medicines.catalog.photo', ['medicine' => $this->id], absolute: false)
+            ? route('api.v1.medicines.catalog.photo', ['medicine' => $this->id, 'v' => substr(hash('sha256', $this->package_photo_path), 0, 12)], absolute: false)
             : DemoMedicinePhotos::packageUrl($this);
     }
 

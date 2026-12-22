@@ -7,9 +7,12 @@ test('local directory thumbnails respect density, source version and origin', ()
     const host = 'http://127.0.0.1:8000';
     const src = '/pharmacies/2/photos/cover?v=123456abcdef';
     const variants = { 480: 'a'.repeat(32), 960: 'b'.repeat(32) };
-    const images = { [src]: variants, '/prescriptions/1': variants };
+    const pack = '/api/v1/medicines/catalog/7/package-photo?v=123456abcdef';
+    const images = { [pack]: variants, [src]: variants, '/prescriptions/1': variants };
     assert.equal(localPreview(src + '&preview=1', 480, images, host, 1), 'http://127.0.0.1/mawjood-directory/' + variants[480] + '.webp');
     assert.equal(localPreview(src, 480, images, host, 2), 'http://127.0.0.1/mawjood-directory/' + variants[960] + '.webp');
+    assert.equal(localPreview(pack + '&preview=1', 480, images, host, 1), 'http://127.0.0.1/mawjood-directory/' + variants[480] + '.webp');
+    assert.equal(localPreview(pack.replace('123', '456'), 480, images, host, 1), null);
     for (const other of ['/prescriptions/1', src + '0', 'https://other.test' + src]) {
         assert.equal(localPreview(other, 480, images, host, 1), null);
     }

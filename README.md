@@ -8,11 +8,13 @@ Mawjood is an Orange Coding Academy Masterpiece project. The site supports Arabi
 
 Run migrations before opening an existing installation. The governorate photo migration writes verified originals under `backend/storage/app/private/governorate-photos`. Back up the private storage directory together with the database. A SQL export alone does not contain the images.
 
-With PHP GD and WebP enabled, run `php artisan directory:warm-images` from `backend` to prepare private previews. For the local XAMPP demo at `http://127.0.0.1:8000`, start Apache on port 80 and run the following command after importing or changing the demo images.
+With PHP GD and WebP enabled, run `php artisan directory:warm-images` from `backend` to prepare private previews. For the local XAMPP demo at `http://127.0.0.1:8000`, start Apache on port 80 and run the following command once to configure the preview folder. Repeat it after importing files directly outside the application.
 
 ```powershell
 php artisan directory:warm-images --apache-root=C:/xampp/htdocs
 ```
+
+After setup, saving or publishing a pharmacy or medicine photo starts a separate PHP CLI process after the transaction commits. It refreshes only the affected record. Keep PHP CLI and `proc_open` available.
 
 The dedicated `mawjood-directory` folder contains only derived directory images and requires Apache to honor its local access rules. Keep it on the demo machine. The application falls back to the original routes when Apache is offline. Never expose private storage as a web directory.
 

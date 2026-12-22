@@ -120,7 +120,7 @@ class CustomerHomeContentTest extends TestCase
         $path = 'medicine-package-photos/test.jpg';
         Storage::disk('local')->put($path, "\xff\xd8\xff\xe0");
         $medicine->forceFill(['home_featured_order' => 1, 'package_photo_path' => $path])->save();
-        $url = '/api/v1/medicines/catalog/'.$medicine->id.'/package-photo';
+        $url = '/api/v1/medicines/catalog/'.$medicine->id.'/package-photo?v='.substr(hash('sha256', $path), 0, 12);
 
         $this->getJson('/api/v1/customer/home')->assertOk()
             ->assertJsonPath('data.medicines.0.photo_url', $url)

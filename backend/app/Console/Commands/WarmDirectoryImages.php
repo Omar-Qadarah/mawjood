@@ -14,7 +14,7 @@ use Illuminate\Console\Command;
 
 class WarmDirectoryImages extends Command
 {
-    protected $signature = 'directory:warm-images {--apache-root= : Local demo Apache document root}';
+    protected $signature = 'directory:warm-images {--apache-root= : Local demo Apache document root} {--pharmacy=} {--medicine=}';
 
     protected $description = 'Prepare lightweight images for the medicine and pharmacy directories';
 
@@ -26,9 +26,33 @@ class WarmDirectoryImages extends Command
             return self::FAILURE;
         }
 
+        $pharmacy = $this->option('pharmacy');
+        $medicine = $this->option('medicine');
+        if (($pharmacy !== null && $medicine !== null)
+            || (($pharmacy ?? $medicine) !== null && ! preg_match('/^[1-9][0-9]*$/D', $pharmacy ?? $medicine))) {
+            return self::INVALID;
+        }
+
         $root = $this->option('apache-root');
+        if ($pharmacy || $medicine) {
+            $root = LocalDirectoryImages::configuredRoot();
+        }
+        if (($pharmacy || $medicine) && (! $root || ! is_dir($root.'/mawjood-directory'))) {
+            return self::FAILURE;
+        }
         $static = $root && is_dir($root)
             ? new LocalDirectoryImages(realpath($root).'/mawjood-directory', $previews) : null;
+        if ($static) {
+            $static->rebuild($pharmacy, $medicine, fn () => $this->prepare($previews, $static, $pharmacy, $medicine));
+        } else {
+            $this->prepare($previews, null, null, null);
+        }
+
+        return self::SUCCESS;
+    }
+
+    private function prepare(DirectoryImagePreview $previews, ?LocalDirectoryImages $static, ?int $pharmacyId, ?int $medicineId): void
+    {
         $prepared = 0;
         $prepareFile = function (?string $path) use ($previews, &$prepared): void {
             if ($path && $previews->forFile(BundledDirectoryImage::source($path))) {
@@ -36,21 +60,27 @@ class WarmDirectoryImages extends Command
             }
         };
 
-        foreach (Pharmacy::query()->searchable()->cursor() as $pharmacy) {
+        $pharmacies = Pharmacy::query()->searchable()->when($pharmacyId, fn ($q) => $q->whereKey($pharmacyId));
+        foreach ($medicineId ? [] : $pharmacies->cursor() as $pharmacy) {
             foreach (['cover', 'profile'] as $kind) {
                 $path = $pharmacy->photoPath($kind);
                 $prepareFile($path);
-                if ($static && preg_match('~\Adirectory-pharmacy-photos/(?:(?:demo/)?(?:generated-)?[a-f0-9]{64}\.(?:jpg|png|webp)|storefronts/[a-f0-9]{64}\.webp)\z~', $path ?? '')) {
+                if ($static && (preg_match('~\Adirectory-pharmacy-photos/(?:(?:demo/)?(?:generated-)?[a-f0-9]{64}\.(?:jpg|png|webp)|storefronts/[a-f0-9]{64}\.webp)\z~', $path ?? '')
+                    || preg_match('~^pharmacy-(?:review-)?photos/[a-zA-Z0-9]{40}\.(?:jpg|jpeg|png|webp)$~D', $path ?? ''))) {
                     $static->add($pharmacy->photoUrl($kind), BundledDirectoryImage::source($path));
                 }
             }
         }
 
-        foreach (Medicine::query()->publicCatalog()->cursor() as $medicine) {
+        $medicines = Medicine::query()->publicCatalog()->when($medicineId, fn ($q) => $q->whereKey($medicineId));
+        foreach ($pharmacyId ? [] : $medicines->cursor() as $medicine) {
             if ($medicine->package_photo_removed) {
                 continue;
             }
             $prepareFile($medicine->package_photo_path);
+            if ($static && preg_match('~^medicine-package-photos/[a-zA-Z0-9]{40}\.(?:jpg|jpeg|png|webp)$~D', $medicine->package_photo_path ?? '')) {
+                $static->add($medicine->publicPackagePhotoUrl(), BundledDirectoryImage::source($medicine->package_photo_path));
+            }
             if (! $medicine->package_photo_path && DemoMedicinePhotos::enabled()) {
                 foreach (['package', 'combined'] as $kind) {
                     $path = DemoMedicinePhotos::path($medicine, $kind);
@@ -61,6 +91,10 @@ class WarmDirectoryImages extends Command
                     }
                 }
             }
+        }
+
+        if ($pharmacyId || $medicineId) {
+            return;
         }
 
         foreach (Governorate::query()->cursor() as $region) {
@@ -79,9 +113,6 @@ class WarmDirectoryImages extends Command
             }
         }
 
-        $static?->save();
         $this->info("Directory previews ready: {$prepared}.");
-
-        return self::SUCCESS;
     }
 }

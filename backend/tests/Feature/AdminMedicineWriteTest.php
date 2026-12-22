@@ -143,6 +143,8 @@ class AdminMedicineWriteTest extends TestCase
         $url = self::MEDICINES.'/'.$created['id'];
         $original = Medicine::findOrFail($created['id'])->package_photo_path;
         Storage::disk('local')->assertExists($original);
+        $initialPhoto = Medicine::findOrFail($created['id'])->publicPackagePhotoUrl();
+        $this->assertNotNull($initialPhoto);
         $this->getJson($url)->assertOk()->assertJsonPath('data.package_photo_url', $created['package_photo_url']);
         $this->get($created['package_photo_url'])->assertOk()->assertHeader('Content-Type', 'image/png')
             ->assertHeader('X-Content-Type-Options', 'nosniff');
@@ -161,6 +163,7 @@ class AdminMedicineWriteTest extends TestCase
         Storage::disk('local')->assertMissing($original);
         $latest = Medicine::findOrFail($created['id'])->package_photo_path;
         Storage::disk('local')->assertExists($latest);
+        $this->assertNotSame($initialPhoto, Medicine::findOrFail($created['id'])->publicPackagePhotoUrl());
 
         $customer = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
         $this->app['auth']->forgetGuards();
