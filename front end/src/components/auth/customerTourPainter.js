@@ -8,17 +8,18 @@ const originY=mercatorY(31);
 const place=center=>[(center[0]-35.5)*160,(mercatorY(center[1])-originY)*160];
 const bound=(v,min,max)=>Math.min(max,Math.max(min,v));
 function unpackPath(encoded) {
-  const bytes=atob(encoded), cmds=[];
+  const bytes=atob(encoded), path=new Path2D();
   let index=0,x=0,y=0;
   function read(){let n=0,s=1,b;do{b=bytes.charCodeAt(index++);n+=(b&127)*s;s*=128;}while(b&128);return n;}
   const signed=n=>n%2?-(n+1)/2:n/2;
   while(index<bytes.length){
     const op=read();
-    if(op===2){cmds.push('Z');continue;}
+    if(op===2){path.closePath();continue;}
     x+=signed(Math.floor(op/4));y+=signed(read());
-    cmds.push((op%4?'M':'L')+x+','+y);
+    if(op%4) path.moveTo(x,y);
+    else path.lineTo(x,y);
   }
-  return cmds.join('');
+  return path;
 }
 async function inflate(encoded){
   const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
@@ -35,8 +36,8 @@ export function loadTourGeometry() {
       .map(point => [...point, regionalNames[point[2]]]);
     towns.unshift([...place(cityViews.amman.center), 'عمّان', 'Amman']);
     return {
-      major: new Path2D(unpackPath(region.major)),
-      minor: new Path2D(unpackPath(region.minor)),
+      major: unpackPath(region.major),
+      minor: unpackPath(region.minor),
       water: new Path2D(region.water),
       towns,
     };
@@ -80,7 +81,7 @@ function loadDistrict(city) {
     return {
       buildings, names: district.names, labels: district.labels,
       paths: Object.fromEntries(['park', 'water', 'coast', 'roads', 'avenues']
-        .map(key => [key, new Path2D(unpackPath(district[key]))])),
+        .map(key => [key, unpackPath(district[key])])),
     };
   }).catch(error => {
     districtPromises.delete(city);
@@ -95,6 +96,9 @@ export async function createTourPainter(scene, canvas, camera, getLanguage, isAc
   const overview = await loadTourGeometry();
   const districts = new Map();
   const pending = new Set();
+  const cities = Object.entries(cityViews).map(([city, view]) => ({
+    city, point: place(view.center), ratio: view.ratio,
+  }));
   let palette, paintTheme, tiles = {};
   function prepareDistrict(city) {
     if (pending.has(city)) return;
@@ -141,7 +145,8 @@ export async function createTourPainter(scene, canvas, camera, getLanguage, isAc
     ctx.save();ctx.translate(tx,ty);ctx.scale(s,s);
     ctx.fillStyle=palette.water;ctx.fill(overview.water);
     ctx.lineJoin='round';ctx.lineCap='round';
-    const cityDistance=Math.min(...Object.values(cityViews).map(view=>{const [x,y]=place(view.center);return Math.hypot(x-cx,y-cy);}));
+    let cityDistance=Infinity;
+    for(const {point:[x,y]} of cities) cityDistance=Math.min(cityDistance,Math.hypot(x-cx,y-cy));
     const roadOpacity=1-bound((s-12)/13,0,1)*bound((26-cityDistance)/12,0,1);
     if (roadOpacity > 0) {
       ctx.globalAlpha=roadOpacity;
@@ -164,8 +169,8 @@ export async function createTourPainter(scene, canvas, camera, getLanguage, isAc
       }
       ctx.globalAlpha=1;
     }
-    for(const [city,view] of Object.entries(cityViews)){
-      const [x,y]=place(view.center),z=s*160/view.ratio;
+    for(const {city,point:[x,y],ratio} of cities){
+      const z=s*160/ratio;
       const left=tx+x*s-550*z,top=ty+y*s-310*z;
       if(z<.075||left-290*z>w||top-110*z>h||left+1390*z<0||top+730*z<0)continue;
       const district = districts.get(city);

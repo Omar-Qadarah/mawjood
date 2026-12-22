@@ -155,7 +155,9 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
             linkedCards = [];
         }
 
-        let groupKey;
+        const markerGroups = new Map();
+        const symbol = document.createElement('template');
+        if (referenceMode) symbol.innerHTML = pharmacyMapSymbol;
         function renderMarkers() {
             const groups = [];
             for (const item of pharmacies) {
@@ -164,14 +166,18 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
                 if (group) group.items.push(item);
                 else groups.push({ point, items: [item] });
             }
-            // Leaflet repositions existing markers when zoom changes without regrouping.
-            const nextKey = groups.map(group => group.items.map(item => item.id).join(',')).join('|');
-            if (nextKey === groupKey) return;
-            groupKey = nextKey;
-            clearCards();
-            layers.clearLayers();
-            markers.clear();
-            for (const { items } of groups) {
+            // Leaflet projects existing markers itself. Keep their focus and listeners
+            // when a zoom splits a different cluster.
+            const next = new Map(groups.map(({ items }) => [items.map(item => item.id).join(','), items]));
+            for (const [key, marker] of markerGroups) {
+                if (next.has(key)) continue;
+                layers.removeLayer(marker);
+                markerGroups.delete(key);
+                clearCards();
+            }
+            const bounds = map.getBounds();
+            for (const [key, items] of next) {
+                if (markerGroups.has(key)) continue;
                 const multi = items.length > 1;
                 const coordinates = items[0].coordinates;
                 const name = multi ? words.cluster(items.length) : localizedName(items[0]);
@@ -179,15 +185,16 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
                 if (multi) art.textContent = items.length;
                 else if (referenceMode) {
                     art.className = 'reference-search-pin';
-                    art.innerHTML = pharmacyMapSymbol;
+                    art.append(symbol.content.cloneNode(true));
                 }
                 else { art.src = heroPin; art.alt = ''; }
-                if (referenceMode && map.getBounds().contains(coordinates)) art.classList.add('pin-arrival');
+                if (referenceMode && bounds.contains(coordinates)) art.classList.add('pin-arrival');
                 const marker = L.marker(coordinates, {
                     icon: L.divIcon({ html: art, className: 'medicine-map-pin' + (multi ? ' medicine-map-cluster' : ''),
                         iconSize: multi || referenceMode ? [34, 34] : [36, 36], iconAnchor: multi || referenceMode ? [17, 17] : [18, 36] }),
                     alt: name, title: name, autoPanOnFocus: false,
                 }).addTo(layers);
+                markerGroups.set(key, marker);
                 marker.getElement()?.setAttribute('aria-label', name);
                 if (items.some(item => item.id === highlightedPharmacy)) marker.getElement()?.classList.add('reference-highlight');
                 for (const item of items) markers.set(item.id, marker);
@@ -364,7 +371,7 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
         }
         function updateMapLayer() {
             const showVector = Boolean(paintVector && (moving || !rasterReady));
-            section.toggleAttribute('data-live-vector', showVector);
+            if (section.hasAttribute('data-live-vector') !== showVector) section.toggleAttribute('data-live-vector', showVector);
             if (showVector) queuePaint();
         }
 
