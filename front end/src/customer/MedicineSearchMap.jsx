@@ -152,7 +152,15 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
             if (focused) expandedMarker?.getElement()?.focus({ preventScroll: true });
         }
 
+        const results = host.current.closest('.reference-search-results');
+        let linkedCards = [];
+        function clearCards() {
+            for (const card of linkedCards) card.classList.remove('map-linked');
+            linkedCards = [];
+        }
+
         function renderMarkers() {
+            clearCards();
             layers.clearLayers();
             markers.clear();
             const groups = [];
@@ -184,6 +192,24 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
                 function activate() {
                     if (multi) zoomToCluster(items, marker);
                     else zoomToPharmacy(items[0]);
+                }
+                if (results) {
+                    const pin = marker.getElement();
+                    const showCards = () => {
+                        clearCards();
+                        const ids = new Set(items.map(item => String(item.id)));
+                        for (const card of results.querySelectorAll('[data-offer-id]')) {
+                            if (!ids.has(card.dataset.offerId)) continue;
+                            card.classList.add('map-linked');
+                            linkedCards.push(card);
+                        }
+                    };
+                    if (canHover) {
+                        pin.addEventListener('pointerenter', showCards);
+                        pin.addEventListener('pointerleave', clearCards);
+                    }
+                    pin.addEventListener('focus', showCards);
+                    pin.addEventListener('blur', clearCards);
                 }
                 marker.on('click', activate);
                 marker.on('keydown', ({ originalEvent }) => {
@@ -257,13 +283,14 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
             },
             highlight(id) {
                 highlightedPharmacy = id;
-                for (const marker of new Set(markers.values())) marker.getElement()?.classList.remove('reference-highlight');
+                host.current.querySelector('.reference-highlight')?.classList.remove('reference-highlight');
                 const item = pharmacies.find(entry => entry.id === id);
                 window.clearTimeout(hoverFlightTimer);
                 if (!item || pinned.current || choosing.current) return;
                 const marker = markers.get(id);
                 marker?.getElement()?.classList.add('reference-highlight');
                 if (referenceMode) {
+                    if (map.getZoom() >= 14 && !marker?.getElement()?.classList.contains('medicine-map-cluster') && map.getBounds().pad(-.15).contains(item.coordinates)) return;
                     hoverFlightTimer = window.setTimeout(() => {
                         if (pinned.current || choosing.current) return;
                         cancelHoverFlight();
@@ -377,6 +404,7 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
         });
         resize.observe(host.current);
         return () => {
+            clearCards();
             disposed = true;
             cancelHoverFlight();
             section.removeAttribute('data-live-vector');

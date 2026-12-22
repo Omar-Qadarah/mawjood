@@ -358,3 +358,25 @@ html:has(.offer-dialog[open]) { overflow: hidden; }
 }
 @media (prefers-reduced-motion:reduce) { .reference-offer-media img { transition: none; } }
 
+
+.reference-search-results .reference-offer.map-linked {
+    outline: 2px solid var(--reference-green);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px rgb(25 181 102 / 14%);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .reference-search-results .reference-offer { transition: box-shadow 160ms ease-out; }
+    .medicine-map-pin.reference-highlight::after {
+        content: '';
+        position: absolute;
+        inset: -3px;
+        border: 2px solid #19b566;
+        border-radius: 50%;
+        pointer-events: none;
+        animation: pharmacy-ring 630ms ease-out forwards;
+    }
+    @keyframes pharmacy-ring {
+        from { transform: scale(.95); opacity: .95; }
+        to { transform: scale(1.85); opacity: 0; }
+    }
+}
