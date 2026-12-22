@@ -1,3 +1,5 @@
+import { RecentViews } from './ProfileActions';
+import SearchSuggestions from './SearchSuggestions';
 import useCardMotion from './useCardMotion';
 import QuickSearchOptions from './QuickSearchOptions';
 import { lastPin, rememberPin } from './searchPin';
@@ -552,6 +554,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                 {mapOpen ? words.backToResults : words.showMap}
             </button>}
             {awaitingSearch && showPharmacyList && <div className="reference-search-empty">
+                <RecentViews language={arabic ? 'ar' : 'en'} />
                 <h2>{arabic ? 'ابحث عن دوائك' : 'Find your medicine'}</h2>
                 <p>{arabic ? 'أدخل اسم الدواء أو المادة الفعّالة للعثور على الصيدليات.' : 'Enter a medicine or active ingredient to find pharmacies.'}</p>
             </div>}
@@ -593,6 +596,10 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                     {unavailablePack && expandSearch}
                     {!results.data.length && !unavailablePack && <div className="reference-search-empty" role="status">
                         <h3>{words.emptyTitle}</h3>
+                        {!continuation && search && !medicineId && !expandSearch && <SearchSuggestions key={search} search={search} onSelect={showSearch} />}
+                        {filters.inStock && <button className="mw-context-action" type="button" onClick={() => updateFilters({ inStock: false })}>
+                            {arabic ? 'عرض غير المتوفر أيضًا' : 'Include out-of-stock items'}
+                        </button>}
                         <p>{browsePharmacies || expandSearch ? words.noPharmacies : words.empty}</p>
                         {expandSearch || (search && !corrected && <p>{words.emptyHelp}</p>)}
                         <a href={'/medicine-directory?lang=' + (arabic ? 'ar' : 'en')}>{words.catalog}</a>

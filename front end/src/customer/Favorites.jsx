@@ -141,7 +141,11 @@ export function Favorite({ type, id, name, names, detail = '', language }) {
                 { id: 'favorite-toggle', duration: 230, easing: 'ease-out' });
         }
         setBusy(true);
-        try { await toggleItem(identity, { type, id: Number(id), name, detail, names }, active); }
+        try {
+            const item = { type, id: Number(id), name, detail, names };
+            await toggleItem(identity, item, active);
+            window.dispatchEvent(new CustomEvent('mawjood:favorite', { detail: { identity, removed: active, item } }));
+        }
         catch { setFailed(true); }
         finally { setBusy(false); }
     }
@@ -161,4 +165,28 @@ export function Favorites({ language }) {
     return <a className="mw-saved" href={'/favorites?lang=' + language} aria-label={title}>
         <Heart /><span>{title}</span>
     </a>;
+}
+
+export function FavoriteUndo({ language }) {
+    const [last, setLast] = useState(null);
+    const [failed, setFailed] = useState(false);
+    const ar = language === 'ar';
+    useEffect(() => {
+        function handle({ detail }) {
+            setLast(current => detail.removed ? detail : current?.identity === detail.identity ? null : current);
+        }
+        window.addEventListener('mawjood:favorite', handle);
+        return () => window.removeEventListener('mawjood:favorite', handle);
+    }, []);
+    async function undo() {
+        setLast(null);
+        try { await toggleItem(last.identity, last.item, false); }
+        catch { setFailed(true); }
+    }
+    if (failed) return <Toast error onDismiss={() => setFailed(false)}>{ar ? 'تعذّر استعادة العنصر' : 'Could not restore favorite'}</Toast>;
+    if (!last) return null;
+    return <Toast key={last.identity} onDismiss={() => setLast(null)} detail={<bdi>{last.item.name}</bdi>}
+        action={<button className="mw-toast-review" type="button" onClick={undo}>{ar ? 'تراجع' : 'Undo'}</button>}>
+        {ar ? 'أُزيل من المفضلة' : 'Removed from favorites'}
+    </Toast>;
 }

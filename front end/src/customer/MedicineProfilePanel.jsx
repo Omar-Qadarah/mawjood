@@ -1,3 +1,4 @@
+import { ShareProfile } from './ProfileActions';
 import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import { useEffect, useRef, useState } from 'react';
@@ -52,6 +53,7 @@ export default function MedicineProfilePanel({ id, language, onBack, onSelect, p
                 </div>
                 <div className="medicine-profile-summary">
                     <h1 ref={heading} tabIndex={-1}><bdi>{name}</bdi></h1>
+                    <ShareProfile type="medicine" id={id} name={name} language={language} />
                     <dl>
                         <div><dt>{t('المادة الفعالة', 'Active ingredient')}</dt><dd><bdi>{ingredients || '—'}</bdi></dd></div>
                         <div><dt>{t('التركيز', 'Strength')}</dt><dd><bdi>{strengthFor(selected) || '—'}</bdi></dd></div>

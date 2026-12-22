@@ -1,3 +1,4 @@
+import { FavoriteUndo } from '../customer/Favorites';
 import DraftBar from '../customer/DraftBar';
 import '../customer/customer-saved.css';
 import CustomerDock from '../customer/CustomerDock.jsx';
@@ -9,6 +10,7 @@ export default function CustomerLayout({ page, children, footer = false }) {
         <div data-reference-customer-header=""><CustomerHeader {...page} /></div>
         {children}
         {footer && <CustomerHomeFooter language={page.language} searchTarget={'/search?lang=' + page.language + '#medicine-query'} />}
+        <FavoriteUndo language={page.language} />
         <CustomerDock language={page.language} role={page.role} />
         {(!page.role || page.role === 'customer') && <DraftBar language={page.language} />}
     </>;

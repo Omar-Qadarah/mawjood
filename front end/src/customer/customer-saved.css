@@ -160,3 +160,15 @@ button.mw-heart[aria-pressed=true], .mw-saved:has(svg[fill=currentColor]) {
     @keyframes booking-status-arrive { from { opacity: .55; scale: .95; } to { opacity: 1; scale: 1; } }
     @keyframes directory-reveal { from { opacity: .55; translate: 0 5px; } }
 }
+
+.mw-context-panel { padding: 16px; border: 1px solid var(--reference-edge); border-radius: 16px; background: var(--reference-tray); color: var(--reference-text); margin-block: 16px; text-align: start; }
+.mw-context-panel > div { display: flex; gap: 8px; flex-wrap: wrap; margin-block: 12px; }
+button.mw-context-action, a.mw-context-action {
+    display: inline-flex; align-items: center; gap: 7px; justify-content: center; font: inherit; font-size: 14px; font-weight: 600;
+    padding: 8px 12px; min-height: 42px; box-sizing: border-box; background: var(--reference-page);
+    border: 1px solid var(--reference-edge); border-radius: 12px; color: var(--reference-green); cursor: pointer;
+    max-width: 100%; overflow-wrap: anywhere; text-decoration: none;
+}
+.mw-context-action small { color: var(--reference-muted); }
+.mw-context-action:is(:hover,:focus-visible) { background: var(--reference-accent); border-color: var(--reference-green); }
+.mw-context-panel > button { background: transparent; border-color: transparent; }

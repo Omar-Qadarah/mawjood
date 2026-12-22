@@ -10,7 +10,9 @@ export default function CustomerAccountMenu({ language, role, name, csrf, logout
         {links.map(([path, ar, en, icon]) => <a key={path} href={path + (path.includes('?') ? '&' : '?') + 'lang=' + language}>
             {icon && <span className="reference-account-icon" aria-hidden="true">{icon}</span>}{t(ar, en)}
         </a>)}
-        <form method="post" action={logout || '/logout'} onSubmit={event => { clearRecent(); event.currentTarget.dataset.signingOut = 'true'; }}>
+        <form method="post" action={logout || '/logout'} onSubmit={event => { clearRecent();
+                try { sessionStorage.removeItem('mawjood.viewed.' + window.mawjood.settings.accountId); } catch { /* Optional storage */ }
+                event.currentTarget.dataset.signingOut = 'true'; }}>
             <input type="hidden" name="_token" value={csrf} />
             <button type="submit"><span className="reference-account-icon reference-login-icon" aria-hidden="true">⇥</span>{t('تسجيل الخروج', 'Sign out')}</button>
         </form>

@@ -1,3 +1,4 @@
+import { ShareProfile } from './ProfileActions';
 import { Favorite } from './Favorites';
 import { useState } from 'react';
 import PublicImage from './PublicImage.jsx';
@@ -11,6 +12,7 @@ export default function PharmacyProfileHero({ profile, language }) {
         <div className="pharmacy-profile-heading">
             <p><bdi>{cityLabel(profile.city, language)}</bdi></p>
             <h1 id="pharmacy-name"><bdi>{profile.name}</bdi></h1>
+            <ShareProfile type="pharmacy" id={profile.id} name={profile.name} language={language} />
             <Favorite type="pharmacy" id={profile.id} name={profile.name} language={language} />
             {profile.openNow !== null && <span className="pharmacy-profile-open" data-open={open}>
                 {open ? (ar ? 'مفتوحة الآن' : 'Open now') : (ar ? 'مغلقة الآن' : 'Closed now')}

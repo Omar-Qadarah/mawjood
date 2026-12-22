@@ -1,3 +1,4 @@
+import { RecentViews } from '../customer/ProfileActions';
 import useCardMotion from '../customer/useCardMotion';
 import Skeleton from '../components/Skeleton';
 import { useRef, useState } from 'react';
@@ -68,7 +69,12 @@ export default function FavoritesPage(page) {
                 <div ref={grid} className="mw-favorites-grid">
                     {groups[selected].map(item => <SavedCard key={item.type + item.id} item={item} language={language} />)}
                 </div>
-                {!groups[selected].length && <p role="status">{ar ? 'اضغط على القلب في الدليل للحفظ هنا.' : 'Tap a heart in the directory to save it here.'}</p>}
+                {!groups[selected].length && <section className="mw-context-panel" role="status">
+                    <strong>{selected === 'medicine' ? (ar ? 'لا توجد أدوية محفوظة' : 'No saved medicines')
+                        : (ar ? 'لا توجد صيدليات محفوظة' : 'No saved pharmacies')}</strong>
+                    <p>{ar ? 'اضغط على القلب في الدليل لإضافة أول عنصر.' : 'Tap a heart in the directory to save your first item.'}</p>
+                </section>}
+                <RecentViews language={language} />
             </>}
         </main>
     </CustomerLayout>;
