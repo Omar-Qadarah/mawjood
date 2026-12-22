@@ -19,7 +19,9 @@ class IssuePickupCodeAction
             $reservation = Reservation::query()->lockForUpdate()->findOrFail($reservation->id);
             abort_unless($reservation->status === ReservationStatus::Confirmed && $reservation->pickup_deadline?->isFuture(),
                 409, 'A pickup code is only available during the confirmed pickup window.');
+            $reservation->setRelation('sandboxPayment', $reservation->sandboxPayment()->lockForUpdate()->first());
             $payment = StripeReservationSandbox::pickupCodeState($reservation, $customer);
+            abort_if($payment === 'refund_blocked', 409, 'Pickup is unavailable because of a card refund.');
             abort_if($payment === 'awaiting_payment', 409, 'Stripe must confirm the card payment before a pickup code is available.');
             abort_if($payment === 'choose' && ! $chooseCash, 409, 'Choose how to pay before requesting a pickup code.');
             if ($payment === 'choose') {

@@ -51,6 +51,29 @@ class CompleteReservationTest extends TestCase
         $this->reservation = app(ReviewReservationAction::class)->execute($pending, $this->owner, ReservationStatus::Confirmed, null);
     }
 
+    public function test_refund_blocks_even_a_previously_issued_code_without_dispensing_stock(): void
+    {
+        $this->reservation->forceFill(['pickup_payment_method' => 'card'])->save();
+        $payment = $this->reservation->sandboxPayment()->create([
+            'checkout_key' => '1244ff2e-cc17-4c02-ada8-182a0317cbaa', 'stripe_session_id' => 'cs_test_refund',
+            'stripe_payment_intent_id' => 'pi_refunded', 'paid_at' => now(), 'expires_at' => now()->addHour(),
+            'usd_cents' => 592,
+        ]);
+        $code = app(IssuePickupCodeAction::class)->execute($this->reservation, $this->customer);
+        foreach (['pending', 'requires_action', 'partial', 'succeeded'] as $status) {
+            $payment->forceFill(['expiry_refund_status' => $status])->save();
+            $this->actingAs($this->customer, 'web')->postJson($this->issueUrl())->assertConflict();
+            $this->getJson('/api/v1/reservations/'.$this->reservation->id)
+                ->assertOk()->assertJsonPath('data.pickup_code_state', 'refund_blocked');
+            $this->app['auth']->forgetGuards();
+            $this->actingAs($this->owner, 'web')->postJson($this->completeUrl(), ['pickup_code' => $code])->assertConflict();
+            $this->app['auth']->forgetGuards();
+        }
+        $this->assertSame(72, (int) $this->item->batches()->sum('quantity_on_hand'));
+        $this->assertSame(50, (int) $this->item->batches()->sum('quantity_held'));
+        $this->assertDatabaseMissing('inventory_movements', ['type' => 'dispense']);
+    }
+
     public function test_customer_can_reveal_the_same_code_and_owner_records_one_dispense_per_batch(): void
     {
         $code = $this->actingAs($this->customer, 'web')->postJson($this->issueUrl())->assertCreated()->json('data.pickup_code');
@@ -216,6 +239,9 @@ class CompleteReservationTest extends TestCase
         }
         $this->postJson($this->completeUrl(), ['pickup_code' => '000123'])->assertTooManyRequests();
         $this->assertSame(5, $this->reservation->fresh()->pickup_attempts);
+        $this->getJson('/api/v1/pharmacy-operations/reservations/'.$this->reservation->id)
+            ->assertOk()->assertJsonPath('data.pickup_code_locked', true)
+            ->assertJsonMissingPath('data.pickup_code_secret')->assertJsonMissingPath('data.pickup_code_hash');
 
         $this->travelTo($this->reservation->pickup_deadline);
         $this->postJson($this->completeUrl(), ['pickup_code' => '000123'])->assertConflict();

@@ -577,6 +577,67 @@ class ReservationStripeSandboxTest extends TestCase
         $this->actingAs($customer, 'web')->getJson($detail)->assertForbidden();
     }
 
+    public function test_active_card_partial_refund_goes_to_review_once_and_never_marks_a_full_refund(): void
+    {
+        [$customer, $reservation] = $this->fixture();
+        $reservation->forceFill(['pickup_payment_method' => 'card'])->save();
+        $payment = $this->pendingPayment($reservation);
+        $payment->update(['paid_at' => now(), 'stripe_payment_intent_id' => 'pi_partial']);
+        $refund = ['object' => 'refund', 'id' => 're_partial', 'payment_intent' => 'pi_partial',
+            'currency' => 'usd', 'amount' => 100, 'status' => 'succeeded'];
+        foreach ([0, -1, 593] as $amount) {
+            $this->webhook(array_replace($refund, ['amount' => $amount]), type: 'refund.updated')->assertNoContent();
+            $this->assertNull($payment->fresh()->expiry_refund_status);
+        }
+        $this->webhook($refund, type: 'refund.created')->assertNoContent();
+        $this->webhook($refund, type: 'refund.updated')->assertNoContent();
+        $this->assertSame('partial', $payment->fresh()->expiry_refund_status);
+        $this->assertSame(1, \App\Models\ReservationNotification::where('reservation_id', $reservation->id)->where('event', 'refund_review')->count());
+        $this->assertDatabaseMissing('reservation_notifications', ['event' => 'refunded']);
+        $this->actingAs($customer)->getJson('/api/v1/reservations/'.$reservation->id)
+            ->assertOk()->assertJsonPath('data.payment_status', 'card_partially_refunded');
+    }
+
+    public function test_late_refund_failure_supersedes_success_and_is_not_reversed_by_redelivery(): void
+    {
+        [$customer, $reservation] = $this->fixture();
+        $payment = $this->pendingPayment($reservation);
+        $payment->update(['paid_at' => now(), 'stripe_payment_intent_id' => 'pi_delayed']);
+        $refund = ['object' => 'refund', 'id' => 're_delayed', 'payment_intent' => 'pi_delayed',
+            'currency' => 'usd', 'amount' => 592, 'status' => 'succeeded'];
+        $this->webhook($refund, type: 'refund.created')->assertNoContent();
+        $failed = array_replace($refund, ['status' => 'failed']);
+        $this->webhook($failed, false, 'refund.failed')->assertBadRequest();
+        foreach (['id' => 're_other', 'amount' => 591, 'currency' => 'eur', 'payment_intent' => 'pi_other'] as $key => $value) {
+            $this->webhook(array_replace($failed, [$key => $value]), type: 'refund.failed')->assertNoContent();
+        }
+        $this->assertSame('succeeded', $payment->fresh()->expiry_refund_status);
+        $this->webhook($failed, type: 'refund.failed')->assertNoContent();
+        $this->webhook($failed, type: 'refund.failed')->assertNoContent();
+        $this->webhook($refund, type: 'refund.created')->assertNoContent();
+        $this->webhook($refund, type: 'refund.updated')->assertNoContent();
+        $this->assertSame('failed', $payment->fresh()->expiry_refund_status);
+        $events = $this->actingAs($customer)->getJson('/api/v1/customer/notifications')->assertOk()->json('data');
+        $this->assertCount(1, array_filter($events, fn ($row) => $row['event'] === 'refund_review'));
+        $this->assertCount(0, array_filter($events, fn ($row) => $row['event'] === 'refunded'));
+        $this->getJson('/api/v1/reservations/'.$reservation->id)->assertOk()
+            ->assertJsonPath('data.payment_refund', null);
+    }
+
+    public function test_refund_failure_arriving_first_is_not_overridden_by_an_older_success(): void
+    {
+        [$customer, $reservation] = $this->fixture();
+        $payment = $this->pendingPayment($reservation);
+        $payment->update(['paid_at' => now(), 'stripe_payment_intent_id' => 'pi_out_of_order']);
+        $refund = ['object' => 'refund', 'id' => 're_out_of_order', 'payment_intent' => 'pi_out_of_order',
+            'currency' => 'usd', 'amount' => 592, 'status' => 'failed'];
+        $this->webhook($refund, type: 'refund.failed')->assertNoContent();
+        $this->travel(-1)->minutes();
+        $this->webhook(array_replace($refund, ['status' => 'succeeded']), type: 'refund.created')->assertNoContent();
+        $this->assertSame('failed', $payment->fresh()->expiry_refund_status);
+        $this->assertDatabaseMissing('reservation_notifications', ['event' => 'refunded']);
+    }
+
     private function fixture(): array
     {
         $customer = User::factory()->create(['email' => 'stripe-demo@example.test', 'platform_role' => PlatformRole::Customer, 'is_active' => true]);

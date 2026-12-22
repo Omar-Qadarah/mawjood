@@ -30,6 +30,7 @@ class ReservationResource extends JsonResource
                 'customer_note' => $this->customer_note,
                 'pricing' => $this->pricing(),
             ]),
+            'pickup_code_locked' => $this->when($request->routeIs('api.v1.pharmacy-operations.reservations.show'), fn () => $this->pickupCodeLocked()),
             $this->mergeWhen($request->routeIs('api.v1.pharmacy-operations.*'), fn () => [
                 'created_at' => $this->created_at,
                 'customer_note' => $this->customer_note,

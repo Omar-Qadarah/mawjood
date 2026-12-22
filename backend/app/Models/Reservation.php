@@ -174,6 +174,11 @@ class Reservation extends Model
         return ['reservation_code' => $this->code, 'picked_up_at' => $this->status_changed_at] + $pricing;
     }
 
+    public function pickupCodeLocked(): bool
+    {
+        return $this->pickup_attempts >= 5;
+    }
+
     public function hashPickupCode(string $code): string
     {
         return hash_hmac('sha256', $this->id.':'.$code, config('app.key'));

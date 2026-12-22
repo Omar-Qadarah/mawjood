@@ -24,7 +24,7 @@ class ReservationResource extends JsonResource
         ]);
         $events = ReservationNotification::where('reservation_id', $this->id)
             ->whereIn('event', ['confirmed', 'refund_started', 'refunded'])->get(['event', 'occurred_at'])->keyBy('event');
-        $refund = $this->sandboxPayment?->paid_at ? $events->get('refunded') : null;
+        $refund = $this->sandboxPayment?->paid_at && $this->sandboxPayment->expiry_refund_status !== 'failed' ? $events->get('refunded') : null;
         $prescription = $this->prescription;
         $requiresDocuments = $this->requiresPickupDocuments();
         $canPreview = $prescription && $prescription->image_path && ! $prescription->image_deleted_at
