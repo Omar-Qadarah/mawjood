@@ -1,0 +1,9 @@
+.mw-app-actions {display:grid;gap:6px;margin-block:8px;min-width:0}
+.mw-app-actions button {display:flex;align-items:center;justify-content:flex-start;gap:7px;min-height:40px;padding:7px 10px;border-radius:12px;border:1px solid color-mix(in srgb,currentColor 18%,transparent);background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer;text-align:start}
+.mw-app-actions button:is(:hover,[aria-pressed=true]) {background:#19b5661a}
+.mw-app-actions button:disabled {opacity:.6;cursor:wait}
+.mw-app-actions small {font-size:13px;line-height:1.6;white-space:normal}
+.reference-foot-lead .mw-app-actions {width:fit-content;color:white}
+@media (display-mode: standalone) {
+    .customer-dock,.management-dock {padding-bottom:env(safe-area-inset-bottom)}
+}

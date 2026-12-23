@@ -1,3 +1,4 @@
+import AppActions from '../../pwa/AppActions';
 import './customerHomeFooter.css';
 
 export default function CustomerHomeFooter({ language, searchTarget = '#home-search' }) {
@@ -20,6 +21,7 @@ export default function CustomerHomeFooter({ language, searchTarget = '#home-sea
             <div className="reference-foot-lead">
                 <a className="reference-brand" href={home + '#home-top'}><span className="reference-mark" aria-hidden="true" />{t('موجود', 'Mawjood')}</a>
                 <p>{t('اعثر على عبوتك وقارن بين الصيدليات القريبة قبل الاستلام.', 'Find your pack and compare nearby pharmacies before pickup.')}</p>
+                <AppActions language={language} />
             </div>
             <nav aria-label={t('التنقل في الصفحة', 'Page navigation')}>
                 <div><h2>{t('استكشف', 'Explore')}</h2>
@@ -37,4 +39,3 @@ export default function CustomerHomeFooter({ language, searchTarget = '#home-sea
         </div>
     </footer>;
 }
-

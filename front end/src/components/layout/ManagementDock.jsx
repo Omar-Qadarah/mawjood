@@ -1,3 +1,4 @@
+import AppActions from '../../pwa/AppActions';
 import ManagementHeading from '../fields/ManagementHeading';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -79,6 +80,7 @@ export default function ManagementDock({ layer, admin, locale, activePage, navig
                     <h3>{t('اختصارات الصفحة', 'Page shortcuts')}</h3>
                     <div className="management-links">{tools}</div>
                 </>}
+                <AppActions language={locale} notifications={!admin} />
                 {signOut && <button type="button" className="management-exit" onClick={() => run(signOut)}>
                     <CustomerIcon name="signIn" />{t('تسجيل الخروج', 'Sign out')}
                 </button>}

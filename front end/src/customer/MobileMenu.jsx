@@ -1,3 +1,4 @@
+import AppActions from '../pwa/AppActions';
 import { useEffect, useRef } from 'react';
 import { dismiss } from './useDrawerSwipe';
 import CustomerIcon from './CustomerIcon';
@@ -42,6 +43,7 @@ export default function MobileMenu({ language, close, switchLanguage, switchThem
             <div className="mw-join">{link('/for-pharmacies', 'pharmacy', t('انضم بصيدليتك', 'For pharmacies'))}</div>
             <button type="button" className="mw-extra-theme" onClick={switchTheme}>{t('تبديل المظهر', 'Toggle theme')}</button>
             <button type="button" lang={t('en', 'ar')} onClick={() => { close(); switchLanguage(); }}>{t('English', 'العربية')}</button>
+            <AppActions language={language} notifications={role === 'customer' || role === 'owner'} />
             {role === 'customer' && <CustomerAccountMenu {...{ language, role, csrf, logout }} signOutOnly />}
         </div>
     </dialog>;

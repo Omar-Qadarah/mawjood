@@ -1,3 +1,4 @@
+import AppActions from '../../pwa/AppActions';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { displayEmail } from '../../displayEmail.js';
@@ -70,6 +71,7 @@ export default function OwnerProfile({ language, theme, shortcut, session, onRel
                 <button type="button" className="owner-profile-outline" aria-haspopup="dialog" onClick={() => open('profile')}>
                     <Icon name="edit" size={16} />{t('تعديل الملف', 'Edit profile')}
                 </button>
+                <AppActions language={language} notifications />
             </section>
             <section className="owner-profile-card">
                 <h3>{t('كلمة السر', 'Password')}</h3>

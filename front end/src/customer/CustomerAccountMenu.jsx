@@ -1,3 +1,4 @@
+import AppActions from '../pwa/AppActions';
 import { clearRecent, pharmacyKey } from './recentSearches.js';
 
 export default function CustomerAccountMenu({ language, role, name, csrf, logout, signOutOnly }) {
@@ -10,6 +11,7 @@ export default function CustomerAccountMenu({ language, role, name, csrf, logout
         {!signOutOnly && links.map(([path, ar, en, icon]) => <a key={path} href={path + (path.includes('?') ? '&' : '?') + 'lang=' + language}>
             {icon && <span className="reference-account-icon" aria-hidden="true">{icon}</span>}{t(ar, en)}
         </a>)}
+        {!signOutOnly && role !== 'admin' && <AppActions language={language} notifications />}
         <form method="post" action={logout || '/logout'} onSubmit={event => { clearRecent(); clearRecent(pharmacyKey);
                 try { sessionStorage.removeItem('mawjood.viewed.' + window.mawjood.settings.accountId); } catch { /* Optional storage */ }
                 event.currentTarget.dataset.signingOut = 'true'; }}>
