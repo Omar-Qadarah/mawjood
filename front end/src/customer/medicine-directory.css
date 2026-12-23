@@ -232,11 +232,35 @@
     .directory-result-head .filter-panel .directory-toolbar {
         display:grid; grid-template-columns:minmax(0,1fr); gap:14px; margin:0;
     }
-    .filter-panel .directory-toolbar > button { margin:0; }
-    #app .filter-panel .directory-toolbar :is(select, .directory-check) { font-size:16px; min-height:46px; }
-    .filter-panel .directory-toolbar .directory-check { padding-inline:12px; color:var(--reference-text); }
-    .filter-panel .directory-toolbar label { min-width:0; }
-    .filter-panel .directory-toolbar input { width:18px; height:18px; }
+    #app .filter-panel .directory-toolbar label {
+        position:relative; box-sizing:border-box; min-width:0; gap:2px; padding:6px 12px;
+        background:var(--reference-page); border:1px solid var(--reference-edge); border-radius:12px;
+        text-align:start; font-size:12px; line-height:1.4;
+    }
+    #app .filter-panel .directory-toolbar label:not(.directory-check)::after {
+        content:''; position:absolute; inset-inline-end:16px; inset-block-end:16px;
+        width:7px; height:7px; border:solid currentColor; border-width:0 1.5px 1.5px 0;
+        transform:rotate(45deg); pointer-events:none;
+    }
+    #app .filter-panel .directory-toolbar select {
+        appearance:none; min-height:0; padding:0; padding-inline-end:20px; border:0;
+        background:transparent; text-align:start; font-size:16px; font-weight:500; line-height:1.4;
+    }
+    #app .filter-panel .directory-toolbar label:focus-within { outline:2px solid #08945e; outline-offset:2px; }
+    #app .filter-panel .directory-toolbar select:focus { outline:none; }
+    #app .filter-panel .directory-toolbar .directory-check {
+        min-height:46px; padding:9px 12px; gap:10px; justify-content:space-between; color:var(--reference-text); font-size:14px; font-weight:500;
+    }
+    #app .filter-panel .directory-toolbar .directory-check:has(:checked) {
+        background:var(--reference-accent); border-color:#15965e;
+    }
+    #app .filter-panel .directory-toolbar .directory-check input {
+        order:1; margin:0; margin-inline-start:auto; width:19px; height:19px; accent-color:#087746;
+    }
+    #app .filter-panel .directory-toolbar > button {
+        margin:0; min-height:46px; background:transparent; border:0; color:var(--reference-muted);
+        font-size:14px; text-align:center; text-decoration:underline; text-underline-offset:4px;
+    }
     .directory-result-head > [role=status] { margin-inline-start:auto; }
 }
 @media (max-width:550px) {
