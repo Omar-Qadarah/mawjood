@@ -1,3 +1,4 @@
+import { useDirectoryPhoto } from './directoryNetwork';
 import { Favorite } from './Favorites';
 import { memo, useState } from 'react';
 import PublicImage from './PublicImage.jsx';
@@ -5,6 +6,7 @@ import { cityLabel } from '../features/pharmacies/pharmacyData.js';
 import { directoryImage } from './directoryImage';
 
 function PharmacyDirectoryCard({ pharmacy, language, number, priority }) {
+    const [photoRef, showPhoto] = useDirectoryPhoto(priority);
     const [failed, setFailed] = useState([]);
     const ar = language === 'ar';
     const name = pharmacy['name_' + language] || pharmacy.name_en || pharmacy.name_ar;
@@ -17,10 +19,10 @@ function PharmacyDirectoryCard({ pharmacy, language, number, priority }) {
         <Favorite type="pharmacy" id={pharmacy.id} name={name} names={{ ar: pharmacy.name_ar, en: pharmacy.name_en }} language={language} />
         <a className="pharmacy-directory-open" href={pharmacy.profile_url}
             aria-label={(ar ? 'عرض تفاصيل الصيدلية' : 'View pharmacy details') + ' · ' + name} />
-        <div className="directory-photo">
-            {photo ? <PublicImage maxWidth={480} src={directoryImage(photo)} alt="" loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'auto' : 'low'} decoding="async"
+        <div className="directory-photo" ref={photoRef}>
+            {showPhoto && (photo ? <PublicImage maxWidth={480} src={directoryImage(photo)} alt="" loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'auto' : 'low'} decoding="async"
                 onError={() => setFailed(previous => [...previous, photo])} />
-                : <span className="reference-mark" aria-hidden="true" />}
+                : <span className="reference-mark" aria-hidden="true" />)}
             {pharmacy.open_now !== null && <span className="pharmacy-directory-hours" data-open={pharmacy.open_now || undefined}>
                 {pharmacy.open_now ? (ar ? 'مفتوح الآن' : 'Open now') : (ar ? 'مغلق الآن' : 'Closed now')}
             </span>}

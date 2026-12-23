@@ -1,6 +1,7 @@
 import DirectoryInput from './DirectoryInput';
 import { loadRecent, storeRecent, withSearch, pharmacyKey } from './recentSearches';
 import DirectoryMotion from './DirectoryMotion.jsx';
+import { constrainedConnection } from './directoryNetwork';
 import { DirectoryLayout, useDirectoryLayout } from './DirectoryLayout';
 import { Favorites } from './Favorites';
 import { useNavigation } from 'react-router';
@@ -32,6 +33,11 @@ function preparePharmacy(item, language) {
 }
 
 export default function PharmacyDirectory({ language, governorate }) {
+    const [initialTheme] = useState(() => {
+        if (constrainedConnection()) {
+            return document.documentElement.dataset.customerTheme === 'dark' ? 'dark' : 'light';
+        }
+    });
     const t = (ar, en) => language === 'ar' ? ar : en;
     const number = new Intl.NumberFormat(t('ar-JO', 'en-JO'), { maximumFractionDigits: 1 });
     const initial = new URLSearchParams(location.search);
@@ -98,7 +104,7 @@ export default function PharmacyDirectory({ language, governorate }) {
 
     return <>
         <main className="directory-page pharmacy-directory-page" aria-labelledby="directory-title">
-            <header className="pharmacy-storefront" lang={language}>
+            <header className="pharmacy-storefront" data-initial-theme={initialTheme} lang={language}>
                 <DirectoryMotion />
                 <div className="storefront-sign">
                     <h1 id="directory-title">{t('دليل الصيدليات', 'Pharmacies')}</h1>

@@ -7,7 +7,6 @@
     <title>{{ $data['title'] }}</title>
     @include('components.favicon')
     <script>
-        window.mawjood = { settings: {{ Js::from($settings) }}, page: {{ Js::from($data) }} };
         try {
             const preferences = JSON.parse(localStorage.getItem('mawjood.portal.preferences.v1'));
             if (preferences?.theme === 'dark') document.documentElement.dataset.customerTheme = 'dark';
@@ -18,6 +17,17 @@
     @foreach ($preloads as $file => $rel)
         <link rel="{{ $rel }}" href="{{ asset('build/'.$file) }}" crossorigin @if ($rel === 'preload') as="style" @endif>
     @endforeach
+    @if ($data['mode'] === 'home' && !Vite::isRunningHot())
+        {{-- Geist Latin and the Arabic weights used in the first viewport. --}}
+        @foreach ($data['language'] === 'ar' ? ['1dd08264e91c', 'bf43e79904fc', '41f1e64ff8db', '50d246d60cbe'] : ['1dd08264e91c'] as $font)
+            <link rel="preload" as="font" fetchpriority="low" type="font/woff2" crossorigin href="{{ Vite::asset('src/css/fonts/customer-'.$font.'.woff2') }}">
+        @endforeach
+    @endif
+    <script type="application/json" id="portal-settings">{!! Js::encode($settings, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+    <script>
+        window.mawjood = { settings: JSON.parse(document.getElementById('portal-settings').textContent), page: {{ Js::from($data) }} };
+        document.getElementById('portal-settings').remove();
+    </script>
 </head>
 <body class="{{ $data['bodyClass'] }}">
     <div id="app" style="display: contents" @if ($data['mode'] === 'login') data-login-page="true" @endif></div>

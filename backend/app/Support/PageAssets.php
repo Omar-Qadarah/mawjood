@@ -35,18 +35,7 @@ final class PageAssets
             if (! isset(self::ROUTES[$name])) {
                 continue;
             }
-            $assets = [];
-            foreach ([$key, ...($manifest[$key]['imports'] ?? [])] as $dependency) {
-                if ($dependency === $entry) {
-                    continue;
-                }
-                $chunk = $manifest[$dependency];
-                $assets[$chunk['file']] = 'modulepreload';
-                foreach ($chunk['css'] ?? [] as $style) {
-                    $assets[$style] = 'preload';
-                }
-            }
-            $groups[$name] = $assets;
+            $groups[$name] = self::assets($manifest, $key, $entry);
         }
 
         $route = str_starts_with($path, '/pharmacies/') ? '/pharmacies/:pharmacy' : $path;
@@ -56,6 +45,14 @@ final class PageAssets
                 $initial = $groups[$name] ?? [];
                 break;
             }
+        }
+
+        // The directory is a nested lazy view. Start its assets with the parent route.
+        $directory = 'src/customer/MedicineDirectory.jsx';
+        if ($route === '/medicine-directory' && isset($manifest[$directory])
+            && ! request()->filled('catalog_item')
+            && ! request()->filled('medicine_id') && ! request()->filled('search')) {
+            $initial += self::assets($manifest, $directory, $entry);
         }
 
         $files = $routes = [];
@@ -75,5 +72,21 @@ final class PageAssets
         }
 
         return [$initial, ['base' => asset('build').'/', 'files' => array_keys($files), 'routes' => $routes]];
+    }
+
+    private static function assets(array $manifest, string $key, string $entry): array
+    {
+        $assets = [];
+        foreach ([$key, ...($manifest[$key]['imports'] ?? [])] as $dependency) {
+            if ($dependency === $entry) {
+                continue;
+            }
+            $chunk = $manifest[$dependency];
+            $assets[$chunk['file']] = 'modulepreload';
+            foreach ($chunk['css'] ?? [] as $style) {
+                $assets[$style] = 'preload';
+            }
+        }
+        return $assets;
     }
 }

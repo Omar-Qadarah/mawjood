@@ -1,3 +1,4 @@
+import { useDirectoryPhoto } from './directoryNetwork';
 import { Favorite } from './Favorites';
 import { memo, useId, useState } from 'react';
 import { MedicinePackageImage } from './CatalogCard';
@@ -6,6 +7,7 @@ import { medicinePackFormatters } from './medicine-pack-format';
 import { medicineForm } from '../features/admin-medicines/medicineDisplay.js';
 
 function MedicineDirectoryCard({ medicine, language, onOpenMedicine, priority }) {
+    const [photoRef, showPhoto] = useDirectoryPhoto(priority);
     const [selectedId, setSelectedId] = useState('');
     const packField = useId();
     const arabic = language === 'ar';
@@ -19,7 +21,9 @@ function MedicineDirectoryCard({ medicine, language, onOpenMedicine, priority })
 
     return <article className="directory-card">
         <Favorite type="medicine" id={pack.id} name={name} names={{ ar: medicine.name_ar, en: medicine.name_en }} language={language} detail={[strengthFor(pack), sizeFor(pack)].filter(Boolean).join(' · ')} />
-        <div className="directory-photo"><MedicinePackageImage maxWidth={480} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'low'} photo={directoryImage(pack.photo_url)} decoding="async" /></div>
+        <div className="directory-photo" ref={photoRef}>
+            {showPhoto && <MedicinePackageImage maxWidth={480} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'low'} photo={directoryImage(pack.photo_url)} decoding="async" />}
+        </div>
         <div className="directory-card-body">
             <h3><button className="directory-medicine-name" type="button" onClick={event => {
                 const photo = event.currentTarget.closest('article')?.querySelector('.directory-photo img');

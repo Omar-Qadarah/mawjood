@@ -46,4 +46,12 @@ if (in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)
     }
 }
 
+// Surface processing time separately from browser and local server queue delays.
+if ($uri === '/' && ($_SERVER['REMOTE_ADDR'] ?? '') === '127.0.0.1') {
+    header_register_callback(static function (): void {
+        $elapsed = (microtime(true) - $_SERVER['REQUEST_TIME_FLOAT']) * 1000;
+        header('Server-Timing: php;dur='.round($elapsed, 1), false);
+    });
+}
+
 return require __DIR__.'/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php';

@@ -119,13 +119,6 @@
 }
 
 
-/* Make the ink available during the first snapshot, even without an HTTP cache. */
-:root.theme-wipe:has(.pharmacy-storefront, .medicine-directory-hero)::view-transition-new(root) {
-    --ink-texture: url('../styles/themeInk.webp?inline');
-}
-:root.theme-wipe.theme-milk:has(.pharmacy-storefront, .medicine-directory-hero)::view-transition-new(root) {
-    --ink-texture: url('../styles/themeMilk.webp?inline');
-}
 .medicine-directory-hero {
     position: relative;
     container-type: inline-size;

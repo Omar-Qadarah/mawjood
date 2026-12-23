@@ -23,6 +23,11 @@
     background-image: url('./storefront-night.webp');
 }
 [data-customer-theme=dark] .pharmacy-storefront::after { opacity: 1; }
+/* On constrained links keep the original frame beneath a later theme switch. */
+.pharmacy-storefront[data-initial-theme="dark"]::before { background-image: url('./storefront-night.webp'); }
+.pharmacy-storefront[data-initial-theme="dark"]::after { background-image: url('./storefront-day.webp'); opacity: 1; }
+[data-customer-theme=dark] .pharmacy-storefront[data-initial-theme="dark"]::after,
+:root:not([data-customer-theme=dark]) .pharmacy-storefront[data-initial-theme="light"]::after { content: none; background-image: none; }
 .storefront-sign {
     position: absolute;
     inset: 0;

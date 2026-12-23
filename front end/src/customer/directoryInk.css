@@ -1,0 +1,6 @@
+:root.theme-wipe:has(.pharmacy-storefront, .medicine-directory-hero)::view-transition-new(root) {
+    --ink-texture: url('../styles/themeInk.webp?inline');
+}
+:root.theme-wipe.theme-milk:has(.pharmacy-storefront, .medicine-directory-hero)::view-transition-new(root) {
+    --ink-texture: url('../styles/themeMilk.webp?inline');
+}

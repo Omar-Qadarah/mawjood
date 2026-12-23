@@ -8,6 +8,17 @@ import './customerHome.css';
 const emptyHome = { governorates: [], medicines: [] };
 
 export default function CustomerHome({ language, theme }) {
+    // Let the search form paint before laying out the shelves on a fresh visit.
+    // Keep anchors and history restoration synchronous.
+    const [showSections, setShowSections] = useState(() => Boolean(location.hash || window.scrollY)
+        || performance.getEntriesByType('navigation')[0]?.type !== 'navigate');
+    useEffect(() => {
+        if (showSections) return;
+        let frame = requestAnimationFrame(() => {
+            frame = requestAnimationFrame(() => setShowSections(true));
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [showSections]);
     const [home, setHome] = useState(emptyHome);
     const [contentError, setContentError] = useState(false);
     const [city, setCity] = useState(null);
@@ -104,8 +115,8 @@ export default function CustomerHome({ language, theme }) {
             {contentError && <p role="status" className="reference-home-sections">
                 {language === 'ar' ? 'تعذّر تحميل المحافظات والأدوية. يمكنك استخدام البحث.' : 'Could not load governorates and medicines. Search is still available.'}
             </p>}
-            <CustomerHomeSections loading={home === emptyHome && !contentError} language={language} governorates={gallery} medicines={home.medicines} active={activeId} onSelect={chooseCity} />
+            {showSections && <CustomerHomeSections loading={home === emptyHome && !contentError} language={language} governorates={gallery} medicines={home.medicines} active={activeId} onSelect={chooseCity} />}
         </main>
-        <CustomerHomeFooter language={language} />
+        {showSections && <CustomerHomeFooter language={language} />}
     </>;
 }
