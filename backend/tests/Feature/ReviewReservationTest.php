@@ -37,6 +37,14 @@ class ReviewReservationTest extends TestCase
         $this->owner->pharmacies()->attach($this->stock->pharmacy_id, ['role' => 'owner', 'is_active' => true]);
     }
 
+    public function test_disabled_customer_blocks_confirmation_but_not_rejection(): void
+    {
+        $reservation = $this->reserve(1, 'disabled');
+        $this->customer->forceFill(['is_active' => false])->save();
+        $this->actingAs($this->owner, 'web')->patchJson($this->endpoint($reservation), ['status' => 'confirmed'])->assertConflict();
+        $this->patchJson($this->endpoint($reservation), ['status' => 'rejected', 'decline_reason_code' => 'other'])->assertOk();
+    }
+
     public function test_confirmation_keeps_stock_held_until_pickup_deadline_then_expires(): void
     {
         $reservation = $this->reserve(50, 'confirm');

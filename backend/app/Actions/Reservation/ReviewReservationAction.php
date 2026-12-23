@@ -17,8 +17,12 @@ class ReviewReservationAction
     {
         return DB::transaction(function () use ($reservation, $admin, $decision, $reason, $internalNote): Reservation {
             // Serialize transitions for the same customer with creation and expiry.
-            User::query()->lockForUpdate()->findOrFail($reservation->user_id, ['id']);
+            $buyer = User::query()->lockForUpdate()->findOrFail($reservation->user_id, ['id', 'is_active']);
             $reservation = Reservation::query()->lockForUpdate()->findOrFail($reservation->id);
+            if ($decision === ReservationStatus::Confirmed) {
+                abort_unless($buyer->is_active && $reservation->pharmacy()->searchable()->sharedLock()->first(['id']),
+                    409, 'The customer and pharmacy must both be active.');
+            }
 
             $now = now();
             abort_unless($reservation->status === ReservationStatus::Pending, 409, 'Only pending reservations can be reviewed.');

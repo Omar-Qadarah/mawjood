@@ -51,6 +51,47 @@ class CompleteReservationTest extends TestCase
         $this->reservation = app(ReviewReservationAction::class)->execute($pending, $this->owner, ReservationStatus::Confirmed, null);
     }
 
+    public function test_prescription_pickup_requires_originals_after_owner_review(): void
+    {
+        $disk = Storage::fake('prescriptions');
+        $disk->put('rx.png', 'fictional prescription');
+        $disk->put('picker.png', 'fictional ID');
+        $this->item->medicine->update(['dispensing_class' => 'prescription']);
+        $documents = Prescription::create([
+            'user_id' => $this->customer->id, 'status' => 'uploaded',
+            'image_path' => 'rx.png', 'picker_id_path' => 'picker.png', 'delete_after' => now()->addDay(),
+        ]);
+        $pending = app(CreateReservationAction::class)->execute($this->customer, [
+            'pharmacy_id' => $this->item->pharmacy_id, 'prescription_id' => $documents->id,
+            'idempotency_key' => 'rx-review', 'items' => [['inventory_item_id' => $this->item->id, 'quantity' => 1]],
+        ]);
+        $this->reservation = app(ReviewReservationAction::class)->execute($pending, $this->owner, ReservationStatus::Confirmed, null);
+        $code = $this->actingAs($this->customer, 'web')->postJson($this->issueUrl())->assertCreated()->json('data.pickup_code');
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->owner, 'web')->get('/api/v1/reservations/'.$pending->id.'/prescription/image')->assertOk();
+        $this->postJson($this->completeUrl(), ['pickup_code' => $code])->assertUnprocessable();
+        $this->postJson($this->completeUrl(), ['pickup_code' => $code, 'originals_verified' => true])
+            ->assertOk()->assertJsonPath('data.status', 'completed');
+    }
+
+    public function test_inactive_customer_cannot_collect_with_previous_code(): void
+    {
+        $code = app(IssuePickupCodeAction::class)->execute($this->reservation, $this->customer);
+        $this->customer->forceFill(['is_active' => false])->save();
+        $this->actingAs($this->owner, 'web')->postJson($this->completeUrl(), ['pickup_code' => $code])->assertConflict();
+        $this->assertSame(ReservationStatus::Confirmed, $this->reservation->fresh()->status);
+    }
+
+    public function test_suspended_pharmacy_cannot_issue_or_redeem_codes(): void
+    {
+        $code = app(IssuePickupCodeAction::class)->execute($this->reservation, $this->customer);
+        $this->item->pharmacy->forceFill(['status' => 'suspended'])->save();
+        $this->actingAs($this->customer, 'web')->postJson($this->issueUrl())->assertConflict();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->owner, 'web')->postJson($this->completeUrl(), ['pickup_code' => $code])->assertConflict();
+        $this->assertSame(ReservationStatus::Confirmed, $this->reservation->fresh()->status);
+    }
+
     public function test_refund_blocks_even_a_previously_issued_code_without_dispensing_stock(): void
     {
         $this->reservation->forceFill(['pickup_payment_method' => 'card'])->save();

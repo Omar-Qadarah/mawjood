@@ -15,8 +15,10 @@ class IssuePickupCodeAction
         abort_unless($customer->is_active && (int) $reservation->user_id === (int) $customer->id, 404);
 
         return DB::transaction(function () use ($reservation, $customer, $chooseCash): string {
-            User::query()->lockForUpdate()->findOrFail($customer->id, ['id']);
+            $buyer = User::query()->lockForUpdate()->findOrFail($customer->id, ['id', 'is_active']);
             $reservation = Reservation::query()->lockForUpdate()->findOrFail($reservation->id);
+            abort_unless($buyer->is_active && $reservation->pharmacy()->searchable()->sharedLock()->first(['id']),
+                409, 'The customer and pharmacy must both be active.');
             abort_unless($reservation->status === ReservationStatus::Confirmed && $reservation->pickup_deadline?->isFuture(),
                 409, 'A pickup code is only available during the confirmed pickup window.');
             $reservation->setRelation('sandboxPayment', $reservation->sandboxPayment()->lockForUpdate()->first());

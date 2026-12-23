@@ -18,8 +18,10 @@ class CompleteReservationAction
     public function execute(Reservation $reservation, User $admin, string $code, bool $originalsVerified = false): Reservation
     {
         $result = DB::transaction(function () use ($reservation, $admin, $code, $originalsVerified): Reservation|string {
-            User::query()->lockForUpdate()->findOrFail($reservation->user_id, ['id']);
+            $buyer = User::query()->lockForUpdate()->findOrFail($reservation->user_id, ['id', 'is_active']);
             $reservation = Reservation::query()->lockForUpdate()->findOrFail($reservation->id);
+            abort_unless($buyer->is_active && $reservation->pharmacy()->searchable()->sharedLock()->first(['id']),
+                409, 'The customer and pharmacy must both be active.');
             $now = now();
             abort_unless($reservation->status === ReservationStatus::Confirmed && $reservation->pickup_deadline?->greaterThan($now),
                 409, 'Only a confirmed reservation within its pickup window can be completed.');
