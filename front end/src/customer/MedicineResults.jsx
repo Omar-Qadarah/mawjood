@@ -11,6 +11,7 @@ import { Notice } from '../admin/ui';
 import { places } from '../places';
 import { searchPrescriptionPharmacies } from '../services/prescriptions';
 import { PharmacyMatch } from './PrescriptionPharmacyResults';
+import useMobileLayout from './useMobileLayout';
 import MedicineSearchControls from './MedicineSearchControls';
 import CustomerHomeFooter from '../components/auth/CustomerHomeFooter.jsx';
 import { arabic, localizedName, words } from './medicineSearchLocale.js';
@@ -91,6 +92,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     const [mapOpen, setMapOpen] = useState(false);
     const [mapPharmacyId, setMapPharmacyId] = useState(null);
     const [picking, setPicking] = useState(false);
+    const [comparing, setComparing] = useState(false);
     const [desktop, setDesktop] = useState(() => matchMedia('(min-width: 731px)').matches);
     const [mapDrawFailed, setMapDrawFailed] = useState(false);
     const [mapData, setMapData] = useState(null);
@@ -330,6 +332,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         });
 
     function updateFilters(change) {
+        if (change.inStock === false || (change.sort && change.sort !== 'price')) setComparing(false);
         setPage(1);
         setFilters(current => ({ ...current, ...change }));
     }
@@ -448,11 +451,12 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     }
 
     const refreshing = dedicatedSearch && !resultsAvailable && !error;
+    const compactGrid = useMobileLayout();
     const gridRef = useRef(null);
     useCardMotion(gridRef, results);
     useLayoutEffect(() => {
         const grid = gridRef.current;
-        if (!grid || typeof ResizeObserver === 'undefined') return;
+        if (compactGrid || !grid || typeof ResizeObserver === 'undefined') return;
 
         const observer = new ResizeObserver(entries => {
             for (const entry of entries) {
@@ -466,7 +470,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
             observer.disconnect();
             grid.classList.remove('is-measured');
         };
-    }, [results, refreshing, profile, directory]);
+    }, [results, refreshing, profile, directory, compactGrid]);
 
     const medicines = new Map();
     if (preferredPack) medicines.set(String(preferredPack.id), preferredPack);
@@ -549,6 +553,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
             <h1 className="sr-only" id="medicine-results-title">{words.title}</h1>
             <MedicineSearchControls continuation={Boolean(continuation)} {...{ words, arabic, input, setInput, submitSearch, submitSmartSearch, searchInput, prescriptionUrl, filters, results,
                 updateFilters, searchPin, changeSearchLocation }} canSort={!browseMode} reset={resetFilters}
+                compareEnabled={dedicatedSearch && !continuation} {...{ comparing, setComparing }}
                 onPickOnMap={mapFailed ? undefined : pickLocation} />
             {error && <Notice error>{error}</Notice>}
         </div>
@@ -580,7 +585,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                     {results && !refreshing && <span className="reference-result-count" role="status">{new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO').format(results.meta.total)} {arabic ? 'نتيجة' : (results.meta.total === 1 ? 'result' : 'results')}</span>}
                 </div>
                 {dedicatedSearch && !continuation && <QuickSearchOptions
-                    {...{ filters, updateFilters, medicineId, matches, page }}
+                    {...{ filters, updateFilters, medicineId, matches, page, comparing, setComparing, desktop }}
                     pharmacies={visiblePharmacies} loading={refreshing || loading}
                     hasLocation={Boolean(searchPin || results?.meta.location?.source)}
                     pickLocation={pickLocation} />}

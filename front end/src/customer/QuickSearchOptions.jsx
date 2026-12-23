@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { arabic, localizedName, words } from './medicineSearchLocale';
 import { pharmacyProfileUrl } from './PharmacyCard';
 import { medicinePackFormatters } from './medicine-pack-format';
@@ -10,10 +9,10 @@ const money = new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO', {
 });
 
 export default function QuickSearchOptions({ filters, updateFilters, hasLocation, pickLocation,
-    pharmacies, medicineId, matches, page, loading }) {
-    const [comparing, setComparing] = useState(false);
+    pharmacies, medicineId, matches, page, loading, comparing, setComparing, desktop }) {
     const packId = medicineId || (matches?.total === 1 && matches.data[0]?.id);
     const active = comparing && filters.sort === 'price' && filters.inStock;
+    if (!desktop && !active) return null;
     const choices = [
         ['distance', t('الأقرب', 'Nearest')],
         ['price', t('الأرخص', 'Cheapest')],
@@ -21,7 +20,7 @@ export default function QuickSearchOptions({ filters, updateFilters, hasLocation
     ];
 
     return <div className="quick-search">
-        <div className="quick-search-options" role="group" aria-label={t('خيارات سريعة', 'Quick options')}>
+        {desktop && <div className="quick-search-options" role="group" aria-label={t('خيارات سريعة', 'Quick options')}>
             {choices.map(([sort, label]) => <button key={sort} type="button" data-sort={sort}
                 aria-pressed={filters.sort === sort}
                 onClick={() => {
@@ -35,7 +34,7 @@ export default function QuickSearchOptions({ filters, updateFilters, hasLocation
                     updateFilters({ sort: 'price', inStock: true });
                 }
             }}>{t('مقارنة الأسعار', 'Compare prices')}</button>
-        </div>
+        </div>}
         {active && !loading && !packId && <p role="status">
             {t('اختر عبوة واحدة من الأدوية المطابقة لمقارنة سعرها.', 'Select one matching pack to compare prices.')}
         </p>}
