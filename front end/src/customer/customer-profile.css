@@ -177,3 +177,45 @@
     .customer-profile-identity { gap: .55rem; }
     .customer-profile-address { flex-wrap: wrap; }
 }
+
+.profile-mobile-links, .profile-mobile-back, .profile-mobile-title { display:none; }
+
+@media (max-width:730px) {
+    .customer-profile-page { margin-block:1rem; color:var(--reference-text); }
+    .customer-profile-page .customer-account-mobile-toggle { display:none; }
+    .customer-profile-heading h1 { font-size:clamp(1.45rem,6vw,1.9rem); }
+    .customer-profile-heading { margin-bottom:1rem; }
+    .customer-profile-grid .customer-profile-card {
+        border-radius:17px; padding:clamp(12px,4vw,20px);
+        border-color:var(--reference-edge); background:light-dark(#fff,#191d1b);
+    }
+    .customer-profile-card #customer-profile-details { display:none; }
+    .profile-mobile-title { display:block; font-weight:700; font-size:1.05rem; }
+    .customer-profile-identity { gap:12px; }
+    .customer-profile-identity-text strong { font-size:.88rem; }
+    .customer-profile-identity-text p { font-size:.85rem; }
+    .customer-profile-identity .customer-profile-avatar { width:54px; height:54px; flex:0 0 54px; }
+    .customer-profile-grid .customer-profile-address { align-items:center; gap:10px; }
+    .customer-profile-address #customer-profile-address { font-size:1rem; }
+    .customer-profile-grid .customer-profile-address .button { min-height:44px; padding-inline:10px; }
+    .customer-profile-grid .profile-mobile-links { display:grid; gap:0; padding-block:4px; }
+    .profile-mobile-links > * + * { border-top:1px solid var(--reference-edge); }
+    .profile-mobile-links :is(a,button), .profile-mobile-back {
+        display:flex; align-items:center; gap:10px; padding:10px 0; min-height:54px;
+        background:none; border:0; text-align:start; text-decoration:none;
+        color:inherit; font:inherit; font-weight:600; box-sizing:border-box; cursor:pointer;
+    }
+    .profile-mobile-links > a + a { border-top:1px solid var(--reference-edge); }
+    .profile-mobile-links a svg:first-child, .customer-profile-grid #customer-profile-address svg,
+    .customer-profile-grid .customer-profile-options-trigger, .customer-profile-grid .customer-profile-address .button,
+    .customer-profile-heading .profile-mobile-back { color:light-dark(#087c45,#69dfab); }
+    .profile-mobile-links a svg, .profile-mobile-back svg { flex:none; width:21px; height:21px; }
+    .profile-mobile-links a svg:last-child, .profile-mobile-links small { margin-inline-start:auto; color:var(--reference-muted); }
+    .profile-mobile-links small + svg { margin-inline-start:0; }
+    .profile-mobile-links:dir(rtl) a svg:last-child, .profile-mobile-back:dir(ltr) svg { transform:rotate(180deg); }
+    .profile-mobile-links form button { width:100%; color:light-dark(#b32125,#ff8989); }
+    .profile-mobile-links .reference-login-icon { font-size:22px; line-height:1; }
+    .profile-mobile-links :is(a,button):focus-visible { outline:2px solid var(--reference-green); }
+    .profile-mobile-links a:active { background:var(--reference-accent); }
+    .customer-profile-heading .profile-mobile-back { min-height:44px; }
+}

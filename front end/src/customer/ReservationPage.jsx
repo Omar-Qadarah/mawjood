@@ -509,7 +509,7 @@ function ReservationPage({ prescriptionPage }) {
     </main>;
 }
 
-function ReservationApp({ mode }) {
+function ReservationApp({ mode, csrf, logout }) {
     const { user } = useAuth();
     const profilePage = mode === 'customer-profile-shell';
     const historyPage = mode === 'customer-reservation-history-shell';
@@ -521,7 +521,7 @@ function ReservationApp({ mode }) {
 
     if (profilePage) return <main className="customer-profile-page">
         {user === undefined ? <Skeleton variant="detail" label={arabic ? 'جارٍ تحميل الملف الشخصي…' : 'Loading profile…'} />
-            : user?.portal === 'customer' && <CustomerProfile user={user} />}
+            : user?.portal === 'customer' && <CustomerProfile user={user} csrf={csrf} logout={logout} />}
     </main>;
 
     if (historyPage) return <div className="customer-reservations-root">
@@ -535,7 +535,7 @@ function ReservationApp({ mode }) {
     return <ReservationPage prescriptionPage={mode === 'customer-prescription-page'} />;
 }
 
-export default function Reservation({ mode }) {
+export default function Reservation({ mode, csrf, logout }) {
     if (mode === 'customer-booking-shell' || mode === 'customer-prescription-page') {
         const query = new URLSearchParams(location.search);
         const id = query.get('reservation');
@@ -552,7 +552,7 @@ export default function Reservation({ mode }) {
     }
     return <AuthProvider checkSession={mode !== 'customer-search-shell'}>
         <Suspense fallback={<Skeleton variant="detail" label={draftsCopy.loading} />}>
-            <ReservationApp mode={mode} />
+            <ReservationApp mode={mode} csrf={csrf} logout={logout} />
         </Suspense>
     </AuthProvider>;
 }

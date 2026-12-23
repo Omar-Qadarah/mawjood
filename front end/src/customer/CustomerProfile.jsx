@@ -1,3 +1,6 @@
+import useMobileLayout from './useMobileLayout';
+import CustomerIcon from './CustomerIcon';
+import CustomerAccountMenu from './CustomerAccountMenu';
 import Skeleton from '../components/Skeleton.jsx';
 import { laravelSettings } from '../services/laravel.js';
 import { displayEmail } from '../displayEmail.js';
@@ -40,7 +43,8 @@ const copy = arabic ? {
     addressError: 'Could not load the saved address.',
 };
 
-export default function CustomerProfile({ user }) {
+export default function CustomerProfile({ user, csrf, logout }) {
+    const mobile = useMobileLayout();
     const { setUser } = useAuth();
     const input = useRef(null);
     const [address, setAddress] = useState(undefined);
@@ -170,6 +174,7 @@ export default function CustomerProfile({ user }) {
     return <>
         <div className="customer-profile-heading">
             <h1>{settings ? copy.settings : copy.title}</h1>
+            {settings && <a className="profile-mobile-back" href={profileUrl}><CustomerIcon name="chevron" />{copy.title}</a>}
             <button type="button" className="button secondary customer-account-mobile-toggle" aria-haspopup="dialog"
                 onClick={() => setDialog('menu')}><Icon name="menu" />{copy.menu}</button>
         </div>
@@ -186,11 +191,12 @@ export default function CustomerProfile({ user }) {
                                     : <span aria-hidden="true">{initials}</span>}
                             </div>
                             <div className="customer-profile-identity-text">
+                                <span className="profile-mobile-title">{copy.details}</span>
                                 <strong><bdi>{user.name}</bdi></strong>
                                 <p><bdi>{displayEmail(user.email)}</bdi></p>
                             </div>
                             <input ref={input} type="file" accept={imageTypes.join(',')} onChange={selectPhoto} hidden />
-                            <TablePopover icon="more" label={copy.options} variant="customer-profile-options">
+                            <TablePopover icon={mobile ? 'edit' : 'more'} label={copy.options} variant="customer-profile-options">
                                 {close => <>
                                     <button type="button" disabled={saving} aria-haspopup="dialog"
                                         onClick={() => { close(); setNameError(''); setProfileStatus(''); setDialog('name'); }}>
@@ -230,6 +236,19 @@ export default function CustomerProfile({ user }) {
                     </div>
                     <CustomerSearchAddress manage savedAddress={address} onSaved={data => { setAddress(data); setAddressError(false); }} />
                 </section>
+                {mobile && <div className="customer-profile-card profile-mobile-links">
+                    <a href={'/my-profile?lang=' + (arabic ? 'en' : 'ar')}>
+                        <CustomerIcon name="globe" />{arabic ? 'اللغة' : 'Language'}
+                        <small>{arabic ? 'العربية' : 'English'}</small><CustomerIcon name="chevron" />
+                    </a>
+                    <a href={profileUrl + '&section=settings'}>
+                        <CustomerIcon name="controls" />{arabic ? 'إعدادات الحساب' : 'Account settings'}<CustomerIcon name="chevron" />
+                    </a>
+                    <a href={'/?lang=' + language + '#home-pickup'}>
+                        <CustomerIcon name="help" />{arabic ? 'المساعدة والأسئلة الشائعة' : 'Help and FAQs'}<CustomerIcon name="chevron" />
+                    </a>
+                    <CustomerAccountMenu signOutOnly role="customer" {...{ language, csrf, logout }} />
+                </div>}
             </div>}
         </div>
         {dialog === 'name' && <Modal title={copy.editName} onClose={() => { if (!saving) setDialog(null); }}>

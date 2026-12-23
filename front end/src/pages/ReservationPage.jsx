@@ -11,6 +11,6 @@ export default function ReservationPage(page) {
     }
     const footer = !['customer-search-shell', 'customer-reservation-history-shell'].includes(page.bodyClass);
     return <CustomerLayout page={page} footer={footer}>
-        <div id="reservation-content"><Reservation mode={page.bodyClass} /></div>
+        <div id="reservation-content"><Reservation mode={page.bodyClass} csrf={page.csrf} logout={page.logout} /></div>
     </CustomerLayout>;
 }
