@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import MedicineInput from './MedicineInput';
 import RecentSearches from './RecentSearches.jsx';
 import { loadRecent, storeRecent, withSearch } from './recentSearches.js';
 import { useNavigate } from 'react-router';
@@ -15,7 +16,7 @@ export default function CustomerSearchField({ language, scan = false, header = f
         setTerms(next);
     }
     function repeat(term) {
-        update(withSearch(terms, term));
+        update(withSearch(loadRecent(), term));
         if (onSubmit) onSubmit(null, term);
         else navigate('/search?' + new URLSearchParams({ lang: language, search: term }));
     }
@@ -38,7 +39,8 @@ export default function CustomerSearchField({ language, scan = false, header = f
         <input type="hidden" name="lang" value={language} />
         <div className="reference-query">
             {header ? <span className="reference-search-icon" aria-hidden="true" /> : <CustomerIcon name="search" />}
-            <input type="search" autoComplete="off" enterKeyHint="search" required={!onSubmit} name="search" maxLength={150} dir="auto" id={id} ref={inputRef}
+            <MedicineInput language={language} enabled={rememberSearch} onPick={repeat} syncRecent={setTerms}
+                type="search" autoComplete="off" enterKeyHint="search" required={!onSubmit} name="search" maxLength={150} dir="auto" id={id} inputRef={inputRef}
                 value={value} onChange={onChange} placeholder={ar ? 'اسم الدواء' : 'Medicine name'}
                 aria-label={ar ? 'اسم الدواء أو المادة الفعالة' : 'Medicine or active ingredient name'} />
             <RecentSearches terms={terms} ar={ar} onChange={update} onSearch={repeat} />

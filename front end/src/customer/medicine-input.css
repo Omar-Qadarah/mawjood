@@ -1,0 +1,37 @@
+.medicine-hints {
+    position: fixed;
+    z-index: 1200;
+    box-sizing: border-box;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 6px;
+    border: 1px solid var(--reference-edge);
+    border-radius: 16px;
+    background: var(--reference-page);
+    color: var(--reference-text);
+    box-shadow: 0 12px 32px #0002;
+    font: 500 15px/1.45 Geist, "IBM Plex Sans Arabic", system-ui, sans-serif;
+    text-align: start;
+}
+.medicine-hints > div:first-child, .medicine-hints small {
+    color: var(--reference-muted);
+    font-size: 13px;
+}
+.medicine-hints > div:first-child { padding: 5px 10px; }
+.medicine-hints [role=option], .medicine-hints button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 6px 10px;
+    box-sizing: border-box;
+    border-radius: 10px;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+.medicine-hints [role=option]:is(:hover, [aria-selected=true]), .medicine-hints button:hover {
+    background: var(--reference-accent);
+}
+.medicine-hints img { width: 42px; height: 42px; object-fit: contain; background: white; border-radius: 8px; }
+.medicine-hints small { margin-inline-start: auto; max-width: 35%; flex-shrink: 0; }
+.medicine-hints button { border: 0; background: transparent; color: var(--reference-green); font: inherit; }

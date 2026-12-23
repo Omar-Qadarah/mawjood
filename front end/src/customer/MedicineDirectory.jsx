@@ -9,6 +9,8 @@ import { useEffect, useRef, useState } from 'react';
 import CustomerHomeFooter from '../components/auth/CustomerHomeFooter.jsx';
 import { request } from '../services/laravel';
 import MedicineDirectoryCard from './MedicineDirectoryCard';
+import MedicineInput from './MedicineInput';
+import { loadRecent, storeRecent, withSearch } from './recentSearches';
 import PrescriptionSearchField from './PrescriptionSearchField';
 import CustomerIcon from './CustomerIcon';
 import { medicineForm } from '../features/admin-medicines/medicineDisplay.js';
@@ -78,8 +80,14 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
     function submit(event) {
         event.preventDefault();
         event.currentTarget.querySelector('input[type="search"]')?.blur();
+        runSearch(input);
+    }
+
+    function runSearch(term) {
+        storeRecent(withSearch(loadRecent(), term));
         setSuggestion('');
-        setSearch(input.trim());
+        setInput(term);
+        setSearch(term.trim());
         setPage(1);
         heading.current?.scrollIntoView({ block: 'start' });
     }
@@ -104,7 +112,7 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
                     <form className="directory-hero-search" role="search" onSubmit={submit}>
                         <PrescriptionSearchField href={prescriptionUrl}>
                             <span className="directory-query-icon" aria-hidden="true"><CustomerIcon name="search" /></span>
-                            <input type="search" enterKeyHint="search" aria-label={t('ابحث في دليل الأدوية', 'Search the medicine directory')}
+                            <MedicineInput language={language} onPick={runSearch} type="search" enterKeyHint="search" aria-label={t('ابحث في دليل الأدوية', 'Search the medicine directory')}
                                 placeholder={compact ? t('اسم الدواء', 'Medicine') : t('اسم الدواء أو المادة الفعّالة', 'Medicine or active ingredient')} maxLength={100}
                                 value={input} onChange={event => { setSuggestion(''); setInput(event.target.value); }} />
                             <SmartMedicineButton language={language} value={input} onResult={term => {

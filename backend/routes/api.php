@@ -34,6 +34,7 @@ use App\Http\Controllers\Api\V1\Auth\SendAdminPasswordResetController;
 use App\Http\Controllers\Api\V1\Medicine\MedicineSearchController;
 use App\Http\Controllers\Api\V1\Medicine\PublicMedicineDetailsController;
 use App\Http\Controllers\Api\V1\Medicine\PublicMedicineDirectoryController;
+use App\Http\Controllers\Api\V1\Medicine\PublicMedicineSuggestionsController;
 use App\Http\Controllers\Api\V1\Medicine\PublicMedicinePackagePhotoController;
 use App\Http\Controllers\Api\V1\Customer\CustomerHomeController;
 use App\Http\Controllers\Api\V1\Customer\GovernoratePhotoController;
@@ -113,6 +114,7 @@ Route::prefix('v1')
         Route::get('customer/home', CustomerHomeController::class)->name('customer.home');
         Route::get('customer/governorates/{code}/photo', GovernoratePhotoController::class)
             ->whereAlphaNumeric('code')->name('customer.governorate-photo');
+        Route::get('medicines/suggestions', PublicMedicineSuggestionsController::class)->name('medicines.suggestions');
         Route::get('medicines/catalog', PublicMedicineDirectoryController::class)->name('medicines.catalog.index');
         Route::get('medicines/catalog/{medicine}', PublicMedicineDetailsController::class)->whereNumber('medicine')->name('medicines.catalog.show');
         Route::get('medicines/catalog/{medicine}/package-photo', PublicMedicinePackagePhotoController::class)
