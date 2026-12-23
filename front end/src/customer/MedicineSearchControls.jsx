@@ -63,7 +63,7 @@ export default function MedicineSearchControls({ words, arabic, input, setInput,
                 onChange={event => updateFilters({ inStock: event.target.checked })} />{words.stock}</label>
             <label className="reference-search-check"><input type="checkbox" checked={filters.open}
                 onChange={event => updateFilters({ open: event.target.checked })} />{words.open}</label>
-            {canSort && <label className="reference-search-sort">{t('الترتيب', 'Sort')}
+            {canSort && <label className={mobile ? "reference-search-area" : "reference-search-sort"}>{t('الترتيب', 'Sort')}
                 <select value={canCompare && comparing && filters.inStock && filters.sort === 'price' ? 'compare' : filters.sort} onChange={changeSort}>
                     <option value="recommended">{t('حسب التوفر', 'Availability')}</option>
                     <option value="price">{t('الأقل سعرًا', 'Lowest price')}</option>

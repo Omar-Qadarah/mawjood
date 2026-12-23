@@ -287,6 +287,10 @@ export default function CustomerSearchAddress({ onSaved, manage = false, compact
             onClick={onPickOnMap ?? (() => open())}><Icon name="location" />{compact ? (arabic ? 'حدّد موقعك على الخريطة' : 'Set location on map') : searchLocation ? copy.searchLocation : temporary ? placesCopy.title
                 : manage ? copy.addSaved : copy.trigger}</button>}
         {compact && <button type="button" className="button secondary" disabled={locating} onClick={() => locate(true)}>
+            <svg className="device-position" aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+                <circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" />
+                <path d="M12 1v3m0 16v3M1 12h3m16 0h3" />
+            </svg>
             {locating ? copy.locating : copy.device}
         </button>}
         {compact && error && !active && <Toast error>{error}</Toast>}
