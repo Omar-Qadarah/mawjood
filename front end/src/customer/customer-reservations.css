@@ -128,7 +128,16 @@
 }
 @media (max-width: 480px) {
     .booking-history .booking-search { width: 100%; }
-    .booking-tools label { width: 100%; justify-content: space-between; }
+}
+@media (max-width: 730px) {
+    .booking-tools {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+        align-items: end;
+    }
+    .booking-tools > span { grid-column: 1 / -1; }
+    .booking-tools label { display: grid; min-width: 0; gap: 5px; font-size: 13px; }
+    .booking-tools select { box-sizing: border-box; width: 100%; min-width: 0; padding-inline: 8px; font-size: 14px; }
 }
 .customer-booking-drafts { margin-block-start: 24px; }
 .customer-booking-drafts h2 { margin-block-end: 9px; font-size: 19px; }
