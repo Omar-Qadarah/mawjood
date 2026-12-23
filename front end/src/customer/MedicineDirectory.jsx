@@ -1,3 +1,4 @@
+import DirectoryMotion from './DirectoryMotion.jsx';
 import { DirectoryLayout, useDirectoryLayout } from './DirectoryLayout';
 import { Favorites } from './Favorites';
 import DirectoryFilters from './DirectoryFilters.jsx';
@@ -97,6 +98,7 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
     return <>
         <section className="directory-page" aria-labelledby="medicine-directory-title">
             <header className="medicine-directory-hero" lang={language}>
+                <DirectoryMotion />
                 <div className="directory-intro">
                     <h1 id="medicine-directory-title">{t('دليل الأدوية', 'Medicines')}</h1>
                     <form className="directory-hero-search" role="search" onSubmit={submit}>

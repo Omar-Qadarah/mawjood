@@ -1,0 +1,104 @@
+.directory-scene { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .directory-scene {
+        display: grid;
+        place-items: center;
+        grid-template-columns: minmax(0,1fr);
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        border-radius: inherit;
+        direction: ltr;
+    }
+    .directory-art {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        --lamp-height: 18%;
+        --spacing: 17%;
+    }
+    .medicine-directory-hero .directory-art {
+        width: max(490px, 101%);
+        --lamp-height: 19%;
+        --spacing: 18.2%;
+    }
+    @media (max-width: 960px) {
+        .pharmacy-storefront .directory-art { width: max(100%, min(645px, 208%)); }
+    }
+    .directory-art > i { position: absolute; }
+    .directory-lamp {
+        top: var(--lamp-height);
+        left: 50%;
+        width: 15%;
+        height: 33%;
+        translate: -50% -20%;
+        background: radial-gradient(ellipse at 50% 20%, #fff6bfaa, #ffd48740 30%, transparent 66%);
+        animation: directory-light 950ms 440ms ease-out both;
+    }
+    .directory-lamp[data-side=left] { left: calc(50% - var(--spacing)); animation-delay: 290ms; }
+    .directory-lamp[data-side=right] { left: calc(50% + var(--spacing)); animation-delay: 590ms; }
+    [data-customer-theme=dark] .directory-lamp {
+        background: radial-gradient(ellipse at 50% 20%, #ffffda, #ffba4c77 32%, transparent 68%);
+    }
+    .directory-foliage {
+        inset: 0;
+        background: url('./storefront-day.webp') center / 100% 103% no-repeat;
+        mask-image: radial-gradient(ellipse 15% 34% at 1% 3%, black 45%, transparent), radial-gradient(ellipse 6% 18% at 95% 54%, black 50%, transparent);
+        transform-origin: top left;
+        animation: directory-breeze 5s 600ms ease-in-out 2;
+    }
+    [data-customer-theme=dark] .pharmacy-storefront .directory-foliage { background-image: url('./storefront-night.webp'); }
+    .medicine-directory-hero .directory-foliage {
+        background: url('./medicine-counter.webp') center 1% / 100% 207% no-repeat;
+        mask-image: radial-gradient(ellipse 10% 42% at 3% 7%, black 48%, transparent), radial-gradient(ellipse 6% 14% at 94% 10%, black 45%, transparent);
+    }
+    [data-customer-theme=dark] .medicine-directory-hero .directory-foliage { background-position-y: 99%; }
+    .directory-shade {
+        inset: 0;
+        background: radial-gradient(ellipse 18% 45% at 72% 10%, #073c2a28, transparent),
+            radial-gradient(ellipse 12% 27% at 27% 94%, #073c2a33, transparent);
+        animation: directory-shadow 5s 600ms ease-in-out 2;
+    }
+    .directory-capsule {
+        left: 69%; top: 34%;
+        translate: -50% -50%;
+        width: 10%; aspect-ratio: 1;
+        background: radial-gradient(closest-side, #49ffa985, transparent);
+        opacity: 0;
+        transition: opacity 220ms;
+    }
+    .medicine-directory-hero .directory-capsule { left: 71%; top: 44%; }
+    [lang=en] > .directory-scene .directory-capsule { display: none; }
+    :is(.medicine-directory-hero,.pharmacy-storefront):has(input:focus:not(:placeholder-shown)) .directory-capsule { opacity: 1; }
+    :is(.medicine-directory-hero,.pharmacy-storefront)[lang=en] h1::after { transition: box-shadow 220ms; }
+    :is(.medicine-directory-hero,.pharmacy-storefront)[lang=en]:has(input:focus:not(:placeholder-shown)) h1::after {
+        box-shadow: 0 0 .4em #00e47c, inset 0 0 .22em #00e47c;
+    }
+    .pharmacy-storefront, .medicine-directory-hero {
+        transition: transform 280ms ease, opacity 280ms ease;
+    }
+    .pharmacy-storefront { animation: directory-return 360ms ease-out; }
+    .medicine-directory-hero { animation: directory-enter 360ms ease-out; }
+    .pharmacy-storefront:has(.directory-scene[data-destination="/medicine-directory"]) {
+        transform: translateY(-7px);
+        opacity: .86;
+    }
+    .medicine-directory-hero:has(.directory-scene[data-destination="/pharmacy-directory"]) {
+        transform: translateY(7px);
+        opacity: .86;
+    }
+}
+@keyframes directory-light {
+    0% { opacity: 0; transform: scale(.75); }
+    45% { opacity: 1; }
+    100% { opacity: .2; transform: scale(1); }
+}
+@keyframes directory-breeze {
+    40% { transform: translateX(1.5px) rotate(.12deg); }
+    78% { transform: translateX(-1px) rotate(-.08deg); }
+}
+@keyframes directory-shadow { 50% { transform: translateX(3%); opacity: .42; } }
+@keyframes directory-return { from { transform: translateY(-7px); opacity: .82; } }
+@keyframes directory-enter { from { transform: translateY(7px); opacity: .82; } }

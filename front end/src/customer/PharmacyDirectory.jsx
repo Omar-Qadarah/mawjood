@@ -1,3 +1,4 @@
+import DirectoryMotion from './DirectoryMotion.jsx';
 import { DirectoryLayout, useDirectoryLayout } from './DirectoryLayout';
 import { Favorites } from './Favorites';
 import { useNavigation } from 'react-router';
@@ -82,6 +83,7 @@ export default function PharmacyDirectory({ language, governorate }) {
     return <>
         <main className="directory-page pharmacy-directory-page" aria-labelledby="directory-title">
             <header className="pharmacy-storefront" lang={language}>
+                <DirectoryMotion />
                 <div className="storefront-sign">
                     <h1 id="directory-title">{t('دليل الصيدليات', 'Pharmacies')}</h1>
                     <form className="directory-hero-search" role="search" onSubmit={submit}>
