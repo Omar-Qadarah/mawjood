@@ -108,3 +108,13 @@
         will-change: scroll-position;
     }
 }
+
+@media (max-width:540px) {
+    #app .admin-reservation-list:not([data-view="bookers"]) :is(.owner-today-columns,.admin-reservation-row) {
+        grid-template-columns:1fr 1.1fr 1.25fr .87fr .85fr;
+        gap:4px; padding-inline:7px; align-items:center;
+    }
+    #app .admin-reservation-list:not([data-view="bookers"]) :is(.owner-today-columns,.admin-reservation-row) > :nth-child(n) {
+        grid-column:auto; min-inline-size:0; max-inline-size:100%; overflow-wrap:anywhere;
+    }
+}
