@@ -80,12 +80,12 @@
     #app :is(.directory-grid:not([data-list]),.mw-favorites-grid,.pharmacy-inventory-grid,.reference-pharmacy-grid) { grid-template-columns:minmax(0,1fr); }
     #app .directory-grid .directory-card, #app .mw-favorite-card a, #app .pharmacy-inventory-grid .pharmacy-inventory-card,
     #app .reference-pharmacy-grid .reference-offer {
-        display:grid; grid-template:auto / 32% minmax(0,1fr); align-items:center; gap:7px;
+        display:grid; grid-template:auto / 35% minmax(0,1fr); align-items:center; gap:7px;
     }
     #app .directory-grid .directory-card .directory-photo, #app .mw-favorite-photo, #app .pharmacy-inventory-grid .pharmacy-inventory-media,
     #app .reference-offer-media { height:100%; min-height:104px; grid-area:1/1; }
     #app .directory-grid .directory-card-body { grid-area:1/2; padding:3px; }
-    #app .mw-favorite-photo[data-kind=medicine] img { top:10%; height:80%; }
+    #app .mw-favorite-photo[data-kind=medicine] img { top:5%; height:90%; }
     #app .mw-favorite-card a { grid-template-rows:1fr 1fr; gap:4px; }
     #app .mw-favorite-photo, #app .reference-offer-media { grid-row:1/3; }
     #app .mw-favorite-card strong { align-self:end; }
@@ -103,9 +103,9 @@
 @media (min-width:360px) and (max-width:730px) {
     #app .directory-grid:not([data-list]) .directory-card:not(.pharmacy-directory-card) .directory-photo,
     #app .pharmacy-inventory-grid .pharmacy-inventory-media, #app .mw-favorite-photo[data-kind=medicine] {
-        box-sizing:border-box; padding-inline-end:40px; background:white;
+        box-sizing:border-box; padding-inline-end:34px; height:clamp(98px,28vw,144px); background:white;
     }
-    #app .mw-favorite-photo[data-kind=medicine] img { inset-inline-start:0; width:calc(100% - 42px); height:100%; }
+    #app .mw-favorite-photo[data-kind=medicine] img { inset-inline-start:0; width:calc(100% - 36px); height:100%; }
 }
 
 @media (max-width:730px) {
@@ -130,10 +130,10 @@
     }
     #app .search-pack-grid .search-pack-choice {
         flex:0 0 clamp(178px,60vw,224px); scroll-snap-align:start; position:relative;
-        min-height:68px; display:grid; grid-template-columns:40px minmax(0,1fr); gap:7px; padding:8px;
+        min-height:68px; display:grid; grid-template-columns:48px minmax(0,1fr); gap:6px; padding:6px;
         align-items:center; text-align:start; border-radius:12px;
     }
-    #app .search-pack-grid .search-pack-choice img { height:41px; }
+    #app .search-pack-grid .search-pack-choice img { height:49px; }
     #app .search-pack-grid .search-pack-info strong { font-size:14px; padding-inline-end:18px; }
     #app .search-pack-grid .search-pack-info :is(small,bdi) { overflow-wrap:anywhere; }
     #app .search-pack-grid .search-pack-info > bdi { font-size:12px; }
