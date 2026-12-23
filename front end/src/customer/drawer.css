@@ -1,0 +1,28 @@
+@media (max-width:730px) {
+    html:has(.mw-drawer[open]) { overflow:hidden; }
+    #app dialog.mw-drawer[open] { max-block-size:none; animation:none; }
+    #app dialog.mw-drawer[open]::backdrop { animation:none; }
+    dialog.mw-drawer {
+        --slide:-100%; --progress:1;
+        transform:translateX(calc(var(--slide) * (1 - var(--progress))));
+        touch-action:pan-y pinch-zoom;
+        position:fixed; inset:0 auto auto 0; margin:0; padding:0; width:min(84vw,360px);
+        height:100dvh; max-height:none; border:0; color:var(--reference-text);
+        background:light-dark(#fff,#191d1b);
+        border-inline-end:1px solid light-dark(#b8c7c0,#67746e);
+        border-radius:0 20px 20px 0; overscroll-behavior:contain;
+        box-shadow:0 0 22px #0004; font:inherit; font-size:16px;
+    }
+    dialog.mw-drawer:dir(rtl) { --slide:100%; left:auto; right:0; border-radius:20px 0 0 20px; }
+    .mw-drawer::backdrop { background:light-dark(#101a1659,#0009); opacity:var(--progress); }
+    .mw-drawer > div { box-sizing:border-box; min-height:100%; padding:calc(12px + env(safe-area-inset-top)) 18px calc(12px + env(safe-area-inset-bottom)); }
+    .mw-drawer h2 { display:flex; align-items:center; justify-content:space-between; margin:0; font-size:22px; }
+    dialog.mw-drawer[data-closing] { --progress:0; }
+    @media (prefers-reduced-motion:no-preference) {
+        dialog.mw-drawer:not([data-drag]) { transition:transform .19s cubic-bezier(.2,.75,.3,1); }
+        dialog.mw-drawer:not([data-drag])::backdrop { transition:opacity .19s ease; }
+        @starting-style {
+            dialog.mw-drawer[open]:not([data-drag]) { --progress:0; }
+        }
+    }
+}

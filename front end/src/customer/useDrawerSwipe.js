@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { flushSync } from 'react-dom';
 
-export function useDrawerSwipe(ar, blocked, setPanel) {
+export function useDrawerSwipe(ar, blocked, setPanel, scope) {
     useEffect(() => {
         const media = matchMedia('(max-width:730px)');
         const direction = ar ? -1 : 1;
@@ -17,6 +17,7 @@ export function useDrawerSwipe(ar, blocked, setPanel) {
             if (!media.matches || event.touches.length !== 1 || event.defaultPrevented) return;
             const { clientX: x, clientY: y } = event.touches[0];
             const drawer = document.querySelector('.mw-drawer[open]');
+            if (drawer && scope && scope.current !== drawer) return;
             if (drawer && (drawer.hasAttribute('data-closing') || !drawer.contains(event.target))) return;
             if (!drawer && ((ar ? innerWidth - x : x) > 24 || blocked ||
                 event.target.closest('input,textarea,select,[contenteditable],canvas,[role="slider"],.medicine-map') ||
@@ -63,7 +64,7 @@ export function useDrawerSwipe(ar, blocked, setPanel) {
             document.removeEventListener('touchstart', start, true);
             remove();
         };
-    }, [ar, blocked, setPanel]);
+    }, [ar, blocked, setPanel, scope]);
 }
 
 export function dismiss(dialog) {

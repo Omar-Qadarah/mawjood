@@ -1,0 +1,16 @@
+.reference-brand { display: inline-flex; align-items: center; gap: 5px; min-block-size: 44px; font-size: 22px; font-weight: 700; }
+.reference-brand:lang(en) { letter-spacing: -.045em; }
+.reference-mark { display: grid; place-items: center; inline-size: 28px; block-size: 28px; position: relative; }
+.reference-mark::before {
+    content: ''; inline-size: 72%; aspect-ratio: 1; background: var(--reference-text); border-radius: 50% 50% 12% 50%;
+    transform: translateY(-2px) rotate(45deg);
+}
+.reference-mark::after {
+    content: ''; position: absolute; inline-size: 12px; block-size: 6px; border: 1px solid var(--reference-page); border-radius: 5px;
+    background: linear-gradient(90deg,var(--reference-page) 50%,transparent 50%); transform: translateY(-2px) rotate(-45deg);
+}
+:is(.reference-header,.management-filter-heading) .reference-mark::before { position: absolute; left: 14%; top: 8%; background: #19b566; transform: rotate(45deg); }
+:is(.reference-header,.management-filter-heading) .reference-mark::after {
+    width: 45%; height: 23%; left: 27.5%; top: 28%; transform: rotate(-38deg);
+    border-color: #0f1211; background: linear-gradient(90deg,#0f1211 50%,transparent 50%);
+}
