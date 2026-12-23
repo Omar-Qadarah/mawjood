@@ -6,9 +6,14 @@ export default function CustomerHomeFooter({ language, searchTarget = '#home-sea
     const home = searchTarget === '#home-search' ? '' : '/?lang=' + language;
     return <footer className="reference-home-footer">
         <div className="mobile-foot">
-            <div><a href={'/about?lang=' + language + '#privacy'}>{t('الخصوصية', 'Privacy')}</a>
-                <span aria-hidden="true">·</span>
-                <a href={'/about?lang=' + language}>{t('عن موجود', 'About Mawjood')}</a></div>
+            <a className="reference-brand" href={home + '#home-top'}>
+                <span className="reference-mark" aria-hidden="true" />{t('موجود', 'Mawjood')}
+            </a>
+            <nav aria-label={t('روابط التذييل', 'Footer links')}>
+                <a href={'/about?lang=' + language + '#privacy'}>{t('الخصوصية', 'Privacy')}</a>
+                <a href={'/about?lang=' + language}>{t('عن موجود', 'About Mawjood')}</a>
+                <a href={home + '#home-pickup'}>{t('الأسئلة الشائعة', 'FAQs')}</a>
+            </nav>
             <bdi>© {new Date().getFullYear()} {t('موجود', 'Mawjood')}</bdi>
         </div>
         <div className="reference-foot-inner">

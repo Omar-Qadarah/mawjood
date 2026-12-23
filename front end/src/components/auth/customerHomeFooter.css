@@ -22,9 +22,21 @@
 
 .mobile-foot { display:none; }
 @media (max-width:730px) {
-    footer.reference-home-footer { background:transparent; padding:8px 16px 20px; color:var(--reference-muted); text-align:center; }
+    footer.reference-home-footer { padding:0 12px 20px; color:#b7c1ba; text-align:center; }
     .reference-home-footer .reference-foot-inner, .reference-home-footer .reference-foot-end { display:none; }
-    .reference-home-footer .mobile-foot { display:grid; justify-items:center; font-size:13px; }
-    .mobile-foot div { display:flex; align-items:center; gap:8px; }
-    .mobile-foot a { display:inline-flex; align-items:center; min-height:44px; padding-inline:6px; color:inherit; text-decoration:none; }
+    .reference-home-footer .mobile-foot {
+        display:grid; justify-items:center; padding-top:14px; border-top:1px solid #ffffff29; font-size:13px;
+    }
+    .mobile-foot a { display:inline-flex; align-items:center; min-height:44px; color:inherit; text-decoration:none; }
+    .mobile-foot .reference-brand { grid-area:auto; color:#f4f5f2; font-size:24px; }
+    .mobile-foot .reference-mark::before { position:absolute; left:14%; top:8%; background:#19b566; transform:rotate(45deg); }
+    .mobile-foot .reference-mark::after {
+        width:45%; height:23%; left:27.5%; top:28%; transform:rotate(-38deg);
+        border-color:#0f1211; background:linear-gradient(90deg,#0f1211 50%,transparent 50%);
+    }
+    .mobile-foot nav { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; }
+    .mobile-foot nav a { position:relative; padding-inline:clamp(8px,3vw,16px); font-size:14px; font-weight:500; color:#f4f5f2; }
+    .mobile-foot nav a + a::before { content:''; position:absolute; inset-inline-start:0; height:12px; border-inline-start:1px solid #ffffff29; }
+    .mobile-foot a:active { color:#19b566; }
+    .mobile-foot bdi { margin-top:4px; }
 }
