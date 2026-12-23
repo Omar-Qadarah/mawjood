@@ -14,14 +14,13 @@
   :is(.owner-dashboard,.admin-dashboard) .overview-board[data-measuring] .overview-card-shell > [data-card] { height:auto; }
   :is(.owner-dashboard,.admin-dashboard) .overview-card-shell > [data-card] { width:100%; height:100%; }
   :is(.owner-dashboard,.admin-dashboard) .overview-card-shell[data-custom-height] > [data-card] { overflow:auto; }
-  :is(.owner-dashboard,.admin-dashboard) .overview-card-tools { position:absolute; inset-block-start:0; inset-inline-end:0; display:none; gap:4px; z-index:3; padding:3px; border-radius:9px; background:var(--white); box-shadow:0 1px 5px rgb(var(--shadow-rgb) / .17); }
+  :is(.owner-dashboard,.admin-dashboard) .overview-card-tools { position:absolute; inset-block-start:0; inset-inline-end:0; display:none; gap:4px; z-index:5; padding:3px; border-radius:9px; background:var(--white); box-shadow:0 1px 5px rgb(var(--shadow-rgb) / .17); }
   :is(.owner-dashboard,.admin-dashboard) .overview-board[data-editing] .overview-card-tools { display:flex; }
   :is(.owner-dashboard,.admin-dashboard) .overview-card-tools button { min-width:28px; min-height:28px; padding:0 4px; border:0; border-radius:6px; background:var(--canvas); font-size:15px; line-height:1; }
   :is(.owner-dashboard,.admin-dashboard) [data-card-drag] { cursor:grab; touch-action:none; }
   :is(.owner-dashboard,.admin-dashboard) .overview-board[data-editing] .overview-card-shell { outline:1px dashed var(--editor-outline); outline-offset:-1px; border-radius:16px; }
   :is(.owner-dashboard,.admin-dashboard) .overview-board[data-editing] .overview-card-shell[data-at-minimum] { outline:2px solid var(--guide-ink); outline-offset:2px; box-shadow:0 0 14px rgb(var(--glass-rgb) / .25); }
-  :is(.owner-dashboard,.admin-dashboard) .overview-board[data-editing] .overview-card-shell > [data-card] { padding-block-start:25px; }
-  :is(.owner-dashboard,.admin-dashboard) .overview-board[data-editing] .overview-card-shell > .overview-metric { padding-block-start:31px; }
+  :is(.owner-dashboard,.admin-dashboard) .overview-board[data-editing] .overview-card-shell > [data-card] { padding-block-start:38px; }
   :is(.owner-dashboard,.admin-dashboard) .overview-card-shell[data-dragging] { opacity:.88; z-index:5; }
   :is(.owner-dashboard,.admin-dashboard) .overview-card-shell[data-resizing] { z-index:5; }
   :is(.owner-dashboard,.admin-dashboard) .overview-drop-preview { position:absolute; z-index:5; pointer-events:none; border:2px dashed var(--drop-outline); border-radius:16px; }
@@ -276,7 +275,7 @@
 @media (pointer:coarse) {
     .owner-dashboard :is(.overview-edit-actions,.overview-arrange-tools,.overview-card-picker) .today-outline { min-block-size:44px; }
 }
-:is(.admin-dashboard,.owner-dashboard) .overview-card-tools { inset-inline-end:23px; }
+:is(.admin-dashboard,.owner-dashboard) .overview-card-tools button { inline-size:28px; }
 :is(.admin-dashboard,.owner-dashboard) .overview-resize:is([data-resize^="top-"],[data-resize^="bottom-"]) {
     inline-size:22px; block-size:22px;
 }
@@ -284,6 +283,8 @@
 :is(.admin-dashboard,.owner-dashboard) .overview-resize[data-resize^="bottom-"] { inset-block-end:0; }
 :is(.admin-dashboard,.owner-dashboard) .overview-resize[data-resize$="-start"] { inset-inline-start:0; }
 :is(.admin-dashboard,.owner-dashboard) .overview-resize[data-resize$="-end"] { inset-inline-end:0; }
+/* Keep the diagonal resize handle beside the two corner buttons. */
+:is(.admin-dashboard,.owner-dashboard) .overview-resize[data-resize="top-end"] { inset-inline-end:66px; }
 :is(.admin-dashboard,.owner-dashboard) .overview-resize:is([data-resize="top-start"],[data-resize="bottom-end"]),
 :is(.admin-root,.owner-layout)[dir="rtl"] :is(.admin-dashboard,.owner-dashboard) .overview-resize:is([data-resize="top-end"],[data-resize="bottom-start"]) { cursor:nwse-resize; }
 :is(.admin-dashboard,.owner-dashboard) .overview-resize:is([data-resize="top-end"],[data-resize="bottom-start"]),
