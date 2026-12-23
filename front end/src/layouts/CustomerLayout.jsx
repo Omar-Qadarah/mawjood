@@ -1,6 +1,7 @@
 import { FavoriteUndo } from '../customer/Favorites';
 import DraftBar from '../customer/DraftBar';
 import '../customer/customer-saved.css';
+import '../customer/compact-cards.css';
 import CustomerDock from '../customer/CustomerDock.jsx';
 import CustomerHeader from '../customer/CustomerHeader.jsx';
 import CustomerHomeFooter from '../components/auth/CustomerHomeFooter.jsx';

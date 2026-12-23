@@ -12,7 +12,7 @@ export default function SearchMedicineMatches({ fetchResults, matches, queryKey,
     const { strengthFor, sizeFor } = medicinePackFormatters(t('ar', 'en'));
     const name = item => arabic ? item.name_ar || item.name_en : item.name_en || item.name_ar;
     const { data, total } = matches;
-    const limit = desktop ? 4 : 2;
+    const limit = desktop ? 4 : Math.max(2, Math.min(6, data.length));
     const preview = data.slice(0, limit);
     if (selectedId && String(preferredPack?.id) === selectedId && !preview.some(pack => String(pack.id) === selectedId)) {
         preview.splice(limit - 1, 1, preferredPack);

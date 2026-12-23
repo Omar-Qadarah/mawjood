@@ -31,6 +31,7 @@ function MedicineDirectoryCard({ medicine, language, onOpenMedicine, priority })
             }}><bdi>{name}</bdi></button></h3>
             {summary.length > 0 && <p>{summary.map((line, index) => <span key={line}>{index > 0 && ' · '}<bdi>{line}</bdi></span>)}</p>}
             <label htmlFor={packField}><span>{arabic ? 'اختر العبوة' : 'Choose a pack'}</span>
+                <span className="mobile-pack-value" aria-hidden={medicine.packs.length > 1}><bdi>{[strengthFor(pack), sizeFor(pack)].filter(Boolean).join(' · ')}</bdi></span>
                 <select id={packField} value={pack.id} onChange={event => setSelectedId(event.target.value)}>
                     {medicine.packs.map(item => <option value={item.id} key={item.id}>
                         {[strengthFor(item), sizeFor(item)].filter(Boolean).join(' · ')}
