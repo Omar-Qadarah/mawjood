@@ -1,0 +1,28 @@
+.mw-session,.mw-connection {
+    color-scheme: light dark;
+    color: CanvasText;
+    background: Canvas;
+    border: 1px solid #818b854d;
+    border-radius: 18px;
+    padding: 1.25rem;
+    width: min(26rem, calc(100vw - 2rem));
+    box-sizing: border-box;
+    margin: auto;
+    font: inherit;
+    line-height: 1.6;
+    box-shadow: 0 10px 38px #0002;
+}
+.mw-session::backdrop { background: #101714e8; }
+.mw-session h2 { margin: 0; font-size: 1.35rem; }
+.mw-session :is(a,button) {
+    display: block; width: 100%; padding: .7rem; margin-top: .5rem;
+    text-decoration: none; text-align: center; cursor: pointer;
+    background: transparent; color: inherit; border: 1px solid #818b8577;
+    border-radius: 10px; font: inherit; box-sizing: border-box;
+}
+.mw-session a { color: white; background: #067544; }
+.mw-connection {
+    position: fixed; inset: max(12px, env(safe-area-inset-top)) 0 auto;
+    z-index: 9999; background: #153a30; color: white; padding: .85rem 1rem;
+    text-align: center; pointer-events: none;
+}

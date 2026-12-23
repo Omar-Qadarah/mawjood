@@ -5,6 +5,7 @@ namespace App\Actions\Customer;
 use App\Actions\Pharmacy\RequirePharmacyOwner;
 use App\Enums\PlatformRole;
 use App\Enums\ReservationStatus;
+use App\Models\AccountDraft;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Support\AuditActivity;
@@ -57,6 +58,7 @@ class AnonymizeCustomerAction
             ])->save();
 
             $customer->savedAddress()->delete();
+            AccountDraft::where('user_id', $customer->id)->delete();
             DB::table('reservations')->where('user_id', $customer->id)->whereNotNull('prescription_remainder')
                 ->update(['prescription_remainder' => null]);
 

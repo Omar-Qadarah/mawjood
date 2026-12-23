@@ -199,8 +199,8 @@
 }
 .owner-layout[data-theme=dark] :is(.owner-dashboard,.admin-dashboard) :is(.overview-metric,.overview-panel,.overview-tooltip,.overview-card-picker) { background-color:#121212; }
 .owner-layout[data-theme=dark] :is(.owner-dashboard,.admin-dashboard) .overview-entry:not(:hover) { background:#121212; }
-.owner-layout[data-theme=dark] :is(.owner-dashboard,.admin-dashboard) .overview-map-layer [data-map-region]:not([data-map-active]):not([data-map-hover]) { fill:#444; }
-.owner-layout[data-theme=dark] :is(.owner-dashboard,.admin-dashboard) .overview-map-layer [data-map-region]:nth-child(3n):not([data-map-active]):not([data-map-hover]) { fill:#515151; }
+:is(.owner-layout,.admin-root)[data-theme=dark] :is(.owner-dashboard,.admin-dashboard:where(:not([data-revenue-map]))) .overview-map-layer [data-map-region]:not([data-map-active]):not([data-map-hover]) { fill:#444; }
+:is(.owner-layout,.admin-root)[data-theme=dark] :is(.owner-dashboard,.admin-dashboard:where(:not([data-revenue-map]))) .overview-map-layer [data-map-region]:nth-child(3n):not([data-map-active]):not([data-map-hover]) { fill:#515151; }
 @keyframes mawjood-card-shake { 15% { transform:rotate(-.35deg); } 45% { transform:rotate(.35deg); } 75% { transform:rotate(-.17deg); } }
 @media (prefers-reduced-motion:reduce) {
     :is(.owner-dashboard,.admin-dashboard) .overview-card-shell { transition:none!important; }
@@ -315,22 +315,22 @@
 :is(.owner-dashboard,.admin-dashboard) .dashboard-finance .dashboard-note { font-size:11px; line-height:1.4; }
 
 /* Keep the map, governorate picker and attribution inside a single column. */
-.owner-dashboard .overview-map { container:owner-map / inline-size; }
-.owner-dashboard .overview-map .dashboard-lazy { display:flex; flex-direction:column; }
-.owner-dashboard .overview-map .overview-map-canvas { flex:1 1 0; width:100%; max-height:none; min-height:0; aspect-ratio:auto; }
-.owner-dashboard .overview-map-summary select { min-width:0; max-width:100%; }
+:is(.owner-dashboard,.admin-dashboard:where(:not([data-revenue-map]))) .overview-map { container:owner-map / inline-size; }
+:is(.owner-dashboard,.admin-dashboard:where(:not([data-revenue-map]))) .overview-map .dashboard-lazy { display:flex; flex-direction:column; }
+:is(.owner-dashboard,.admin-dashboard:where(:not([data-revenue-map]))) .overview-map .overview-map-canvas { flex:1 1 0; width:100%; max-height:none; min-height:0; aspect-ratio:auto; }
+:is(.owner-dashboard,.admin-dashboard:where(:not([data-revenue-map]))) .overview-map-summary select { min-width:0; max-width:100%; }
 @container owner-map (width < 280px) {
-    .owner-dashboard .overview-map .overview-panel-head { min-height:52px; padding:7px 11px; }
-    .owner-dashboard .overview-map .overview-panel-head h3 { font-size:14px; }
-    .owner-dashboard .overview-map .overview-map-summary { gap:4px; padding:6px 10px; }
-    .owner-dashboard .overview-map .overview-map-stats { font-size:11px; min-height:34px; line-height:1.25; }
-    .owner-dashboard .overview-map .overview-map-stats :is(strong,b) { font-size:12px; }
-    .owner-dashboard .overview-map .overview-map-credit { font-size:10px; }
+    :is(.owner-dashboard,.admin-dashboard:where(:not([data-revenue-map]))) .overview-map .overview-panel-head { min-height:52px; padding:7px 11px; }
+    :is(.owner-dashboard,.admin-dashboard:where(:not([data-revenue-map]))) .overview-map .overview-panel-head h3 { font-size:14px; }
+    :is(.owner-dashboard,.admin-dashboard:where(:not([data-revenue-map]))) .overview-map .overview-map-summary { gap:4px; padding:6px 10px; }
+    :is(.owner-dashboard,.admin-dashboard:where(:not([data-revenue-map]))) .overview-map .overview-map-stats { font-size:11px; min-height:34px; line-height:1.25; }
+    :is(.owner-dashboard,.admin-dashboard:where(:not([data-revenue-map]))) .overview-map .overview-map-stats :is(strong,b) { font-size:12px; }
+    :is(.owner-dashboard,.admin-dashboard:where(:not([data-revenue-map]))) .overview-map .overview-map-credit { font-size:10px; }
 }
 @container owner-map (width < 196px) {
-    .owner-dashboard .overview-map .overview-map-stats { grid-template-columns:1fr 1fr; }
-    .owner-dashboard .overview-map .overview-map-stats strong { grid-column:1/-1; }
-    .owner-dashboard .overview-map .overview-panel-head p { display:none; }
+    :is(.owner-dashboard,.admin-dashboard:where(:not([data-revenue-map]))) .overview-map .overview-map-stats { grid-template-columns:1fr 1fr; }
+    :is(.owner-dashboard,.admin-dashboard:where(:not([data-revenue-map]))) .overview-map .overview-map-stats strong { grid-column:1/-1; }
+    :is(.owner-dashboard,.admin-dashboard:where(:not([data-revenue-map]))) .overview-map .overview-panel-head p { display:none; }
 }
 
 :is(.owner-dashboard,.admin-dashboard) :is(.overview-trend,.overview-optional) .overview-panel-head { flex-wrap:wrap; }

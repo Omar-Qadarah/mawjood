@@ -18,7 +18,7 @@ export const cards = {
     fees: ['إيرادات رسوم الخدمة', 'Service fee revenue'],
     activity: ['الحجوزات والاستلامات', 'Reservations and pickups'],
     profits: ['رسم إيرادات رسوم الخدمة', 'Service fee revenue chart'],
-    jordanMap: ['التوزيع حسب المحافظة', 'Distribution by governorate'],
+    jordanMap: ['الحجوزات حسب المحافظة', 'Reservations by governorate'],
     upNext: ['طلبات تحتاج إلى مراجعة', 'Requests needing review'],
     newPharmacies: ['الصيدليات الجديدة', 'New pharmacies'],
     bookingCustomers: ['العملاء الذين حجزوا', 'Customers who booked'],

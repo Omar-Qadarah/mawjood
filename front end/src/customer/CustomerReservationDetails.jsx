@@ -142,9 +142,9 @@ export default function CustomerReservationDetails({ id, checkoutOutcome }) {
         </div>}
         {reservation && <>
             {['completed', 'cancelled', 'rejected', 'expired'].includes(status) && <RepeatReservation reservation={reservation} />}
-            <ReservationPayment key={reservation.id} reservation={reservation} status={status} onUpdated={refresh}
+            <ReservationPayment key={'payment-' + reservation.id} reservation={reservation} status={status} onUpdated={refresh}
                 checkoutOutcome={checkoutOutcome} checkoutError={checkoutError} />
-            <CustomerReservationPickup key={reservation.id} {...{ reservation, expired }} />
+            <CustomerReservationPickup key={'pickup-' + reservation.id} {...{ reservation, expired }} />
             {reservation.decline_message && <section className="customer-booking-pickup">
                 <div><h2>{t('سبب الرفض', 'Reason for rejection')}</h2><p>{declineMessage(reservation)}</p></div>
             </section>}

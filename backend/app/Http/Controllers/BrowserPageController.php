@@ -83,9 +83,13 @@ class BrowserPageController extends Controller
             'photo' => asset('images/customer/pharmacy-partner-pickup.jpg'),
         ];
 
-        [$preloads, $settings['navigationAssets']] = PageAssets::navigation($path);
+        if (in_array($role, ['customer', 'owner'], true)) {
+            $settings['accountDrafts'] = \App\Models\AccountDraft::forPage($user, $role);
+        }
 
-        return response()->view('app', compact('data', 'settings', 'preloads') + $details, 200, $headers);
+        [$preloads, $settings['navigationAssets'], $dashboardAssets] = PageAssets::navigation($path);
+
+        return response()->view('app', compact('data', 'settings', 'preloads', 'dashboardAssets') + $details, 200, $headers);
     }
 
     private function reservation(Request $request): array

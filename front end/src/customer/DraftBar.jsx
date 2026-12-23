@@ -1,10 +1,11 @@
+import DraftStatus from '../components/DraftStatus.jsx';
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
-import { readReservationDrafts, reviewDraftUrl } from './reservationDraft';
+import { resumableDrafts, reviewDraftUrl } from './reservationDraft';
 import CustomerDialog from './CustomerDialog';
 
 function DraftLinks({ language }) {
-    const [drafts, setDrafts] = useState(readReservationDrafts);
+    const [drafts, setDrafts] = useState(resumableDrafts);
     const [open, setOpen] = useState(false);
     const ar = language === 'ar';
     const [leaving, setLeaving] = useState(false);
@@ -12,7 +13,7 @@ function DraftLinks({ language }) {
         let timer;
         function refresh() {
             clearTimeout(timer);
-            const next = readReservationDrafts();
+            const next = resumableDrafts();
             const empty = !Object.keys(next).length;
             if (empty) setOpen(false);
             if (empty && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -23,10 +24,15 @@ function DraftLinks({ language }) {
                 setDrafts(next);
             }
         }
+        function sync(event) {
+            if (event.key?.startsWith('mawjood.reservation-drafts.')) refresh();
+        }
+        window.addEventListener('storage', sync);
         window.addEventListener('mawjood:drafts', refresh);
         window.addEventListener('pageshow', refresh);
         return () => {
             clearTimeout(timer);
+            window.removeEventListener('storage', sync);
             window.removeEventListener('mawjood:drafts', refresh);
             window.removeEventListener('pageshow', refresh);
         };
@@ -41,7 +47,7 @@ function DraftLinks({ language }) {
         <div className="mw-bar-space" aria-hidden="true" />
         <aside className="mw-draft-bar" inert={leaving} data-leaving={leaving || undefined} aria-label={title}>
             <span className="mw-draft-count" key={total}>{total.toLocaleString(ar ? 'ar-JO' : 'en')}</span>
-            <bdi>{rows.length === 1 ? draft.name : title}</bdi>
+            <div className="mw-bar-caption"><bdi>{rows.length === 1 ? draft.name : title}</bdi><DraftStatus language={language} /></div>
             {rows.length === 1
                 ? <a className="mw-draft-action" href={reviewDraftUrl(id, draft, language)}>{review}</a>
                 : <button className="mw-draft-action" type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>

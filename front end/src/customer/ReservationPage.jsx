@@ -1,3 +1,4 @@
+import DraftStatus from '../components/DraftStatus.jsx';
 import { forgetReview } from './useReviewPosition';
 import { alreadyAnnounced, rememberReservationFeedback } from './reservationFeedback.js';
 import Skeleton from '../components/Skeleton.jsx';
@@ -53,6 +54,8 @@ function ReservationPage({ prescriptionPage }) {
     const [results, setResults] = useState(null);
     const [localSearchPage, setLocalSearchPage] = useState(null);
     const [loadingSelection, setLoadingSelection] = useState(Boolean(cardSelection));
+    const directScope = cardSelection && !persistedDraft ? '.direct.' + cardSelection.listing : '';
+    const [restored, setRestored] = useState(false);
     const [selectionUnavailable, setSelectionUnavailable] = useState(false);
     const [prescriptionMatches, setPrescriptionMatches] = useState(null);
     const [confirmedSearch, setConfirmedSearch] = useState(null);
@@ -118,7 +121,11 @@ function ReservationPage({ prescriptionPage }) {
     useEffect(() => {
         if (!cardSelection || user?.portal !== 'customer') return;
         const request = new AbortController();
-        const saved = persistedDraft ? readReservationDrafts()[cardSelection.pharmacy] : null;
+        const saved = readReservationDrafts(directScope)[cardSelection.pharmacy];
+        if (directScope && saved) {
+            setRestored(true);
+            if (/^[a-f0-9]{32}$/.test(saved.requestKey)) setKey(saved.requestKey);
+        }
         if (persistedDraft && !saved) {
             setLoadingSelection(false);
             return;
@@ -219,8 +226,10 @@ function ReservationPage({ prescriptionPage }) {
     }
 
     function updateCart(next, remaining = [], missing = unavailable) {
-        if (persistedDraft) {
-            const saved = readReservationDrafts()[cardSelection.pharmacy];
+        const nextKey = newReservationKey();
+        setError('');
+        if (cardSelection) {
+            const saved = readReservationDrafts(directScope)[cardSelection.pharmacy];
             const items = next.map(({ listing, quantity }) => {
                 const previous = saved?.items.find(item => String(item.id) === String(listing.id));
                 const number = Number(quantity);
@@ -232,18 +241,17 @@ function ReservationPage({ prescriptionPage }) {
                 };
             });
             try {
-                saveReservationDraft(cardSelection.pharmacy, saved?.name, [...items, ...missing]);
+                saveReservationDraft(cardSelection.pharmacy, saved?.name || pharmacyName, [...items, ...missing], directScope, nextKey);
             } catch {
                 setError(draftsCopy.saveError);
-                return;
+                if (persistedDraft) return;
             }
             setUnavailable(missing);
         }
         setCart(next);
         setRemainingItems(continuedFromId ? [...otherMedicines, ...remaining] : remaining);
         setReview(null);
-        setKey(newReservationKey());
-        setError('');
+        setKey(nextKey);
     }
 
     function readAnotherPrescription() {
@@ -271,8 +279,11 @@ function ReservationPage({ prescriptionPage }) {
         const reservationSent = status === 'pending' && !alreadyAnnounced({ reservation_id: id, event: 'pending' });
         rememberReservationFeedback(id, 'pending');
         let draftSaveFailed = false;
-        if (persistedDraft) {
-            try { saveReservationDraft(cardSelection.pharmacy, '', []); forgetReview(cardSelection.pharmacy); }
+        if (cardSelection) {
+            try {
+                saveReservationDraft(cardSelection.pharmacy, '', [], directScope);
+                if (persistedDraft) forgetReview(cardSelection.pharmacy);
+            }
             catch { draftSaveFailed = true; }
         }
         return navigate(reservationDetailsUrl(id), { replace: true, state: { reservationSent, draftSaveFailed } });
@@ -339,6 +350,7 @@ function ReservationPage({ prescriptionPage }) {
                             onPage={(page, options) => searchReviewedPrescription(confirmedSearch, page, options)} onChoose={updateCart} />}
                     </Suspense>
                 </div>}
+                {restored && !loadingSelection && cart.length > 0 && <p role="status">{tr('استعدنا اختياراتك. راجع الكميات والأسعار قبل التأكيد.', 'Your selections were restored. Review quantities and prices before confirming.')}</p>}
                 {loadingSelection && <Skeleton variant="detail" label={draftsCopy.loading} />}
                 {unavailable.length > 0 && <section className="panel reservation-panel reservation-booking-card reservation-draft-unavailable"
                     aria-labelledby="draft-unavailable">
@@ -354,6 +366,7 @@ function ReservationPage({ prescriptionPage }) {
                     </li>)}</ul>
                 </section>}
                 {cart.length > 0 && <section ref={checkoutRef} tabIndex={-1} className="reservation-checkout" aria-labelledby="reservation-checkout-title">
+                    {directScope && <DraftStatus language={language} slot={'booking.' + cardSelection.pharmacy + '.' + cardSelection.listing} />}
                     <ol className="reservation-booking-steps" aria-label={draftsCopy.progress}>
                         <li aria-current={!review ? 'step' : undefined}><span>1</span> {draftsCopy.choose}</li>
                         <li aria-current={review ? 'step' : undefined}><span>2</span> {draftsCopy.review}</li>
@@ -379,6 +392,9 @@ function ReservationPage({ prescriptionPage }) {
                                 if (response) showReservation(response.data);
                             });
                         } else {
+                            if (directScope && !readReservationDrafts(directScope)[cardSelection.pharmacy]) {
+                                updateCart(cart);
+                            }
                             run(async () => setReview((await quoteReservation(payload())).data));
                         }
                     }}>

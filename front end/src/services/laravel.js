@@ -50,7 +50,7 @@ async function send(path, { method = 'GET', body, signal, query } = {}) {
 
         const { data: result } = exception.response;
         const errors = Object.values(result?.errors ?? {}).flat();
-        const error = new Error(errors.join('\n') || result?.message || 'The request could not be completed.');
+        const error = new Error(exception.recoveryMessage || errors.join('\n') || result?.message || 'The request could not be completed.');
         error.code = result?.code;
         if (error.code === 'duplicate_reservation') error.reservationId = result.reservation_id;
         error.status = exception.response.status;

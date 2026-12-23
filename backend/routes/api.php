@@ -245,6 +245,8 @@ Route::prefix('v1')
         // Authenticated routes
         Route::middleware(['auth:sanctum', RejectAnonymizedAccount::class])->group(function () {
 
+            Route::put('account-drafts', \App\Http\Controllers\AccountDraftController::class)
+                ->middleware('throttle:120,1,account-drafts')->name('account-drafts.update');
             Route::get('favorites', [\App\Http\Controllers\FavoriteController::class, 'index'])->name('favorites.index');
             Route::put('favorites', [\App\Http\Controllers\FavoriteController::class, 'update'])->middleware('throttle:120,1,favorites')->name('favorites.update');
             Route::get('auth/me', MeController::class)

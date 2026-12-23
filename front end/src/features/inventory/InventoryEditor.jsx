@@ -1,3 +1,5 @@
+import DraftStatus from '../../components/DraftStatus.jsx';
+import { storeStock } from './stockInput.js';
 import Toast from '../../components/Toast.jsx';
 import FilePicker from '../../components/fields/FilePicker.jsx';
 import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
@@ -9,13 +11,16 @@ import { archivePharmacies } from '../../data/ownerReservationData.js';
 
 export default function InventoryEditor({ live, pharmacies, edit, items, photos, activePharmacy, language, onSave, onClose }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
-    const { kind, item, batch } = edit;
+    const { kind, item, batch, draft } = edit;
+    const [storageFailed, setStorageFailed] = useState(false);
+    const [selectedMedicine, setSelectedMedicine] = useState(draft?.medicine ?? '');
     const titleId = useId(), popup = useRef(null), fileReader = useRef(null);
-    const [pharmacy, setPharmacy] = useState(activePharmacy || '');
-    const [catalogSearch, setCatalogSearch] = useState('');
+    const [pharmacy, setPharmacy] = useState(activePharmacy || draft?.pharmacy || '');
+    const [catalogSearch, setCatalogSearch] = useState(draft?.search || '');
     const catalog = useOwnerCatalog(live && kind === 'create', pharmacy, catalogSearch);
+    const movement = useRef(draft?.movement || null);
     const [saving, setSaving] = useState(false);
-    const [expiry, setExpiry] = useState(batch?.expiry || '');
+    const [expiry, setExpiry] = useState(batch?.expiry || draft?.expiry || '');
     const [photo, setPhoto] = useState((live ? item?.photo : photos[item?.medicineId]) || '');
     const [error, setError] = useState('');
     const [reading, setReading] = useState(false);
@@ -42,6 +47,24 @@ export default function InventoryEditor({ live, pharmacies, edit, items, photos,
             if (dialog.open) dialog.close();
         };
     }, []);
+
+    function remember(changes = {}) {
+        if (!live || !popup.current?.open || !popup.current.querySelector('form')) return;
+        const form = new FormData(popup.current.querySelector('form'));
+        try {
+            storeStock(edit, {
+                price: form.get('price'), quantity: form.get('quantity'), code: form.get('code'),
+                cost: form.get('cost'), listed: form.get('listed'), medicine: selectedMedicine,
+                pharmacy, search: catalogSearch, expiry, movement: movement.current, ...changes,
+            });
+        } catch { setStorageFailed(true); }
+    }
+
+    function discard() {
+        if (!live) return;
+        try { storeStock(edit, null); }
+        catch { setStorageFailed(true); }
+    }
 
     function choosePhoto(event) {
         const file = event.target.files?.[0];
@@ -101,8 +124,26 @@ export default function InventoryEditor({ live, pharmacies, edit, items, photos,
         if (kind === 'photo' || kind === 'delete-photo') photoUpdate = kind === 'photo' ? photo : '';
         setSaving(true);
         try {
-            if (!await onSave(next, photoUpdate)) setError(t('تعذّر حفظ التعديل.', 'Could not save this change.'));
+            if (kind === 'batch') {
+                const signature = JSON.stringify(next.batches);
+                if (movement.current?.uncertain && movement.current.signature !== signature) {
+                    setError(t('راجع حركة المخزون السابقة قبل تغيير الكمية.', 'Check the previous stock movement before changing the quantity.'));
+                    return;
+                }
+                if (movement.current?.signature !== signature) {
+                    movement.current = { signature, key: crypto.randomUUID() };
+                }
+            }
+            remember();
+            if (await onSave(next, photoUpdate, movement.current?.key)) discard();
+            else setError(t('تعذّر حفظ التعديل.', 'Could not save this change.'));
         } catch (failure) {
+            if (movement.current && ['ERR_NETWORK', 'ECONNABORTED'].includes(failure.code)) {
+                movement.current.uncertain = true;
+                remember();
+                setError(t('لم يصل التأكيد. أعد إرسال نفس القيم أو راجع سجل الحركات.', 'No confirmation. Retry with the same values or check movement history.'));
+                return;
+            }
             setError(failure.message || t('تعذّر حفظ التعديل.', 'Could not save this change.'));
         } finally {
             setSaving(false);
@@ -111,7 +152,7 @@ export default function InventoryEditor({ live, pharmacies, edit, items, photos,
 
     const hasForm = kind !== 'view';
     const price = <label>{t('سعر بيع العبوة', 'Package sale price')}
-        <input name="price" type="number" min="0" step="0.001" defaultValue={item?.price || undefined} required /></label>;
+        <input name="price" type="number" min="0" step="0.001" defaultValue={draft?.price ?? (item?.price || undefined)} required /></label>;
     return <dialog ref={popup} className="owner-stock-dialog" data-kind={kind} aria-labelledby={titleId}
         onClose={event => { if (event.target === event.currentTarget) onClose(); }} onClick={event => {
             if (event.target !== event.currentTarget) return;
@@ -120,21 +161,31 @@ export default function InventoryEditor({ live, pharmacies, edit, items, photos,
         }}>
         <header><h2 id={titleId}>{headings[kind]}</h2><button type="button" onClick={() => popup.current.close()}>{t('إغلاق', 'Close')}</button></header>
         {kind === 'view' && <img className="owner-stock-view" src={photo} alt={medicine.name[language]} />}
-        {hasForm && <form onSubmit={submit}>
+        {hasForm && <form onSubmit={submit} onChange={event => {
+            if (['price', 'quantity', 'code', 'cost', 'listed'].includes(event.target.name)) remember();
+        }}>
+            {draft && <p role="status">{t('استعدنا مدخلاتك. راجعها قبل الحفظ.', 'Entries restored. Review before saving.')}</p>}
+            {live && !storageFailed && ['batch', 'status', 'price', 'create'].includes(kind) &&
+                <DraftStatus language={language} slot={'stock.' + (item ? item.pharmacyId + '.' + item.id : 'create')} />}
+            {storageFailed && <p role="alert">{t('تعذّر حفظ المدخلات على الجهاز.', 'Unable to store entries on this device.')}</p>}
             {isNew && <>
                 <div className="owner-stock-form-fields">
-                    <label>{t('الصيدلية', 'Pharmacy')}<select required value={pharmacy} onChange={event => setPharmacy(event.target.value)}>
+                    <label>{t('الصيدلية', 'Pharmacy')}<select required value={pharmacy} onChange={event => {
+                        setPharmacy(event.target.value);
+                        setSelectedMedicine('');
+                        remember({ pharmacy: event.target.value, medicine: '' });
+                    }}>
                         <option value="">{t('اختر صيدلية', 'Select pharmacy')}</option>
                         {(live ? pharmacies : archivePharmacies).filter(row => !activePharmacy || String(row.id) === String(activePharmacy)).map(row => <option key={row.id} value={row.id}>{row.name[language]}</option>)}
                     </select></label>
                     {live && <div className="smart-medicine-stacked">
                         <label htmlFor={titleId + '-catalog'}>{t('ابحث في كتالوج الأدوية', 'Search medicine catalog')}</label>
                         <div className="smart-medicine-query smart-medicine-inline">
-                            <input id={titleId + '-catalog'} type="search" value={catalogSearch} onChange={event => setCatalogSearch(event.target.value)} />
-                            <SmartMedicineButton language={language} value={catalogSearch} disabled={!pharmacy} onResult={setCatalogSearch} />
+                            <input id={titleId + '-catalog'} type="search" value={catalogSearch} onChange={event => { setCatalogSearch(event.target.value); remember({ search: event.target.value }); }} />
+                            <SmartMedicineButton language={language} value={catalogSearch} disabled={!pharmacy} onResult={value => { setCatalogSearch(value); remember({ search: value }); }} />
                         </div>
                     </div>}
-                    <label>{t('الدواء من الكتالوج', 'Medicine from catalog')}<select key={pharmacy} name="medicine" defaultValue="" required>
+                    <label>{t('الدواء من الكتالوج', 'Medicine from catalog')}<select key={pharmacy} name="medicine" value={selectedMedicine} onChange={event => { setSelectedMedicine(event.target.value); remember({ medicine: event.target.value }); }} required>
                         <option value="">{t('اختر دواءً', 'Select medicine')}</option>
                         {(live ? catalog.data || [] : inventoryCatalog).filter(row => !items.some(candidate => String(candidate.pharmacyId) === String(pharmacy) && candidate.medicineId === row.id))
                             .map(row => <option key={row.id} value={row.id}>{row.name[language]} · {row.pack[language]}</option>)}
@@ -146,17 +197,17 @@ export default function InventoryEditor({ live, pharmacies, edit, items, photos,
             </>}
             {kind === 'price' && price}
             {kind === 'status' && <label>{t('إتاحة الحجز', 'Booking availability')}
-                <select name="listed" defaultValue={item.listed ? 'yes' : 'no'}>
+                <select name="listed" defaultValue={draft?.listed ?? (item.listed ? 'yes' : 'no')}>
                     <option value="yes">{t('متاح للحجز', 'Available to reserve')}</option>
                     <option value="no">{t('موقوف عن الحجز', 'Booking paused')}</option>
                 </select>
             </label>}
             {isBatch && <div className="owner-stock-form-fields">
-                <label>{t('رقم الدفعة', 'Batch number')}<input name="code" defaultValue={batch?.code} readOnly={Boolean(live && batch)} required maxLength={48} /></label>
-                <label>{t('الكمية', 'Quantity')}<input name="quantity" type="number" min={batch?.held || (isNew || live && !batch ? 1 : 0)} step="1" defaultValue={batch?.onHand} required /></label>
-                <label>{t('تكلفة شراء العبوة', 'Purchase cost per pack')}<input name="cost" type="number" min="0" step="0.001" defaultValue={batch?.purchaseCost} readOnly={Boolean(live && batch)} required={!(live && batch)} /></label>
+                <label>{t('رقم الدفعة', 'Batch number')}<input name="code" defaultValue={batch?.code ?? draft?.code} readOnly={Boolean(live && batch)} required maxLength={48} /></label>
+                <label>{t('الكمية', 'Quantity')}<input name="quantity" type="number" min={batch?.held || (isNew || live && !batch ? 1 : 0)} step="1" defaultValue={draft?.quantity ?? batch?.onHand} required /></label>
+                <label>{t('تكلفة شراء العبوة', 'Purchase cost per pack')}<input name="cost" type="number" min="0" step="0.001" defaultValue={batch?.purchaseCost ?? draft?.cost} readOnly={Boolean(live && batch)} required={!(live && batch)} /></label>
                 <div className="owner-stock-expiry"><span>{t('تاريخ الصلاحية', 'Expiry date')}</span>
-                    <div>{!(live && batch) && <ReservationDateFilter language={language} from={expiry} to="" single onChange={range => setExpiry(range.from)} />}
+                    <div>{!(live && batch) && <ReservationDateFilter language={language} from={expiry} to="" single onChange={range => { setExpiry(range.from); remember({ expiry: range.from }); }} />}
                         <span>{expiry ? date(expiry) : t('اختر تاريخًا', 'Select date')}</span></div>
                 </div>
             </div>}
@@ -170,7 +221,7 @@ export default function InventoryEditor({ live, pharmacies, edit, items, photos,
                 <button type="submit" className="owner-today-primary" aria-busy={saving} data-error={Boolean(error)} disabled={saving || reading || kind === 'photo' && !photo}>
                     {isNew ? t('إضافة للمخزون', 'Add to inventory') : kind === 'delete-photo' ? t('حذف الصورة', 'Delete photo') : t('حفظ', 'Save')}
                 </button>
-                <button type="button" onClick={() => popup.current.close()}>{t('إلغاء', 'Cancel')}</button>
+                <button type="button" disabled={saving} onClick={() => { discard(); popup.current.close(); }}>{t('إلغاء', 'Cancel')}</button>
             </div>
         </form>}
     </dialog>;

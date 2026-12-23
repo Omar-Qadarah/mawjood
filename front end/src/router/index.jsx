@@ -1,9 +1,10 @@
+import { startDraftSync } from '../services/draftSync.js';
 import { listenForIntent } from './hoverPrefetch.js';
 import usePageTransition from './usePageTransition.js';
 import PageError from '../pages/ErrorPage.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import { useLayoutEffect } from 'react';
-import client from '../services/api.js';
+import ConnectionRecovery from './ConnectionRecovery.jsx';
 import { createBrowserRouter, matchRoutes, Outlet, redirectDocument, ScrollRestoration, useLoaderData, useLocation, useNavigate, useNavigation } from 'react-router';
 
 const routes = [
@@ -34,6 +35,8 @@ const documentUrl = window.location.pathname + window.location.search;
 let initial = window.mawjood.page;
 window.mawjood.settings.language = initial.language;
 window.mawjood.settings.accountId = initial.accountId;
+startDraftSync(initial, window.mawjood.settings.accountDrafts);
+delete window.mawjood.settings.accountDrafts;
 delete window.mawjood.page;
 const { language: initialLanguage, accountId, role } = initial;
 
@@ -117,16 +120,9 @@ function Navigation() {
         function restore(event) {
             if (event.persisted) window.location.reload();
         }
-        const interceptor = client.interceptors.response.use(undefined, error => {
-            if (accountId && error.response?.status === 401 && !document.querySelector('form[data-signing-out]')) {
-                router.revalidate();
-            }
-            return Promise.reject(error);
-        });
         document.addEventListener('click', follow);
         window.addEventListener('pageshow', restore);
         return () => {
-            client.interceptors.response.eject(interceptor);
             document.removeEventListener('click', follow);
             window.removeEventListener('pageshow', restore);
         };
@@ -136,6 +132,7 @@ function Navigation() {
         {navigation.state === 'loading' && <div className="mw-route-progress" role="status">
             <span className="mw-loading-label">{document.documentElement.lang === 'ar' ? 'جارٍ التحميل…' : 'Loading…'}</span>
         </div>}
+        {accountId && <ConnectionRecovery accountId={accountId} role={role} />}
         <Outlet />
         <ScrollRestoration />
     </>;

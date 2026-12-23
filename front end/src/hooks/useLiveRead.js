@@ -13,7 +13,7 @@ function schedule(ms) {
 }
 
 async function check() {
-    if (pending || document.hidden || !navigator.onLine) return;
+    if (pending || document.hidden || !navigator.onLine || document.querySelector('[data-session-lock][open]')) return;
     const controller = new AbortController();
     pending = controller;
     try {
@@ -120,6 +120,7 @@ export default function useLiveRead(topic, enabled, key, read, apply) {
             document.addEventListener('visibilitychange', resume);
             window.addEventListener('online', resume);
             window.addEventListener('focus', resume);
+            window.addEventListener('mawjood:restored', resume);
             schedule(4000);
         }
         if (!read) schedule(0);
@@ -130,6 +131,7 @@ export default function useLiveRead(topic, enabled, key, read, apply) {
                 document.removeEventListener('visibilitychange', resume);
                 window.removeEventListener('online', resume);
                 window.removeEventListener('focus', resume);
+                window.removeEventListener('mawjood:restored', resume);
                 clearTimeout(timer);
                 pending?.abort();
                 pending = null;

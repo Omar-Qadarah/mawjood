@@ -24,17 +24,18 @@ final class PageAssets
     {
         $file = public_path('build/manifest.json');
         if (Vite::isRunningHot() || ! is_file($file)) {
-            return [[], []];
+            return [[], [], []];
         }
 
         $manifest = json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
         $entry = 'src/main.jsx';
-        $groups = [];
+        $groups = $pageKeys = [];
         foreach (array_unique($manifest[$entry]['dynamicImports'] ?? []) as $key) {
             $name = $manifest[$key]['name'];
             if (! isset(self::ROUTES[$name])) {
                 continue;
             }
+            $pageKeys[$name] = $key;
             $groups[$name] = self::assets($manifest, $key, $entry);
         }
 
@@ -44,6 +45,23 @@ final class PageAssets
             if (in_array($route, $paths, true)) {
                 $initial = $groups[$name] ?? [];
                 break;
+            }
+        }
+
+        // Warm only the requested dashboard, including static imports of its shell.
+        // Charts, maps and other lazily loaded sections stay on demand.
+        $dashboardAssets = [];
+        $dashboard = match (true) {
+            $route === '/owner' && request()->query('view') === 'dashboard' => 'src/features/dashboard/OwnerDashboard.jsx',
+            $route === '/admin' && request()->query('section', 'dashboard') === 'dashboard' => 'src/features/admin-dashboard/AdminDashboard.jsx',
+            default => null,
+        };
+        if ($dashboard !== null && isset($manifest[$dashboard], $pageKeys[$name])) {
+            $dashboardAssets = self::assets($manifest, $dashboard, $entry);
+            foreach ($manifest[$pageKeys[$name]]['imports'] ?? [] as $dependency) {
+                if ($dependency !== $entry) {
+                    $dashboardAssets += self::assets($manifest, $dependency, $entry);
+                }
             }
         }
 
@@ -71,7 +89,7 @@ final class PageAssets
             }
         }
 
-        return [$initial, ['base' => asset('build').'/', 'files' => array_keys($files), 'routes' => $routes]];
+        return [$initial, ['base' => asset('build').'/', 'files' => array_keys($files), 'routes' => $routes], array_diff_key($dashboardAssets, $initial)];
     }
 
     private static function assets(array $manifest, string $key, string $entry): array

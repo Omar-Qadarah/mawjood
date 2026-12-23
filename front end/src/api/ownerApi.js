@@ -286,7 +286,7 @@ export function decideReservation(id, status, reason, pickup) {
     } });
 }
 
-export async function saveInventory({ kind, item, previous, batch, photo }) {
+export async function saveInventory({ kind, item, previous, batch, photo, requestKey }) {
     const path = '/inventory-items';
     const receipt = value => ({ batch_no: value.code, expiry_date: value.expiry,
         quantity: value.onHand, purchase_unit_cost: value.purchaseCost });
@@ -314,11 +314,11 @@ export async function saveInventory({ kind, item, previous, batch, photo }) {
         const updated = item.batches.find(entry => entry.id === batch.id);
         const quantity = updated.onHand - batch.onHand;
         if (quantity) await api(path + '/' + item.id + '/batches/' + batch.id + '/adjustments', { method: 'POST', body: {
-            quantity, reason: 'Stock count correction', request_key: crypto.randomUUID(),
+            quantity, reason: 'Stock count correction', request_key: requestKey ?? crypto.randomUUID(),
         } });
     } else if (kind === 'batch') {
         await api(path + '/' + previous.id + '/receipts', { method: 'POST', body: {
-            ...receipt(item.batches.at(-1)), request_key: crypto.randomUUID(),
+            ...receipt(item.batches.at(-1)), request_key: requestKey ?? crypto.randomUUID(),
         } });
     }
     return item.id;

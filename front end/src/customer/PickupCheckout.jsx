@@ -160,6 +160,11 @@ export default function PickupCheckout({ reservation, page, sort, perPage, onUpd
     if (!details && !checkout?.can_start && !returnError && !cancellation && !declined) return null;
 
     async function openCheckout() {
+        if (!navigator.onLine) {
+            setError(arabic ? 'أنت غير متصل. لم نفتح صفحة الدفع.' : 'You are offline. Checkout was not opened.');
+            return;
+        }
+        setError('');
         if (needsVerification || paid || disabled || checking || !checkout?.can_start) return;
         if (hosted.current && !hosted.current.closed) {
             hosted.current.focus();
@@ -216,7 +221,14 @@ export default function PickupCheckout({ reservation, page, sort, perPage, onUpd
             }
         } catch (exception) {
             tab?.close();
-            if (details) setFeedback('error');
+            if (exception.code === 'ERR_NETWORK' || exception.code === 'ECONNABORTED') {
+                setVerification('unknown');
+                if (details) setFeedback('unknown');
+                else setError(arabic ? 'تحقّق من حالة الحجز قبل الدفع مجددًا.' : 'Check the reservation status before paying again.');
+                onUpdated();
+            } else if ([401, 419].includes(exception.status)) {
+                setError(exception.message);
+            } else if (details) setFeedback('error');
             else setError(arabic ? 'تعذّر بدء الدفع. حاول مجددًا.' : exception.message);
         } finally {
             setBusy(false);

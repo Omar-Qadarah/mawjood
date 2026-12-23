@@ -1,3 +1,5 @@
+import DraftStatus from '../components/DraftStatus.jsx';
+import { readReservationDrafts, saveReservationDraft } from './reservationDraft';
 import useReviewPosition from './useReviewPosition';
 import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
@@ -130,7 +132,10 @@ export default function ReservationDraftDialog({ submitReservation, pharmacyId, 
                 const { data } = await quoteReservation(JSON.parse(payload), controller.signal);
                 if (controller.signal.aborted) return;
                 const quoted = JSON.stringify([payload, data.total, data.currency]);
-                if (lastQuote.current !== quoted) key.current = crypto.randomUUID();
+                if (lastQuote.current !== quoted) {
+                    const stored = readReservationDrafts()[pharmacyId]?.requestKey;
+                    key.current = !lastQuote.current && typeof stored === 'string' ? stored : crypto.randomUUID();
+                }
                 lastQuote.current = quoted;
                 setQuote({ key: quoteKey, data });
             } catch (failure) {
@@ -179,6 +184,11 @@ export default function ReservationDraftDialog({ submitReservation, pharmacyId, 
                 }
                 prescriptionId = upload.current.id;
             }
+            const saved = readReservationDrafts()[pharmacyId];
+            if (saved && saved.items.length === cart.length && cart.every(({ listing, quantity }) =>
+                saved.items.some(item => String(item.id) === String(listing.id) && item.quantity === Number(quantity)))) {
+                saveReservationDraft(pharmacyId, saved.name, saved.items, '', key.current);
+            }
             const response = await submitReservation({ ...JSON.parse(payload), idempotency_key: key.current,
                 expected_total: pricing.total, expected_currency: pricing.currency,
                 ...(prescriptionId && { prescription_id: prescriptionId }) });
@@ -222,6 +232,7 @@ export default function ReservationDraftDialog({ submitReservation, pharmacyId, 
                     <div><h2 id="draft-title">{title}</h2>
                         {name && <p><bdi>{name}</bdi>{pharmacy.address && <> · <bdi>{pharmacy.address}</bdi></>}</p>}
                         <span className="draft-status">{draftStatus}</span>
+                        <DraftStatus language={language} slot={'booking.' + pharmacyId} />
                     </div>
                     <button type="button" className="draft-secondary draft-close" aria-label={t('إغلاق المراجعة', 'Close review')}
                         disabled={sending} onClick={close}>×</button>

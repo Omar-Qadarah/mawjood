@@ -14,15 +14,23 @@ export default function useAdminDashboard(governorate, { period, from, to }, rev
     useEffect(() => {
         const controller = new AbortController();
         request('/admin/dashboard/summary', { query, signal: controller.signal })
-            .then(data => { if (!controller.signal.aborted) setResult({ query, data }); })
-            .catch(error => { if (!controller.signal.aborted) setResult({ query, error }); });
+            .then(data => { if (!controller.signal.aborted) setResult({ query, period, data }); })
+            .catch(error => {
+                if (controller.signal.aborted) return;
+                setResult(previous => ({
+                    ...([401, 403, 419].includes(error.status) ? null : previous),
+                    query, error,
+                }));
+            });
         return () => controller.abort();
     }, [query]);
 
     useLiveRead('dashboard', result?.query === query, query,
         signal => request('/admin/dashboard/summary', { query, signal }), data => {
-            if (visibleSummary(data) !== visibleSummary(result.data)) setResult({ query, data });
+            if (result.error || visibleSummary(data) !== visibleSummary(result.data)) setResult({ query, period, data });
         });
 
-    return result?.query === query ? result : { loading: true };
+    if (result?.query === query) return result;
+    // Keep the last successful snapshot mounted while the new filters load.
+    return result?.data ? { data: result.data, period: result.period, refreshing: true } : { loading: true };
 }

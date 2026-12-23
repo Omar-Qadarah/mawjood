@@ -48,13 +48,15 @@ export default function AdminDashboard({ header, language, filters, navigate, up
     const { layout } = board;
     const result = useAdminDashboard(region, range, revision);
     const data = result.data;
+    const unavailable = !data || result.refreshing || Boolean(result.error);
+    const displayedRegion = data ? data.scope.governorate : region;
     const monthly = data?.series_granularity === 'month' || group === 'month';
     const chartDate = monthly
         ? new Intl.DateTimeFormat(t('ar-JO', 'en-GB'), { month: 'short', year: 'numeric', timeZone: 'UTC' })
         : calendar;
     const picker = useRef(null);
     const pickerId = useId();
-    const name = region ? local(governorates[region]) : t('جميع المحافظات', 'All governorates');
+    const name = displayedRegion ? local(governorates[displayedRegion]) : t('جميع المحافظات', 'All governorates');
     const loadingCard = <Skeleton variant="chart" label={pending} />;
     const chartRows = groupDashboardRows(data?.series.map(row => ({
         date: row.date, reservations: row.created_reservations, pickups: row.completed_reservations, revenue: Number(row.service_fee_revenue),
@@ -63,12 +65,12 @@ export default function AdminDashboard({ header, language, filters, navigate, up
         date: row.date, pickups: row.completed_reservations, sales: Number(row.sales),
         profits: row.gross_profit == null ? null : Number(row.gross_profit), excluded: row.excluded_from_profit,
     })), group));
-    const periodLabel = custom ? day(range.from) + ' – ' + day(range.to) : period === 'all' ? t('كل الوقت', 'All time') :
-        period === '30' ? t('آخر ٣٠ يومًا', 'Last 30 days') : t('آخر ٧ أيام', 'Last 7 days');
+    const periodLabel = data && !result.period ? day(data.scope.from) + ' – ' + day(data.scope.to) : result.period === 'all' ? t('كل الوقت', 'All time') :
+        result.period === '30' ? t('آخر ٣٠ يومًا', 'Last 30 days') : t('آخر ٧ أيام', 'Last 7 days');
     const onRegion = governorate => updateFilters({ governorate, ...range });
 
     function go(card, id) {
-        if (!data) return;
+        if (unavailable) return;
         navigate(metrics[card][1], destinationFilters(card, data.scope, id));
     }
 
@@ -93,8 +95,8 @@ export default function AdminDashboard({ header, language, filters, navigate, up
                 </select>
             </header>
             {result.loading ? loadingCard : data && <DashboardLazyCard label={pending}>
-                {circular ? <Circular key={type + period + region} slices={slices} kind={type} language={language} format={activity ? number.format : money.format} />
-                    : <Chart key={type + period + region} type={type} language={language} rows={chartRows} series={series}
+                {circular ? <Circular key={type} slices={slices} kind={type} language={language} format={activity ? number.format : money.format} />
+                    : <Chart key={type} type={type} language={language} rows={chartRows} series={series}
                         activity={activity} monetary={!activity} monthly={monthly} dashboardPalette />}
             </DashboardLazyCard>}
             {!activity && data && <div className="overview-trend-summary">{t('إجمالي الفترة', 'Period total')} <b><bdi>{money.format(data.metrics.service_fee_revenue)}</bdi></b></div>}
@@ -107,11 +109,11 @@ export default function AdminDashboard({ header, language, filters, navigate, up
             value={data ? (key === 'fees' ? data.metrics.service_fee_revenue : finance[key]) : null} caption={periodLabel}
             partial={key === 'grossProfit' && finance.excluded > 0} />;
         if (key === 'financial') return <FinanceChart title={title} language={language} board={board} summary={finance}
-            monthly={monthly} loading={result.loading} error={result.error} />;
+            monthly={monthly} loading={result.loading} error={!data && result.error} />;
         if (Object.hasOwn(metrics, key)) {
             const [field, destination] = metrics[key];
             const Tag = destination ? 'button' : 'div';
-            const props = destination ? { type: 'button', disabled: editing || !data, onClick: () => go(key) } : {};
+            const props = destination ? { type: 'button', disabled: editing || unavailable, onClick: () => go(key) } : {};
             return <Tag className="overview-metric" data-card={key} {...props}>
                 <AdminIcon name={metricIcons[key]} /><span>{title}</span>
                 <strong>{result.loading ? <Skeleton variant="compact" label={pending} /> : data ? <MetricCount value={data.metrics[field]} format={number.format} /> : '—'}</strong>
@@ -120,20 +122,20 @@ export default function AdminDashboard({ header, language, filters, navigate, up
         }
         if (key === 'jordanMap') return <section className="overview-panel overview-map" data-card={key} aria-label={title}>
             {result.loading ? loadingCard : data && <DashboardLazyCard label={pending}>
-                <JordanMap language={language} region={region} onSelect={onRegion} data={data} profit={mapRevenue} setProfit={setMapRevenue} formatMoney={money.format} formatNumber={number.format} />
+                <JordanMap language={language} region={region} onSelect={onRegion} data={data} profit={mapRevenue} formatMoney={money.format} formatNumber={number.format} />
             </DashboardLazyCard>}
         </section>;
         if (key === 'upNext') return <section className="overview-panel" data-card={key} aria-label={title}>
             <header className="overview-panel-head"><h3>{title}</h3>
-                <button type="button" className="admin-outline" disabled={editing || !data} onClick={() => go('pending')}>{t('عرض كل الطلبات', 'View all requests')}</button>
+                <button type="button" className="admin-outline" disabled={editing || unavailable} onClick={() => go('pending')}>{t('عرض كل الطلبات', 'View all requests')}</button>
             </header>
             {result.loading ? <Skeleton variant="notification" count={3} label={pending} /> : data && <AdminDashboardReviewQueue rows={data.review_queue} language={language}
-                formatDate={submitted.format} disabled={editing} onSelect={id => go('pending', id)} />}
+                formatDate={submitted.format} disabled={editing || unavailable} onSelect={id => go('pending', id)} />}
         </section>;
         return chartCard(key, title);
     }
 
-    return <main className="admin-panel admin-dashboard" aria-labelledby="admin-page-title">
+    return <main className="admin-panel admin-dashboard" data-revenue-map={mapRevenue || undefined} aria-labelledby="admin-page-title">
         <header className="admin-header admin-dash-header">
             {header(<>
                 <button type="button" className="admin-outline" aria-pressed={editing} onClick={() => setEditing(!editing)}>
@@ -148,12 +150,20 @@ export default function AdminDashboard({ header, language, filters, navigate, up
         <div className="admin-dash-content">
             <div className="admin-dash-context">
                 <DashboardPeriod language={language} value={range} preset="30" onChange={next => updateFilters({ governorate: region, ...next })} />
+                {!layout.hidden.includes('jordanMap') && <label className="admin-map-mode">{t('الخريطة', 'Map')}
+                    <select className="overview-period" aria-label={t('وضع الخريطة', 'Map mode')}
+                        value={mapRevenue ? 'revenue' : 'overview'} onChange={event => setMapRevenue(event.target.value === 'revenue')}>
+                        <option value="overview">{t('الحجوزات', 'Reservations')}</option>
+                        <option value="revenue">{t('الإيرادات', 'Revenue')}</option>
+                    </select>
+                </label>}
                 <div className="admin-dash-scope"><strong>{name}</strong>
-                    {data && <span>{data.scope.from ? day(data.scope.from) + ' – ' + day(data.scope.to) : periodLabel}</span>}
+                    {data && <span role="status">{result.refreshing ? t('جارٍ التحديث…', 'Updating…')
+                        : data.scope.from ? day(data.scope.from) + ' – ' + day(data.scope.to) : periodLabel}</span>}
                     {region && <button type="button" className="admin-outline" onClick={() => onRegion('')}>{t('عرض الكل', 'Show all')}</button>}
                 </div>
             </div>
-            {result.error && <p className="dashboard-notice"><Toast error>{t('تعذّر تحميل بيانات اللوحة.', 'Dashboard data could not load.')}</Toast>
+            {result.error && <p className="dashboard-notice"><Toast error>{data ? t('تعذّر التحديث. تظهر آخر بيانات تم تحميلها.', 'Update failed. Showing the last loaded data.') : t('تعذّر تحميل بيانات اللوحة.', 'Dashboard data could not load.')}</Toast>
                 <button className="admin-outline" type="button" onClick={() => setRevision(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button>
             </p>}
             {editing && <div className="overview-arrange-tools" role="group" aria-label={t('ترتيب البطاقات', 'Arrange cards')}>
@@ -172,7 +182,7 @@ export default function AdminDashboard({ header, language, filters, navigate, up
                 }}>{local(cards[key])}<DashboardIcon name="add" /></button>) : <p className="overview-empty">{t('جميع البطاقات ظاهرة.', 'All cards are visible.')}</p>}</div>
             </dialog>
             <div className="overview-board" ref={board.board} data-editing={editing || undefined}
-                aria-busy={result.loading || undefined} style={{ '--board-height': board.measured.width ? board.height + 'px' : '360px' }}>
+                aria-busy={result.loading || result.refreshing || undefined} style={{ '--board-height': board.measured.width ? board.height + 'px' : '360px' }}>
                 {board.measured.width > 0 ? layout.order.filter(key => board.packed[key]).map(key => {
                     const moving = board.drag?.key === key;
                     const item = moving ? board.drag : board.packed[key];

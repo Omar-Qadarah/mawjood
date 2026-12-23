@@ -1,0 +1,8 @@
+.mw-sync[data-sync]:not(:empty) { display:inline-flex; align-items:center; gap:.4em; font-size:.8rem; font-weight:500; line-height:1.55; color:inherit; }
+.mw-sync:not(:empty)::before { content:''; width:.6em; height:.6em; border-radius:50%; flex:none; background:#bd7918; }
+.mw-sync[data-sync="saved"]::before { background:#10975d; }
+.mw-sync[data-sync="saving"]::before { background:#3b85d4; }
+.mw-sync[data-sync="conflict"]::before { background:#df5047; }
+.mw-bar-caption { flex:1; min-width:0; display:grid; }
+.mw-bar-caption bdi { min-width:0; }
+.mw-bar-caption .mw-sync { font-size:.72rem; }

@@ -1,3 +1,4 @@
+import { resumeStock, lastStockItem } from '../../features/inventory/stockInput.js';
 import IncomingReservations from '../../features/reservations/IncomingReservations.jsx';
 import Toast from '../Toast.jsx';
 import wipeTheme from '../../themeWipe.js';
@@ -236,7 +237,7 @@ export default function OwnerWorkspace({
     useEffect(() => {
         const anchor = returnMedicine && movementReturn.current?.id === returnMedicine ? movementReturn.current : null;
         const item = returnMedicine && stock.items.find(entry => entry.id === returnMedicine && inActivePharmacy(entry));
-        const nextSelection = live ? returnMedicine : item?.id;
+        const nextSelection = live ? returnMedicine || (inventory ? lastStockItem() : null) : item?.id;
         const target = screen === 'today' ? dashboardTarget.current : null;
         dashboardTarget.current = null;
         if (screen !== 'dashboard') setDashboardShortcut(null);
@@ -295,9 +296,24 @@ export default function OwnerWorkspace({
         onNavigate?.('stock-history', { medicineId: item.id, expanded });
     }
 
+    const resumed = useRef(null);
+    useEffect(() => {
+        if (!live || !inventory) {
+            resumed.current = null;
+            return;
+        }
+        if (stockEdit || (selected && detail?.id !== selected) || (!selected && (medicineId || lastStockItem()))) return;
+        const target = [activePharmacy, selected].join(':');
+        if (resumed.current === target) return;
+        resumed.current = target;
+        const saved = resumeStock(detail, activePharmacy);
+        if (saved) setStockEdit(saved);
+    }, [inventory, live, activePharmacy, selected, detail, stockEdit, medicineId]);
+
     function openStockEditor(kind, item, batch) {
         setStockNotice('');
-        setStockEdit({ kind, item, batch });
+        const saved = live && resumeStock(item, activePharmacy);
+        setStockEdit(saved?.kind === kind && saved.batch?.id === batch?.id ? saved : { kind, item, batch });
     }
 
     function finishStockEdit() {
@@ -313,9 +329,9 @@ export default function OwnerWorkspace({
         setStockEdit(null);
     }
 
-    async function saveStock(item, photo) {
+    async function saveStock(item, photo, requestKey) {
         if (live) {
-            const id = await saveInventory({ kind: stockEdit.kind, item, previous: stockEdit.item, batch: stockEdit.batch, photo });
+            const id = await saveInventory({ kind: stockEdit.kind, item, previous: stockEdit.item, batch: stockEdit.batch, photo, requestKey });
             finishStockEdit();
             refresh(value => value + 1);
             if (stockEdit.kind === 'create') {

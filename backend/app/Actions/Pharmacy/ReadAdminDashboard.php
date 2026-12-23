@@ -50,6 +50,11 @@ final class ReadAdminDashboard
         $regionalPharmacies = Pharmacy::query()
             ->selectRaw('governorate, COUNT(*) AS total, SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) AS active', [$active])
             ->groupBy('governorate')->toBase()->get()->keyBy('governorate');
+        $regionalBookings = AmmanDates::filter(Reservation::query(), 'reservations.created_at', $window)
+            ->join('pharmacies', 'pharmacies.id', '=', 'reservations.pharmacy_id')
+            ->whereNotNull('pharmacies.governorate')
+            ->selectRaw('pharmacies.governorate, COUNT(*) AS total')
+            ->groupBy('pharmacies.governorate')->toBase()->pluck('total', 'governorate');
         $regionalCompleted = AmmanDates::filter(Reservation::query()->where('reservations.status', $completed),
             'reservations.status_changed_at', $window)
             ->join('pharmacies', 'pharmacies.id', '=', 'reservations.pharmacy_id')
@@ -72,11 +77,12 @@ final class ReadAdminDashboard
             'series' => $series,
             'series_granularity' => $allTime ? 'month' : 'day',
             'booking_cohort' => ['completed' => $bookedCompleted, 'other' => $bookedCount - $bookedCompleted],
-            'regions' => collect(array_keys(config('jordan')))->mapWithKeys(function (string $region) use ($regionalPharmacies, $regionalCompleted) {
+            'regions' => collect(array_keys(config('jordan')))->mapWithKeys(function (string $region) use ($regionalPharmacies, $regionalBookings, $regionalCompleted) {
                 $sites = $regionalPharmacies->get($region);
                 $finished = $regionalCompleted->get($region);
 
                 return [$region => [
+                    'created_reservations' => (int) $regionalBookings->get($region, 0),
                     'has_pharmacies' => (int) ($sites?->total ?? 0) > 0,
                     'active_pharmacies' => (int) ($sites?->active ?? 0),
                     'completed_reservations' => (int) ($finished?->total ?? 0),

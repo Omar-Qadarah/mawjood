@@ -9,16 +9,25 @@ export function AuthProvider({ children, checkSession = true }) {
     const [sessionExpired, setSessionExpired] = useState(false);
 
     useEffect(() => {
-        if (!checkSession) return;
+        if (!checkSession || user !== undefined) return;
         const request = new AbortController();
-        getSession(request.signal).then(({ data }) => {
+        const load = () => getSession(request.signal).then(({ data }) => {
             if (!request.signal.aborted) setUser(data);
-        }).catch(() => { if (!request.signal.aborted) setUser(null); });
-        return () => request.abort();
-    }, [checkSession]);
+        }).catch(() => {
+            if (!request.signal.aborted && !window.mawjood.settings.accountId) setUser(null);
+        });
+        load();
+        window.addEventListener('mawjood:restored', load);
+        window.addEventListener('online', load);
+        return () => {
+            request.abort();
+            window.removeEventListener('mawjood:restored', load);
+            window.removeEventListener('online', load);
+        };
+    }, [checkSession, user]);
 
     useEffect(() => {
-        if (!user) return;
+        if (!user || window.mawjood.settings.accountId) return;
         const interceptor = client.interceptors.response.use(undefined, (error) => {
             if (error.response?.status === 401) {
                 setSessionExpired(true);

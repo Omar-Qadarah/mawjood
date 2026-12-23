@@ -17,6 +17,22 @@
     @foreach ($preloads as $file => $rel)
         <link rel="{{ $rel }}" href="{{ asset('build/'.$file) }}" crossorigin @if ($rel === 'preload') as="style" @endif>
     @endforeach
+    @if (!empty($dashboardAssets))
+        <template id="dashboard-assets">
+            @foreach ($dashboardAssets as $file => $rel)
+                <link rel="{{ $rel }}" href="{{ asset('build/'.$file) }}" crossorigin @if ($rel === 'preload') as="style" @endif>
+            @endforeach
+        </template>
+        <script>
+            {
+                const hints = document.getElementById('dashboard-assets');
+                if (['slow-2g', '2g', '3g'].includes(navigator.connection?.effectiveType)) {
+                    document.head.append(hints.content);
+                }
+                hints.remove();
+            }
+        </script>
+    @endif
     @if ($data['mode'] === 'home' && !Vite::isRunningHot())
         {{-- Geist Latin and the Arabic weights used in the first viewport. --}}
         @foreach ($data['language'] === 'ar' ? ['1dd08264e91c', 'bf43e79904fc', '41f1e64ff8db', '50d246d60cbe'] : ['1dd08264e91c'] as $font)
