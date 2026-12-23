@@ -198,7 +198,7 @@ export default function AdminDashboard({ header, language, filters, navigate, up
             </div>
             {layout.hidden.length === layout.order.length && <p className="overview-empty">{t('أظهر البطاقات من وضع التعديل.', 'Choose Edit cards to show cards.')}</p>}
         </div>
-        <OwnerFloatingToolbar language={language} activePage="admin-dashboard" toolbarVariant="admin" sidebarId={sidebarId}
+        <OwnerFloatingToolbar language={language} activePage="admin-dashboard" toolbarVariant="admin" onNavigate={navigate} sidebarId={sidebarId}
             shortcutState={{
                 editCards: { pressed: editing, label: editing ? ['تم', 'Done'] : undefined },
                 showCards: { visible: editing },

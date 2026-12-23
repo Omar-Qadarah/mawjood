@@ -1,3 +1,4 @@
+import ManagementFilters from '../../components/fields/ManagementFilters';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
@@ -166,7 +167,8 @@ export default function AdminPharmacies({ language, theme, header, filters, upda
                         <AdminIcon name="plus" />
                     </button>
                     <ReservationDateFilter language={language} from={from} to={to} anchorDate={today()} onChange={change} />
-                    <div className="admin-pharmacy-selects">
+                    <ManagementFilters language={language} className="admin-pharmacy-selects"
+                        count={[status, governorate, city].filter(Boolean).length} onClear={() => change({ status: '', governorate: '', city: '' })}>
                         <select aria-label={t('الحالة', 'Status')} value={status} onChange={event => change({ status: event.target.value })}>
                             <option value="">{t('كل الحالات', 'All statuses')}</option>
                             {statuses.map(key => <option key={key} value={key}>{labels[key]}</option>)}
@@ -181,7 +183,7 @@ export default function AdminPharmacies({ language, theme, header, filters, upda
                             <option value="">{t('كل المدن', 'All cities')}</option>
                             {cities.map(key => <option key={key} value={key}>{cityLabel(key, language)}</option>)}
                         </select>
-                    </div>
+                    </ManagementFilters>
                 </div>
                 {dateRange && <div className="admin-pharmacy-period">
                     <span>{t('تاريخ الإضافة', 'Date added')} · <bdi>{dateRange}</bdi></span>

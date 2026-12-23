@@ -1,3 +1,4 @@
+import ManagementFilters from '../../components/fields/ManagementFilters';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { displayEmail } from '../../displayEmail.js';
@@ -139,10 +140,13 @@ export default function AdminCustomers({ language, header, filters, updateFilter
                     <button type="button" className="admin-outline admin-customer-save admin-customer-add"
                         aria-label={t('إضافة عميل', 'Add customer')} title={t('إضافة عميل', 'Add customer')}
                         aria-haspopup="dialog" ref={addTrigger} onClick={event => openEditor(event, null)}><AdminIcon name="plus" /></button>
-                    <select value={status} aria-label={t('حالة الحساب', 'Account status')} onChange={event => change({ status: event.target.value })}>
-                        <option value="">{t('كل الحالات', 'All statuses')}</option>
-                        {Object.keys(customerStatuses).map(key => <option key={key} value={key}>{customerStatusText(key, language)}</option>)}
-                    </select>
+                    <ManagementFilters language={language}
+                        count={[status].filter(Boolean).length} onClear={() => change({ status: '' })}>
+                        <select value={status} aria-label={t('حالة الحساب', 'Account status')} onChange={event => change({ status: event.target.value })}>
+                            <option value="">{t('كل الحالات', 'All statuses')}</option>
+                            {Object.keys(customerStatuses).map(key => <option key={key} value={key}>{customerStatusText(key, language)}</option>)}
+                        </select>
+                    </ManagementFilters>
                 </div>
             </header>
             <OwnerTable language={language} columns={columns} state={{ page, size, sort, order: direction === 'desc' ? -1 : direction ? 1 : 0, query: savedSearch }}

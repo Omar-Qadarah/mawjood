@@ -1,3 +1,4 @@
+import ManagementFilters from '../../components/fields/ManagementFilters';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
@@ -130,10 +131,13 @@ export default function OwnerPharmacies({ language, theme, pharmacyId, onOpen, o
                         <div className="managed-search-row">
                             <label><PharmacyIcon name="search" /><input type="search" maxLength={100} value={table.query} aria-label={t('ابحث عن صيدلية','Search pharmacies')}
                                 placeholder={t('ابحث عن صيدلية','Search pharmacies')} onChange={event => setTable(value => ({ ...value, query:event.target.value, page:1 }))} /></label>
-                            <select aria-label={t('الحالة','Status')} value={status} onChange={event => {
-                                setStatus(event.target.value); setTable(value => ({ ...value,page:1 }));
-                            }}><option value="">{t('كل الحالات','All statuses')}</option>
-                                {statusOptions.map(key => <option key={key} value={key}>{pharmacyStatus[key][i]}</option>)}</select>
+                            <ManagementFilters owner language={language}
+                                count={[status].filter(Boolean).length} onClear={() => { setStatus(''); setTable(value => ({ ...value, page: 1 })); }}>
+                                <select aria-label={t('الحالة','Status')} value={status} onChange={event => {
+                                    setStatus(event.target.value); setTable(value => ({ ...value,page:1 }));
+                                }}><option value="">{t('كل الحالات','All statuses')}</option>
+                                    {statusOptions.map(key => <option key={key} value={key}>{pharmacyStatus[key][i]}</option>)}</select>
+                            </ManagementFilters>
                             <button type="button" className="today-primary" onClick={() => setEditing('add')}><PharmacyIcon name="add" />{t('إضافة صيدلية','Add pharmacy')}</button>
                         </div>
                     </div>

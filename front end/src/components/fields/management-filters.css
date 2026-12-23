@@ -1,0 +1,62 @@
+@media (max-width:730px) {
+    #app button.management-filter-toggle {
+        position:relative; display:inline-grid; place-items:center; padding:0; margin:0; flex:0 0 44px;
+        width:44px; height:44px; min-width:44px; border-radius:11px; cursor:pointer;
+        border:1px solid light-dark(#dddfda,#373737); background:light-dark(#fff,#171717);
+        color:light-dark(#0f1211,#fff);
+    }
+    #app button.management-filter-toggle svg { width:22px; height:22px; }
+    .management-filter-toggle strong {
+        position:absolute; inset-block-start:-5px; inset-inline-end:-4px;
+        padding:2px 5px; border-radius:12px; background:#087746; color:white; font:600 11px/1.35 system-ui;
+    }
+    #app .filter-panel:has(.management-fields) {
+        --reference-text:light-dark(#0f1211,#fff);
+        color:var(--reference-text); background:light-dark(#fff,#191d1b);
+        text-align:start; overflow-y:auto;
+    }
+    #app .owner-today-search-row .stock-clear-inline { display:none; }
+    .management-filter-heading {
+        display:flex; align-items:center; justify-content:space-between; gap:6px;
+    }
+    .management-filter-heading { --reference-page:var(--dock-bg); color:light-dark(#545d57,#c3c3c3); font-size:13px; }
+    .management-filter-heading strong { color:var(--reference-text); }
+    .management-fields { display:grid; gap:14px; grid-template-columns:minmax(0,1fr); }
+    #app .management-fields label {
+        display:grid; position:relative; gap:2px; min-width:0; grid-template-columns:minmax(0,1fr);
+        padding:6px 12px; border:1px solid light-dark(#dddfda,#373737); border-radius:12px;
+        background:light-dark(#fff,#000); color:light-dark(#545d57,#c3c3c3);
+        font-size:12px; line-height:1.4; text-align:start;
+    }
+    .management-fields label::after {
+        content:''; position:absolute; inset-inline-end:16px; inset-block-end:16px;
+        width:7px; height:7px; border:solid currentColor; border-width:0 1.5px 1.5px 0;
+        transform:rotate(45deg); pointer-events:none;
+    }
+    #app .management-fields label:focus-within { outline:2px solid #08945e; outline-offset:2px; }
+    #app .management-fields label select {
+        appearance:none; box-sizing:border-box; min-width:0; width:100%; height:auto; min-height:0;
+        padding:0; padding-inline-end:20px; border:0; outline:none; background:transparent;
+        color:var(--reference-text); font:inherit; font-size:16px; font-weight:500; line-height:1.4; text-align:start;
+    }
+    #app .management-fields label:has(option:checked:not([value=""])) { border-color:#15965e; }
+    @supports (appearance:base-select) {
+        #app .management-fields label select, .management-fields select::picker(select) { appearance:base-select; }
+        .management-fields select::picker-icon { display:none; }
+        .management-fields select::picker(select) {
+            background:var(--dock-bg); color:var(--reference-text); border:1px solid var(--dock-edge);
+            border-radius:12px; padding:4px; box-shadow:0 8px 22px #0003;
+            max-block-size:min(38dvh,300px); overscroll-behavior:contain;
+        }
+        .management-fields option {
+            display:flex; gap:8px; align-items:center; padding:8px; min-height:44px; box-sizing:border-box;
+            font-size:14px; border-radius:8px; white-space:normal; overflow-wrap:anywhere;
+        }
+        .management-fields option:checked { background:var(--dock-highlight); color:var(--dock-active); font-weight:600; }
+        .management-fields option::checkmark { order:1; margin-inline-start:auto; }
+    }
+    #app .management-clear {
+        min-height:46px; background:transparent; border:0; color:light-dark(#545d57,#c3c3c3);
+        font-size:14px; text-align:center; text-decoration:underline; text-underline-offset:4px; cursor:pointer;
+    }
+}

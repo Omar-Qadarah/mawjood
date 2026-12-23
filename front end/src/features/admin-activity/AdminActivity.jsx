@@ -1,3 +1,4 @@
+import ManagementFilters from '../../components/fields/ManagementFilters';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -123,7 +124,8 @@ export default function AdminActivity({ pending, language, header, filters, upda
                     </label>
                     <ReservationDateFilter language={language} from={from} to={to} onChange={change}
                         anchorDate={new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Amman' }).format(new Date())} />
-                    <div className="admin-activity-selects">
+                    <ManagementFilters language={language} className="admin-activity-selects"
+                        count={[action, actor].filter(Boolean).length} onClear={() => change({ action: '', actor: '' })}>
                         <select value={action} aria-label={t('نوع الإجراء', 'Action type')} onChange={event => change({ action: event.target.value })}>
                             <option value="">{t('كل الإجراءات', 'All actions')}</option>
                             {action && !actions.includes(action) && <option value={action}>{auditAction({ action }, language)}</option>}
@@ -133,7 +135,7 @@ export default function AdminActivity({ pending, language, header, filters, upda
                             <option value="">{t('كل المنفّذين', 'All actors')}</option>
                             {Object.entries(actorTypes).map(([key, copy]) => <option key={key} value={key}>{t(...copy)}</option>)}
                         </select>
-                    </div>
+                    </ManagementFilters>
                 </div>
                 {period && <div className="admin-activity-period"><bdi>{period}</bdi></div>}
             </header>

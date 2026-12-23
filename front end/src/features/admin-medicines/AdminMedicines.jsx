@@ -1,3 +1,4 @@
+import ManagementFilters from '../../components/fields/ManagementFilters';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
@@ -162,7 +163,8 @@ export default function AdminMedicines({ pending, language, header, filters, upd
                     <button type="button" className="admin-outline admin-primary admin-medicine-add"
                         aria-haspopup="dialog" aria-label={t('إضافة دواء', 'Add medicine')} title={t('إضافة دواء', 'Add medicine')}
                         onClick={event => openEditor(event, null)}><AdminIcon name="plus" /></button>
-                    <div className="admin-medicine-selects">
+                    <ManagementFilters language={language} className="admin-medicine-selects"
+                        count={[catalog, form].filter(Boolean).length} onClear={() => change({ catalog_visibility: '', form_group: '' })}>
                         <select aria-label={t('حالة الإدراج', 'Catalog status')} value={catalog} onChange={event => change({ catalog_visibility: event.target.value })}>
                             <option value="">{t('كل الحالات', 'All statuses')}</option>
                             {Object.entries(catalogVisibilities).map(([key, labels]) => <option value={key} key={key}>{localized(labels, language)}</option>)}
@@ -171,7 +173,7 @@ export default function AdminMedicines({ pending, language, header, filters, upd
                             <option value="">{t('كل الأشكال الدوائية', 'All forms')}</option>
                             {Object.entries(formGroups).map(([key, labels]) => <option value={key} key={key}>{localized(labels, language)}</option>)}
                         </select>
-                    </div>
+                    </ManagementFilters>
                 </div>
             </header>
             <OwnerTable language={language} columns={columns} state={{ page, size, sort, order: direction === 'desc' ? -1 : direction ? 1 : 0, query: savedSearch }}

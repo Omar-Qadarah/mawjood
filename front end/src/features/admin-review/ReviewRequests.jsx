@@ -1,3 +1,4 @@
+import ManagementFilters from '../../components/fields/ManagementFilters';
 import { ReviewAge } from '../../components/PortalNotices.jsx';
 import useRowMotion from '../../components/table/useRowMotion';
 import Toast from '../../components/Toast.jsx';
@@ -160,10 +161,13 @@ export default function ReviewRequests({ language, header, governorate, onClearG
                             <input ref={searchField} type="search" maxLength={120} aria-label={labels.search} placeholder={labels.search} value={search} disabled={busy}
                                 onChange={event => { setSearch(event.target.value); select(null); }} />
                         </label>
-                        <select aria-label={labels.type} value={filters.type} disabled={busy} onChange={event => changeFilters({ type: event.target.value })}>
-                            <option value="">{labels.allTypes}</option>
-                            {reviewTypes.map(type => <option key={type} value={type}>{labels[type]}</option>)}
-                        </select>
+                        <ManagementFilters language={language}
+                            count={[filters.type].filter(Boolean).length} onClear={() => changeFilters({ type: '' })}>
+                            <select aria-label={labels.type} value={filters.type} disabled={busy} onChange={event => changeFilters({ type: event.target.value })}>
+                                <option value="">{labels.allTypes}</option>
+                                {reviewTypes.map(type => <option key={type} value={type}>{labels[type]}</option>)}
+                            </select>
+                        </ManagementFilters>
                     </div>
                 </header>
                 <div className="admin-review-columns" aria-hidden="true"><span>{labels.request}</span><span>{labels.type}</span><span>{labels.submitted}</span></div>

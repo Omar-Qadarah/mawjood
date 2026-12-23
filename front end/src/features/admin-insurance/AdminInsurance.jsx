@@ -1,3 +1,4 @@
+import ManagementFilters from '../../components/fields/ManagementFilters';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
@@ -139,11 +140,14 @@ export default function AdminInsurance({ language, header, filters, updateFilter
                     <button type="button" className="admin-outline admin-insurer-save admin-insurance-add"
                         aria-label={t('إضافة شركة تأمين', 'Add insurance company')} title={t('إضافة شركة تأمين', 'Add insurance company')}
                         aria-haspopup="dialog" onClick={event => openEditor(event, null)}><AdminIcon name="plus" /></button>
-                    <select value={status} aria-label={t('حالة الشركة', 'Company status')} onChange={event => change({ status: event.target.value })}>
-                        <option value="">{t('كل الحالات', 'All statuses')}</option>
-                        <option value="active">{t('نشطة', 'Active')}</option>
-                        <option value="inactive">{t('غير نشطة', 'Inactive')}</option>
-                    </select>
+                    <ManagementFilters language={language}
+                        count={[status].filter(Boolean).length} onClear={() => change({ status: '' })}>
+                        <select value={status} aria-label={t('حالة الشركة', 'Company status')} onChange={event => change({ status: event.target.value })}>
+                            <option value="">{t('كل الحالات', 'All statuses')}</option>
+                            <option value="active">{t('نشطة', 'Active')}</option>
+                            <option value="inactive">{t('غير نشطة', 'Inactive')}</option>
+                        </select>
+                    </ManagementFilters>
                 </div>
             </header>
             <OwnerTable language={language} columns={columns} state={{ page, size, sort, order: direction === 'desc' ? -1 : direction ? 1 : 0, query: savedSearch }}

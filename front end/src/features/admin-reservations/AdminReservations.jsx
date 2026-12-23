@@ -1,3 +1,4 @@
+import ManagementFilters from '../../components/fields/ManagementFilters';
 import { DeadlineNotice } from '../../components/PortalNotices.jsx';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
@@ -176,8 +177,9 @@ export default function AdminReservations({ language, header, filters, updateFil
                     </label>
                     {!today && <ReservationDateFilter language={language} from={from} to={to} onChange={change}
                         anchorDate={new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Amman' }).format(new Date())} />}
-                    <div className="admin-reservation-selects">
-                        {!today && <PaymentFilter language={language} value={payment} onChange={change} />}
+                    <ManagementFilters language={language} className="admin-reservation-selects"
+                        count={[payment, status, pharmacyId, governorate].filter(Boolean).length} onClear={() => change({ payment: '', status: '', pharmacy_id: '', governorate: '', date_basis: '', has_service_fee: '' })}>
+                        {!today && <PaymentFilter aria-label={t('حالة الدفع', 'Payment status')} language={language} value={payment} onChange={change} />}
                         <select value={status} aria-label={t('حالة الحجز', 'Reservation status')}
                             onChange={event => change({ status: event.target.value, date_basis: event.target.value === 'completed' ? dateBasis : '', has_service_fee: '' })}>
                             <option value="">{t('كل الحالات', 'All statuses')}</option>
@@ -197,7 +199,7 @@ export default function AdminReservations({ language, header, filters, updateFil
                             <option value="">{t('كل المحافظات', 'All governorates')}</option>
                             {Object.keys(citiesByRegion).map(key => <option key={key} value={key}>{regionLabel(key, language)}</option>)}
                         </select>
-                    </div>
+                    </ManagementFilters>
                 </div>
                 {sites.error && <div className="admin-reservation-scopes">
                     <Toast error>{t('تعذّر تحميل قائمة الصيدليات.', 'Could not load the pharmacy list.')}</Toast>
