@@ -7,6 +7,8 @@ use App\Http\Controllers\Controller;
 use App\Models\InventoryBatch;
 use App\Models\InventoryItem;
 use App\Models\Reservation;
+use App\Support\AmmanDates;
+use Illuminate\Validation\ValidationException;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -17,16 +19,27 @@ class OwnerOverviewController extends Controller
     public function __invoke(Request $request): JsonResponse
     {
         $pharmacyId = $request->integer('pharmacy_id');
-        $period = $request->validate(['period' => ['sometimes', 'in:7,14,30,all']])['period'] ?? '7';
+        $filters = $request->validate([
+            'period' => ['sometimes', 'in:7,14,30,all'],
+            'from' => ['required_with:to', 'date_format:Y-m-d', 'prohibited_if:period,all'],
+            'to' => ['required_with:from', 'date_format:Y-m-d', 'after_or_equal:from'],
+        ]);
+        $period = (string) ($filters['period'] ?? '7');
+        $from = isset($filters['from']) ? AmmanDates::start($filters['from']) : null;
+        $to = isset($filters['to']) ? AmmanDates::start($filters['to']) : CarbonImmutable::today(AmmanDates::ZONE);
+        if ($from && $from->diffInDays($to) > 365) {
+            throw ValidationException::withMessages(['from' => 'Choose a range of at most 366 days.']);
+        }
 
         $dashboard = $request->boolean('dashboard');
+        $dashboardPeriod = (string) ($filters['period'] ?? '14');
         if ($ownedIds = $request->attributes->get('owner_pharmacy_ids')) {
             return response()->json(['data' => $ownedIds->map(fn (int $id) => [
                 'id' => $id,
-                'dashboard' => $this->dashboard($id, $this->trend($id, '14')),
+                'dashboard' => $this->dashboard($id, $this->trend($id, $dashboardPeriod, $from, $to), $dashboardPeriod),
             ])->values()]);
         }
-        $trend = $this->trend($pharmacyId, $dashboard ? '14' : (string) $period);
+        $trend = $this->trend($pharmacyId, $dashboard ? $dashboardPeriod : $period, $from, $to);
 
         return response()->json(['data' => [
             'pending_reservations' => Reservation::query()->where('pharmacy_id', $pharmacyId)
@@ -37,23 +50,25 @@ class OwnerOverviewController extends Controller
                 ->lowStock(today('Asia/Amman')->toDateString())->count(),
             'expiring_batches' => InventoryBatch::query()->expiringSoon()
                 ->whereHas('inventoryItem', fn (Builder $items) => $items->where('pharmacy_id', $pharmacyId))->count(),
-        ], 'trend' => $trend] + ($dashboard ? ['dashboard' => $this->dashboard($pharmacyId, $trend)] : []));
+        ], 'trend' => $trend] + ($dashboard ? ['dashboard' => $this->dashboard($pharmacyId, $trend, $dashboardPeriod)] : []));
     }
 
 
-    private function dashboard(int $pharmacyId, array $trend): array
+    private function dashboard(int $pharmacyId, array $trend, string $period): array
     {
-        $today = CarbonImmutable::today('Asia/Amman');
-        $end = $today->addDay()->utc();
+        $start = AmmanDates::start($trend[0]['date']);
+        $end = AmmanDates::start($trend[array_key_last($trend)]['date']);
+        $end = ($period === 'all' ? CarbonImmutable::today(AmmanDates::ZONE)->addDay() : $end->addDay())->utc();
         $now = now();
         $reservations = Reservation::query()->where('pharmacy_id', $pharmacyId);
         $pickups = (clone $reservations)->where('status', ReservationStatus::Confirmed->value);
         $pickedUp = (clone $reservations)->where('status', ReservationStatus::Completed->value);
-        $bookings = (clone $reservations)->where('created_at', '>=', $today->subDays(count($trend) - 1)->utc())
+        $bucket = AmmanDates::bucket('created_at', $period === 'all', $start, $end, $reservations->getConnection()->getDriverName());
+        $bookings = (clone $reservations)->where('created_at', '>=', $start->utc())
             ->where('created_at', '<', $end)
-            ->selectRaw("DATE_FORMAT(CONVERT_TZ(created_at, '+00:00', ?), '%Y-%m-%d') AS bucket, COUNT(*) AS total", [$today->format('P')])
+            ->selectRaw("$bucket AS bucket, COUNT(*) AS total")
             ->selectRaw('SUM(CASE WHEN attention_reason = ? THEN 1 ELSE 0 END) AS stock', [Reservation::INSUFFICIENT_ELIGIBLE_STOCK])
-            ->groupBy('bucket')->get()->keyBy('bucket');
+            ->groupBy('bucket')->get()->keyBy(fn ($row) => $period === 'all' ? $row->bucket.'-01' : $row->bucket);
 
         $queue = (clone $reservations)->where(fn (Builder $open) => $open
             ->where(fn (Builder $pending) => $pending->awaitingResponse())
@@ -95,25 +110,29 @@ class OwnerOverviewController extends Controller
         ];
     }
 
-    private function trend(int $pharmacyId, string $period): array
+    private function trend(int $pharmacyId, string $period, ?CarbonImmutable $from, CarbonImmutable $today): array
     {
-        $today = CarbonImmutable::today('Asia/Amman');
         $monthly = $period === 'all';
         $format = $monthly ? 'Y-m' : 'Y-m-d';
-        $dateFormat = $monthly ? '%Y-%m' : '%Y-%m-%d';
-        $firstDay = $monthly ? null : $today->subDays((int) $period - 1);
+        $firstDay = $monthly ? null : ($from ?? $today->subDays((int) $period - 1));
+        $bucket = AmmanDates::bucket('status_changed_at', $monthly, $firstDay ?? AmmanDates::start('1900-01-01'), $today->addDay(), (new Reservation)->getConnection()->getDriverName());
         $rows = Reservation::query()->where('pharmacy_id', $pharmacyId)
             ->where('status', ReservationStatus::Completed->value)
             ->where('status_changed_at', '<', $today->addDay()->utc())
             ->when($firstDay, fn (Builder $query) => $query->where('status_changed_at', '>=', $firstDay->utc()))
-            ->selectRaw("DATE_FORMAT(CONVERT_TZ(status_changed_at, '+00:00', ?), ?) AS bucket, COUNT(*) AS total", [$today->format('P'), $dateFormat])
+            ->selectRaw("$bucket AS bucket, COUNT(*) AS total")
             ->withSalesTotals()
             ->groupBy('bucket')->get()->keyBy('bucket');
 
         $end = $monthly ? $today->startOfMonth() : $today;
         $first = $firstDay;
         if ($monthly) {
+            $earliest = Reservation::query()->where('pharmacy_id', $pharmacyId)->min('created_at');
             $firstMonth = $rows->keys()->min();
+            if ($earliest) {
+                $createdMonth = CarbonImmutable::parse($earliest, 'UTC')->setTimezone('Asia/Amman')->format('Y-m');
+                $firstMonth = min($createdMonth, $firstMonth ?? $end->format('Y-m'));
+            }
             $first = $firstMonth ? CarbonImmutable::parse($firstMonth.'-01', 'Asia/Amman') : $end;
         }
 

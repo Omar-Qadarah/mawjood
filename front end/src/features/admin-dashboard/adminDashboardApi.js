@@ -8,8 +8,8 @@ function visibleSummary(data) {
     return JSON.stringify(data, (key, value) => key === 'as_of' ? undefined : value);
 }
 
-export default function useAdminDashboard(governorate, period, revision) {
-    const query = useMemo(() => dashboardQuery(governorate, period), [governorate, period, revision]);
+export default function useAdminDashboard(governorate, { period, from, to }, revision) {
+    const query = useMemo(() => from ? { governorate: governorate || undefined, from, to } : dashboardQuery(governorate, period), [governorate, period, from, to, revision]);
     const [result, setResult] = useState(null);
     useEffect(() => {
         const controller = new AbortController();

@@ -147,6 +147,23 @@ class AdminInventoryTest extends TestCase
             ->assertJsonPath('data.0.low_stock_listings', $overview['low_stock_listings'])
             ->assertJsonPath('data.0.expiring_batches', $overview['expiring_batches']);
 
+        $past = now('Asia/Amman')->startOfMonth()->subMonths(2)->addHour();
+        Reservation::where('code', 'P-LATE')->update(['created_at' => $past->copy()->utc()]);
+        foreach ([$scope => 'dashboard.series', '?all_owned=1' => 'data.0.dashboard.series'] as $query => $series) {
+            $this->getJson($base.'/overview'.$query.'&dashboard=1&period=all')->assertOk()
+                ->assertJsonCount(3, $series)
+                ->assertJsonPath($series.'.0.date', $past->toDateString())
+                ->assertJsonPath($series.'.0.bookings', 1)
+                ->assertJsonPath($series.'.1.bookings', 0)
+                ->assertJsonPath($series.'.2.bookings', 2);
+        }
+
+        $date = $past->toDateString();
+        $this->getJson($base.'/overview'.$scope."&dashboard=1&from=$date&to=$date")->assertOk()
+            ->assertJsonCount(1, 'dashboard.series')->assertJsonPath('dashboard.series.0.bookings', 1);
+        $this->getJson($base.'/overview'.$scope.'&from=2026-02-02&to=2026-02-01')->assertUnprocessable();
+        $this->getJson($base.'/overview'.$scope.'&from=2024-01-01&to=2026-02-01')->assertUnprocessable();
+
         $owner->pharmacies()->attach($other->id, ['role' => 'owner', 'is_active' => false]);
         $this->getJson($base.'/attention')->assertOk()->assertJsonCount(1, 'data');
 

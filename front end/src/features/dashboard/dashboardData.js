@@ -97,3 +97,24 @@ export function dashboardTotals(rows) {
     const queue = rows.flatMap(row => row.dashboard.queue).sort((a, b) => a.deadline.localeCompare(b.deadline)).slice(0, 5);
     return { counts, series, queue };
 }
+
+// Weekly buckets start on Sunday in Jordan. Keep the first partial week inside the selected dates.
+export function groupDashboardRows(rows, group) {
+    if (!['week', 'month'].includes(group)) return rows;
+    const buckets = new Map();
+    for (const row of rows) {
+        const day = new Date(row.date + 'T00:00:00Z');
+        day.setUTCDate(group === 'month' ? 1 : day.getUTCDate() - day.getUTCDay());
+        const key = day.toISOString().slice(0, 10);
+        if (!buckets.has(key)) buckets.set(key, { date: group === 'month' ? key : row.date });
+        const bucket = buckets.get(key);
+        for (const [name, value] of Object.entries(row)) {
+            if (name === 'date' || value == null) continue;
+            const previous = bucket[name] ?? 0;
+            bucket[name] = ['sales', 'profits', 'revenue'].includes(name)
+                ? (fils(previous) + fils(value)) / 1000 : previous + Number(value);
+        }
+        if (row.profits === null && bucket.profits === undefined) bucket.profits = null;
+    }
+    return [...buckets.values()];
+}

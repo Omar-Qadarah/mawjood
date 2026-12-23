@@ -1,10 +1,11 @@
+import DashboardPeriod from './DashboardPeriod.jsx';
 import MetricCount from './MetricCount';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import DashboardCardEditor from './DashboardCardEditor.jsx';
 import { lazy, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { FinanceChart, MoneyCard } from './DashboardFinance.jsx';
-import { cards, dashboardTotals, financialSummary, kinds, metricKeys, regionKey, regions } from './dashboardData.js';
+import { cards, groupDashboardRows, dashboardTotals, financialSummary, kinds, metricKeys, regionKey, regions } from './dashboardData.js';
 import useDashboardApi from './dashboardApi.js';
 import useDashboardLayout from './useDashboardLayout.js';
 import DashboardLazyCard from './DashboardLazyCard.jsx';
@@ -24,14 +25,16 @@ export default function OwnerDashboard({
     const number = new Intl.NumberFormat(rtl ? 'ar-JO' : 'en');
     const [editing, setEditing] = useState(false);
     const [region, setRegion] = useState('');
-    const [period, setPeriod] = useState(7);
+    const [range, setRange] = useState({ period: '7' });
+    const { period, from, to } = range;
+    const monthly = period === 'all';
     const [retried, retry] = useState(0);
     const picker = useRef(null);
     const map = useRef(null);
     const pickerTitle = useId();
     const board = useDashboardLayout(editing, rtl);
     const { layout } = board;
-    const result = useDashboardApi(live, pharmacies, activePharmacy, !sitesLoading && !sitesError, revision + retried);
+    const result = useDashboardApi(live, pharmacies, activePharmacy, !sitesLoading && !sitesError, revision + retried, range);
     const availableSites = pharmacies.filter(site => !activePharmacy || String(site.id) === String(activePharmacy));
     const previewRows = useMemo(() => live ? [] : pharmacies.map(site => {
         const items = records.filter(item => String(item.pharmacyId) === String(site.id));
@@ -49,12 +52,9 @@ export default function OwnerDashboard({
     const rows = (live ? result.rows || [] : previewRows).filter(row => availableSites.some(site => String(site.id) === String(row.id)));
     const sitesInRegion = availableSites.filter(site => !region || regionKey(site.region || String(site.id).split('-')[0]) === region);
     const data = dashboardTotals(rows.filter(row => sitesInRegion.some(site => String(site.id) === String(row.id))));
-    const finance = financialSummary(data.series.slice(-period));
-    const periodLabel = period === 7 ? t('آخر ٧ أيام', 'Last 7 days') : t('آخر ١٤ يومًا', 'Last 14 days');
-    const periodControl = <select className="overview-period" value={period} onChange={event => setPeriod(Number(event.target.value))}
-        aria-label={t('الفترة الزمنية للرسم', 'Chart period')}>
-        <option value={7}>{t('آخر ٧ أيام', 'Last 7 days')}</option><option value={14}>{t('آخر ١٤ يومًا', 'Last 14 days')}</option>
-    </select>;
+    const finance = financialSummary(groupDashboardRows(monthly || from ? data.series : data.series.slice(-Number(period)), range.group));
+    const periodLabel = from ? from + ' – ' + to : monthly ? t('جميع الأوقات', 'All time') : period === '7' ? t('آخر ٧ أيام', 'Last 7 days') : t('آخر ١٤ يومًا', 'Last 14 days');
+    const periodControl = <DashboardPeriod language={language} value={range} onChange={setRange} preset="14" />;
     const counts = {};
     const siteRegions = {};
     for (const site of availableSites) {
@@ -88,7 +88,7 @@ export default function OwnerDashboard({
         if (key === 'salesTotal' || key === 'grossProfit') return <MoneyCard loading={loading} name={key} title={title} language={language}
             value={loading || error ? null : finance[key]} caption={periodLabel} partial={key === 'grossProfit' && finance.excluded > 0} />;
         if (key === 'financial') return <FinanceChart title={title} language={language} board={board} summary={finance}
-            periodControl={periodControl} loading={loading} error={error} />;
+            monthly={monthly || range.group === 'month'} loading={loading} error={error} />;
         if (metricKeys.includes(key)) {
             const tab = { pending: 'pending', pickups: 'confirmed', stock: 'blocked' }[key];
             const Tag = tab ? 'button' : 'div';
@@ -119,18 +119,17 @@ export default function OwnerDashboard({
             <div className="overview-panel-head">
                 <h3>{title}</h3>
                 <div className="overview-options">
-                    {activity && periodControl}
-                    {editing && <select className="overview-period" value={layout.type[key]} aria-label={t('نوع الرسم', 'Chart type') + ' · ' + title}
+                    <select className="overview-period" value={layout.type[key]} aria-label={t('نوع الرسم', 'Chart type') + ' · ' + title}
                         onChange={event => board.commit({ ...layout, type: { ...layout.type, [key]: event.target.value } })}>
                         {Object.entries(kinds).map(([type, label]) => <option key={type} value={type}>{translate(label)}</option>)}
-                    </select>}
+                    </select>
                 </div>
             </div>
             {!activity && <p className="overview-extra-chart">{key === 'pharmacyCount' ? t('العدد الحالي', 'Current count') : periodLabel}{monetary && t(' · د.أ', ' · JOD')}</p>}
             <DashboardLazyCard label={loadingLabel}>
                 {error ? <p className="overview-empty">{t('بيانات الرسم غير متاحة حاليًا.', 'Chart data is currently unavailable.')}</p>
                     : loading ? <Skeleton variant="chart" label={loadingLabel} />
-                    : <Chart key={layout.type[key] + region + period + activePharmacy} type={layout.type[key]} language={language} activity={activity} monetary={monetary} series={series} rows={plot} slices={slices} dashboardPalette />}
+                    : <Chart key={layout.type[key] + region + period + activePharmacy} type={layout.type[key]} language={language} activity={activity} monetary={monetary} series={series} monthly={monthly || range.group === 'month'} rows={plot} slices={slices} dashboardPalette />}
             </DashboardLazyCard>
             {key === 'profits' && finance.excluded > 0 && <p className="dashboard-note">{t('تُستبعد الحجوزات التي لم تُسجّل تكلفتها من حساب الربح.', 'Reservations with missing costs are excluded from profit.')}</p>}
         </section>;
@@ -150,7 +149,7 @@ export default function OwnerDashboard({
                     {region && <button type="button" onClick={() => setRegion('')}>{t('عرض الكل', 'Show all')}</button>}</div>
             </div>
             <div className="overview-actions">
-                {layout.hidden.includes('financial') && layout.hidden.includes('activity') && periodControl}
+                {from && <small dir="ltr">{periodLabel}</small>}{periodControl}
                 <div className="overview-edit-actions">
                     <button type="button" className="today-outline" aria-pressed={editing} onClick={() => setEditing(!editing)}><DashboardIcon name="edit" />{editing ? t('تم', 'Done') : t('تعديل البطاقات', 'Edit cards')}</button>
                     {editing && <button type="button" className="today-outline" onClick={() => picker.current.showModal()}><DashboardIcon name="add" />{t('إظهار بطاقة', 'Show card')}</button>}

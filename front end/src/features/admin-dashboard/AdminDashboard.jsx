@@ -1,3 +1,5 @@
+import { groupDashboardRows } from '../dashboard/dashboardData.js';
+import DashboardPeriod from '../dashboard/DashboardPeriod.jsx';
 import Count from '../dashboard/MetricCount';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
@@ -35,15 +37,18 @@ export default function AdminDashboard({ header, language, filters, navigate, up
     const submitted = new Intl.DateTimeFormat(t('ar-JO', 'en-GB'), { dateStyle: 'medium', timeZone: 'Asia/Amman' });
     const pending = t('جارٍ تحميل بيانات لوحة المعلومات…', 'Loading dashboard data…');
     const region = Object.hasOwn(governorates, filters.governorate ?? '') ? filters.governorate : '';
-    const period = ['7', '30', 'all'].includes(filters.period) ? filters.period : '7';
+    const custom = [filters.from, filters.to].every(date => /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)));
+    const period = custom ? undefined : ['7', '30', 'all'].includes(filters.period) ? filters.period : '7';
+    const group = period !== 'all' && ['week', 'month'].includes(filters.group) ? filters.group : undefined;
+    const range = custom ? { from: filters.from, to: filters.to, group } : { period, group };
     const [editing, setEditing] = useState(false);
     const [mapRevenue, setMapRevenue] = useState(false);
     const [revision, setRevision] = useState(0);
     const board = useDashboardLayout(editing, rtl, adminBoard);
     const { layout } = board;
-    const result = useAdminDashboard(region, period, revision);
+    const result = useAdminDashboard(region, range, revision);
     const data = result.data;
-    const monthly = data?.series_granularity === 'month';
+    const monthly = data?.series_granularity === 'month' || group === 'month';
     const chartDate = monthly
         ? new Intl.DateTimeFormat(t('ar-JO', 'en-GB'), { month: 'short', year: 'numeric', timeZone: 'UTC' })
         : calendar;
@@ -51,16 +56,16 @@ export default function AdminDashboard({ header, language, filters, navigate, up
     const pickerId = useId();
     const name = region ? local(governorates[region]) : t('جميع المحافظات', 'All governorates');
     const loadingCard = <Skeleton variant="chart" label={pending} />;
-    const chartRows = data?.series.map(row => ({
+    const chartRows = groupDashboardRows(data?.series.map(row => ({
         date: row.date, reservations: row.created_reservations, pickups: row.completed_reservations, revenue: Number(row.service_fee_revenue),
-    })) ?? [];
-    const finance = financialSummary((data?.series ?? []).map(row => ({
+    })) ?? [], group);
+    const finance = financialSummary(groupDashboardRows((data?.series ?? []).map(row => ({
         date: row.date, pickups: row.completed_reservations, sales: Number(row.sales),
         profits: row.gross_profit == null ? null : Number(row.gross_profit), excluded: row.excluded_from_profit,
-    })));
-    const periodLabel = period === 'all' ? t('كل الوقت', 'All time') :
+    })), group));
+    const periodLabel = custom ? day(range.from) + ' – ' + day(range.to) : period === 'all' ? t('كل الوقت', 'All time') :
         period === '30' ? t('آخر ٣٠ يومًا', 'Last 30 days') : t('آخر ٧ أيام', 'Last 7 days');
-    const onRegion = governorate => updateFilters({ governorate, period });
+    const onRegion = governorate => updateFilters({ governorate, ...range });
 
     function go(card, id) {
         if (!data) return;
@@ -142,14 +147,9 @@ export default function AdminDashboard({ header, language, filters, navigate, up
 
         <div className="admin-dash-content">
             <div className="admin-dash-context">
-                <select className="overview-period admin-dash-period" aria-label={t('الفترة الزمنية', 'Date range')} value={period}
-                    onChange={event => updateFilters({ governorate: region, period: event.target.value })}>
-                    <option value="7">{t('آخر ٧ أيام', 'Last 7 days')}</option>
-                    <option value="30">{t('آخر ٣٠ يومًا', 'Last 30 days')}</option>
-                    <option value="all">{t('كل الأوقات', 'All time')}</option>
-                </select>
+                <DashboardPeriod language={language} value={range} preset="30" onChange={next => updateFilters({ governorate: region, ...next })} />
                 <div className="admin-dash-scope"><strong>{name}</strong>
-                    {data?.scope.from && <span>{day(data.scope.from)} – {day(data.scope.to)}</span>}
+                    {data && <span>{data.scope.from ? day(data.scope.from) + ' – ' + day(data.scope.to) : periodLabel}</span>}
                     {region && <button type="button" className="admin-outline" onClick={() => onRegion('')}>{t('عرض الكل', 'Show all')}</button>}
                 </div>
             </div>

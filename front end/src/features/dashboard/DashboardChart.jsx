@@ -20,7 +20,12 @@ export default function DashboardChart({ rows, series, slices, type, language, m
     const y = value => 100 - (value - min) * 100 / (max - min);
     const reversePlot = rtl && !styledBars;
     const x = index => (reversePlot ? 100 : 0) + (reversePlot ? -1 : 1) * (index + .5) * 100 / Math.max(1, rows.length);
-    const swatch = index => dashboardPalette && monetary && series.length === 1 ? 'var(--perch-green)' : index === 0 ? 'var(--text)' : 'var(--chart-gray)';
+    function swatch(index) {
+        const singleAmount = dashboardPalette && monetary && series.length === 1;
+        if (styledBars) return index === 0 && !singleAmount ? 'var(--text)' : 'var(--bar-green)';
+        if (singleAmount) return 'var(--perch-green)';
+        return index === 0 ? 'var(--text)' : 'var(--chart-gray)';
+    }
     const labelSpacing = Math.max(1, Math.ceil(rows.length / Math.max(2, Math.floor((width - 50) / (monthly ? (rtl ? 112 : 92) : (rtl ? 94 : 72))))));
     const recent = rows.at(-1);
 
@@ -123,9 +128,10 @@ export default function DashboardChart({ rows, series, slices, type, language, m
                                 {...pointProps(row.date, [day(row.date), ...values].join(', '), [day(row.date), ...values])}>
                                 {styledBars && <span className="overview-styled-bars" aria-hidden="true"
                                     data-single={series.length === 1 || undefined} data-active={active?.key === row.date || undefined}>
-                                    {series.map(item => {
+                                    {series.map((item, column) => {
                                         const value = row[item.key];
-                                        return <span key={item.key}>{value != null && value !== 0 && <i style={{
+                                        return <span key={item.key}>{value != null && value !== 0 && <i data-negative={value < 0 || undefined} style={{
+                                            backgroundColor: swatch(column),
                                             transformOrigin: value < 0 ? 'top' : 'bottom',
                                             bottom: 100 - Math.max(y(0), y(value)) + '%',
                                             height: Math.abs(y(0) - y(value)) + '%',

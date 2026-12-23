@@ -2,13 +2,14 @@ import useLiveRead from '../../hooks/useLiveRead.js';
 import { useEffect, useState } from 'react';
 import { getOwnerOverview } from '../../services/dashboard.js';
 
-export default function useDashboardApi(live, pharmacies, activePharmacy, ready, revision) {
+export default function useDashboardApi(live, pharmacies, activePharmacy, ready, revision, { period, from, to }) {
     const ids = pharmacies.filter(site => !activePharmacy || String(site.id) === String(activePharmacy)).map(site => site.id);
-    const key = JSON.stringify([ids, revision]);
+    const dateQuery = from ? { from, to } : { period: period === 'all' ? 'all' : 14 };
+    const key = JSON.stringify([ids, revision, dateQuery]);
     const [response, setResponse] = useState(null);
     function load(signal) {
         const scope = activePharmacy ? { pharmacy_id: activePharmacy } : { all_owned: 1 };
-        return getOwnerOverview({ ...scope, dashboard: 1 }, signal)
+        return getOwnerOverview({ ...scope, dashboard: 1, ...dateQuery }, signal)
             .then(({ data, dashboard }) => {
                 if (!activePharmacy && Array.isArray(data)) return data;
                 if (activePharmacy && dashboard) return [{ id: ids[0], dashboard }];

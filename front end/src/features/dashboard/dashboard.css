@@ -1,3 +1,4 @@
+@import '../../components/fields/portalCalendar.css';
   :is(.owner-dashboard,.admin-dashboard) [data-owner-signed-out] { grid-column:1 / -1; }
   :is(.owner-dashboard,.admin-dashboard) .overview-header { display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-block-end:16px; }
   :is(.owner-dashboard,.admin-dashboard) .overview-header p { color:var(--soft); font-size:13px; }
@@ -229,12 +230,10 @@
     box-shadow:inset 0 1px var(--card-rim),inset 0 -1px var(--card-shade),var(--card-shadow); backdrop-filter:blur(16px);
 }
 :is(.admin-dashboard,.owner-dashboard) {
-    --bar-hatch:rgb(0 0 0 / .19); --bar-base:rgb(0 0 0 / .04);
-    --bar-highlight:#121212; --bar-highlight-top:#585854; --bar-pickup:#009767;
+    --bar-green:#098755;
 }
 :is(.admin-root,.owner-layout)[data-theme=dark] :is(.admin-dashboard,.owner-dashboard) {
-    --bar-hatch:rgb(255 255 255 / .2); --bar-base:rgb(255 255 255 / .06);
-    --bar-highlight:#ededeb; --bar-highlight-top:#a4a4a0; --bar-pickup:#00d294;
+    --bar-green:#23cf90;
 }
 :is(.admin-dashboard,.owner-dashboard) [data-styled-bars] { direction:ltr; }
 :is(.admin-dashboard,.owner-dashboard) [data-styled-bars] button.overview-point:is(:hover,:active) { background:transparent; }
@@ -243,28 +242,26 @@
     text-align:center; border-radius:9px;
 }
 :is(.admin-dashboard,.owner-dashboard) [data-styled-bars] .overview-tooltip span { color:inherit; }
+:is(.admin-dashboard,.owner-dashboard) [data-styled-bars] button.overview-point:focus:not(:focus-visible) { outline:none; }
+:is(.admin-dashboard,.owner-dashboard) [data-styled-bars] button.overview-point:focus-visible {
+    outline:2px solid var(--bar-green); outline-offset:-2px; border-radius:8px;
+}
 .overview-styled-bars {
-    position:absolute; inset:0; display:flex; justify-content:center; gap:min(5px,9%); pointer-events:none;
+    position:absolute; inset:0; display:flex; justify-content:center; gap:min(5px,7%); pointer-events:none;
+    border-radius:8px; background:transparent;
 }
-.overview-styled-bars > span { position:relative; inline-size:min(30px,32%); }
-.overview-styled-bars[data-single] > span { inline-size:min(30px,66%); }
+.overview-styled-bars[data-active] { background:color-mix(in srgb,var(--bar-green) 8%,transparent); }
+.overview-styled-bars > span { position:relative; inline-size:min(24px,34%); }
+.overview-styled-bars[data-single] > span { inline-size:min(32px,64%); }
 .overview-styled-bars i {
-    position:absolute; inset-inline:0; border-radius:999px;
-    background:repeating-linear-gradient(-45deg,var(--bar-hatch) 0 2px,transparent 2px 7px),var(--bar-base);
+    position:absolute; inset-inline:0; border-radius:6px 6px 0 0;
+    background-image:linear-gradient(to bottom,transparent 30%,rgb(128 128 128 / .15));
 }
-.overview-styled-bars > span + span i {
-    background:repeating-linear-gradient(45deg,var(--bar-hatch) 0 1px,transparent 1px 5px),var(--bar-base);
+.overview-styled-bars i[data-negative] { border-radius:0 0 6px 6px; }
+.overview-styled-bars[data-active] i { background-image:none; }
+@media (prefers-reduced-motion:no-preference) {
+    .overview-styled-bars { transition:background-color .15s ease; }
 }
-.overview-styled-bars[data-active] i {
-    background:linear-gradient(180deg,var(--bar-highlight-top),var(--bar-highlight) 42%);
-    box-shadow:inset 0 1px rgb(255 255 255 / .22);
-}
-.overview-styled-bars[data-active] > span + span i { background:var(--bar-pickup); }
-.overview-styled-bars[data-active] i::after {
-    content:""; position:absolute; inset-inline-start:50%; inset-block-start:min(5px,25%); transform:translateX(-50%);
-    inline-size:5px; block-size:5px; border-radius:50%; background:#19b566; box-shadow:0 0 0 2px rgb(128 128 128 / .32);
-}
-.overview-styled-bars[data-active] > span + span i::after { background:var(--dashboard-pickup-marker); }
 
 .owner-dashboard :is(.overview-edit-actions,.overview-arrange-tools,.overview-card-picker) .today-outline {
     min-block-size:35px; font-weight:inherit; white-space:nowrap;
@@ -335,3 +332,10 @@
     .owner-dashboard .overview-map .overview-map-stats strong { grid-column:1/-1; }
     .owner-dashboard .overview-map .overview-panel-head p { display:none; }
 }
+
+:is(.owner-dashboard,.admin-dashboard) :is(.overview-trend,.overview-optional) .overview-panel-head { flex-wrap:wrap; }
+.dashboard-period { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.owner-dashboard .dashboard-period { --surface:var(--white); --edge:var(--line); --selection:var(--tray); --muted:var(--soft); }
+.dashboard-period .owner-reservation-date :is(header,.owner-reservation-calendar-nav) { min-height:0; }
+.dashboard-period .owner-reservation-calendar :is(button,span) { min-width:0; padding-inline:0; }
+.dashboard-period .owner-reservation-date [role=alert] { font-size:12px; }

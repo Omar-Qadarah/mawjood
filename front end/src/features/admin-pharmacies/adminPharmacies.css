@@ -1,3 +1,4 @@
+@import '../../components/fields/portalCalendar.css';
 .admin-pharmacy-list { --admin-table-columns:minmax(0,1.5fr) minmax(0,.8fr) minmax(0,.8fr) minmax(0,1.05fr); }
 .admin-pharmacy-list .admin-pharmacy-filter-bar { margin-block-start:12px; gap:7px; }
 .admin-pharmacy-selects { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; flex:1 0 100%; }
@@ -15,35 +16,6 @@
 .admin-pharmacy-insurers { padding:8px 9px; margin:0; display:flex; flex-wrap:wrap; gap:6px; list-style:none; border:1px solid var(--line); border-radius:8px; }
 .admin-pharmacy-insurers li { border-radius:999px; padding:4px 8px; background:var(--selection); font-size:12px; }
 
-.admin-pharmacy-list .owner-reservation-date-trigger {
-    display:grid; place-items:center; inline-size:37px; min-block-size:37px; background:var(--surface);
-    color:var(--text); border:1px solid var(--edge); padding:0; border-radius:8px;
-}
-.admin-pharmacy-list .owner-reservation-date-trigger[data-filtered=true] { background:var(--selection); border-color:currentColor; }
-.admin-pharmacy-list .owner-reservation-date-trigger span { position:relative; width:16px; height:15px; border:1.5px solid currentColor; border-radius:3px; }
-.admin-pharmacy-list .owner-reservation-date-trigger span::before { content:""; position:absolute; inset:3px 0 auto; border-block-start:1px solid currentColor; }
-.admin-pharmacy-list .owner-reservation-date-trigger span::after { content:""; position:absolute; top:-3px; left:3px; width:1.5px; height:4px; background:currentColor; border-radius:1px; box-shadow:6px 0 currentColor; }
-.admin-pharmacy-list .owner-reservation-date {
-    position:fixed; inset:auto; margin:0; width:min(320px,calc(100% - 20px)); padding:12px; overflow:auto; overscroll-behavior:contain;
-    color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:14px; box-shadow:0 10px 34px #0004;
-}
-.admin-pharmacy-list .owner-reservation-date::backdrop { background:#0003; }
-.admin-pharmacy-list .owner-reservation-date :is(header,.owner-reservation-calendar-nav) { display:flex; justify-content:space-between; align-items:center; gap:8px; }
-.admin-pharmacy-list .owner-reservation-date header h2 { font-size:15px; }
-.admin-pharmacy-list .owner-reservation-date button {
-    border:1px solid var(--line); border-radius:8px; background:var(--surface); min-block-size:30px; color:var(--text); padding:3px 6px; font-size:12px;
-}
-.admin-pharmacy-list .owner-reservation-date-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin-block:10px; }
-.admin-pharmacy-list .owner-reservation-date-fields button { display:grid; gap:2px; text-align:start; }
-.admin-pharmacy-list .owner-reservation-date-fields button[aria-pressed=true] { background:var(--selection); border-color:currentColor; }
-.admin-pharmacy-list .owner-reservation-date-fields span { color:var(--muted); font-size:11px; }
-.admin-pharmacy-list .owner-reservation-calendar-nav { margin-block-end:5px; }
-.admin-root[dir=rtl] .admin-pharmacy-list .owner-reservation-calendar-nav button span { display:inline-block; transform:scaleX(-1); }
-.admin-pharmacy-list .owner-reservation-calendar { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:2px; text-align:center; }
-.admin-pharmacy-list .owner-reservation-calendar :is(button,span) { display:grid; place-items:center; min-block-size:30px; border:0; }
-.admin-pharmacy-list .owner-reservation-calendar button:is(:hover,[data-in-range=true]) { background:var(--selection); }
-.admin-pharmacy-list .owner-reservation-calendar button[aria-pressed=true] { background:var(--text); color:var(--surface); }
-.admin-pharmacy-list .owner-reservation-clear-dates { margin-block-start:7px; }
 
 @container (width <= 1024px) {
     .admin-shell:has(.admin-pharmacy-list) { display:block; padding:0; }

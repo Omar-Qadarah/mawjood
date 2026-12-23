@@ -2,7 +2,7 @@ import dismissDialog from '../dismissDialog';
 import { useEffect, useId, useRef, useState } from 'react';
 import { demoDate } from '../../data/ownerReservationData.js';
 
-export default function ReservationDateFilter({ language, from, to, onChange, openRequest, single = false, singleLabel, anchorDate = demoDate }) {
+export default function ReservationDateFilter({ language, from, to, onChange, openRequest, single = false, singleLabel, anchorDate = demoDate, onDismiss, maxDays }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
     const locale = t('ar-JO', 'en-GB');
     const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'Asia/Amman' });
@@ -84,7 +84,7 @@ export default function ReservationDateFilter({ language, from, to, onChange, op
         </button>
         <dialog id={dialogId} ref={dialog} className="owner-reservation-date" aria-labelledby={titleId}
             onCancel={event => { event.preventDefault(); dismiss(); }}
-            onClose={() => { setOpen(false); button.current?.focus({ preventScroll: true }); }}
+            onClose={() => { onDismiss?.(); setOpen(false); button.current?.focus({ preventScroll: true }); }}
             onClick={event => {
                 const popup = event.currentTarget, box = popup.getBoundingClientRect();
                 if (event.target === popup && (event.clientX < box.left || event.clientX > box.right ||
@@ -118,6 +118,8 @@ export default function ReservationDateFilter({ language, from, to, onChange, op
                     })}
                 </div>
             </>}
+            {maxDays && Date.parse(to) - Date.parse(from) >= maxDays * 86400000 &&
+                <p role="alert">{t('اختر فترة لا تتجاوز ٣٦٦ يومًا.', 'Choose up to 366 days.')}</p>}
             {(from || to) && <button className="owner-reservation-clear-dates" type="button" onClick={() => { setField('from'); onChange({ from: '', to: '' }); }}>
                 {single ? t('مسح التاريخ', 'Clear date') : t('مسح التواريخ', 'Clear dates')}
             </button>}

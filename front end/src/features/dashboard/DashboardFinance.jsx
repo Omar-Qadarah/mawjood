@@ -18,10 +18,10 @@ export function MoneyCard({ name, title, value, language, caption, partial, load
     </div>;
 }
 
-export function FinanceChart({ title, language, summary, board, periodControl, monthly, loading, error }) {
+export function FinanceChart({ title, language, summary, board, monthly, loading, error }) {
     const rtl = language === 'ar';
     const t = (ar, en) => rtl ? ar : en;
-    const { layout, editing } = board;
+    const { layout } = board;
     const type = layout.type.financial;
     const series = [
         { key: 'sales', label: t('المبيعات', 'Sales') },
@@ -32,11 +32,10 @@ export function FinanceChart({ title, language, summary, board, periodControl, m
         <div className="overview-panel-head">
             <h3>{title} <small>{t('د.أ', 'JOD')}</small></h3>
             <div className="overview-options">
-                {periodControl}
-                {editing && <select className="overview-period" value={type} aria-label={t('نوع الرسم', 'Chart type') + ' · ' + title}
+                <select className="overview-period" value={type} aria-label={t('نوع الرسم', 'Chart type') + ' · ' + title}
                     onChange={event => board.commit({ ...layout, type: { ...layout.type, financial: event.target.value } })}>
                     {['line', 'bar', 'area'].map(key => <option key={key} value={key}>{kinds[key][rtl ? 0 : 1]}</option>)}
-                </select>}
+                </select>
             </div>
         </div>
         <DashboardLazyCard label={pending}>
