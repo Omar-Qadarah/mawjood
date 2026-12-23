@@ -69,6 +69,7 @@ class BrowserPageController extends Controller
         }
 
         $settings = [
+            'pushKey' => $role ? (\App\Support\PushKeys::read()['publicKey'] ?? null) : null,
             'apiBase' => url('/api/v1'),
             'errorPages' => config('error_pages.'.$language),
             'csrfUrl' => url('/sanctum/csrf-cookie'),

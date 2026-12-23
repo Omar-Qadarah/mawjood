@@ -136,6 +136,10 @@ Route::prefix('v1')
                 ->middleware('throttle:10,1')->name('profile.password');
         };
 
+        Route::match(['POST', 'PUT', 'DELETE'], 'push-subscriptions', \App\Http\Controllers\Api\V1\PushSubscriptionController::class)
+            ->middleware(['auth:sanctum', RejectAnonymizedAccount::class, 'throttle:30,1,push-subscriptions'])
+            ->name('push-subscriptions');
+
         Route::get('live-updates', LiveUpdateController::class)
             ->middleware(['auth:sanctum', RejectAnonymizedAccount::class, 'throttle:60,1,live-updates'])
             ->name('live-updates');
