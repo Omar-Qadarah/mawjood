@@ -28,10 +28,14 @@ test.describe('Mobile browser', () => {
     test('guest menu links work at phone width and language switching keeps the page', async ({ page }) => {
         await page.goto('/?lang=en');
         const header = page.getByRole('banner');
-        const main = header.getByRole('navigation', { name: 'Main navigation' });
+        const main = page.getByRole('dialog', { name: 'Menu', exact: true });
         await expect(main).toBeHidden();
         await header.getByLabel('Main menu').tap();
-        await expect(main.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'page');
+        await expect(main).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(main).toBeHidden();
+        await expect(page.getByRole('navigation', { name: 'Quick navigation' }).getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'page');
+        await header.getByLabel('Main menu').tap();
         await main.getByRole('link', { name: 'Pharmacies', exact: true }).tap();
         await expect(page).toHaveURL(/\/pharmacy-directory\?lang=en$/);
         await expect(main).toBeHidden();
@@ -41,31 +45,31 @@ test.describe('Mobile browser', () => {
         await expect(page).toHaveURL(/\/pharmacy-directory\?lang=ar$/);
         await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
         await header.getByLabel('القائمة الرئيسية').tap();
-        const current = header.getByRole('navigation');
+        const current = page.getByRole('dialog', { name: 'القائمة', exact: true });
         await expect(current.getByRole('link', { name: 'دليل الصيدليات', exact: true })).toHaveAttribute('aria-current', 'page');
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth))
             .toBeLessThanOrEqual(1);
     });
 
-    test('customer account menu closes the main menu and sign-out protects history', async ({ page }) => {
+    test('customer can leave the drawer, open profile settings and sign out securely', async ({ page }) => {
         await page.goto('/my-reservations?lang=en');
         await expect(page).toHaveURL(/\/login$/);
         await signIn(page, 'customer');
         await expect(page).toHaveURL(/\/my-reservations\?lang=en$/);
 
         const header = page.getByRole('banner');
-        const main = header.getByRole('navigation', { name: 'Main navigation' });
-        const account = header.getByRole('navigation', { name: 'Account' });
+        const drawer = page.getByRole('dialog', { name: 'Menu', exact: true });
+        const account = drawer.getByRole('navigation', { name: 'Account' });
         await header.getByLabel('Main menu').tap();
-        await expect(main).toBeVisible();
-        await header.getByRole('button', { name: 'Account', exact: true }).tap();
-        await expect(main).toBeHidden();
         await expect(account).toBeVisible();
-        await account.getByRole('link', { name: 'Settings' }).tap();
-        await expect(page).toHaveURL(/\/my-profile\?section=settings&lang=en$/);
-
-        await header.getByRole('button', { name: 'Account', exact: true }).tap();
-        await page.waitForLoadState('domcontentloaded');
+        await page.keyboard.press('Escape');
+        await expect(drawer).toBeHidden();
+        await page.getByRole('navigation', { name: 'Quick navigation' }).getByRole('link', { name: 'Profile' }).tap();
+        await page.getByRole('link', { name: 'Account settings' }).tap();
+        await expect(page).toHaveURL(/\/my-profile\?lang=en&section=settings$/);
+        await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+        await header.getByLabel('Main menu').tap();
+        await expect(account).toBeVisible();
         const logout = page.waitForResponse(response =>
             new URL(response.url()).pathname === '/logout' && response.request().method() === 'POST');
         await account.getByRole('button', { name: 'Sign out' }).tap();
@@ -81,9 +85,9 @@ test.describe('Mobile browser', () => {
             await signIn(page, role);
             await expect(page).toHaveURL(new RegExp('/' + role + '\\?lang=en$'));
 
-            const menu = page.getByRole('button', { name: 'Sections', exact: true });
+            const menu = page.getByRole('button', { name: 'More', exact: true });
             await expect(menu).toBeVisible();
-            const drawer = page.locator('#' + await menu.getAttribute('aria-controls'));
+            const drawer = page.getByRole('dialog', { name: 'More', exact: true });
             const item = drawer.getByText(section, { exact: true });
             await expect(item).toBeHidden();
             await menu.tap();
@@ -147,7 +151,7 @@ test.describe('Mobile browser', () => {
         const registration = page.waitForResponse(response => new URL(response.url()).pathname === '/api/v1/auth/register');
         await create.tap();
         expect((await registration).status()).toBe(201);
-        await expect(page.getByRole('button', { name: 'Account', exact: true })).toBeVisible();
+        await expect(page.getByRole('navigation', { name: 'Quick navigation' }).getByRole('link', { name: 'Profile' })).toBeVisible();
         expect(submissions).toBe(1);
     });
 });
@@ -169,7 +173,7 @@ test('invalid sign-in shows feedback and a retry returns to the requested page',
 test('medicine search stays on the homepage when blank and shows stocked and empty results', async ({ page }) => {
     await page.goto('/?lang=en');
     const form = page.locator('.reference-hero-search');
-    const field = form.getByRole('searchbox', { name: 'Medicine or active ingredient name' });
+    const field = form.getByRole('combobox', { name: 'Medicine or active ingredient name' });
     const submit = form.getByRole('button', { name: 'Search', exact: true });
     await submit.click();
     await expect(field).toBeFocused();
