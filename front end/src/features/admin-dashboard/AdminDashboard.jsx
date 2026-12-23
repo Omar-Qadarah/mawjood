@@ -122,7 +122,7 @@ export default function AdminDashboard({ header, language, filters, navigate, up
         }
         if (key === 'jordanMap') return <section className="overview-panel overview-map" data-card={key} aria-label={title}>
             {result.loading ? loadingCard : data && <DashboardLazyCard label={pending}>
-                <JordanMap language={language} region={region} onSelect={onRegion} data={data} profit={mapRevenue} formatMoney={money.format} formatNumber={number.format} />
+                <JordanMap language={language} region={region} onSelect={onRegion} data={data} profit={mapRevenue} onModeChange={setMapRevenue} formatMoney={money.format} formatNumber={number.format} />
             </DashboardLazyCard>}
         </section>;
         if (key === 'upNext') return <section className="overview-panel" data-card={key} aria-label={title}>
@@ -150,13 +150,6 @@ export default function AdminDashboard({ header, language, filters, navigate, up
         <div className="admin-dash-content">
             <div className="admin-dash-context">
                 <DashboardPeriod language={language} value={range} preset="30" onChange={next => updateFilters({ governorate: region, ...next })} />
-                {!layout.hidden.includes('jordanMap') && <label className="admin-map-mode">{t('الخريطة', 'Map')}
-                    <select className="overview-period" aria-label={t('وضع الخريطة', 'Map mode')}
-                        value={mapRevenue ? 'revenue' : 'overview'} onChange={event => setMapRevenue(event.target.value === 'revenue')}>
-                        <option value="overview">{t('الحجوزات', 'Reservations')}</option>
-                        <option value="revenue">{t('الإيرادات', 'Revenue')}</option>
-                    </select>
-                </label>}
                 <div className="admin-dash-scope"><strong>{name}</strong>
                     {data && <span role="status">{result.refreshing ? t('جارٍ التحديث…', 'Updating…')
                         : data.scope.from ? day(data.scope.from) + ' – ' + day(data.scope.to) : periodLabel}</span>}
@@ -181,6 +174,9 @@ export default function AdminDashboard({ header, language, filters, navigate, up
                     picker.current.close();
                 }}>{local(cards[key])}<DashboardIcon name="add" /></button>) : <p className="overview-empty">{t('جميع البطاقات ظاهرة.', 'All cards are visible.')}</p>}</div>
             </dialog>
+            {board.insights.length > 0 && <div className="dashboard-insights">
+                {board.insights.map(key => <div key={key}>{cardContent(key)}</div>)}
+            </div>}
             <div className="overview-board" ref={board.board} data-editing={editing || undefined}
                 aria-busy={result.loading || result.refreshing || undefined} style={{ '--board-height': board.measured.width ? board.height + 'px' : '360px' }}>
                 {board.measured.width > 0 ? layout.order.filter(key => board.packed[key]).map(key => {

@@ -10,7 +10,10 @@ export default function DashboardMap({ language, selected, onSelect, counts, atl
     const t = (ar, en) => language === 'ar' ? ar : en;
     const number = new Intl.NumberFormat(language === 'ar' ? 'ar-JO' : 'en');
     const current = hover || selected;
-    const stats = counts[current] || { bookings: 0, pickedUp: 0 };
+    const stats = current ? counts[current] || { bookings: 0, pickedUp: 0 } : Object.values(counts).reduce(
+        (total, row) => ({ bookings: total.bookings + Number(row.bookings), pickedUp: total.pickedUp + Number(row.pickedUp) }),
+        { bookings: 0, pickedUp: 0 },
+    );
 
     function zoom(factor) {
         setView(previous => {
@@ -103,13 +106,12 @@ export default function DashboardMap({ language, selected, onSelect, counts, atl
         <div className="overview-map-summary">
             {legend}
             <select className="overview-period" value={selected} onChange={event => onSelect(event.target.value)} aria-label={t('اختيار المحافظة', 'Choose a governorate')}>
-                <option value="">{atlas ? t('جميع المحافظات', 'All governorates') : t('اختر محافظة', 'Choose a governorate')}</option>
+                <option value="">{t('جميع المحافظات', 'All governorates')}</option>
                 {Object.entries(regions).map(([key, names]) => <option key={key} value={key}>{names[language === 'ar' ? 0 : 1]}</option>)}
             </select>
-            <div className={`overview-map-stats${current || renderStats ? '' : ' overview-map-prompt'}`} aria-live={hover ? 'off' : 'polite'}>
-                {renderStats ? renderStats(current, hover) : current ? <><strong>{regions[current][language === 'ar' ? 0 : 1]}</strong><span>{t('الحجوزات', 'Reservations')}<b>{number.format(stats.bookings)}</b></span>
-                    <span>{t('الاستلامات', 'Pickups')}<b>{number.format(stats.pickedUp)}</b></span></>
-                    : t('اختر محافظة لعرض الحجوزات وعمليات الاستلام فيها.', 'Select a governorate to see its reservations and pickups.')}
+            <div className="overview-map-stats" aria-live={hover ? 'off' : 'polite'}>
+                {renderStats ? renderStats(current, hover) : <><strong>{current ? regions[current][language === 'ar' ? 0 : 1] : t('الإجمالي', 'Total')}</strong><span>{t('الحجوزات', 'Reservations')}<b>{number.format(stats.bookings)}</b></span>
+                    <span>{t('الاستلامات', 'Pickups')}<b>{number.format(stats.pickedUp)}</b></span></>}
             </div>
         </div>
         <a className="overview-map-credit" href="https://code.highcharts.com/mapdata/countries/jo/jo-all.topo.json" target="_blank" rel="noreferrer">Natural Earth / Highsoft</a>

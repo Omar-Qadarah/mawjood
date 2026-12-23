@@ -40,8 +40,8 @@ function arrange(config, layout, width, compact, mobile, queueLength) {
         const minHeight = minimumHeight(config, key, layout.type[key], w);
         let h = Math.max(minHeight, Number(saved?.height) > 0 ? Number(saved.height) : natural);
         if (mobile && !saved?.height) {
-            if (metric) h = 96;
-            else if (key === 'jordanMap') h = clamp(w + 22, 340, 400);
+            if (metric) h = width < 340 ? 82 : 76;
+            else if (key === 'jordanMap') h = width < 350 ? 300 : 270;
             else if (key === 'financial') h = layout.type[key] === 'pie' ? Math.max(290, minHeight) : 290;
             else if (key === 'upNext') h = queueLength == null ? 220 : clamp(64 + queueLength * 72, 118, 310);
             else h = Math.max(minHeight, key === 'activity' ? 285 : 265);
@@ -106,7 +106,12 @@ export default function useDashboardLayout(editing, rtl, config = ownerBoard, qu
     }, [config]);
 
     const width = measured.width || 1;
-    const { packed, gap, columns, step } = arrange(config, layout, width, measured.compact, measured.mobile, queueLength);
+    const insights = measured.mobile && !editing
+        ? layout.order.filter(key => config.metricKeys.includes(key) && !layout.hidden.includes(key)) : [];
+    const canvasLayout = insights.length ? {
+        ...layout, order: layout.order.filter(key => !insights.includes(key)), slots: {},
+    } : layout;
+    const { packed, gap, columns, step } = arrange(config, canvasLayout, width, measured.compact, measured.mobile, queueLength);
     const height = Math.max(0, ...Object.values(packed).map(card => card.y + card.h), drag ? drag.y + drag.h : 0);
 
     function commit(next) {
@@ -244,6 +249,6 @@ export default function useDashboardLayout(editing, rtl, config = ownerBoard, qu
             && !Object.values(packed).some(other => other.key !== key && overlaps(target, other, gap))) positionCard(key, target);
     }
 
-    return { board, layout, packed, height, drag, editing, measured, commit: commitCardChange, redo, canRedo: future.length > 0, undo, canUndo: history.length > 0,
+    return { board, layout, insights, packed, height, drag, editing, measured, commit: commitCardChange, redo, canRedo: future.length > 0, undo, canUndo: history.length > 0,
         start, move, finish, keyboardMove, reset: () => commit(config.defaults), auto };
 }

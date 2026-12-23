@@ -1,8 +1,13 @@
 import DashboardMap from '../dashboard/DashboardMap.jsx';
 import { governorates, regionIds } from './dashboardConfig.js';
 
-export default function AdminDashboardMap({ language, region, onSelect, data, formatMoney, formatNumber, profit }) {
+export default function AdminDashboardMap({ language, region, onSelect, data, formatMoney, formatNumber, profit, onModeChange }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
+    const mode = <select className="overview-period admin-map-mode" aria-label={t('وضع الخريطة', 'Map mode')}
+        value={profit ? 'revenue' : 'overview'} onChange={event => onModeChange(event.target.value === 'revenue')}>
+        <option value="overview">{t('الحجوزات', 'Reservations')}</option>
+        <option value="revenue">{t('الإيرادات', 'Revenue')}</option>
+    </select>;
     const names = Object.fromEntries(Object.entries(regionIds).map(([name, id]) => [id, name]));
     const selection = { language, selected: regionIds[region] || '', onSelect: id => onSelect(names[id] || '') };
     if (!profit) {
@@ -14,7 +19,7 @@ export default function AdminDashboardMap({ language, region, onSelect, data, fo
             <div className="overview-panel-head"><div>
                 <h3>{t('الحجوزات حسب المحافظة', 'Reservations by governorate')}</h3>
                 <p>{t('الصيدليات حسب المحافظة', 'Pharmacies by governorate')}</p>
-            </div></div>
+            </div>{mode}</div>
             <DashboardMap {...selection} counts={counts} />
         </>;
     }
@@ -24,7 +29,7 @@ export default function AdminDashboardMap({ language, region, onSelect, data, fo
         return [id, { filled: row.has_pharmacies, intensity: peak ? Number(row.service_fee_revenue) / peak * 100 : undefined }];
     }));
     return <>
-        <header className="overview-panel-head"><h3>{t('الإيرادات حسب المحافظة', 'Revenue by governorate')}</h3></header>
+        <header className="overview-panel-head"><h3>{t('الإيرادات حسب المحافظة', 'Revenue by governorate')}</h3>{mode}</header>
         <DashboardMap {...selection} counts={{}} atlas={atlas} revenueMode renderStats={current => {
                 const name = names[current];
                 const metric = name ? data.regions[name] : data.metrics;

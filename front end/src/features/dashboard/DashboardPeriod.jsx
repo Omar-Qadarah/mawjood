@@ -8,7 +8,6 @@ export default function DashboardPeriod({ language, value, onChange, preset }) {
     const today = amman.format(new Date());
     const [draft, setDraft] = useState(null);
     const dates = draft ?? { from: value.from || '', to: value.to || '' };
-    const all = value.period === 'all';
     function change(next) {
         setDraft(next);
         if (!next.from && !next.to) onChange({ period: 'all' });
@@ -26,11 +25,6 @@ export default function DashboardPeriod({ language, value, onChange, preset }) {
             <option value="all">{t('جميع الأوقات', 'All time')}</option>
             {!value.period && <option value="custom">{t('فترة مخصصة', 'Custom range')}</option>}
         </select>
-        <select className="overview-period" aria-label={t('تجميع النتائج', 'Group by')} value={all ? 'month' : value.group ?? 'day'}
-            disabled={all} onChange={event => onChange({ ...value, group: event.target.value })}>
-            <option value="day">{t('يومي', 'Daily')}</option>
-            <option value="week">{t('أسبوعي', 'Weekly')}</option>
-            <option value="month">{t('شهري', 'Monthly')}</option>
-        </select>
+
     </div>;
 }

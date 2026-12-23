@@ -177,6 +177,9 @@ export default function OwnerDashboard({
                 picker.current.close();
             }}>{translate(cards[key])}<DashboardIcon name="add" /></button>) : <p className="overview-empty">{t('جميع البطاقات ظاهرة.', 'All cards are visible.')}</p>}</div>
         </dialog>
+        {board.insights.length > 0 && <div className="dashboard-insights">
+            {board.insights.map(key => <div key={key}>{cardContent(key)}</div>)}
+        </div>}
         <div className="overview-board" ref={board.board} data-editing={editing || undefined} style={{ '--board-height': board.measured.width ? board.height + 'px' : '360px' }}>
             {board.measured.width > 0 && layout.order.filter(key => board.packed[key]).map(key => {
                 const item = board.drag?.key === key ? board.drag : board.packed[key];

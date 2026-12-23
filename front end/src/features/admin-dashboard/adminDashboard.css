@@ -193,3 +193,13 @@
 .admin-dashboard .overview-board[aria-busy=true]:not([data-editing]) :is(button.overview-metric, [data-card=upNext] button):disabled {
     opacity: 1;
 }
+
+@media (max-width:730px) {
+    #app .admin-dash-context { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px; margin:4px 0 9px; }
+    #app .admin-dash-context .dashboard-period { display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px; }
+    #app .admin-dash-context .overview-period { font-size:12px; min-width:0; width:100%; min-height:40px; padding-inline:5px; }
+    #app .admin-dash-scope { grid-column:1/-1; font-size:11px; }
+    #app .admin-dash-context:not(:has(.admin-map-mode)) .dashboard-period { grid-column:1/-1; }
+}
+
+@media (max-width:730px) { #app .admin-root .admin-dashboard { overflow-x:clip; } }
