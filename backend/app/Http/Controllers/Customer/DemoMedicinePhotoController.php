@@ -19,11 +19,11 @@ class DemoMedicinePhotoController
         $path = DemoMedicinePhotos::path($medicine, $photo);
         $disk = Storage::disk('local');
         abort_unless($path, 404);
+        if ($request->boolean('preview') && ($preview = $previews->forFile(BundledDirectoryImage::source($path), medicine: true))) {
+            return $previews->response($request, $preview);
+        }
         if (! $disk->exists($path)) {
             return BundledDirectoryImage::response($path);
-        }
-        if ($request->boolean('preview') && ($preview = $previews->forFile($disk->path($path)))) {
-            return $previews->response($request, $preview);
         }
 
         return $disk->response($path, null, [

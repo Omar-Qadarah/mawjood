@@ -16,7 +16,7 @@ class PublicMedicinePackagePhotoController
         $path = $item->package_photo_path;
         $disk = Storage::disk('local');
         abort_unless(! $item->package_photo_removed && $path && $disk->exists($path), 404);
-        if ($request->boolean('preview') && ($preview = $previews->forFile($disk->path($path)))) {
+        if ($request->boolean('preview') && ($preview = $previews->forFile($disk->path($path), medicine: true))) {
             return $previews->response($request, $preview, 'public, no-cache');
         }
 

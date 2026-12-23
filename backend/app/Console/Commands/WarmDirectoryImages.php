@@ -54,8 +54,8 @@ class WarmDirectoryImages extends Command
     private function prepare(DirectoryImagePreview $previews, ?LocalDirectoryImages $static, ?int $pharmacyId, ?int $medicineId): void
     {
         $prepared = 0;
-        $prepareFile = function (?string $path) use ($previews, &$prepared): void {
-            if ($path && $previews->forFile(BundledDirectoryImage::source($path))) {
+        $prepareFile = function (?string $path, bool $medicine = false) use ($previews, &$prepared): void {
+            if ($path && $previews->forFile(BundledDirectoryImage::source($path), medicine: $medicine)) {
                 $prepared++;
             }
         };
@@ -77,17 +77,17 @@ class WarmDirectoryImages extends Command
             if ($medicine->package_photo_removed) {
                 continue;
             }
-            $prepareFile($medicine->package_photo_path);
+            $prepareFile($medicine->package_photo_path, true);
             if ($static && preg_match('~^medicine-package-photos/[a-zA-Z0-9]{40}\.(?:jpg|jpeg|png|webp)$~D', $medicine->package_photo_path ?? '')) {
-                $static->add($medicine->publicPackagePhotoUrl(), BundledDirectoryImage::source($medicine->package_photo_path));
+                $static->add($medicine->publicPackagePhotoUrl(), BundledDirectoryImage::source($medicine->package_photo_path), medicine: true);
             }
             if (! $medicine->package_photo_path && DemoMedicinePhotos::enabled()) {
                 foreach (['package', 'combined'] as $kind) {
                     $path = DemoMedicinePhotos::path($medicine, $kind);
-                    $prepareFile($path);
+                    $prepareFile($path, true);
                     $url = route('demo.medicines.photo', [$medicine, $kind], absolute: false);
                     if ($path && $medicine->publicPackagePhotoUrl() === $url) {
-                        $static?->add($url, BundledDirectoryImage::source($path));
+                        $static?->add($url, BundledDirectoryImage::source($path), medicine: true);
                     }
                 }
             }

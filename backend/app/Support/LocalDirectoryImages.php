@@ -78,10 +78,10 @@ final class LocalDirectoryImages
         File::replace($folder.'/.htaccess', $rules);
     }
 
-    public function add(string $url, string $source): void
+    public function add(string $url, string $source, bool $medicine = false): void
     {
         foreach ([96, 192, 480, 960, 1440] as $edge) {
-            $preview = $this->previews->forFile($source, $edge);
+            $preview = $this->previews->forFile($source, $edge, $medicine);
             if (! $preview) {
                 continue;
             }
