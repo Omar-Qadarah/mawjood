@@ -231,3 +231,46 @@ button.reference-tour-pharmacy:focus-visible { outline: 2px solid var(--referenc
     .reference-hero-copy { padding-block: 7px; }
 }
 @media(prefers-reduced-motion:reduce) { .reference-tour-pin,.reference-tour-pin span::before,.reference-tour-pin svg,.reference-tour-track span { animation: none; } .reference-tour-track span { transform: scaleX(0); } }
+
+.home-phone-title, .home-phone-hint { display:none; }
+@media (max-width:730px) {
+    .reference-home-hero {
+        --highlight:light-dark(#087746,#66e2aa);
+        --reference-hero-height:clamp(490px,calc(100svh - 64px - env(safe-area-inset-bottom)),710px);
+        padding:60px 0 160px;
+        min-block-size:var(--reference-hero-height);
+    }
+    .reference-home-hero .reference-hero-copy {
+        position:relative; padding:clamp(28px,8svh,80px) 14px 0; gap:14px;
+        text-align:center; background:transparent;
+        border:0; border-radius:0; box-shadow:none; backdrop-filter:none;
+    }
+    .reference-home-map canvas {
+        mask-image:linear-gradient(#0009 0%,#0003 22%,#0002 39%,#000 68%);
+    }
+    .home-wide-title, .home-wide-hint { display:none; }
+    .home-phone-title, .home-phone-title span, .home-phone-hint { display:block; }
+    .reference-hero-copy .home-phone-title { font-size:clamp(25px,7.4vw,35px); line-height:1.17; }
+    .reference-hero-copy .home-phone-title:lang(ar) { font-size:clamp(26px,8vw,38px); line-height:1.32; }
+    .home-phone-title span { color:var(--highlight); }
+    .reference-home-hero .reference-hero-copy p { max-inline-size:none; font-size:14px; margin:7px auto 0; line-height:1.5; color:var(--reference-text); }
+    .reference-home-hero .reference-hero-copy .reference-hero-search {
+        margin:0 auto; box-sizing:border-box; width:min(100%,510px);
+        border:1px solid var(--reference-edge); border-radius:17px;
+        box-shadow:0 5px 18px #052c1b16; position:relative; z-index:1;
+    }
+    .reference-home-hero .reference-map-tour {
+        bottom:20px; padding:0; border:0; height:0; overflow:hidden; pointer-events:none;
+        background:none; backdrop-filter:none; box-shadow:none;
+    }
+    .reference-map-tour > :not(.reference-tour-track), .reference-hero-copy .reference-hero-index { display:none; }
+    .reference-home-hero .home-tour-control {
+        display:flex; align-items:center; align-self:center; padding-inline-start:12px;
+        color:var(--highlight); background:var(--reference-page);
+        border-radius:24px; font-size:14px; font-weight:600; margin-block:-6px;
+    }
+    .home-tour-control::before { content:''; width:7px; height:7px; border-radius:50%; background:#19b566; margin-inline-end:7px; }
+    .home-tour-control button { display:grid; place-items:center; width:44px; height:44px; border:none; color:inherit; background:none; cursor:pointer; }
+    .home-tour-control span:only-child { padding:7px 0; padding-inline-end:12px; }
+}
+.home-tour-control { display:none; }
