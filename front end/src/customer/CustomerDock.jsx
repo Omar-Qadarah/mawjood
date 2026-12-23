@@ -2,12 +2,13 @@ import { useLocation } from 'react-router';
 import CustomerIcon from './CustomerIcon';
 import './customer-dock.css';
 
-export default function CustomerDock({ language, role }) {
+export default function CustomerDock({ language, role, avatar }) {
     const { pathname } = useLocation();
     if ((role && role !== 'customer') || ['/login', '/register', '/forgot-password', '/reset-password'].includes(pathname)) return null;
     const ar = language === 'ar';
     const links = [
         ['/', 'home', 'الرئيسية', 'Home'],
+        ['/favorites', 'heart', 'المفضلة', 'Favorites'],
         ['/search', 'search', 'بحث', 'Search'],
         ['/my-reservations', 'bookings', 'حجوزاتي', 'Bookings'],
         role ? ['/my-profile', 'account', 'حسابي', 'Profile'] : ['/login', 'signIn', 'دخول', 'Sign in'],
@@ -26,7 +27,9 @@ export default function CustomerDock({ language, role }) {
                 target={!role && icon === 'bookings' ? '_self' : undefined}
                 onClick={icon === 'search' ? focusSearch : undefined}
                 aria-current={pathname === path || (pathname === '/reserve' && icon === 'bookings') ? 'page' : undefined}>
-                <span><CustomerIcon name={icon} /></span>{ar ? arabic : english}
+                <span data-icon={icon}><CustomerIcon name={icon} />
+                    {icon === 'account' && avatar && <img src={avatar} loading="lazy" alt="" onError={e => { e.currentTarget.hidden = true; }} />}
+                </span>{ar ? arabic : english}
             </a>)}
         </nav>
     </div>;

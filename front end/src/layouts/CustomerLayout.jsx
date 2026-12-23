@@ -11,7 +11,7 @@ export default function CustomerLayout({ page, children, footer = false }) {
         {children}
         {footer && <CustomerHomeFooter language={page.language} searchTarget={'/search?lang=' + page.language + '#medicine-query'} />}
         <FavoriteUndo language={page.language} />
-        <CustomerDock language={page.language} role={page.role} />
+        <CustomerDock avatar={page.avatar} language={page.language} role={page.role} />
         {(!page.role || page.role === 'customer') && <DraftBar language={page.language} />}
     </>;
 }

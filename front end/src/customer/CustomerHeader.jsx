@@ -6,6 +6,9 @@ import CustomerDialog from './CustomerDialog.jsx';
 import CustomerIcon from './CustomerIcon.jsx';
 import CustomerNavigation from './CustomerNavigation.jsx';
 import './customerReference.css';
+import { useDrawerSwipe } from './useDrawerSwipe';
+import MobileMenu from './MobileMenu';
+import './mobile-menu.css';
 
 const Notifications = lazy(() => import('./CustomerNotifications.jsx'));
 const preferenceKey = 'mawjood.portal.preferences.v1';
@@ -22,6 +25,8 @@ export default function CustomerHeader({ language, mode, role, accountId, name, 
     const ar = language === 'ar';
     const t = (a, b) => ar ? a : b;
     const [panel, setPanel] = useState('');
+    useDrawerSwipe(ar, Boolean(panel && panel !== 'drawer'), setPanel);
+    const close = useCallback(() => setPanel(''), []);
     const [signInOpen, setSignInOpen] = useState(false);
     const counter = useRef(null);
     const setCount = useCallback(value => counter.current?.(value), []);
@@ -42,7 +47,7 @@ export default function CustomerHeader({ language, mode, role, accountId, name, 
         return () => window.removeEventListener('mawjood:customer-profile-updated', update);
     }, []);
     useEffect(() => {
-        if (!panel) return;
+        if (!panel || panel === 'drawer') return;
         function closeOutside(event) {
             if (!header.current?.contains(event.target)
                 || (panel === 'alerts' && !event.target.closest('#customer-notifications-panel,.reference-alert-trigger'))) setPanel('');
@@ -100,8 +105,8 @@ export default function CustomerHeader({ language, mode, role, accountId, name, 
     const login = mode === 'login';
     return <header ref={header} className="reference-header" lang={language} dir={ar ? 'rtl' : 'ltr'}>
         <button type="button" className="reference-menu" aria-label={t('القائمة الرئيسية', 'Main menu')}
-            aria-controls="mawjood-main-nav" aria-expanded={panel === 'menu'}
-            onClick={event => toggle(event, 'menu')}><span className="reference-menu-icon" aria-hidden="true" /></button>
+            aria-controls={panel === 'drawer' ? undefined : 'mawjood-main-nav'} aria-expanded={panel === 'menu' || panel === 'drawer'}
+            onClick={event => toggle(event, matchMedia('(max-width:730px)').matches ? 'drawer' : 'menu')}><span className="reference-menu-icon" aria-hidden="true" /></button>
         <a className="reference-brand" href={'/?lang=' + language}><span className="reference-mark" aria-hidden="true" />{t('موجود', 'Mawjood')}</a>
         <CustomerNavigation language={language} opened={panel === 'menu'}>{preferences}</CustomerNavigation>
         <div className="reference-header-actions">
@@ -135,6 +140,7 @@ export default function CustomerHeader({ language, mode, role, accountId, name, 
                 <CustomerIcon name="signIn" />
             </button>}
         </div>
+        {panel === 'drawer' && <MobileMenu {...{ language, close, switchLanguage, switchTheme, role, csrf, logout }} />}
         {panel === 'account' && <CustomerAccountMenu {...{ language, role, csrf, logout }} name={updatedProfile?.name ?? name} />}
         {signInOpen && <CustomerDialog title={t('تسجيل الدخول', 'Sign in')} onClose={() => setSignInOpen(false)}>
             <p>{t('سجّل الدخول لمتابعة حجوزاتك وإدارة حسابك.', 'Sign in to manage your reservations and account.')}</p>
