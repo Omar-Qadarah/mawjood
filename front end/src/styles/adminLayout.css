@@ -338,3 +338,11 @@
     .admin-review-detail-body[aria-busy="true"]::after { animation: admin-loading-pulse 1.4s ease-in-out infinite; }
 }
 
+
+@media (max-width:730px) {
+    #app .admin-root .admin-outline.admin-primary {
+        background:var(--text); color:var(--surface); -webkit-text-fill-color:currentColor;
+    }
+    #app .admin-dialog .admin-dialog-actions { gap:8px; }
+    #app .admin-dialog .admin-dialog-actions button { padding-inline:12px; font-size:13px; min-height:42px; }
+}

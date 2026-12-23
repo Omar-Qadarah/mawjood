@@ -62,3 +62,18 @@
     #app .management-dock button:focus-visible, #app .management-more button:focus-visible { outline:2px solid var(--dock-active); outline-offset:-2px; }
     html[data-keyboard] #app .management-dock { display:none; }
 }
+
+@media (max-width:730px) {
+    #app :is(.admin-dialog,.owner-layout dialog) select option { font-size:14px; }
+    @supports (appearance:base-select) {
+        #app :is(.admin-dialog,.owner-layout dialog) select:not([multiple]), :is(.admin-dialog,.owner-layout dialog) select:not([multiple])::picker(select) { appearance:base-select; }
+        :is(.admin-dialog,.owner-layout dialog) select::picker(select) {
+            background:var(--dock-bg); color:light-dark(#0f1211,#fff); border:1px solid var(--dock-edge);
+            border-radius:10px; padding:4px; max-height:min(36dvh,270px); overscroll-behavior:contain;
+        }
+        :is(.admin-dialog,.owner-layout dialog) select option { min-height:40px; padding:7px 10px; gap:8px; border-radius:7px; }
+        :is(.admin-dialog,.owner-layout dialog) select option:checked { background:var(--dock-highlight); color:var(--dock-active); }
+    }
+}
+
+@media (max-width:730px) { .management-more section + .management-links { margin-block-start:12px; } }
