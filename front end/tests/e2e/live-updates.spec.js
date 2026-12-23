@@ -39,6 +39,7 @@ test('customer, owner and admin see reservation changes without navigation', asy
         await next.goto(path);
         return next;
     }
+    let releaseBooking;
     try {
         const customer = await session('customer', '/my-reservations');
         const owner = await session('owner', '/owner');
@@ -56,6 +57,10 @@ test('customer, owner and admin see reservation changes without navigation', asy
         const { data: booking } = await api(customer, '/reservations', 'POST', {
             pharmacy_id: item.pharmacy.id, idempotency_key: randomUUID(), items: [{ inventory_item_id: item.id, quantity: 1 }],
         });
+        releaseBooking = async () => {
+            await customer.context().setOffline(false);
+            await api(customer, '/reservations/' + booking.id + '/cancel', 'POST', { reason: 'ordered_by_mistake' });
+        };
         const entry = customer.locator('#pickup-' + booking.id);
         await expect(entry).toContainText('Awaiting pharmacy confirmation', { timeout: 15000 });
         await expect(owner.locator('body')).toContainText(booking.code, { timeout: 15000 });
@@ -100,9 +105,12 @@ test('customer, owner and admin see reservation changes without navigation', asy
             pages.push(archive);
         }
         for (const page of pages) expect(await page.evaluate(() => window.stillHere)).toBe(true);
-        // Release the shared demo listing before the checkout tests reserve it again.
-        await api(customer, '/reservations/' + booking.id + '/cancel', 'POST', { reason: 'ordered_by_mistake' });
     } finally {
-        await Promise.all(contexts.map(context => context.close()));
+        try {
+            // A failed assertion must not leave a matching reservation for the next checkout.
+            await releaseBooking?.();
+        } finally {
+            await Promise.all(contexts.map(context => context.close()));
+        }
     }
 });
