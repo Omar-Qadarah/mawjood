@@ -1,3 +1,4 @@
+import ManagementFilters from '../fields/ManagementFilters';
 import { resumeStock, lastStockItem } from '../../features/inventory/stockInput.js';
 import IncomingReservations from '../../features/reservations/IncomingReservations.jsx';
 import Toast from '../Toast.jsx';
@@ -274,6 +275,12 @@ export default function OwnerWorkspace({
         };
     }, [screen, returnMedicine, reservationId, restoreExpanded]);
 
+    const pendingAdd = useRef(false);
+    useEffect(() => {
+        if (pendingAdd.current && inventory) openStockEditor('create');
+        pendingAdd.current = false;
+    }, [screen]);
+
     function changeFilters(changes) {
         const next = { ...filters, ...changes };
         if (next.region && pharmacyOptions.find(pharmacy => String(pharmacy.id) === next.pharmacy)?.region !== next.region) next.pharmacy = '';
@@ -498,6 +505,11 @@ export default function OwnerWorkspace({
     }
 
     function shortcut(action) {
+        if (action === 'addStock' && !inventory) {
+            pendingAdd.current = true;
+            onNavigate('inventory');
+            return;
+        }
         if (accountProfile) {
             setProfileShortcut({ action });
             return;
@@ -673,8 +685,9 @@ export default function OwnerWorkspace({
                                     aria-label={t('إضافة دواء للمخزون', 'Add medicine to inventory')} title={t('إضافة دواء للمخزون', 'Add medicine to inventory')}>
                                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14m-7-7v14" /></svg>
                                 </button>
-                                {(stockFilters.pharmacy || stockFilters.status) && <button type="button" onClick={() => changeStockFilters(blankStockFilters)}>{t('إزالة عوامل التصفية', 'Clear filters')}</button>}
-                                <div className="owner-reservation-filters owner-stock-filters">
+                                {(stockFilters.pharmacy || stockFilters.status) && <button type="button" className="stock-clear-inline" onClick={() => changeStockFilters(blankStockFilters)}>{t('إزالة عوامل التصفية', 'Clear filters')}</button>}
+                                <ManagementFilters owner language={language} className="owner-reservation-filters owner-stock-filters"
+                                    count={[stockFilters.pharmacy, stockFilters.status].filter(Boolean).length} onClear={() => changeStockFilters(blankStockFilters)}>
                                     <label><span>{t('الصيدلية', 'Pharmacy')}</span><select value={stockFilters.pharmacy} onChange={event => changeStockFilters({ pharmacy: event.target.value })}>
                                         <option value="">{t('كل الصيدليات', 'All pharmacies')}</option>
                                         {pharmacyOptions.filter(pharmacy => !activePharmacy || String(pharmacy.id) === activePharmacy)
@@ -684,7 +697,7 @@ export default function OwnerWorkspace({
                                         <option value="">{t('كل الحالات', 'All statuses')}</option>
                                         {Object.entries(inventoryStatuses).map(([id, label]) => <option key={id} value={id}>{label[language]}</option>)}
                                     </select></label>
-                                </div>
+                                </ManagementFilters>
                             </>}
                             {archive && <>
                                 <Suspense fallback={null}><ReservationDateFilter language={language} from={filters.from} to={filters.to} onChange={changeFilters} openRequest={dateRequest} /></Suspense>
@@ -694,7 +707,8 @@ export default function OwnerWorkspace({
                                 setIssuesOnly(!issuesOnly); updateList({ page: 1 });
                                 if (!issuesOnly && current && !stockIssue(current)) select(null);
                             }}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 5h20" /><path d="M6 12h12" /><path d="M9 19h6" /></svg><span>{t('مشاكل المخزون', 'Stock issues')}</span></button>}
-                            {archive && <div className="owner-reservation-filters">
+                            {archive && <ManagementFilters owner language={language} className="owner-reservation-filters"
+                                count={[filters.pharmacy, filters.region, filters.payment, filters.status].filter(Boolean).length} onClear={() => changeFilters({ pharmacy: '', region: '', payment: '', status: '' })}>
                                 <label><span>{t('الصيدلية', 'Pharmacy')}</span><select value={filters.pharmacy} onChange={event => changeFilters({ pharmacy: event.target.value })}>
                                     <option value="">{t('كل الصيدليات', 'All pharmacies')}</option>
                                     {pharmacyOptions.filter(pharmacy => (!filters.region || pharmacy.region === filters.region) &&
@@ -711,7 +725,7 @@ export default function OwnerWorkspace({
                                     {Object.entries(reservationStatuses).filter(([id]) => id !== 'pickupExpired').map(([id, name]) =>
                                         <option key={id} value={id}>{name[language]}</option>)}
                                 </select></label>
-                            </div>}
+                            </ManagementFilters>}
                             {movementItem && <div className="owner-movement-scope">
                                 <button type="button" onClick={() => onNavigate?.('inventory', { medicineId: movementItem.id, expanded: restoreExpanded })}>
                                     {t('العودة للدواء', 'Back to medicine')}

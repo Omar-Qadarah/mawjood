@@ -117,6 +117,7 @@ export default function OwnerLayout({
                     mobileOpen={mobileOpen}
                     onToggleMobile={() => updateMobileOpen(!mobileOpen)}
                     onNavigate={sidebarProps.onNavigate}
+                    onSignOut={() => setSignOutOpen(true)}
                     onShortcut={onShortcut}
                     shortcutState={shortcutState}
                     searchItems={searchItems}

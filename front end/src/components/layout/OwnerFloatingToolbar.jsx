@@ -1,6 +1,8 @@
 import Skeleton from '../Skeleton.jsx';
 import { displayEmail } from '../../displayEmail.js';
 import toolbarStyles from '../../styles/OwnerFloatingToolbar.css?raw';
+import ManagementDock from './ManagementDock';
+import useMobileLayout from '../../customer/useMobileLayout';
 import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
 import { request } from '../../services/laravel.js';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -131,10 +133,11 @@ function HistoryButtons({ locale }) {
 
 export default function OwnerFloatingToolbar({
     language = 'ar', activePage = 'reservations', mobileOpen = false, onToggleMobile, onNavigate,
-    onShortcut, shortcutState = {}, searchItems = [], searchEndpoint, onSearchSelect, sidebarId, toolbarVariant,
+    onSignOut, onShortcut, shortcutState = {}, searchItems = [], searchEndpoint, onSearchSelect, sidebarId, toolbarVariant,
 }) {
     const locale = language === 'en' ? 'en' : 'ar';
     const ui = copy[locale];
+    const mobile = useMobileLayout();
     const admin = toolbarVariant === 'admin';
     const prompt = ui.prompt;
     const storageKey = admin ? 'mawjood.admin.toolbar.v1' : 'mawjood.owner.toolbar.v1';
@@ -184,6 +187,7 @@ export default function OwnerFloatingToolbar({
     const travelY = Math.max(0, size.height - margin * 2);
 
     useEffect(() => {
+        if (mobile) return;
         function measure() {
             if (!layer.current || !bar.current) return;
             const bounds = layer.current.getBoundingClientRect();
@@ -205,7 +209,7 @@ export default function OwnerFloatingToolbar({
             window.removeEventListener('resize', measure);
             window.removeEventListener('scroll', measure);
         };
-    }, []);
+    }, [mobile]);
 
     useEffect(() => {
         try { window.localStorage.setItem(storageKey, JSON.stringify(preferences)); } catch { /* browser storage is optional */ }
@@ -216,7 +220,7 @@ export default function OwnerFloatingToolbar({
     }, [activePage, folded]);
 
     function openSearch() {
-        if (dialog.current.open || !bar.current?.getClientRects().length) return;
+        if (dialog.current.open || (!mobile && !bar.current?.getClientRects().length)) return;
         picker.current.hidePopover();
         setQuery('');
         dialog.current.showModal();
@@ -234,7 +238,7 @@ export default function OwnerFloatingToolbar({
         }
         window.addEventListener('keydown', shortcut);
         return () => window.removeEventListener('keydown', shortcut);
-    }, []);
+    }, [mobile]);
 
     function invoke(id) {
         if (shortcutState[id]?.disabled) return;
@@ -323,6 +327,13 @@ export default function OwnerFloatingToolbar({
     return (
         <div className="owner-toolbar-layer" ref={layer} data-moved={moved} data-mobile-open={mobileOpen} data-page={activePage}>
             <style>{toolbarStyles}</style>
+            {mobile && <ManagementDock key={activePage} {...{ layer, admin, locale, activePage }}
+                navigate={onNavigate} search={openSearch} add={() => onShortcut('addStock')} signOut={onSignOut}
+                shortcuts={run => shortcutIds.filter(id => id !== 'addStock').map(id =>
+                    <button key={id} type="button" disabled={shortcutState[id]?.disabled}
+                        aria-pressed={shortcutState[id]?.pressed} onClick={() => run(() => invoke(id))}>
+                        <span>{icon(actions[id][2])}</span>{label(id)}
+                    </button>)} />}
             <div className="owner-toolbar" role="toolbar" aria-label={ui.shortcuts} ref={bar} data-dragging={dragging}
                 data-folded={folded || undefined} style={moved ? { '--toolbar-x': margin + travelX * position[0] + 'px', '--toolbar-y': margin + travelY * position[1] + 'px' } : undefined}>
                 <button type="button" className="owner-toolbar-grip" ref={grip} disabled={mobileOpen} aria-label={ui.move} title={ui.move}
@@ -337,7 +348,7 @@ export default function OwnerFloatingToolbar({
                 <button type="button" className="owner-toolbar-mobile-menu" hidden={admin ? !sidebarId : !onToggleMobile}
                     aria-expanded={admin ? undefined : mobileOpen} aria-controls={sidebarId} popoverTarget={admin ? sidebarId : undefined}
                     aria-label={ui.sections} onClick={onToggleMobile}>{icon('menu')}</button>
-                <HistoryButtons locale={locale} />
+                {!mobile && <HistoryButtons locale={locale} />}
                 <button type="button" className="owner-toolbar-search" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog" aria-label={ui.search} title={ui.search} onClick={openSearch}>
                     {icon('search')}{!folded && <><span>{ui.search}</span><kbd dir="ltr">Ctrl + K</kbd></>}
                 </button>

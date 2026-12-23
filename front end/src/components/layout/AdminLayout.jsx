@@ -176,7 +176,7 @@ export default function AdminLayout({ accountName, accountAvatar, loginUrl, logo
                     )}
                     {section !== 'dashboard' && <div className="admin-page-toolbar">
                         <OwnerFloatingToolbar key={section} language={language} activePage={'admin-' + section}
-                            toolbarVariant="admin" sidebarId={menuId} onShortcut={runShortcut}
+                            toolbarVariant="admin" onNavigate={navigate} sidebarId={menuId} onShortcut={runShortcut}
                             searchEndpoint="/admin/quick-search" onSearchSelect={item => navigate(item.section, { id: item.id })} />
                     </div>}
                 </Suspense>

@@ -1,0 +1,64 @@
+@media (max-width:730px) {
+    #app :is(.owner-layout,.admin-root) {
+        --dock-space:calc(64px + env(safe-area-inset-bottom));
+        --dock-bg:light-dark(#fff,#000);
+        --dock-edge:light-dark(#dddfda,#373737);
+        --dock-muted:light-dark(#545d57,#c3c3c3);
+        --dock-active:light-dark(#087c45,#69dfab);
+        --dock-highlight:light-dark(#e8f4ec,#103328);
+    }
+    #app .admin-root { box-sizing:border-box; }
+    #app .owner-layout:has(.management-dock) .owner-today-search-row .owner-stock-add { display:none; }
+    #app .owner-layout-frame { min-block-size:calc(100dvh - var(--dock-space)); --owner-content-height:calc(100dvh - var(--dock-space) - 2px); }
+    #app :is(.owner-layout,.admin-root) .owner-toolbar-layer > .owner-toolbar { display:none; }
+    #app :is(.owner-layout,.admin-root):has(.management-dock) { padding-block-end:var(--dock-space); }
+    #app .admin-root :is(.admin-shell, .admin-panel, .admin-review-list, .admin-review-details) {
+        min-block-size:calc(100dvh - var(--dock-space));
+    }
+    @media (min-height:480px) {
+        #app .admin-root .admin-review-list[data-detail="none"] { block-size:calc(100dvh - var(--dock-space)); }
+    }
+    #app .management-dock {
+        position:fixed; inset:auto 0 0; z-index:24; display:grid; grid-template-columns:1fr 1fr 1.22fr 1fr 1fr;
+        background:var(--dock-bg); padding:4px 4px calc(4px + env(safe-area-inset-bottom)); border-top:1px solid var(--dock-edge);
+    }
+    #app .management-dock button {
+        display:grid; justify-items:center; align-content:center; gap:2px;
+        min-height:55px; min-width:0; border:0; padding:0; border-radius:12px; background:transparent;
+        color:var(--dock-muted); font:inherit; font-weight:600; font-size:12px; line-height:1.35; cursor:pointer;
+    }
+    #app .management-dock:lang(en) button { font-size:clamp(10px,2.85vw,12px); }
+    .management-dock span { display:grid; place-items:center; width:46px; height:28px; border-radius:20px; }
+    #app .management-dock svg { inline-size:21px; block-size:21px; }
+    #app .management-dock button[aria-current] { color:var(--dock-active); }
+    .management-dock button:is([aria-current],:active,[aria-expanded=true]) span { background:var(--dock-highlight); }
+    #app .management-dock button:is([data-destination=search],[data-destination=add]) span {
+        width:36px; height:36px; margin-top:-8px; background:#008744; color:white;
+    }
+    #app .management-more { --reference-text:light-dark(#0f1211,#fff); overflow-y:auto; text-align:start; }
+    #app .management-more h3 {
+        font-size:13px; font-weight:600; margin:16px 4px 7px; color:var(--dock-muted);
+    }
+    .management-links { background:var(--dock-bg); border:1px solid var(--dock-edge); border-radius:15px; overflow:hidden; }
+    #app .management-links button:last-child { border:0; }
+    #app .management-links button > span {
+        display:grid; place-items:center; width:30px; height:30px; border-radius:10px;
+        background:var(--dock-highlight); flex:none;
+    }
+    #app .management-links button > span svg { inline-size:18px; block-size:18px; }
+    #app .management-links button > svg { margin-inline-start:auto; color:var(--dock-muted); inline-size:16px; }
+    .management-links:dir(rtl) button > svg { transform:rotate(180deg); }
+    #app .management-more .management-links button[aria-current] { font-weight:700; color:var(--dock-active); }
+    #app .management-more h2 { min-height:48px; }
+    #app .management-more button {
+        display:flex; align-items:center; gap:12px; min-height:48px; width:100%; min-width:0;
+        background:transparent; border:0; border-bottom:1px solid var(--dock-edge); padding:8px;
+        color:inherit; font:inherit; font-size:15px; text-align:start; cursor:pointer;
+    }
+    #app .management-more button:is(:active,[aria-pressed=true],[aria-current]) { background:var(--dock-highlight); border-radius:10px; }
+    #app .management-more svg { inline-size:21px; block-size:21px; color:var(--dock-active); }
+    #app .management-more .management-exit { margin-top:12px; border:0; color:light-dark(#ae2828,#ffaaaa); }
+    #app .management-exit svg { color:inherit; }
+    #app .management-dock button:focus-visible, #app .management-more button:focus-visible { outline:2px solid var(--dock-active); outline-offset:-2px; }
+    html[data-keyboard] #app .management-dock { display:none; }
+}
