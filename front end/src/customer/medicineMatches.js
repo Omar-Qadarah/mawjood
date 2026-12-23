@@ -14,6 +14,18 @@ function close(a, b) {
         || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
 }
 
+const index = new WeakMap();
+
+function lookup(item) {
+    if (!index.has(item)) {
+        const names = [item.en, item.ar].filter(Boolean).map(normalize);
+        const fields = [...names, ...(item.aliases ?? item.generic).filter(Boolean).map(normalize)];
+        const spellings = (item.aliases ? names : fields).flatMap(name => [name, ...name.split(' ')]);
+        index.set(item, { names, fields, spellings });
+    }
+    return index.get(item);
+}
+
 export function medicineMatches(items, text, language) {
     const query = normalize(text);
     if (query.length < 2) return [];
@@ -21,12 +33,10 @@ export function medicineMatches(items, text, language) {
     for (const item of items) {
         const term = item[language] || item.en || item.ar;
         if (!term) continue;
-        const names = [item.en, item.ar].filter(Boolean).map(normalize);
-        const fields = [...names, ...item.generic.filter(Boolean).map(normalize)];
+        const { names, fields, spellings } = lookup(item);
         const rank = names.some(name => name.startsWith(query)) ? 0
             : fields.some(name => name.includes(query)) ? 1
-            : query.length >= 4 && fields.some(name => close(query, name)
-                || name.split(' ').some(word => close(query, word))) ? 2 : -1;
+            : query.length >= 4 && spellings.some(word => close(query, word)) ? 2 : -1;
         if (rank >= 0) results.push({ ...item, term, rank });
     }
     const exact = results.some(row => row.rank < 2);

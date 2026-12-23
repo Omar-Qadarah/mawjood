@@ -1,3 +1,5 @@
+import DirectoryInput from './DirectoryInput';
+import { loadRecent, storeRecent, withSearch, pharmacyKey } from './recentSearches';
 import DirectoryMotion from './DirectoryMotion.jsx';
 import { DirectoryLayout, useDirectoryLayout } from './DirectoryLayout';
 import { Favorites } from './Favorites';
@@ -20,6 +22,14 @@ import './medicine-directory.css';
 import './pharmacy-directory.css';
 
 const defaults = { governorate: '', city: '', search: '', open_now: false, sort: '' };
+
+function preparePharmacy(item, language) {
+    return {
+        ...item,
+        place: cityLabel(item.city, language),
+        aliases: [item.city, item.region, item.address, cityLabel(item.city, 'ar'), regionLabel(item.region, 'ar')],
+    };
+}
 
 export default function PharmacyDirectory({ language, governorate }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
@@ -65,7 +75,13 @@ export default function PharmacyDirectory({ language, governorate }) {
     function submit(event) {
         event.preventDefault();
         event.currentTarget.querySelector('input[type="search"]')?.blur();
-        update({ search: input.trim() });
+        runSearch(input);
+    }
+
+    function runSearch(term) {
+        storeRecent(withSearch(loadRecent(pharmacyKey), term), pharmacyKey);
+        setInput(term);
+        update({ search: term.trim() });
         heading.current?.scrollIntoView({ block: 'start' });
     }
 
@@ -89,7 +105,8 @@ export default function PharmacyDirectory({ language, governorate }) {
                     <form className="directory-hero-search" role="search" onSubmit={submit}>
                         <div className="pharmacy-directory-query">
                             <CustomerIcon name="search" />
-                            <input type="search" enterKeyHint="search" dir={input ? 'auto' : undefined} placeholder={t(searchLabel, 'Name or area')} aria-label={searchLabel} autoComplete="off"
+                            <DirectoryInput pharmacyFilters={filters} preparePharmacy={preparePharmacy} language={language} onPick={runSearch}
+                                type="search" enterKeyHint="search" dir={input ? 'auto' : undefined} placeholder={t(searchLabel, 'Name or area')} aria-label={searchLabel} autoComplete="off"
                                 maxLength={100} value={input} onChange={event => setInput(event.target.value)} />
                         </div>
                         <button type="submit" className="directory-action">{t('بحث', 'Search')}</button>

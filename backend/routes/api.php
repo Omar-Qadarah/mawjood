@@ -53,6 +53,7 @@ use App\Http\Controllers\Api\V1\Pharmacy\PharmacyController;
 use App\Http\Controllers\Api\V1\Pharmacy\OwnerPharmacyPhotoController;
 use App\Http\Controllers\Api\V1\Pharmacy\ReviewPharmacyPhotoController;
 use App\Http\Controllers\Api\V1\Pharmacy\PublicPharmacyStockController;
+use App\Http\Controllers\Api\V1\Pharmacy\PublicPharmacySuggestionsController;
 use App\Http\Controllers\Api\V1\Prescription\CompletePrescriptionStockController;
 use App\Http\Controllers\Api\V1\Prescription\PrescriptionController;
 use App\Http\Controllers\Api\V1\Prescription\ReadPrescriptionController;
@@ -114,6 +115,7 @@ Route::prefix('v1')
         Route::get('customer/home', CustomerHomeController::class)->name('customer.home');
         Route::get('customer/governorates/{code}/photo', GovernoratePhotoController::class)
             ->whereAlphaNumeric('code')->name('customer.governorate-photo');
+        Route::get('pharmacies/suggestions', PublicPharmacySuggestionsController::class)->name('pharmacies.suggestions');
         Route::get('medicines/suggestions', PublicMedicineSuggestionsController::class)->name('medicines.suggestions');
         Route::get('medicines/catalog', PublicMedicineDirectoryController::class)->name('medicines.catalog.index');
         Route::get('medicines/catalog/{medicine}', PublicMedicineDetailsController::class)->whereNumber('medicine')->name('medicines.catalog.show');
