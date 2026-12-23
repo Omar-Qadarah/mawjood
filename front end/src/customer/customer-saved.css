@@ -172,3 +172,25 @@ button.mw-context-action, a.mw-context-action {
 .mw-context-action small { color: var(--reference-muted); }
 .mw-context-action:is(:hover,:focus-visible) { background: var(--reference-accent); border-color: var(--reference-green); }
 .mw-context-panel > button { background: transparent; border-color: transparent; }
+
+@media (max-width: 730px) {
+    .mw-favorites-page {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-content: start;
+    }
+    .mw-favorites-page > :not(h1) { grid-column: 1 / -1; }
+    main.mw-favorites-page h1 { grid-area: 1 / 1; align-self: center; margin: 0; }
+    .mw-favorites-page .mw-favorites-tools { display: contents; }
+    .mw-favorites-tools a:any-link {
+        grid-area: 1 / 2; box-sizing: border-box;
+        align-self: center;
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 6px 10px;
+        font-size: 14px;
+    }
+    .mw-favorites-tools .mw-favorites-toggle { box-sizing: border-box; grid-column: 1 / -1; margin-block: 10px 14px; }
+    .mw-favorites-tools .mw-favorites-toggle button { flex: 1; }
+}
