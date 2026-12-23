@@ -1,5 +1,5 @@
 import { Favorite } from './Favorites';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Icon } from '../admin/ui';
 import { cityLabel } from '../features/pharmacies/pharmacyData.js';
 import { MedicinePackageImage } from './CatalogCard';
@@ -19,9 +19,12 @@ export default function PharmacyCard({ dedicatedSearch, pharmacy, busy, quantity
     const [details, setDetails] = useState(null);
     const dialog = useRef(null);
     const [opened, setOpened] = useState(false);
-    useLayoutEffect(() => {
-        if (opened) dialog.current.showModal();
-    }, [opened]);
+    function showPackages() {
+        onHighlight(null);
+        setDetails(null);
+        setOpened(true);
+        if (!dialog.current.open) dialog.current.showModal();
+    }
     const name = localizedName(pharmacy);
     const from = pharmacy.listings.reduce((lowest, item) => !lowest || Number(item.selling_price) < Number(lowest.selling_price) ? item : lowest, null);
     const multiplePacks = dedicatedSearch && pharmacy.listings.length > 1;
@@ -109,7 +112,7 @@ export default function PharmacyCard({ dedicatedSearch, pharmacy, busy, quantity
             <span className="medicine-meta"><bdi>{cityLabel(pharmacy.city, arabic ? 'ar' : 'en')}</bdi></span>
         </header>
         <button type="button" className="reference-offer-packages" aria-haspopup="dialog"
-            onClick={() => { onHighlight(null); setOpened(true); }}>
+            onClick={showPackages}>
             {multiplePacks && <span className="search-price-prefix">{arabic ? 'ابتداءً من' : 'From'}</span>}
             {from && <strong className="reference-offer-price"><bdi>{new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO', {
                 style: 'currency', currency: from.currency, maximumFractionDigits: 3, minimumFractionDigits: 2,
@@ -119,7 +122,7 @@ export default function PharmacyCard({ dedicatedSearch, pharmacy, busy, quantity
             <span className="sr-only">{from ? words.details : (arabic ? 'التفاصيل' : 'Details')}</span>
         </button>
         <dialog ref={dialog} className="reference-dialog offer-dialog" aria-label={name}
-            onClose={() => { setOpened(false); setDetails(null); }} onClick={event => {
+            onClose={event => { if (!event.currentTarget.open) setOpened(false); }} onClick={event => {
                 if (event.target === event.currentTarget) dialog.current.close();
             }}>
             <div className="offer-dialog-header">
