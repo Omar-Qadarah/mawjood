@@ -1,6 +1,7 @@
 import ManagementSearchInput from '../../components/fields/ManagementSearchInput';
 import ManagementFilters from '../../components/fields/ManagementFilters';
 import { ReviewAge } from '../../components/PortalNotices.jsx';
+import { TablePagination } from '../../components/table/OwnerTable';
 import useRowMotion from '../../components/table/useRowMotion';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
@@ -12,9 +13,8 @@ import { decideReview, loadReview, loadReviews } from './reviewApi.js';
 import { reviewCopy, reviewPharmacy, reviewTypes } from './reviewCopy.js';
 import './reviewRequests.css';
 
-const pageSizes = [10, 20, 50, 100];
 const initialFilters = { status: 'pending', type: '', search: '', page: 1, per_page: 10 };
-const tabs = ['pending', 'decided'];
+const statuses = ['pending', 'decided'];
 
 function useReviewData(key, load) {
     const [result, setResult] = useState(null);
@@ -49,7 +49,6 @@ export default function ReviewRequests({ language, header, governorate, onClearG
     const scrollPosition = useRef(0);
     const searchField = useRef(null);
     const rows = useRef(null);
-    const [pageEntry, setPageEntry] = useState(null);
     const [pagination, setPagination] = useState(null);
 
     useEffect(() => {
@@ -151,19 +150,20 @@ export default function ReviewRequests({ language, header, governorate, onClearG
                         <span>{language === 'ar' ? 'المحافظة' : 'Governorate'} · <bdi>{reviewGovernorates[governorate]?.[language === 'ar' ? 0 : 1] || governorate}</bdi></span>
                         <button type="button" className="admin-outline" onClick={clearFilters}>{language === 'ar' ? 'إزالة عوامل التصفية' : 'Clear filters'}</button>
                     </div>}
-                    <div className="admin-review-tabs" role="group" aria-label={labels.status}>
-                        {tabs.map(status => <button key={status} type="button" disabled={busy} aria-pressed={filters.status === status}
-                            onClick={() => changeFilters({ status })}>
-                            {labels[status]} {list?.data?.status_counts && <b data-pending={status === 'pending' && list.data.status_counts[status] > 0 || undefined}>{digits(list.data.status_counts[status])}</b>}
-                        </button>)}
-                    </div>
                     <div className="admin-review-filters">
                         <label className="admin-review-search"><AdminIcon name="search" />
                             <ManagementSearchInput ref={searchField} language={language} maxLength={120} aria-label={labels.search} placeholder={labels.search} value={search} disabled={busy}
                                 onChange={event => { setSearch(event.target.value); select(null); }} />
                         </label>
                         <ManagementFilters language={language}
-                            count={[filters.type].filter(Boolean).length} onClear={() => changeFilters({ type: '' })}>
+                            count={Number(Boolean(filters.type)) + Number(filters.status !== 'pending')}
+                            onClear={() => changeFilters({ type: '', status: 'pending' })}>
+                            <select aria-label={labels.status} value={filters.status} disabled={busy}
+                                onChange={event => changeFilters({ status: event.target.value })}>
+                                {statuses.map(status => <option key={status} value={status}>
+                                    {labels[status]}{list?.data?.status_counts && ' (' + digits(list.data.status_counts[status]) + ')'}
+                                </option>)}
+                            </select>
                             <select aria-label={labels.type} value={filters.type} disabled={busy} onChange={event => changeFilters({ type: event.target.value })}>
                                 <option value="">{labels.allTypes}</option>
                                 {reviewTypes.map(type => <option key={type} value={type}>{labels[type]}</option>)}
@@ -197,28 +197,9 @@ export default function ReviewRequests({ language, header, governorate, onClearG
                     </div>}
                 </div>
                 </div>
-                {pageMeta && (pageMeta.total > 10 || filters.per_page !== 10) && <nav className="admin-review-pagination" aria-label={labels.pages}>
-                    <label>{labels.size} <select value={filters.per_page} disabled={busy}
-                        onChange={event => changeFilters({ per_page: Number(event.target.value) })}>
-                        {pageSizes.map(size => <option key={size} value={size}>{digits(size)}</option>)}
-                    </select></label>
-                    <div>
-                        <button type="button" className="admin-outline" disabled={busy || filters.page === 1}
-                            onClick={() => changeFilters({ page: filters.page - 1 })}>{labels.previous}</button>
-                        <span dir="ltr"><input type="text" inputMode="numeric" autoComplete="off"
-                            aria-label={labels.page} value={pageEntry ?? digits(filters.page)} disabled={busy || pageMeta.last_page === 1}
-                            onBlur={() => setPageEntry(null)} onChange={event => {
-                                const value = event.target.value;
-                                setPageEntry(value);
-                                const next = Number(value.replace(/[٠-٩۰-۹]/g, digit => String(digit.charCodeAt(0) & 15)));
-                                if (Number.isInteger(next) && next >= 1 && next <= pageMeta.last_page && next !== filters.page) {
-                                    changeFilters({ page: next });
-                                }
-                            }} /> / {digits(pageMeta.last_page)}</span>
-                        <button type="button" className="admin-outline" disabled={busy || filters.page >= pageMeta.last_page}
-                            onClick={() => changeFilters({ page: filters.page + 1 })}>{labels.next}</button>
-                    </div>
-                </nav>}
+                {pageMeta && <TablePagination language={language} label={labels.pages} disabled={busy}
+                    page={filters.page} pages={pageMeta.last_page} size={filters.per_page}
+                    onChange={({ size, page }) => changeFilters(size ? { per_page: size } : { page })} />}
             </main>
             {selected && <ReviewRequestDetails key={selectedId} row={selected} detail={detail} expanded={expanded} labels={labels} language={language}
                 date={date} digits={digits} busy={busy} loading={!request && !detail} error={request?.error && loadError(request.error, 'detailError')}

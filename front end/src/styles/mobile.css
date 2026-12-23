@@ -81,7 +81,7 @@
 
 @media (max-width: 767px) {
     #app :is(.owner-today-mobile-scope select, .owner-today-list-header select, .overview-period,
-        .admin-review-filters select, .admin-review-tabs button, .admin-outline, .today-outline,
+        .admin-review-filters select, .admin-outline, .today-outline,
         .managed-search-row select, .managed-search-row button, .owner-toolbar-results button,
         .owner-today-pagination select, .owner-today-pagination input, .owner-today-pagination button) {
         min-block-size: 44px;

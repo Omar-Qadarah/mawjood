@@ -272,20 +272,20 @@
 :is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-columns button[data-order="0"] > span:last-child { color:var(--muted); }
 :is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-columns button[data-order]:not([data-order="0"]) { color:var(--text); font-weight:650; }
 
-:is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-pagination {
+:is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list,.admin-request-list) .owner-today-pagination {
     display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px 13px; margin-block-start:auto;
     border-block-start:1px solid var(--line); padding:9px var(--section-padding); font-size:12px;
 }
-:is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-pagination :is(label,div,div > span) { display:flex; align-items:center; gap:5px; }
-:is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-pagination :is(button,select,input) {
+:is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list,.admin-request-list) .owner-today-pagination :is(label,div,div > span) { display:flex; align-items:center; gap:5px; }
+:is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list,.admin-request-list) .owner-today-pagination :is(button,select,input) {
     background:var(--surface); color:var(--text); border:1px solid var(--line); border-radius:7px; font:inherit;
     min-block-size:34px; padding:4px 7px;
 }
-:is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-pagination input { inline-size:3em; text-align:center; }
-:is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-pagination button:enabled:hover { background:var(--selection); }
+:is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list,.admin-request-list) .owner-today-pagination input { inline-size:3em; text-align:center; }
+:is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list,.admin-request-list) .owner-today-pagination button:enabled:hover { background:var(--selection); }
 
 @container (width > 1024px) {
-    :is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-columns, :is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-pagination { flex:none; }
+    :is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-columns, :is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list,.admin-request-list) .owner-today-pagination { flex:none; }
     :is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-rows { flex:1 1 auto; overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-gutter:stable; }
     :is(.admin-pharmacy-list,.admin-medicine-list,.admin-insurance-list,.admin-customer-list,.admin-reservation-list,.admin-activity-list) .owner-today-columns { scrollbar-width:thin; scrollbar-gutter:stable; overflow:hidden; }
 }
