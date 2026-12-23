@@ -1,3 +1,4 @@
+import PortalKeys from './PortalKeys.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import OwnerSidebar from './OwnerSidebar.jsx';
 import OwnerSignOutDialog from '../../features/profile/OwnerSignOutDialog.jsx';
@@ -90,6 +91,7 @@ export default function OwnerLayout({
 
     return (
         <div className="owner-layout" dir={locale === 'ar' ? 'rtl' : 'ltr'} lang={locale} data-theme={theme}>
+            <PortalKeys language={locale} navigate={sidebarProps.onNavigate} page={sidebarProps.activePage} />
             <style>{layoutStyles}</style>
             <div className="owner-layout-frame" ref={frameRef}>
                 <OwnerSidebar

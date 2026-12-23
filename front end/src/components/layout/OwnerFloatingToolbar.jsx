@@ -225,7 +225,9 @@ export default function OwnerFloatingToolbar({
 
     useEffect(() => {
         function shortcut(event) {
-            if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k' ||
+            if (event.repeat || event.defaultPrevented || event.altKey || event.shiftKey || event.isComposing ||
+                event.target.closest?.('input, textarea, select, [contenteditable], [role="textbox"]') ||
+                !(event.ctrlKey || event.metaKey) || (event.code !== 'KeyK' && event.key.toLowerCase() !== 'k') ||
                 document.querySelector('dialog[open]')) return;
             event.preventDefault();
             openSearch();
@@ -336,7 +338,7 @@ export default function OwnerFloatingToolbar({
                     aria-expanded={admin ? undefined : mobileOpen} aria-controls={sidebarId} popoverTarget={admin ? sidebarId : undefined}
                     aria-label={ui.sections} onClick={onToggleMobile}>{icon('menu')}</button>
                 <HistoryButtons locale={locale} />
-                <button type="button" className="owner-toolbar-search" aria-label={ui.search} title={ui.search} onClick={openSearch}>
+                <button type="button" className="owner-toolbar-search" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog" aria-label={ui.search} title={ui.search} onClick={openSearch}>
                     {icon('search')}{!folded && <><span>{ui.search}</span><kbd dir="ltr">Ctrl + K</kbd></>}
                 </button>
                 {!folded && shown.length > 0 && <span className="owner-toolbar-divider" aria-hidden="true" />}
@@ -362,6 +364,11 @@ export default function OwnerFloatingToolbar({
             <div className="owner-toolbar-picker" ref={picker} id={pickerId} popover="auto"
                 onToggle={event => setPickerOpen(event.nativeEvent.newState === 'open')}>
                 <strong>{ui.shortcuts}</strong>
+                <button type="button" className="mw-keys-open" aria-haspopup="dialog" onClick={() => {
+                    picker.current.hidePopover();
+                    pickerButton.current.focus();
+                    window.dispatchEvent(new Event('mawjood:shortcuts'));
+                }}>{locale === 'ar' ? 'اختصارات لوحة المفاتيح' : 'Keyboard shortcuts'} <kbd>?</kbd></button>
                 {shortcutIds.map(id => (
                     <label key={id}><input type="checkbox" checked={shown.includes(id)} onChange={event => {
                         const next = event.target.checked ? [...shown, id] : shown.filter(item => item !== id);

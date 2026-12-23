@@ -1,3 +1,4 @@
+import PortalKeys from './PortalKeys.jsx';
 import { useAdminTableNavigation } from '../../api/useAdminResource.js';
 import wipeTheme from '../../themeWipe.js';
 import Skeleton from '../Skeleton.jsx';
@@ -125,6 +126,7 @@ export default function AdminLayout({ accountName, accountAvatar, loginUrl, logo
 
     return (
         <div className="admin-root" data-section={section} lang={language} dir={direction} data-theme={theme}>
+            <PortalKeys language={language} admin navigate={navigate} page={section} />
             <div className="admin-shell">
                 <aside className="admin-rail">
                     <div className="admin-brand"><span className="admin-mark" aria-hidden="true" /><strong>{copy.brand}</strong></div>

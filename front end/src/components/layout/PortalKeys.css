@@ -1,0 +1,21 @@
+.mw-skip,.mw-keys {
+    background: #fff; color: #101714; border: 1px solid #83898766; padding: 1rem;
+    font: inherit; border-radius: 16px;
+}
+[data-theme="dark"] :is(.mw-skip,.mw-keys) { background:#171a19; color:#fff; }
+.mw-skip { position:fixed; inset-inline-start:12px; top:12px; z-index:10000; }
+.mw-skip:not(:focus) { clip-path:inset(100%); pointer-events:none; }
+.mw-keys { margin:auto; box-sizing:border-box; width:min(25rem,94vw); max-height:90dvh; overflow:auto; }
+.mw-keys::backdrop { background:#091a15a8; }
+.mw-keys h2 { font-size:1.2rem; margin:0 0 1rem; }
+.mw-keys :is(button,p) { display:flex; justify-content:space-between; align-items:center; gap:.5rem; flex-wrap:wrap;
+    width:100%; box-sizing:border-box; padding:.65rem; margin:0; font:inherit; font-size:.9rem; color:inherit;
+    background:transparent; border:0; border-radius:8px; min-height:44px; }
+.mw-keys button { cursor:pointer; }
+.mw-keys button:hover { background:#15945921; }
+.mw-keys kbd { border:1px solid #82888480; border-radius:6px; padding:.2rem .4rem; font-size:.8rem; }
+:is(.admin-root,.owner-layout) :is(a,button,select,input,textarea,[tabindex]):focus-visible {
+    outline: 3px solid #008662; outline-offset: 2px; scroll-margin-block: 5rem;
+}
+:is(.admin-root,.owner-layout)[data-theme="dark"] :focus-visible { outline-color:#57dfb2; }
+.owner-toolbar-picker { max-height:75dvh; overflow:auto; }
