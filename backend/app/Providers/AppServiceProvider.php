@@ -2,6 +2,12 @@
 
 namespace App\Providers;
 
+use App\Jobs\SendReservationPush;
+use App\Models\PushSubscription;
+use App\Models\ReservationNotification;
+use App\Support\PushKeys;
+use Illuminate\Auth\Events\Logout;
+use Illuminate\Support\Facades\Event;
 use App\Models\Medicine;
 use App\Models\Pharmacy;
 use App\Models\Reservation;
@@ -32,6 +38,26 @@ class AppServiceProvider extends ServiceProvider
         Medicine::observe(DirectoryImageObserver::class);
         Pharmacy::observe(DirectoryImageObserver::class);
         Reservation::observe(ReservationNotificationObserver::class);
+        ReservationNotification::created(function (ReservationNotification $notice) {
+            if (! PushKeys::read()) {
+                return;
+            }
+            DB::afterCommit(static function () use ($notice) {
+                try {
+                    if (PushSubscription::query()->exists()) {
+                        SendReservationPush::dispatch($notice->id)->onQueue('push');
+                    }
+                } catch (\Throwable $error) {
+                    logger()->warning('Could not schedule reservation push.', ['type' => $error::class]);
+                }
+            });
+        });
+        Event::listen(Logout::class, static function (Logout $event) {
+            if ($event->user && request()->hasSession() && request()->session()->pull('device_push')) {
+                PushSubscription::where('user_id', $event->user->getAuthIdentifier())
+                    ->where('session_hash', hash('sha256', request()->session()->getId()))->delete();
+            }
+        });
 
         RateLimiter::for('smart-search', function (Request $request) {
             $userId = $request->user('sanctum')?->id;
