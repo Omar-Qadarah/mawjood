@@ -339,3 +339,26 @@
 .dashboard-period .owner-reservation-date :is(header,.owner-reservation-calendar-nav) { min-height:0; }
 .dashboard-period .owner-reservation-calendar :is(button,span) { min-width:0; padding-inline:0; }
 .dashboard-period .owner-reservation-date [role=alert] { font-size:12px; }
+
+@media (max-width:730px) {
+    #app :is(.owner-dashboard,.admin-dashboard) .overview-header { margin-block-end:10px; }
+    #app .owner-dashboard .overview-actions .dashboard-period {
+        grid-column:1/-1; display:grid; grid-template-columns:auto minmax(0,1.35fr) minmax(0,1fr);
+        width:100%;
+    }
+    #app .dashboard-period .overview-period { min-width:0; max-width:100%; }
+    #app :is(.owner-dashboard,.admin-dashboard) .overview-board:not([data-editing]) .overview-metric {
+        min-height:0; padding:8px 10px; gap:3px 5px; align-content:center; border-radius:13px;
+    }
+    #app .overview-metric > span { font-size:12px; line-height:1.25; }
+    #app .overview-metric:not(.dashboard-money) strong { font-size:clamp(19px,5.6vw,24px); }
+    #app .overview-panel-head h3 { font-size:15px; line-height:1.35; }
+}
+
+@media (max-width:730px) {
+    #app .overview-metric strong bdi > span[aria-hidden] { font-size:inherit; color:inherit; }
+    #app .overview-panel[data-card="upNext"] { overflow-y:auto; overscroll-behavior:contain; }
+    #app .overview-panel .overview-trend-body { padding:0 10px 8px; }
+    #app .overview-panel .overview-legend { gap:4px 10px; margin-block-end:4px; }
+    #app .overview-panel .overview-panel-head { padding:6px 10px; min-height:48px; }
+}

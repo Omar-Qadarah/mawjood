@@ -44,10 +44,10 @@ export default function AdminDashboard({ header, language, filters, navigate, up
     const [editing, setEditing] = useState(false);
     const [mapRevenue, setMapRevenue] = useState(false);
     const [revision, setRevision] = useState(0);
-    const board = useDashboardLayout(editing, rtl, adminBoard);
-    const { layout } = board;
     const result = useAdminDashboard(region, range, revision);
     const data = result.data;
+    const board = useDashboardLayout(editing, rtl, adminBoard, data?.review_queue?.length);
+    const { layout } = board;
     const unavailable = !data || result.refreshing || Boolean(result.error);
     const displayedRegion = data ? data.scope.governorate : region;
     const monthly = data?.series_granularity === 'month' || group === 'month';

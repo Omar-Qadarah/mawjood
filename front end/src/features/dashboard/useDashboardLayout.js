@@ -16,7 +16,7 @@ function minimumHeight(config, key, type, width) {
     return pie ? (width < 340 ? 370 : 252) : (key === 'activity' ? 242 : 215);
 }
 
-function arrange(config, layout, width, compact) {
+function arrange(config, layout, width, compact, mobile, queueLength) {
     const columns = compact ? 2 : 4;
     const gap = compact ? 8 : 12;
     const step = (width + gap) / columns;
@@ -38,7 +38,14 @@ function arrange(config, layout, width, compact) {
             : key === 'financial' ? (compact ? 350 : pairedHeight)
             : key === 'upNext' ? 338 : key === 'activity' ? 365 : 290);
         const minHeight = minimumHeight(config, key, layout.type[key], w);
-        const h = Math.max(minHeight, Number(saved?.height) > 0 ? Number(saved.height) : natural);
+        let h = Math.max(minHeight, Number(saved?.height) > 0 ? Number(saved.height) : natural);
+        if (mobile && !saved?.height) {
+            if (metric) h = 96;
+            else if (key === 'jordanMap') h = clamp(w + 22, 340, 400);
+            else if (key === 'financial') h = layout.type[key] === 'pie' ? Math.max(290, minHeight) : 290;
+            else if (key === 'upNext') h = queueLength == null ? 220 : clamp(64 + queueLength * 72, 118, 310);
+            else h = Math.max(minHeight, key === 'activity' ? 285 : 265);
+        }
         queued.push({ key, w, h, minimum });
     }
     const packed = packCards(queued, width, gap, layout.slots[columns]);
@@ -74,7 +81,7 @@ function fitResize(start, target, fits) {
     return fitted;
 }
 
-export default function useDashboardLayout(editing, rtl, config = ownerBoard) {
+export default function useDashboardLayout(editing, rtl, config = ownerBoard, queueLength) {
     const board = useRef(null);
     const pointer = useRef(null);
     const [layout, setLayout] = useState(config.read);
@@ -89,15 +96,17 @@ export default function useDashboardLayout(editing, rtl, config = ownerBoard) {
             const container = element.closest(config.container);
             if (!container || !element.isConnected) return;
             const width = entry.contentRect.width;
-            const compact = container.clientWidth < config.compactWidth;
-            setMeasured(current => current.width === width && current.compact === compact ? current : { width, compact });
+            const mobile = window.matchMedia('(max-width: 730px)').matches;
+            const compact = mobile || container.clientWidth < config.compactWidth;
+            setMeasured(current => current.width === width && current.compact === compact && current.mobile === mobile
+                ? current : { width, compact, mobile });
         });
         observer.observe(element);
         return () => observer.disconnect();
     }, [config]);
 
     const width = measured.width || 1;
-    const { packed, gap, columns, step } = arrange(config, layout, width, measured.compact);
+    const { packed, gap, columns, step } = arrange(config, layout, width, measured.compact, measured.mobile, queueLength);
     const height = Math.max(0, ...Object.values(packed).map(card => card.y + card.h), drag ? drag.y + drag.h : 0);
 
     function commit(next) {

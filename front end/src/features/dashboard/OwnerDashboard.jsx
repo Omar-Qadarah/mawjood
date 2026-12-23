@@ -32,8 +32,6 @@ export default function OwnerDashboard({
     const picker = useRef(null);
     const map = useRef(null);
     const pickerTitle = useId();
-    const board = useDashboardLayout(editing, rtl);
-    const { layout } = board;
     const result = useDashboardApi(live, pharmacies, activePharmacy, !sitesLoading && !sitesError, revision + retried, range);
     const availableSites = pharmacies.filter(site => !activePharmacy || String(site.id) === String(activePharmacy));
     const previewRows = useMemo(() => live ? [] : pharmacies.map(site => {
@@ -52,6 +50,8 @@ export default function OwnerDashboard({
     const rows = (live ? result.rows || [] : previewRows).filter(row => availableSites.some(site => String(site.id) === String(row.id)));
     const sitesInRegion = availableSites.filter(site => !region || regionKey(site.region || String(site.id).split('-')[0]) === region);
     const data = dashboardTotals(rows.filter(row => sitesInRegion.some(site => String(site.id) === String(row.id))));
+    const board = useDashboardLayout(editing, rtl, undefined, data.queue.length);
+    const { layout } = board;
     const finance = financialSummary(groupDashboardRows(monthly || from ? data.series : data.series.slice(-Number(period)), range.group));
     const periodLabel = from ? from + ' – ' + to : monthly ? t('جميع الأوقات', 'All time') : period === '7' ? t('آخر ٧ أيام', 'Last 7 days') : t('آخر ١٤ يومًا', 'Last 14 days');
     const periodControl = <DashboardPeriod language={language} value={range} onChange={setRange} preset="14" />;
