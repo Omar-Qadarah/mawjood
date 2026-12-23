@@ -17,7 +17,10 @@ export default function compressedAssets() {
                 if (source.length < 1024) return;
                 const file = join(dir, asset.fileName);
                 const [br, gz] = await Promise.all([
-                    brotli(source, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } }),
+                    brotli(source, { params: {
+                        [constants.BROTLI_PARAM_QUALITY]: 11,
+                        [constants.BROTLI_PARAM_MODE]: constants.BROTLI_MODE_TEXT,
+                    } }),
                     deflate(source, { level: 9 }),
                 ]);
                 if (br.length < source.length) await writeFile(file + '.br', br);

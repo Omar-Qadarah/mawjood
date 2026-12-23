@@ -3,7 +3,6 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import laravel from 'laravel-vite-plugin';
-import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
     envDir: fileURLToPath(new URL('../backend', import.meta.url)),
@@ -16,7 +15,6 @@ export default defineConfig({
             refresh: ['../backend/resources/views/**', '../backend/routes/**'],
         }),
         react(),
-        tailwindcss(),
         compressedAssets(),
     ],
 });
