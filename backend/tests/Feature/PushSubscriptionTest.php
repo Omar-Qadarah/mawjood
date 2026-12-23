@@ -104,10 +104,11 @@ class PushSubscriptionTest extends TestCase
             ]);
             Queue::assertPushed(SendReservationPush::class, 1);
             $notice = ReservationNotification::where('reservation_id', $booking->id)->sole();
+            app()->call([new SendReservationPush(0), 'handle']);
             $history = [];
             $stack = HandlerStack::create(new MockHandler([new Response(201), new Response(410)]));
             $stack->push(Middleware::history($history));
-            (new SendReservationPush($notice->id))->handle(new Client(['handler' => $stack]));
+            (new SendReservationPush($notice->id))->send(new Client(['handler' => $stack]));
             $this->assertCount(2, $history);
             foreach ($history as $delivery) {
                 $this->assertSame('aes128gcm', $delivery['request']->getHeaderLine('Content-Encoding'));

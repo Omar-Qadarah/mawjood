@@ -25,7 +25,12 @@ class SendReservationPush implements ShouldQueue
 
     public function __construct(public int $notificationId) {}
 
-    public function handle(?ClientInterface $transport = null): void
+    public function handle(): void
+    {
+        $this->send(new Client(['timeout' => 5, 'connect_timeout' => 3, 'allow_redirects' => false]));
+    }
+
+    public function send(ClientInterface $transport): void
     {
         $keys = PushKeys::read();
         $notice = ReservationNotification::with('reservation:id,pharmacy_id')->find($this->notificationId);
@@ -52,7 +57,7 @@ class SendReservationPush implements ShouldQueue
                 $sender ??= new WebPush(
                     ['VAPID' => $keys + ['subject' => config('push.subject')]],
                     ['TTL' => 300],
-                    $transport ?? new Client(['timeout' => 5, 'connect_timeout' => 3, 'allow_redirects' => false]),
+                    $transport,
                     logger: new NullLogger(),
                 );
                 $payload = json_encode([
