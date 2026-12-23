@@ -1,3 +1,4 @@
+import { adminLabels as labels } from './portalNavigation';
 import PortalKeys from './PortalKeys.jsx';
 import { useAdminTableNavigation } from '../../api/useAdminResource.js';
 import wipeTheme from '../../themeWipe.js';
@@ -30,25 +31,6 @@ const shortcuts = {
     date: '.owner-reservation-date-trigger',
     profile: '[data-profile-action="edit"]',
     password: '[data-profile-action="password"]',
-};
-
-const labels = {
-    ar: {
-        brand: 'موجود', panel: 'لوحة الإدارة', navigation: 'أقسام لوحة الإدارة', oversight: 'المتابعة', management: 'الإدارة', operations: 'العمليات',
-        dashboard: 'لوحة المعلومات', today: 'جدول المتابعة', requests: 'طلبات المراجعة', pharmacies: 'الصيدليات', medicines: 'الأدوية', insurance: 'شركات التأمين',
-        customers: 'العملاء', reservations: 'الحجوزات', audit: 'سجل النشاط', dark: 'التبديل إلى الوضع الداكن', light: 'التبديل إلى الوضع الفاتح',
-        account: 'مشرف المنصة', accountMenu: 'قائمة الحساب', profile: 'ملفي', logout: 'تسجيل الخروج',
-        confirmLogout: 'هل تريد تسجيل الخروج؟', cancel: 'إلغاء', logoutError: 'تعذّر تسجيل الخروج. حاول مرة أخرى.',
-        pending: 'ستتاح هذه الصفحة عند اكتمال نقلها.',
-    },
-    en: {
-        brand: 'Mawjood', panel: 'Administration', navigation: 'Administration sections', oversight: 'Oversight', management: 'Management', operations: 'Operations',
-        dashboard: 'Dashboard', today: 'Schedule', requests: 'Review requests', pharmacies: 'Pharmacies', medicines: 'Medicines', insurance: 'Insurance companies',
-        customers: 'Customers', reservations: 'Reservations', audit: 'Activity log', dark: 'Switch to dark mode', light: 'Switch to light mode',
-        account: 'Platform administrator', accountMenu: 'Account menu', profile: 'My profile', logout: 'Sign out',
-        confirmLogout: 'Do you want to sign out?', cancel: 'Cancel', logoutError: 'Could not sign out. Try again.',
-        pending: 'This page will be available once it has been migrated.',
-    },
 };
 
 function readLocation(search) {

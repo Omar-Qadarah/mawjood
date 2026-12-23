@@ -1,10 +1,5 @@
+import { adminGroups as groups } from './portalNavigation';
 import AdminIcon from './AdminIcon.jsx';
-
-const groups = {
-    oversight: ['dashboard', 'today', 'requests'],
-    management: ['pharmacies', 'medicines', 'insurance'],
-    operations: ['customers', 'reservations', 'audit'],
-};
 
 export default function AdminNavigation({ labels, section, onNavigate, mobile = false }) {
     function renderItem(item) {
