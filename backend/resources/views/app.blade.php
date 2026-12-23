@@ -6,6 +6,12 @@
     <meta name="csrf-token" content="{{ $data['csrf'] }}">
     <title>{{ $data['title'] }}</title>
     @include('components.favicon')
+    @unless (Vite::isRunningHot())
+        <link rel="manifest" href="/manifest.webmanifest">
+        <link rel="apple-touch-icon" href="/pwa/icon-180.png">
+        <meta name="theme-color" content="#0f1211">
+        <meta name="apple-mobile-web-app-title" content="Mawjood">
+    @endunless
     <script>
         try {
             const preferences = JSON.parse(localStorage.getItem('mawjood.portal.preferences.v1'));

@@ -6,15 +6,9 @@ const password = 'Playwright-test1!';
 const medicine = 'Demo Paracetamol Tablets';
 const photo = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aH1sAAAAASUVORK5CYII=', 'base64');
 
-test.beforeEach(async ({ context, baseURL }) => {
-    const origin = new URL(baseURL).origin;
-    await context.route(/^https?:\/\//, route => {
-        if (new URL(route.request().url()).origin === origin) {
-            return route.continue();
-        }
-        return route.abort();
-    });
-});
+// Keep external traffic off the network without intercepting the service worker's
+// navigation requests. Request interception folds the logout 303 into the final 200.
+test.use({ proxy: { server: 'http://127.0.0.1:1', bypass: '127.0.0.1,localhost' } });
 
 async function signIn(page, role) {
     await page.getByLabel('Email address', { exact: true }).fill('playwright-' + role + '@example.test');

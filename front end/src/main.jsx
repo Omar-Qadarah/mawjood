@@ -1,3 +1,4 @@
+import './pwa/client';
 import { createRoot } from 'react-dom/client';
 import './components/fields/filePicker.css';
 import './styles/mobile.css';

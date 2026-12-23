@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>موجود | Mawjood</title>
+<style>
+:root{color-scheme:light dark}body{margin:0;display:grid;place-items:center;min-height:100dvh;font:1rem/1.65 system-ui;text-align:center;background:#f5f7f5;color:#101512}
+main{max-width:26rem;padding:1.5rem}img{border-radius:24px}h1{font-size:1.45rem}button{font:inherit;font-weight:600;background:#007440;color:white;border:0;border-radius:12px;padding:.65rem 2rem;cursor:pointer}
+@media(prefers-color-scheme:dark){body{background:#101412;color:white}}
+</style></head><body><main><img src="/pwa/icon-192.png" width="76" height="76" alt="Mawjood">
+<h1>أنت غير متصل بالإنترنت</h1><p>تحقّق من اتصالك لعرض التوفّر والأسعار الحالية. لن نرسل أي حجز أو دفعة تلقائيًا.</p>
+<button type="button">إعادة المحاولة</button></main>
+<script>
+if ((new URLSearchParams(location.search).get('lang') || navigator.language).startsWith('en')) {
+    document.documentElement.lang='en';
+    document.documentElement.dir='ltr';
+    document.querySelector('h1').textContent='You’re offline';
+    document.querySelector('p').textContent='Connect to check current prices and availability. No bookings or payments will be submitted automatically.';
+    document.querySelector('button').textContent='Try again';
+}
+document.querySelector('button').onclick=()=>location.reload();
+</script></body></html>
