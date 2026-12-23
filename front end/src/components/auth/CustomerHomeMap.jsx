@@ -3,7 +3,7 @@ import { HeroCamera } from './customerTourCamera';
 import { createTourPainter, projectLatitude, radians } from './customerTourPainter';
 import CustomerTourPin from './CustomerTourPin';
 
-const flight = { duration: 4500, curve: 1.42, easing: t => t * t * (3 - 2 * t), essential: false };
+const flight = { duration: 2970, curve: 1.42, easing: t => t * t * (3 - 2 * t), essential: false };
 
 function cameraTarget(city, pharmacy, scene, panel, card, language) {
     const map = scene.getBoundingClientRect();
