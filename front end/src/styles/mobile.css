@@ -70,16 +70,6 @@
     #app .booking-pages button:is(:first-child, :last-child) { width: calc(50% - 4px); }
 }
 @media (max-width: 650px) {
-    #app .directory-toolbar {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0,1fr));
-        align-items: end;
-        margin-block: 14px;
-    }
-    #app .directory-toolbar label { min-width: 0; }
-    #app .directory-toolbar .directory-check { white-space: normal; justify-content: center; text-align: center; }
-    #app .directory-toolbar > button { grid-column: 1 / -1; margin: 0; }
-    #app .directory-toolbar select { padding-inline: 5px; }
     #app .directory-hero-search { margin-inline: auto; width: 100%; box-sizing: border-box; }
     #app .directory-hero-search .medicine-prescription-link { display: grid; place-items: center; min-height: 44px; }
 }
@@ -140,19 +130,6 @@
 #app .directory-status p + button { margin-block-start: 12px; min-block-size: 44px; }
 
 @media (max-width: 767px) {
-    #app .directory-filter-toggle {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        inline-size: 100%;
-        min-block-size: 46px;
-        margin-block: 14px;
-        font-weight: 600;
-    }
-    #app .directory-filter-toggle svg:last-child { margin-inline-start: auto; }
-    #app .directory-filter-toggle[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
-    #app .directory-toolbar[data-collapsed=true] { display: none; }
-    #app .directory-toolbar[data-collapsed=false] { margin-block-start: 0; }
     #app .directory-toolbar :is(select, .directory-check, button),
     #app :is(.booking-tools select, .customer-booking-button, .prescription-page select,
         .pharmacy-inventory-filters label, .pharmacy-inventory-pager button, .pharmacy-inventory-pager input,

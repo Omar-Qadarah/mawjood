@@ -1,3 +1,7 @@
+import { useRef } from 'react';
+import useMobileLayout from './useMobileLayout';
+import FilterDrawer from './FilterDrawer';
+import CustomerIcon from './CustomerIcon';
 import { places } from '../places';
 import { cityLabel, regionLabel } from '../features/pharmacies/pharmacyData.js';
 import CustomerSearchField from './CustomerSearchField';
@@ -15,11 +19,11 @@ export default function MedicineSearchControls({ words, arabic, input, setInput,
         const governorate = event.target.value;
         updateFilters(governorate ? { governorate, city: '', radius: 'all' } : { governorate, city: '' });
     }
-    return <>
-        <div className="reference-query-form">
-            <CustomerSearchField language={language} rememberSearch={!continuation} scan heroStyle scanHref={prescriptionUrl}
-                id="medicine-query" inputRef={searchInput} value={input} onChange={event => setInput(event.target.value)}
-                onSubmit={submitSearch} onSmartSearch={submitSmartSearch} />
+    const mobile = useMobileLayout();
+    const drawer = useRef(null);
+    const title = t('الفلاتر', 'Filters');
+    const active = Boolean(filters.governorate || filters.city || filters.inStock || filters.open || searchPin || (canSort && filters.sort && filters.sort !== 'recommended'));
+    const areas = <>
             <label className="reference-search-area">{words.governorate}
                 <select value={filters.governorate} onChange={chooseGovernorate}>
                     <option value="">{words.governorates}</option>
@@ -33,9 +37,10 @@ export default function MedicineSearchControls({ words, arabic, input, setInput,
                     {cities.map(city => <option value={city} key={city}>{cityLabel(city, language)}</option>)}
                 </select>
             </label>
-        </div>
+    </>;
+    const options = (
         <div className="reference-explore-options">
-            <CustomerSearchAddress compact onPickOnMap={onPickOnMap} searchPin={searchPin} location={results?.meta.location}
+            <CustomerSearchAddress compact onPickOnMap={onPickOnMap && (() => { drawer.current?.close(); onPickOnMap(); })} searchPin={searchPin} location={results?.meta.location}
                 onPinChange={pin => changeSearchLocation(pin ? 'temporary' : 'clear', pin)}
                 onUseSaved={() => changeSearchLocation('saved')} />
             <label className="reference-search-check"><input type="checkbox" checked={filters.inStock}
@@ -52,6 +57,20 @@ export default function MedicineSearchControls({ words, arabic, input, setInput,
             </label>}
             <button type="button" className="reference-search-reset" onClick={reset}>{t('مسح الفلاتر', 'Clear filters')}</button>
         </div>
+    );
+    return <>
+        <div className="reference-query-form">
+            <CustomerSearchField language={language} rememberSearch={!continuation} scan heroStyle scanHref={prescriptionUrl}
+                id="medicine-query" inputRef={searchInput} value={input} onChange={event => setInput(event.target.value)}
+                onSubmit={submitSearch} onSmartSearch={submitSmartSearch} />
+            {mobile ? <button type="button" className="filter-toggle" aria-label={title} aria-haspopup="dialog"
+                data-active={active || undefined} onClick={() => { delete drawer.current.dataset.closing; drawer.current.showModal(); }}>
+                <CustomerIcon name="controls" />
+            </button> : areas}
+        </div>
+        {mobile ? <FilterDrawer drawer={drawer} title={title} t={t}>
+            {areas}
+            {options}
+        </FilterDrawer> : options}
     </>;
 }
-

@@ -1,6 +1,7 @@
 import DirectoryMotion from './DirectoryMotion.jsx';
 import { DirectoryLayout, useDirectoryLayout } from './DirectoryLayout';
 import { Favorites } from './Favorites';
+import useMobileLayout from './useMobileLayout';
 import DirectoryFilters from './DirectoryFilters.jsx';
 import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
@@ -39,6 +40,7 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
     const layout = useDirectoryLayout();
+    const mobile = useMobileLayout();
     const heading = useRef(null);
 
     useEffect(() => {
@@ -103,6 +105,26 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
 
     const activeCount = Object.values(filters).filter(Boolean).length;
 
+    const fields = <>
+            <label>{t('الشكل الدوائي', 'Dosage form')}<select value={filters.form} onChange={e => filter('form', e.target.value)}>
+                <option value="">{t('جميع الأشكال', 'All forms')}</option>
+                {response?.meta.forms.map(form => <option key={form} value={form}>{medicineForm(form, language)}</option>)}
+            </select></label>
+            <label className="directory-check"><input type="checkbox" checked={filters.dispensing === 'prescription'}
+                onChange={e => filter('dispensing', e.target.checked ? 'prescription' : '')} />
+                {t('يتطلب وصفة', 'Prescription only')}
+            </label>
+            <label className="directory-check"><input type="checkbox" checked={filters.in_stock} onChange={e => filter('in_stock', e.target.checked)} />
+                {t('المتوفر فقط', 'In stock only')}
+            </label>
+            <label>{t('الترتيب', 'Sort')}<select value={filters.sort} onChange={e => filter('sort', e.target.value)}>
+                <option value="">{t('الترتيب الافتراضي', 'Default order')}</option>
+                <option value="asc">{t('الاسم تصاعديًا', 'Name ascending')}</option>
+                <option value="desc">{t('الاسم تنازليًا', 'Name descending')}</option>
+            </select></label>
+            {clearFilters}
+    </>;
+
     return <>
         <section className="directory-page" aria-labelledby="medicine-directory-title">
             <header className="medicine-directory-hero" lang={language}>
@@ -123,26 +145,9 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
                     </form>
                 </div>
             </header>
-            <DirectoryFilters t={t} count={activeCount}>
-                <label>{t('الشكل الدوائي', 'Dosage form')}<select value={filters.form} onChange={e => filter('form', e.target.value)}>
-                    <option value="">{t('جميع الأشكال', 'All forms')}</option>
-                    {response?.meta.forms.map(form => <option key={form} value={form}>{medicineForm(form, language)}</option>)}
-                </select></label>
-                <label className="directory-check"><input type="checkbox" checked={filters.dispensing === 'prescription'}
-                    onChange={e => filter('dispensing', e.target.checked ? 'prescription' : '')} />
-                    {t('يتطلب وصفة', 'Prescription only')}
-                </label>
-                <label className="directory-check"><input type="checkbox" checked={filters.in_stock} onChange={e => filter('in_stock', e.target.checked)} />
-                    {t('المتوفر فقط', 'In stock only')}
-                </label>
-                <label>{t('الترتيب', 'Sort')}<select value={filters.sort} onChange={e => filter('sort', e.target.value)}>
-                    <option value="">{t('الترتيب الافتراضي', 'Default order')}</option>
-                    <option value="asc">{t('الاسم تصاعديًا', 'Name ascending')}</option>
-                    <option value="desc">{t('الاسم تنازليًا', 'Name descending')}</option>
-                </select></label>
-                {clearFilters}
-            </DirectoryFilters>
+            {!mobile && <div className="directory-toolbar">{fields}</div>}
             <div className="directory-result-head" ref={heading}>
+                {mobile && <DirectoryFilters t={t} count={activeCount}>{fields}</DirectoryFilters>}
                 <Favorites language={language} />
                 <DirectoryLayout {...layout} language={language} />
                 <h2>{t('نتائج البحث', 'Search results')}</h2>

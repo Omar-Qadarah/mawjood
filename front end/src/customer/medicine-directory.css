@@ -216,3 +216,29 @@
     .medicine-directory-hero h1 { inset-inline: 5%; }
     .medicine-directory-hero .directory-hero-search { top: 64%; }
 }
+
+@media (max-width:730px) {
+    .directory-page .directory-result-head { margin-block-start:12px; gap:6px; }
+    #app .directory-result-head .directory-filter-toggle {
+        position:relative; display:grid; place-items:center; width:44px; height:44px; padding:0;
+        border-radius:12px; flex:none;
+    }
+    .directory-filter-toggle svg { width:23px; height:23px; }
+    .directory-filter-toggle:has(strong) { background:var(--reference-accent); border-color:#15965e; }
+    .directory-filter-toggle strong {
+        position:absolute; inset-block-start:-6px; inset-inline-end:-5px; padding:2px 4px;
+        border-radius:12px; background:#087746; color:white; font:600 11px/1.35 system-ui;
+    }
+    .directory-result-head .filter-panel .directory-toolbar {
+        display:grid; grid-template-columns:minmax(0,1fr); gap:14px; margin:0;
+    }
+    .filter-panel .directory-toolbar > button { margin:0; }
+    #app .filter-panel .directory-toolbar :is(select, .directory-check) { font-size:16px; min-height:46px; }
+    .filter-panel .directory-toolbar .directory-check { padding-inline:12px; color:var(--reference-text); }
+    .filter-panel .directory-toolbar label { min-width:0; }
+    .filter-panel .directory-toolbar input { width:18px; height:18px; }
+    .directory-result-head > [role=status] { margin-inline-start:auto; }
+}
+@media (max-width:550px) {
+    .directory-result-head > h2 { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+}

@@ -1,0 +1,7 @@
+@media (max-width:730px) {
+    #app .filter-panel > div { display:flex; flex-direction:column; gap:14px; }
+    #app .filter-panel .filter-done {
+        display:block; text-align:center; margin-top:auto;
+        background:#087746; color:white; font-weight:700; min-height:48px; border:0; border-radius:12px; cursor:pointer;
+    }
+}

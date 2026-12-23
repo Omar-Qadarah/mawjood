@@ -41,13 +41,16 @@ for (const lang of ['ar', 'en']) {
             await expect(toolbar.locator('select').first()).toHaveCSS('font-size', '16px');
             const check = toolbar.locator('.directory-check').last();
             await check.tap();
-            await toggle.tap();
+            await page.locator('.filter-panel .filter-done').tap();
+            await expect(toggle).toHaveAttribute('aria-expanded', 'false');
             await expect(toolbar).toBeHidden();
             await expect(toggle).toContainText('(1)');
             await toggle.tap();
             await expect(check.locator('input')).toBeChecked();
             await toolbar.locator('button.directory-secondary').tap();
             await expect(check.locator('input')).not.toBeChecked();
+            await page.locator('.filter-panel .filter-done').tap();
+            await expect(toolbar).toBeHidden();
         }
         await page.setViewportSize({ width: 430, height: 844 });
         await expect(page.locator('.directory-card').first()).toBeVisible();

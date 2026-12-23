@@ -477,3 +477,20 @@ body:has(.pack-picker[open]) { overflow: hidden; }
     .quick-prices a { grid-template-columns: minmax(0,1fr) auto; gap: 0 6px; }
     .quick-prices a span { grid-row: span 2; }
 }
+
+@media (max-width:730px) {
+    #app .reference-search-band .reference-query-form { grid-template-columns:minmax(0,1fr) 44px; align-items:center; gap:5px; }
+    #app .reference-query-form .reference-hero-search { grid-column:1; min-width:0; }
+    .reference-query-form .filter-toggle {
+        display:grid; place-items:center; cursor:pointer; width:44px; height:44px;
+        background:var(--reference-page); color:var(--reference-text); border:1px solid var(--reference-edge); border-radius:12px;
+    }
+    .filter-toggle svg { width:23px; height:23px; }
+    .reference-query-form .filter-toggle[data-active] { border-color:#15965e; background:var(--reference-accent); color:var(--reference-green); }
+    #app .filter-panel .reference-explore-options, #app .filter-panel .medicine-address {
+        display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:0; overflow:visible;
+    }
+    #app .filter-panel .reference-explore-options :is(.reference-search-check,.reference-search-sort,button) {
+        min-height:46px; white-space:normal; justify-content:flex-start; width:100%; margin:0;
+    }
+}

@@ -5,6 +5,7 @@ import { constrainedConnection } from './directoryNetwork';
 import { DirectoryLayout, useDirectoryLayout } from './DirectoryLayout';
 import { Favorites } from './Favorites';
 import { useNavigation } from 'react-router';
+import useMobileLayout from './useMobileLayout';
 import DirectoryFilters from './DirectoryFilters.jsx';
 import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
@@ -51,6 +52,7 @@ export default function PharmacyDirectory({ language, governorate }) {
     const [busy, setBusy] = useState(true);
     const [error, setError] = useState(false);
     const layout = useDirectoryLayout();
+    const mobile = useMobileLayout();
     const heading = useRef(null);
     const destination = useNavigation().location;
     const leaving = Boolean(destination && destination.pathname !== '/pharmacy-directory');
@@ -102,6 +104,33 @@ export default function PharmacyDirectory({ language, governorate }) {
 
     const activeCount = [filters.governorate, filters.city, filters.open_now, filters.sort && filters.sort !== defaultSort].filter(Boolean).length;
 
+    const fields = <>
+            <label>{t('المحافظة', 'Governorate')}
+                <select value={filters.governorate} onChange={event => update({ governorate: event.target.value, city: '' })}>
+                    <option value="">{t('جميع المحافظات', 'All governorates')}</option>
+                    {response?.governorates.map(region => <option key={region} value={region}>{regionLabel(region, language)}</option>)}
+                </select>
+            </label>
+            <label>{t('المدينة', 'City')}
+                <select value={filters.city} disabled={busy} onChange={event => update({ city: event.target.value })}>
+                    <option value="">{t('جميع المدن', 'All cities')}</option>
+                    {response?.cities.map(city => <option key={city} value={city}>{cityLabel(city, language)}</option>)}
+                </select>
+            </label>
+            <label className="directory-check"><input type="checkbox" checked={filters.open_now}
+                onChange={event => update({ open_now: event.target.checked })} />{t('المفتوحة الآن', 'Open now')}</label>
+            <label>{t('الترتيب', 'Sort')}
+                <select value={filters.sort || defaultSort} onChange={event => update({ sort: event.target.value })}>
+                    <option value="open">{t('المفتوحة أولًا', 'Open first')}</option>
+                    <option value="rating">{t('الأعلى تقييمًا', 'Top rated')}</option>
+                    <option value="near">{t('الأقرب إليك', 'Nearest to you')}</option>
+                    <option value="asc">{t('الاسم تصاعديًا', 'Name ascending')}</option>
+                    <option value="desc">{t('الاسم تنازليًا', 'Name descending')}</option>
+                </select>
+            </label>
+            {clearFilters}
+    </>;
+
     return <>
         <main className="directory-page pharmacy-directory-page" aria-labelledby="directory-title">
             <header className="pharmacy-storefront" data-initial-theme={initialTheme} lang={language}>
@@ -119,38 +148,14 @@ export default function PharmacyDirectory({ language, governorate }) {
                     </form>
                 </div>
             </header>
-            <DirectoryFilters t={t} count={activeCount}>
-                <label>{t('المحافظة', 'Governorate')}
-                    <select value={filters.governorate} onChange={event => update({ governorate: event.target.value, city: '' })}>
-                        <option value="">{t('جميع المحافظات', 'All governorates')}</option>
-                        {response?.governorates.map(region => <option key={region} value={region}>{regionLabel(region, language)}</option>)}
-                    </select>
-                </label>
-                <label>{t('المدينة', 'City')}
-                    <select value={filters.city} disabled={busy} onChange={event => update({ city: event.target.value })}>
-                        <option value="">{t('جميع المدن', 'All cities')}</option>
-                        {response?.cities.map(city => <option key={city} value={city}>{cityLabel(city, language)}</option>)}
-                    </select>
-                </label>
-                <label className="directory-check"><input type="checkbox" checked={filters.open_now}
-                    onChange={event => update({ open_now: event.target.checked })} />{t('المفتوحة الآن', 'Open now')}</label>
-                <label>{t('الترتيب', 'Sort')}
-                    <select value={filters.sort || defaultSort} onChange={event => update({ sort: event.target.value })}>
-                        <option value="open">{t('المفتوحة أولًا', 'Open first')}</option>
-                        <option value="rating">{t('الأعلى تقييمًا', 'Top rated')}</option>
-                        <option value="near">{t('الأقرب إليك', 'Nearest to you')}</option>
-                        <option value="asc">{t('الاسم تصاعديًا', 'Name ascending')}</option>
-                        <option value="desc">{t('الاسم تنازليًا', 'Name descending')}</option>
-                    </select>
-                </label>
-                {clearFilters}
-            </DirectoryFilters>
+            {!mobile && <div className="directory-toolbar">{fields}</div>}
             {(filters.sort || defaultSort) === 'near' && <div className="pharmacy-directory-location">
                 <CustomerSearchAddress searchPin={pin} location={response?.location}
                     onPinChange={point => { setPin(point); setIgnoreSaved(true); setPage(1); }}
                     onUseSaved={() => { setPin(null); setIgnoreSaved(false); setPage(1); }} />
             </div>}
             <div className="directory-result-head" ref={heading}>
+                {mobile && <DirectoryFilters t={t} count={activeCount}>{fields}</DirectoryFilters>}
                 <Favorites language={language} />
                 <DirectoryLayout {...layout} language={language} />
                 <h2>{t('نتائج البحث', 'Search results')}</h2>
