@@ -29,7 +29,10 @@ class StripeReservationCheckout
         abort_if($cents === null, 422, 'This total cannot be used in Stripe checkout.');
 
         $payment = DB::transaction(function () use ($reservation, $cents): ReservationSandboxPayment {
+            $buyer = User::query()->lockForUpdate()->findOrFail($reservation->user_id, ['id', 'is_active']);
             $reservation = Reservation::query()->lockForUpdate()->findOrFail($reservation->id);
+            abort_unless($buyer->is_active && $reservation->pharmacy()->searchable()->sharedLock()->first(['id']),
+                409, 'The customer and pharmacy must both be active.');
             abort_unless(StripeReservationSandbox::canStart($reservation), 409, 'Stripe checkout requires a confirmed reservation with at least 31 minutes left.');
             if ($reservation->pickup_payment_method !== 'card') {
                 $reservation->forceFill(['pickup_payment_method' => 'card',

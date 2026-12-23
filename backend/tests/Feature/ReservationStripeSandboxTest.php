@@ -39,6 +39,14 @@ class ReservationStripeSandboxTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_suspended_pharmacy_blocks_new_checkout_before_contacting_stripe(): void
+    {
+        [$customer, $reservation] = $this->fixture();
+        $reservation->pharmacy->forceFill(['status' => 'suspended'])->save();
+        $this->actingAs($customer)->postJson($this->path($reservation))->assertConflict();
+        $this->assertDatabaseCount('reservation_sandbox_payments', 0);
+    }
+
     public function test_checkout_reuses_open_session_and_replaces_expired_unpaid_session(): void
     {
         [$customer, $reservation] = $this->fixture();
@@ -641,7 +649,8 @@ class ReservationStripeSandboxTest extends TestCase
     private function fixture(): array
     {
         $customer = User::factory()->create(['email' => 'stripe-demo@example.test', 'platform_role' => PlatformRole::Customer, 'is_active' => true]);
-        $pharmacy = Pharmacy::create([
+        $pharmacy = Pharmacy::forceCreate([
+            'status' => 'active',
             'name_en' => 'Demo Pharmacy', 'name_ar' => 'صيدلية تجريبية',
             'license_no' => 'ORDINARY-PHARMACY-SANDBOX-TEST', 'address' => 'Fixture address',
             'city' => 'Amman', 'governorate' => 'Amman', 'latitude' => 31.95, 'longitude' => 35.91,
