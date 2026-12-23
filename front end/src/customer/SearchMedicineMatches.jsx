@@ -39,7 +39,7 @@ export default function SearchMedicineMatches({ fetchResults, matches, queryKey,
                 return <button type="button" key={pack.id} className="search-pack-choice" aria-pressed={selected}
                     onClick={() => onPick(selected ? null : pack)}
                     aria-label={[selected ? t('إلغاء اختيار', 'Deselect') : t('عرض صيدليات', 'Show pharmacies for'), name(pack), details].filter(Boolean).join(' · ')}>
-                    <MedicinePackageImage photo={directoryImage(pack.photo_url)} width="70" height="68" decoding="async" />
+                    <MedicinePackageImage maxWidth={96} photo={directoryImage(pack.photo_url)} width="70" height="68" decoding="async" />
                     <span className="search-pack-info">
                         <strong><bdi>{name(pack)}</bdi></strong>
                         {ingredients && <small><bdi>{ingredients}</bdi></small>}
