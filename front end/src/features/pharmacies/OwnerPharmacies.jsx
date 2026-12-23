@@ -1,3 +1,4 @@
+import ManagementSearchInput from '../../components/fields/ManagementSearchInput';
 import ManagementFilters from '../../components/fields/ManagementFilters';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
@@ -129,7 +130,7 @@ export default function OwnerPharmacies({ language, theme, pharmacyId, onOpen, o
                 : <>
                     <div className="managed-directory-filters">
                         <div className="managed-search-row">
-                            <label><PharmacyIcon name="search" /><input type="search" maxLength={100} value={table.query} aria-label={t('ابحث عن صيدلية','Search pharmacies')}
+                            <label><PharmacyIcon name="search" /><ManagementSearchInput language={language} maxLength={100} value={table.query} aria-label={t('ابحث عن صيدلية','Search pharmacies')}
                                 placeholder={t('ابحث عن صيدلية','Search pharmacies')} onChange={event => setTable(value => ({ ...value, query:event.target.value, page:1 }))} /></label>
                             <ManagementFilters owner language={language}
                                 count={[status].filter(Boolean).length} onClear={() => { setStatus(''); setTable(value => ({ ...value, page: 1 })); }}>

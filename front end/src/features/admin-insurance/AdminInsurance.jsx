@@ -1,3 +1,4 @@
+import ManagementSearchInput from '../../components/fields/ManagementSearchInput';
 import ManagementFilters from '../../components/fields/ManagementFilters';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
@@ -134,7 +135,7 @@ export default function AdminInsurance({ language, header, filters, updateFilter
                 {header}
                 <div className="admin-review-filters admin-insurance-filters">
                     <label className="admin-review-search"><AdminIcon name="search" />
-                        <input type="search" value={search} maxLength={120} aria-label={t('ابحث باسم شركة التأمين', 'Search by insurance company')}
+                        <ManagementSearchInput language={language} value={search} maxLength={120} aria-label={t('ابحث باسم شركة التأمين', 'Search by insurance company')}
                             placeholder={t('ابحث باسم شركة التأمين', 'Search by insurance company')} onChange={event => typeSearch(event.target.value)} />
                     </label>
                     <button type="button" className="admin-outline admin-insurer-save admin-insurance-add"

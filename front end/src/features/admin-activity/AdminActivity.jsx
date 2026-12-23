@@ -1,3 +1,4 @@
+import ManagementSearchInput from '../../components/fields/ManagementSearchInput';
 import ManagementFilters from '../../components/fields/ManagementFilters';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
@@ -117,7 +118,7 @@ export default function AdminActivity({ pending, language, header, filters, upda
                 {header}
                 <div className="admin-review-filters admin-activity-filters">
                     <label className="admin-review-search"><AdminIcon name="search" />
-                        <input ref={searchInput} type="search" value={search} maxLength={150}
+                        <ManagementSearchInput ref={searchInput} language={language} value={search} maxLength={150}
                             aria-label={t('ابحث بالإجراء أو السجل أو اسم المنفّذ', 'Search by action, record or actor')}
                             placeholder={t('ابحث بالإجراء أو السجل أو اسم المنفّذ', 'Search by action, record or actor')}
                             onChange={event => typeSearch(event.target.value)} />

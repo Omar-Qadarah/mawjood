@@ -1,3 +1,4 @@
+import ManagementSearchInput from '../../components/fields/ManagementSearchInput';
 import ManagementFilters from '../../components/fields/ManagementFilters';
 import { DeadlineNotice } from '../../components/PortalNotices.jsx';
 import Toast from '../../components/Toast.jsx';
@@ -169,7 +170,7 @@ export default function AdminReservations({ language, header, filters, updateFil
                 </ReservationWeek>}
                 <div className="admin-review-filters admin-reservation-filters">
                     <label className="admin-review-search"><AdminIcon name="search" />
-                        <input ref={searchInput} type="search" value={search} maxLength={150}
+                        <ManagementSearchInput ref={searchInput} language={language} value={search} maxLength={150}
                             aria-label={bookers ? t('ابحث في العملاء والحجوزات', 'Search customers and reservations') : t('ابحث برقم الحجز أو اسم الصيدلية', 'Search by reservation number or pharmacy')}
                             placeholder={bookers ? t('ابحث باسم العميل أو رقم الحجز أو الصيدلية', 'Search by customer, reservation or pharmacy')
                                 : t('ابحث برقم الحجز أو اسم الصيدلية', 'Search by reservation number or pharmacy')}

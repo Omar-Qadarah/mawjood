@@ -1,3 +1,4 @@
+import ManagementSearchInput from '../../components/fields/ManagementSearchInput';
 import ManagementFilters from '../../components/fields/ManagementFilters';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
@@ -155,7 +156,7 @@ export default function AdminMedicines({ pending, language, header, filters, upd
                 {header}
                 <div className="admin-review-filters admin-medicine-filters">
                     <div className="admin-review-search"><AdminIcon name="search" />
-                        <input type="search" maxLength={150} value={search} aria-label={t('ابحث عن دواء', 'Search medicines')}
+                        <ManagementSearchInput language={language} maxLength={150} value={search} aria-label={t('ابحث عن دواء', 'Search medicines')}
                             placeholder={t('ابحث باسم الدواء أو المادة الفعالة', 'Search by medicine or active ingredient')}
                             onChange={event => typeSearch(event.target.value)} />
                         <SmartMedicineButton language={language} value={search} onResult={typeSearch} />

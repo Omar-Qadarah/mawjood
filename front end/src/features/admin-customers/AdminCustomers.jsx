@@ -1,3 +1,4 @@
+import ManagementSearchInput from '../../components/fields/ManagementSearchInput';
 import ManagementFilters from '../../components/fields/ManagementFilters';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
@@ -134,7 +135,7 @@ export default function AdminCustomers({ language, header, filters, updateFilter
                 {header}
                 <div className="admin-review-filters admin-customer-filters">
                     <label className="admin-review-search"><AdminIcon name="search" />
-                        <input type="search" value={search} maxLength={100} aria-label={t('ابحث بالاسم أو البريد الإلكتروني', 'Search by name or email')}
+                        <ManagementSearchInput language={language} value={search} maxLength={100} aria-label={t('ابحث بالاسم أو البريد الإلكتروني', 'Search by name or email')}
                             placeholder={t('ابحث بالاسم أو البريد الإلكتروني', 'Search by name or email')} onChange={event => typeSearch(event.target.value)} />
                     </label>
                     <button type="button" className="admin-outline admin-customer-save admin-customer-add"

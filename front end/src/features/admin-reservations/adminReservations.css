@@ -79,42 +79,10 @@
 .admin-reservation-list .owner-reservation-calendar button[aria-pressed=true] { background:var(--text); color:var(--surface); }
 .admin-reservation-list .owner-reservation-clear-dates { margin-block-start:7px; }
 
-@media (max-width: 540px) {
-    .admin-reservation-list:is([data-view="reservations"], [data-view="today"]) :is(.admin-reservation-row, .owner-today-columns) {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-        padding-block: 8px;
-        row-gap: 7px;
-    }
-    .admin-reservation-list:not([data-view="bookers"]) :is(.admin-reservation-row, .owner-today-columns) > :nth-child(-n+3) {
-        grid-column: span 2;
-        justify-self: start;
-        text-align: start;
-    }
-    .admin-reservation-list:not([data-view="bookers"]) :is(.admin-reservation-row, .owner-today-columns) > :is(span,button):nth-child(n+4) {
-        grid-column: span 3;
-        justify-self: start;
-        text-align: start;
-    }
-    .admin-reservation-list:not([data-view="bookers"]) .admin-reservation-row > time.portal-notice {
-        justify-self: start;
-        margin-block-start: 0;
-    }
-}
-
 @media (min-width: 851px) {
     /* Keep the scroll surface opaque so Chrome can reuse the painted rows and clocks. */
     .admin-reservation-list .owner-today-rows {
         background: var(--surface);
         will-change: scroll-position;
-    }
-}
-
-@media (max-width:540px) {
-    #app .admin-reservation-list:not([data-view="bookers"]) :is(.owner-today-columns,.admin-reservation-row) {
-        grid-template-columns:1fr 1.1fr 1.25fr .87fr .85fr;
-        gap:4px; padding-inline:7px; align-items:center;
-    }
-    #app .admin-reservation-list:not([data-view="bookers"]) :is(.owner-today-columns,.admin-reservation-row) > :nth-child(n) {
-        grid-column:auto; min-inline-size:0; max-inline-size:100%; overflow-wrap:anywhere;
     }
 }

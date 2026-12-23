@@ -1,3 +1,4 @@
+import ManagementSearchInput from '../fields/ManagementSearchInput';
 import ManagementFilters from '../fields/ManagementFilters';
 import { resumeStock, lastStockItem } from '../../features/inventory/stockInput.js';
 import IncomingReservations from '../../features/reservations/IncomingReservations.jsx';
@@ -676,7 +677,7 @@ export default function OwnerWorkspace({
                         </div>}
                         {!weekly && <div className="owner-today-search-row">
                             <div className="smart-medicine-query"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>
-                                <input type="search" value={movements ? movementQuery : state.query} placeholder={searchLabel}
+                                <ManagementSearchInput language={language} value={movements ? movementQuery : state.query} placeholder={searchLabel}
                                     aria-label={recordView ? searchLabel : t('ابحث برقم الحجز أو الدواء', 'Search by reservation number or medicine')} onChange={event => changeQuery(event.target.value)} />
                                 <SmartMedicineButton language={language} value={movements ? movementQuery : state.query} onResult={changeQuery} />
                             </div>

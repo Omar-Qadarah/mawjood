@@ -1,3 +1,4 @@
+import ManagementSearchInput from '../../components/fields/ManagementSearchInput';
 import ManagementFilters from '../../components/fields/ManagementFilters';
 import { ReviewAge } from '../../components/PortalNotices.jsx';
 import useRowMotion from '../../components/table/useRowMotion';
@@ -142,7 +143,7 @@ export default function ReviewRequests({ language, header, governorate, onClearG
 
     return (
         <>
-            <main className="admin-panel admin-review-list" aria-labelledby="admin-page-title" data-detail={selected ? (expanded ? 'full' : 'split') : 'none'}
+            <main className="admin-panel admin-review-list admin-request-list" aria-labelledby="admin-page-title" data-detail={selected ? (expanded ? 'full' : 'split') : 'none'}
                 inert={Boolean(expanded)} >
                 <header className="admin-header">
                     {header}
@@ -158,7 +159,7 @@ export default function ReviewRequests({ language, header, governorate, onClearG
                     </div>
                     <div className="admin-review-filters">
                         <label className="admin-review-search"><AdminIcon name="search" />
-                            <input ref={searchField} type="search" maxLength={120} aria-label={labels.search} placeholder={labels.search} value={search} disabled={busy}
+                            <ManagementSearchInput ref={searchField} language={language} maxLength={120} aria-label={labels.search} placeholder={labels.search} value={search} disabled={busy}
                                 onChange={event => { setSearch(event.target.value); select(null); }} />
                         </label>
                         <ManagementFilters language={language}
@@ -170,7 +171,7 @@ export default function ReviewRequests({ language, header, governorate, onClearG
                         </ManagementFilters>
                     </div>
                 </header>
-                <div className="admin-review-columns" aria-hidden="true"><span>{labels.request}</span><span>{labels.type}</span><span>{labels.submitted}</span></div>
+                <div className="portal-table-scroll"><div className="admin-review-columns" aria-hidden="true"><span>{labels.request}</span><span className="review-status-heading">{labels.status}</span><span>{labels.type}</span><span>{labels.submitted}</span></div>
                 <div className="admin-review-rows" ref={rows} aria-busy={!list}>
                     {!list && <Skeleton variant="table" label={labels.loading} />}
                     {list?.error && <div className="admin-review-empty">
@@ -181,9 +182,9 @@ export default function ReviewRequests({ language, header, governorate, onClearG
                         <button type="button" className="admin-review-row" key={row.id}
                             ref={element => { if (element) rowButtons.current.set(row.id, element); else rowButtons.current.delete(row.id); }}
                             aria-pressed={selectedId === row.id} disabled={busy} onClick={() => select(row)}>
-                            <span><strong><bdi>{reviewPharmacy(row, language)}</bdi></strong><br />
+                            <span><strong><bdi>{reviewPharmacy(row, language)}</bdi></strong><br /><span className="review-status-group">
                                 <span className="admin-review-badge" data-queue-status data-status={row.status}>{labels[row.status]}</span>
-                                {row.revision_of_id && <span className="admin-review-badge admin-review-resubmitted" data-queue-status>{labels.resubmitted}</span>}
+                                {row.revision_of_id && <span className="admin-review-badge admin-review-resubmitted" data-queue-status>{labels.resubmitted}</span>}</span>
                             </span>
                             <span>{labels[row.type]}</span><time dateTime={row.submitted_at}>{date(row.submitted_at)}
                                 {row.status === 'pending' && <ReviewAge submitted={row.submitted_at} language={language} />}
@@ -194,6 +195,7 @@ export default function ReviewRequests({ language, header, governorate, onClearG
                         <p role="status">{labels.empty}</p>
                         {(search || filters.type) && <button type="button" className="admin-outline" onClick={clearFilters}>{labels.clear}</button>}
                     </div>}
+                </div>
                 </div>
                 {pageMeta && (pageMeta.total > 10 || filters.per_page !== 10) && <nav className="admin-review-pagination" aria-label={labels.pages}>
                     <label>{labels.size} <select value={filters.per_page} disabled={busy}

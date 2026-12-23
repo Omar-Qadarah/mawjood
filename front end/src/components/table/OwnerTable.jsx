@@ -36,7 +36,7 @@ export default function OwnerTable({ language, columns, state, items, renderRow,
     }
 
     return <>
-        <div className="owner-today-columns">
+        <div className="portal-table-scroll"><div className="owner-today-columns">
             {columns.map(([column, label]) => {
                 const order = state.sort === column ? state.order : 0;
                 return <button key={column} type="button" data-column={column} data-order={order}
@@ -49,6 +49,7 @@ export default function OwnerTable({ language, columns, state, items, renderRow,
             role={resultsLabel ? 'region' : undefined} aria-label={resultsLabel} aria-busy={busy || undefined}>
             {rows}
             {!items.length && empty}
+        </div>
         </div>
         <nav className="owner-today-pagination" aria-label={t('صفحات الجدول', 'Table pages')}>
             <label>{t('الصفوف في الصفحة', 'Rows per page')}

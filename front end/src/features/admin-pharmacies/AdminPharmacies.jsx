@@ -1,3 +1,4 @@
+import ManagementSearchInput from '../../components/fields/ManagementSearchInput';
 import ManagementFilters from '../../components/fields/ManagementFilters';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
@@ -150,7 +151,7 @@ export default function AdminPharmacies({ language, theme, header, filters, upda
                 {header}
                 <div className="admin-review-filters admin-pharmacy-filter-bar">
                     <label className="admin-review-search"><AdminIcon name="search" />
-                        <input type="search" maxLength={100} value={search} aria-label={t('ابحث عن صيدلية', 'Search pharmacies')}
+                        <ManagementSearchInput language={language} maxLength={100} value={search} aria-label={t('ابحث عن صيدلية', 'Search pharmacies')}
                             placeholder={t('ابحث عن صيدلية أو رقم ترخيص', 'Search by pharmacy or licence')}
                             onChange={event => {
                                 const value = event.target.value;
