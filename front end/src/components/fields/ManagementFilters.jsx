@@ -1,6 +1,6 @@
 import { Children, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import CustomerIcon from '../../customer/CustomerIcon';
+import FilterTrigger from './FilterTrigger';
 import FilterDrawer from '../../customer/FilterDrawer';
 import useMobileLayout from '../../customer/useMobileLayout';
 import { useDrawerSwipe } from '../../customer/useDrawerSwipe';
@@ -38,11 +38,8 @@ function FilterButton({ owner, language, children, onClear, count }) {
     const [open, setOpen] = useState(false);
     const title = language === 'ar' ? 'الفلاتر' : 'Filters';
     return <>
-        <button ref={trigger} className="management-filter-toggle" type="button" aria-haspopup="dialog"
-            aria-expanded={open} aria-label={count ? title + ' (' + count + ')' : title} onClick={() => setOpen(true)}>
-            <CustomerIcon name="controls" />
-            {count > 0 && <strong>{count}</strong>}
-        </button>
+        <FilterTrigger ref={trigger} className="management-filter-toggle" {...{ title, count, open }}
+            onOpen={() => setOpen(true)} />
         {open && createPortal(
             <MobileFilters owner={owner} language={language} onClear={onClear} onClose={() => setOpen(false)}>{children}</MobileFilters>,
             trigger.current.closest('.owner-layout, .admin-root') ?? document.getElementById('app')

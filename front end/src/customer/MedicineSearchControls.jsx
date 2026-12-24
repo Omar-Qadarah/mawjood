@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import useMobileLayout from './useMobileLayout';
 import FilterDrawer from './FilterDrawer';
-import CustomerIcon from './CustomerIcon';
+import FilterTrigger from '../components/fields/FilterTrigger';
 import { places } from '../places';
 import { cityLabel, regionLabel } from '../features/pharmacies/pharmacyData.js';
 import CustomerSearchField from './CustomerSearchField';
@@ -72,10 +72,7 @@ export default function MedicineSearchControls({ words, arabic, input, setInput,
             <CustomerSearchField language={language} rememberSearch={!continuation} scan heroStyle scanHref={prescriptionUrl}
                 id="medicine-query" inputRef={searchInput} value={input} onChange={event => setInput(event.target.value)}
                 onSubmit={submitSearch} onSmartSearch={submitSmartSearch} />
-            {mobile ? <button type="button" className="filter-toggle" aria-label={title} aria-haspopup="dialog"
-                data-active={active || undefined} onClick={() => { delete drawer.current.dataset.closing; drawer.current.showModal(); }}>
-                <CustomerIcon name="controls" />
-            </button> : areas}
+            {mobile ? <FilterTrigger className="filter-toggle" title={title} drawer={drawer} data-active={active || undefined} /> : areas}
         </div>
         {mobile ? <FilterDrawer drawer={drawer} title={title} t={t}>
             {areas}
