@@ -505,7 +505,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         </div>
         <CustomerHomeFooter language={arabic ? 'ar' : 'en'} searchTarget={'/search?lang=' + (arabic ? 'ar' : 'en') + '#medicine-query'} />
     </Suspense>;
-    if (directory) return <Suspense fallback={<Skeleton variant="detail" label={words.loading} />}>
+    if (directory) return <Suspense fallback={<div className="directory-page" style={{ minHeight: '100vh' }}><Skeleton variant="detail" label={words.loading} /></div>}>
         <MedicineDirectory language={arabic ? 'ar' : 'en'} prescriptionUrl={prescriptionUrl}
             onOpenMedicine={(id, rect) => {
                 imageOrigin.current = rect ? { rect, id, at: performance.now() } : null;

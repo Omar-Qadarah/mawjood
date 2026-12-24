@@ -71,7 +71,15 @@ function page(path, load) {
             currentUrl.pathname === nextUrl.pathname && currentUrl.search !== nextUrl.search && ['/owner', '/admin'].includes(path)
                 ? false : defaultShouldRevalidate,
         lazy: async () => {
-            const { default: Screen } = await load();
+            const screen = load();
+            // Fetch route-specific chunks alongside the shell, before the first render.
+            if (path === '/medicine-directory') {
+                const query = new URLSearchParams(window.location.search);
+                if (!['catalog_item', 'medicine_id', 'search'].some(key => query.get(key))) {
+                    await Promise.all([screen, import('../customer/MedicineDirectory.jsx')]);
+                }
+            }
+            const { default: Screen } = await screen;
             return { Component: () => <Page Screen={Screen} /> };
         },
     };
