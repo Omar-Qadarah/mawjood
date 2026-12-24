@@ -1,4 +1,4 @@
-import CardMedia from './CardMedia';
+import MedicineCardBase from './MedicineCardBase';
 import { memo, useId, useState } from 'react';
 import { MedicinePackageImage } from './CatalogCard';
 import { directoryImage } from './directoryImage';
@@ -17,30 +17,25 @@ function MedicineDirectoryCard({ medicine, language, onOpenMedicine, priority })
     const summary = [...new Set(medicine.ingredients.map(item => item[nameKey] || item.name_en || item.name_ar))];
     if (medicine.dosage_form) summary.push(medicineForm(medicine.dosage_form, language));
 
-    return <article className="directory-card">
-        <CardMedia priority={priority} favorite={{
-            type: 'medicine', id: pack.id, name, language, names: { ar: medicine.name_ar, en: medicine.name_en },
-            detail: [strengthFor(pack), sizeFor(pack)].filter(Boolean).join(' · ')
-        }}>
-            <MedicinePackageImage maxWidth={480} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'low'} photo={directoryImage(pack.photo_url)} decoding="async" />
-        </CardMedia>
-        <div className="directory-card-body">
-            <h3><button className="directory-medicine-name" type="button" onClick={event => {
-                const photo = event.currentTarget.closest('article')?.querySelector('.directory-photo img');
-                onOpenMedicine(pack.id, photo?.complete && photo.naturalWidth ? photo.getBoundingClientRect() : null);
-            }}><bdi>{name}</bdi></button></h3>
-            {summary.length > 0 && <p>{summary.map((line, index) => <span key={line}>{index > 0 && ' · '}<bdi>{line}</bdi></span>)}</p>}
-            <label htmlFor={packField}><span>{arabic ? 'اختر العبوة' : 'Choose a pack'}</span>
-                <span className="mobile-pack-value" aria-hidden={medicine.packs.length > 1}><bdi>{[strengthFor(pack), sizeFor(pack)].filter(Boolean).join(' · ')}</bdi></span>
-                <select id={packField} value={pack.id} onChange={event => setSelectedId(event.target.value)}>
-                    {medicine.packs.map(item => <option value={item.id} key={item.id}>
-                        {[strengthFor(item), sizeFor(item)].filter(Boolean).join(' · ')}
-                    </option>)}
-                </select>
-            </label>
-            <a className="directory-action" href={'/search?' + availability}>{arabic ? 'عرض الصيدليات' : 'Show pharmacies'}</a>
-        </div>
-    </article>;
+    return <MedicineCardBase priority={priority} favorite={{
+        type: 'medicine', id: pack.id, name, language, names: { ar: medicine.name_ar, en: medicine.name_en },
+        detail: [strengthFor(pack), sizeFor(pack)].filter(Boolean).join(' · ')
+    }} media={<MedicinePackageImage maxWidth={480} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'low'} photo={directoryImage(pack.photo_url)} decoding="async" />}>
+        <h3><button className="directory-medicine-name" type="button" onClick={event => {
+            const photo = event.currentTarget.closest('article')?.querySelector('.directory-photo img');
+            onOpenMedicine(pack.id, photo?.complete && photo.naturalWidth ? photo.getBoundingClientRect() : null);
+        }}><bdi>{name}</bdi></button></h3>
+        {summary.length > 0 && <p>{summary.map((line, index) => <span key={line}>{index > 0 && ' · '}<bdi>{line}</bdi></span>)}</p>}
+        <label htmlFor={packField}><span>{arabic ? 'اختر العبوة' : 'Choose a pack'}</span>
+            <span className="mobile-pack-value" aria-hidden={medicine.packs.length > 1}><bdi>{[strengthFor(pack), sizeFor(pack)].filter(Boolean).join(' · ')}</bdi></span>
+            <select id={packField} value={pack.id} onChange={event => setSelectedId(event.target.value)}>
+                {medicine.packs.map(item => <option value={item.id} key={item.id}>
+                    {[strengthFor(item), sizeFor(item)].filter(Boolean).join(' · ')}
+                </option>)}
+            </select>
+        </label>
+        <a className="directory-action" href={'/search?' + availability}>{arabic ? 'عرض الصيدليات' : 'Show pharmacies'}</a>
+    </MedicineCardBase>;
 }
 
 export default memo(MedicineDirectoryCard);

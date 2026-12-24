@@ -3,7 +3,7 @@ import useCardMotion from '../customer/useCardMotion';
 import Skeleton from '../components/Skeleton';
 import { useRef, useState } from 'react';
 import { MedicinePackageImage } from '../customer/CatalogCard';
-import PublicImage from '../customer/PublicImage';
+import PharmacyPhoto from '../customer/PharmacyPhoto';
 import { directoryImage } from '../customer/directoryImage';
 import { cityLabel } from '../features/pharmacies/pharmacyData';
 import CustomerLayout from '../layouts/CustomerLayout';
@@ -11,11 +11,9 @@ import { Favorite, useFavorites, refresh } from '../customer/Favorites';
 import '../customer/booking-theme.css';
 
 function SavedCard({ item, language }) {
-    const [failed, setFailed] = useState(false);
     const drug = item.type === 'medicine';
     const name = item.names?.[language] || item.name;
     const detail = item.city ? cityLabel(item.city, language) : item.detail;
-    const photo = directoryImage(item.photo);
     const href = drug
         ? '/search?' + new URLSearchParams({ lang: language, medicine_id: item.id, search: name, in_stock: 1, radius: 'all' })
         : '/pharmacies/' + item.id + '?lang=' + language;
@@ -23,9 +21,8 @@ function SavedCard({ item, language }) {
     return <article className="mw-favorite-card" data-offer-id={item.id}>
         <a href={href}>
             <div className="mw-favorite-photo" data-kind={item.type}>
-                {drug ? <MedicinePackageImage photo={photo} maxWidth={480} decoding="async" />
-                    : photo && !failed ? <PublicImage src={photo} alt="" loading="lazy" maxWidth={480} onError={() => setFailed(true)} />
-                        : <span className="reference-mark" aria-hidden="true" />}
+                {drug ? <MedicinePackageImage photo={directoryImage(item.photo)} maxWidth={480} decoding="async" />
+                    : <PharmacyPhoto photo={item.photo} />}
             </div>
             <strong><bdi>{name}</bdi></strong>
             {detail && <small><bdi>{detail}</bdi></small>}
