@@ -1,6 +1,6 @@
 # Mawjood | موجود
 
-Mawjood helps people in Jordan find a medicine before making a trip to the pharmacy. Customers can compare prices and availability, reserve several medicines at one pharmacy, and get a pickup code once the pharmacy confirms the order. For card payments, the code appears after payment succeeds.
+Mawjood helps people in Jordan find a medicine before making a trip to the pharmacy. Customers can check medicine availability, reserve several medicines at one pharmacy, and get a pickup code once the pharmacy confirms the order. For card payments, the code appears after payment succeeds.
 
 Mawjood is an Orange Coding Academy Masterpiece project. The site supports Arabic and English, with light and dark themes.
 

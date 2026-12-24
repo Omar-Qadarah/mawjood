@@ -65,7 +65,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         radius: distances.includes(Number(params.get('radius'))) ? Number(params.get('radius')) : defaultFilters.radius,
         inStock: params.get('in_stock') === '1' || (!params.has('in_stock') && params.has('search')),
         sort: params.get('location') === 'none' && params.get('sort') === 'distance' ? 'recommended'
-            : ['price', 'distance', 'rating'].includes(params.get('sort')) ? params.get('sort') : 'recommended',
+            : ['distance', 'rating'].includes(params.get('sort')) ? params.get('sort') : 'recommended',
         open: params.get('open_now') === '1',
     };
     if (initialFilters.governorate || initialFilters.city || params.get('radius') === 'all') initialFilters.radius = 'all';
@@ -92,7 +92,6 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     const [mapOpen, setMapOpen] = useState(false);
     const [mapPharmacyId, setMapPharmacyId] = useState(null);
     const [picking, setPicking] = useState(false);
-    const [comparing, setComparing] = useState(false);
     const [desktop, setDesktop] = useState(() => matchMedia('(min-width: 731px)').matches);
     const [mapDrawFailed, setMapDrawFailed] = useState(false);
     const [mapData, setMapData] = useState(null);
@@ -332,7 +331,6 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         });
 
     function updateFilters(change) {
-        if (change.inStock === false || (change.sort && change.sort !== 'price')) setComparing(false);
         setPage(1);
         setFilters(current => ({ ...current, ...change }));
     }
@@ -553,8 +551,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
             <h1 className="sr-only" id="medicine-results-title">{words.title}</h1>
             <MedicineSearchControls continuation={Boolean(continuation)} {...{ words, arabic, input, setInput, submitSearch, submitSmartSearch, searchInput, prescriptionUrl, filters, results,
                 updateFilters, searchPin, changeSearchLocation }} canSort={!browseMode} reset={resetFilters}
-                compareEnabled={dedicatedSearch && !continuation} {...{ comparing, setComparing }}
-                onPickOnMap={mapFailed ? undefined : pickLocation} />
+                dedicatedSearch={dedicatedSearch} onPickOnMap={mapFailed ? undefined : pickLocation} />
             {error && <Notice error>{error}</Notice>}
         </div>
         <div ref={resultsBodyRef} className={`reference-search-body${besideResults ? ' has-map' : ''}`}>
@@ -584,9 +581,8 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                     <h2 id="medicine-catalog-title">{arabic ? 'الصيدليات' : 'Pharmacies'}</h2>
                     {results && !refreshing && <span className="reference-result-count" role="status">{new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO').format(results.meta.total)} {arabic ? 'نتيجة' : (results.meta.total === 1 ? 'result' : 'results')}</span>}
                 </div>
-                {dedicatedSearch && !continuation && <QuickSearchOptions
-                    {...{ filters, updateFilters, medicineId, matches, page, comparing, setComparing, desktop }}
-                    pharmacies={visiblePharmacies} loading={refreshing || loading}
+                {desktop && dedicatedSearch && !continuation && <QuickSearchOptions
+                    {...{ filters, updateFilters }}
                     hasLocation={Boolean(searchPin || results?.meta.location?.source)}
                     pickLocation={pickLocation} />}
                 {refreshing || (loading && !results) ? <div className={refreshing ? 'search-list-loading' : undefined}><div className="reference-pharmacy-grid offer-placeholders"><Skeleton variant="product" count={4} label={words.loading} /></div></div> : results && <>

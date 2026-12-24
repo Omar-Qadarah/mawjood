@@ -94,7 +94,7 @@ export default function CustomerHomeMedicineShelf({ language, medicines, loading
                 </span>
                 <span className="reference-shelf-body"><strong>{name}</strong>{ingredient && <small>{ingredient}</small>}
                     <span className="reference-shelf-meta">{spec && <span><bdi>{spec}</bdi></span>}
-                        <span>{t('قارن الأسعار', 'Compare prices')}</span></span>
+                        <span>{t('تحقّق من التوفر', 'Check availability')}</span></span>
                 </span>
             </a>;
         })}</div>}

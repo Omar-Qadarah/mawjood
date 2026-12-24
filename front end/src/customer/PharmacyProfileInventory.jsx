@@ -124,8 +124,6 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
             <label>{t('الترتيب', 'Sort')} <select value={filters.sort} onChange={event => filter({ sort: event.target.value })}>
                 <option value="asc">{t('الاسم تصاعديًا', 'Name A–Z')}</option>
                 <option value="desc">{t('الاسم تنازليًا', 'Name Z–A')}</option>
-                <option value="priceAsc">{t('الأقل سعرًا', 'Lowest price')}</option>
-                <option value="priceDesc">{t('الأعلى سعرًا', 'Highest price')}</option>
             </select></label>
             <button type="button" className="pharmacy-profile-secondary" onClick={() => {
                 setInput(''); setCorrected(''); setPageText('1'); setFilters(defaults);

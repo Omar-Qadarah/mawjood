@@ -33,8 +33,8 @@ export default function CustomerHomeHero({ language, city, nextCity, pharmacy, m
                         <span>{t('في أقرب صيدلية إليك', 'at a nearby pharmacy')}</span>
                     </span>
                 </h1>
-                <p><span className="home-wide-hint">{t('ابحث بالاسم أو المادة الفعالة، وقارن الأسعار واحجز دواءك للاستلام.', 'Search by name or active ingredient, compare prices, and reserve your medicine for pickup.')}</span>
-                    <span className="home-phone-hint">{t('قارن الأسعار واحجز دواءك للاستلام', 'Compare prices and reserve for pickup')}</span>
+                <p><span className="home-wide-hint">{t('ابحث بالاسم أو المادة الفعالة واحجز دواءك للاستلام.', 'Search by name or active ingredient and reserve your medicine for pickup.')}</span>
+                    <span className="home-phone-hint">{t('تحقّق من التوفر واحجز دواءك للاستلام', 'Check availability and reserve for pickup')}</span>
                 </p>
             </div>
             <CustomerSearchField language={language} scan heroStyle />

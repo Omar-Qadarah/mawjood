@@ -4,7 +4,7 @@ import { homeMedicineHref, homeMedicineName, homeMedicineSpec } from './customer
 const stages = [
     [['ابحث عن الدواء', 'Search for medicine'], ['دليل الأدوية', 'Medicine directory'], ['الاسم والتركيز والعبوة', 'Name, strength and pack size'],
         ['ابحث عن اسم الدواء أو المادة الفعالة واختر العبوة.', 'Search for a medicine or active ingredient, then choose the pack.']],
-    [['قارن الصيدليات', 'Compare pharmacies'], ['الصيدليات القريبة', 'Nearby pharmacies'], ['التوفر والسعر والمسافة', 'Availability, price and distance'],
+    [['قارن الصيدليات', 'Compare pharmacies'], ['الصيدليات القريبة', 'Nearby pharmacies'], ['التوفر والمسافة', 'Availability and distance'],
         ['قارن الصيدليات التي تعرض العبوة، واختر ما يناسبك.', 'Compare the pharmacies listing the pack and choose one that suits you.']],
     [['استلم حجزك', 'Pick up your reservation'], ['حجز مؤكّد', 'Reservation confirmed'], ['رمز الاستلام ٤٢١٦', 'Pickup code 4216'],
         ['راجع موعد الاستلام وأظهر الرمز للصيدلي.', 'Check the pickup deadline and show the code at the pharmacy.']],
