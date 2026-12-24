@@ -72,10 +72,7 @@ final class GroupedPharmacySearch
         if (! $browsing) {
             $query->withCustomerRating();
         }
-        if (! $browsing && ($filters['sort'] ?? null) === 'price') {
-            $query->withMin(['inventoryItems as lowest_matching_price' => $catalog], 'selling_price')
-                ->reorder('lowest_matching_price')->orderBy('pharmacies.name_en')->orderBy('pharmacies.id');
-        } elseif (! $browsing && $address && ($filters['sort'] ?? null) === 'distance') {
+        if (! $browsing && $address && ($filters['sort'] ?? null) === 'distance') {
             $query->reorder('distance_km')->orderBy('pharmacies.name_en')->orderBy('pharmacies.id');
         } elseif (! $browsing && ($filters['sort'] ?? null) === 'rating') {
             $query->reorder('average_score', 'desc')->orderByDesc('rating_count')->orderBy('pharmacies.name_en')->orderBy('pharmacies.id');
@@ -212,7 +209,7 @@ final class GroupedPharmacySearch
                 Rule::prohibitedIf($request->filled('medicine_id') || $request->boolean('map_only') || ! $request->filled('search'))],
             'matches_per_page' => ['sometimes', 'integer', 'min:1', 'max:200', 'prohibited_unless:matches,only'],
             'matches_page' => ['sometimes', 'integer', 'min:1', 'max:1000000'],
-            'sort' => ['nullable', Rule::in(['price', 'distance', 'rating'])],
+            'sort' => ['nullable', Rule::in(['distance', 'rating'])],
             'latitude' => ['required_with:longitude', 'numeric', 'between:29,33.5'],
             'longitude' => ['required_with:latitude', 'numeric', 'between:34.9,39.4'],
             'no_insurance' => ['sometimes', 'boolean'],

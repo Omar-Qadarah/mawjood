@@ -53,7 +53,7 @@ class FindCompletePrescriptionStockAction
                     ->publicCatalog()->matchingPrescriptionName($searchName)
                     ->when($item['strength'] !== '' && ! $strengthMismatch,
                         fn (Builder $query) => $query->matchingPrescriptionStrength($item['strength'])))
-                ->orderBy('selling_price')->orderBy('id')->get()->groupBy('pharmacy_id');
+                ->orderBy('id')->get()->groupBy('pharmacy_id');
 
             foreach ($packagesByPharmacy as $pharmacyId => $packages) {
                 $candidates[$pharmacyId][$index] = $packages;

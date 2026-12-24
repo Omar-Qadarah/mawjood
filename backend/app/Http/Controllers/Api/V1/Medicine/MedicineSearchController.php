@@ -29,7 +29,7 @@ class MedicineSearchController extends Controller
         $filters = $request->validate([
             'search' => ['required', 'string', 'max:150'],
             'radius' => ['nullable', 'integer', Rule::in([2, 5, 10, 20])],
-            'sort' => ['nullable', Rule::in(['distance', 'price'])],
+            'sort' => ['nullable', Rule::in(['distance'])],
             'insurer_id' => ['nullable', 'integer', Rule::exists('insurance_companies', 'id')->where('is_active', true)],
         ] + ($prescriptionMatch ? ['strength' => ['nullable', 'string', 'max:50']] : []));
         $query = InventoryItem::query()->publicMedicineSearch($filters['search'], today('Asia/Amman')->toDateString())
@@ -66,9 +66,7 @@ class MedicineSearchController extends Controller
             $query->whereHas('pharmacy.acceptedInsurers', fn ($insurers) => $insurers->whereKey($filters['insurer_id']));
         }
 
-        if ($sort === 'price') {
-            $query->reorder('selling_price')->orderBy('id');
-        } elseif ($nearby) {
+        if ($nearby) {
             $query->reorder('distance_km')->orderBy('id');
         }
 

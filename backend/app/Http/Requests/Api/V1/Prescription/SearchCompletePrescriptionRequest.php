@@ -26,7 +26,7 @@ class SearchCompletePrescriptionRequest extends FormRequest
             'exclude_pharmacy_ids.*' => ['required', 'integer', 'min:1', 'distinct'],
             'group_by' => ['sometimes', 'in:pharmacy'],
             'sort' => ['sometimes', 'string', $this->input('group_by') === 'pharmacy'
-                ? 'in:price,distance,rating' : 'in:availability,name_asc,name_desc'],
+                ? 'in:distance,rating' : 'in:availability,name_asc,name_desc'],
             'language' => ['sometimes', 'string', 'in:ar,en'],
             'per_page' => ['sometimes', 'integer', 'in:3,6,9,10,12,18,24'],
             'page' => ['sometimes', 'integer', 'between:1,1000'],

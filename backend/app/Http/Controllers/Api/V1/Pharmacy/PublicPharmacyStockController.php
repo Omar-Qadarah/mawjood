@@ -27,7 +27,7 @@ class PublicPharmacyStockController extends Controller
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', Rule::in([10, 20, 50, 100])],
             'in_stock' => ['sometimes', 'boolean'],
-            'sort' => ['sometimes', Rule::in(['asc', 'desc', 'priceAsc', 'priceDesc'])],
+            'sort' => ['sometimes', Rule::in(['asc', 'desc'])],
             'lang' => ['sometimes', Rule::in(['ar', 'en'])],
             'medicine_id' => ['sometimes', 'integer', 'min:1', Rule::prohibitedIf(! $request->boolean('catalog'))],
         ]);
@@ -55,9 +55,6 @@ class PublicPharmacyStockController extends Controller
             }
             $filterMedicines($catalog);
             $sort = $filters['sort'] ?? 'asc';
-            if (in_array($sort, ['priceAsc', 'priceDesc'], true)) {
-                $catalog->orderBy('pharmacy_selling_price', $sort === 'priceDesc' ? 'desc' : 'asc');
-            }
             $nameColumn = ($filters['lang'] ?? 'en') === 'ar' ? 'name_ar' : 'name_en';
             $page = $catalog->orderBy($nameColumn, $sort === 'desc' ? 'desc' : 'asc')
                 ->orderBy('id')->paginate($filters['per_page'] ?? 12)->withQueryString();

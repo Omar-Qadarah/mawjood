@@ -112,7 +112,8 @@ class PublicMedicineSearchTest extends TestCase
             ->assertJsonPath('data.0.id', $near->id)->assertJsonPath('data.0.distance_km', 0)
             ->assertJsonMissingPath('data.0.latitude');
         $this->getJson($url.'&radius=20&sort=distance')->assertOk()->assertJsonPath('data.0.id', $near->id);
-        $this->getJson($url.'&radius=20&sort=price')->assertOk()->assertJsonPath('data.0.id', $far->id);
+        $this->getJson($url.'&radius=20&sort=price')->assertUnprocessable()->assertJsonValidationErrors('sort');
+        $this->getJson($url.'&group_by=pharmacy&sort=price')->assertUnprocessable()->assertJsonValidationErrors('sort');
         $this->getJson($url.'&radius=3')->assertUnprocessable()->assertJsonValidationErrors('radius');
         $other = User::factory()->create(['is_active' => true, 'platform_role' => PlatformRole::Customer]);
         $other->savedAddress()->create($fields);

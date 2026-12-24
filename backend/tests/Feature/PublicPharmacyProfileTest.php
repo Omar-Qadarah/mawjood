@@ -108,6 +108,9 @@ class PublicPharmacyProfileTest extends TestCase
         $this->getJson($url.'?catalog=1')->assertOk()->assertJsonCount(12, 'data')
             ->assertJsonPath('meta.total', 14)
             ->assertJsonMissingPath('data.0.pharmacy');
+        foreach (['priceAsc', 'priceDesc'] as $sort) {
+            $this->getJson($url.'?catalog=1&sort='.$sort)->assertUnprocessable()->assertJsonValidationErrors('sort');
+        }
         $this->getJson($url.'?catalog=1&page=2')->assertOk()->assertJsonCount(2, 'data');
         $this->getJson($url.'?catalog=1&search=Demo+Ibuprofen+Tablets')->assertOk()
             ->assertJsonCount(0, 'data')->assertJsonPath('meta.total', 0);

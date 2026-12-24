@@ -69,7 +69,9 @@ class CompletePrescriptionStockTest extends TestCase
         $this->postJson(self::ENDPOINT, $grouped)
             ->assertOk()->assertJsonPath('meta.total', 2)->assertJsonPath('data.0.partial', false)
             ->assertJsonPath('data.0.prescription_items.0.quantity', 2)->assertJsonCount(2, 'data.0.prescription_items.0.packages');
-        $this->postJson(self::ENDPOINT, $grouped + ['exclude_pharmacy_ids' => [$pharmacy->id], 'sort' => 'price'])
+        $this->postJson(self::ENDPOINT, $grouped + ['sort' => 'price'])
+            ->assertUnprocessable()->assertJsonValidationErrors('sort');
+        $this->postJson(self::ENDPOINT, $grouped + ['exclude_pharmacy_ids' => [$pharmacy->id], 'sort' => 'rating'])
             ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $partial->id)
             ->assertJsonPath('data.0.partial', true)->assertJsonCount(1, 'map_points')->assertJsonPath('map_points.0.id', $partial->id);
         $this->postJson(self::ENDPOINT, $grouped + ['in_stock' => true, 'exclude_pharmacy_ids' => [$pharmacy->id]])
