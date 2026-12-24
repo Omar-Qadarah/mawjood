@@ -2,7 +2,7 @@ import FilePicker from '../components/fields/FilePicker.jsx';
 import { laravelSettings } from '../services/laravel.js';
 import SmartMedicineButton from './SmartMedicineButton.jsx';
 import { useEffect, useRef, useState } from 'react';
-import { Field, Icon, Notice } from '../admin/ui';
+import { Field, Notice } from '../admin/ui';
 import { readPrescription } from '../services/prescriptions';
 import CustomerDialog from './CustomerDialog.jsx';
 import PrescriptionImageViewport from './PrescriptionImageViewport.jsx';
@@ -55,7 +55,8 @@ function isReadyForSearch(medicine) {
         && Number.isInteger(quantity) && quantity >= 1 && quantity <= maxPackageQuantity;
 }
 
-export default function PrescriptionReview({ busy, initialMedicines, onSearch, onClearResults, onReadAnotherPhoto }) {
+export default function PrescriptionReview({ busy, hasResults, canEdit, initialMedicines, onSearch, onClearResults, onReadAnotherPhoto }) {
+    const [scanSetup, setScanSetup] = useState(false);
     const [image, setImage] = useState(null);
     const [provider, setProvider] = useState('gemini');
     const [consent, setConsent] = useState(false);
@@ -70,7 +71,15 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
     const [showHighlights, setShowHighlights] = useState(true);
     const [confirmReset, setConfirmReset] = useState(false);
     const addedMedicineIndex = useRef(null);
-    const preview = useRef(null);
+    const step = hasResults ? 4 : medicines !== null ? 3 : scanSetup ? 2 : 1;
+    const progress = useRef(null);
+    const previousStep = useRef(step);
+    useEffect(() => {
+        if (previousStep.current === step) return;
+        previousStep.current = step;
+        progress.current.focus({ preventScroll: true });
+        progress.current.scrollIntoView({ block: 'start', behavior: 'instant' });
+    }, [step]);
 
     useEffect(() => {
         if (!image) {
@@ -90,10 +99,9 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
 
     async function read(event) {
         event.preventDefault();
-        if (!image || !consent || reading) return;
+        if (!scanSetup || !image || !consent || reading) return;
         setReading(true);
         setError('');
-        preview.current?.scrollIntoView({ block: 'nearest' });
         try {
             const { data } = await readPrescription(image, provider, consent);
             setStrengthsChecked(false);
@@ -136,9 +144,10 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
     }
 
     const regions = recognized.flatMap(medicine => medicine.regions ?? []);
-    const showPreview = photoUrl || medicines === null;
+    const showPreview = Boolean(photoUrl);
     function reset() {
         setConfirmReset(false);
+        setScanSetup(false);
         setMedicines(null);
         setImage(null);
         setStrengthsChecked(false);
@@ -147,17 +156,35 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
         setError('');
         onReadAnotherPhoto();
     }
-    return <section className={'prescription-review prescription-studio' + (showPreview ? '' : ' prescription-studio-review-only')}>
+    const steps = arabic ? ['الصورة', 'المسح', 'المراجعة', 'الصيدليات'] : ['Photo', 'Scan', 'Review', 'Pharmacies'];
+    return <>
+    <div ref={progress} className="rx-progress" tabIndex={-1} role="group"
+        aria-label={arabic ? 'خطوات قراءة الوصفة' : 'Prescription steps'}>
+        <ol>
+            {steps.map((label, index) => <li key={label} aria-current={step === index + 1 ? 'step' : undefined}
+                data-complete={step > index + 1 || undefined}>
+                <span aria-hidden="true">{step > index + 1 ? '✓' : index + 1}</span>{label}
+            </li>)}
+        </ol>
+        <progress max={steps.length} value={step} aria-label={steps[step - 1]} />
+    </div>
+    {hasResults ? canEdit && <button type="button" className="button secondary rx-back" disabled={busy} onClick={onClearResults}>
+        {arabic ? 'تعديل الأدوية' : 'Edit medicines'}
+    </button> : <section className={'prescription-review prescription-studio' + (showPreview ? '' : ' prescription-studio-review-only')}>
         <div className="panel reservation-panel prescription-scan-controls">
             <Notice error>{error}</Notice>
             {medicines === null ? <>
-                <h2>{words.uploadTitle}</h2>
-                <p>{words.uploadHelp}</p>
+                <h2>{scanSetup ? words.reader : words.uploadTitle}</h2>
+                {!scanSetup && <p>{words.uploadHelp}</p>}
                 <form className="prescription-upload" onSubmit={read}>
+                    <div hidden={scanSetup}>
                     <Field label={words.photo}>
                         <FilePicker arabic={arabic} accept="image/jpeg,image/png,image/webp" required disabled={reading}
-                            onChange={event => { setImage(event.target.files[0] ?? null); setConsent(false); }} />
+                            onChange={event => { setImage(event.target.files[0] ?? null); setConsent(false); setError(''); }} />
                     </Field>
+                    </div>
+                    {!scanSetup ? <button key="next" className="button primary" type="button" disabled={!image}
+                        onClick={() => setScanSetup(true)}>{arabic ? 'التالي' : 'Next'}</button> : <>
                     <Field label={words.reader}>
                         <select value={provider} disabled={reading} onChange={event => selectProvider(event.target.value)}>
                             <option value="gemini">Google Gemini</option>
@@ -170,10 +197,15 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
                         <span>{provider === 'gemini' ? words.geminiConsent : words.localConsent}</span>
                     </label>
                     <button className="button primary" disabled={!image || !consent || reading}>
-                        {words.scan}
+                        {reading ? words.scanning : words.scan}
                     </button>
                     {provider === 'gemini' && error && <button className="button secondary" type="button"
                         onClick={() => selectProvider('ollama')}>{words.tryLocal}</button>}
+                    <button type="button" className="button secondary" disabled={reading}
+                        onClick={() => { setScanSetup(false); setError(''); setConsent(false); }}>
+                        {arabic ? 'العودة للصورة' : 'Back to photo'}
+                    </button>
+                    </>}
                 </form>
             </> : <>
                 <h2>{initialMedicines ? words.review : words.found}</h2>
@@ -254,24 +286,22 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
             </>}
             <a className="text-button" href={arabic ? '/reserve?lang=ar' : '/reserve?lang=en'}>{words.manual}</a>
         </div>
-        {showPreview && <section ref={preview} className="panel prescription-preview" aria-labelledby="prescription-preview-title">
+        {showPreview && <section className="panel prescription-preview" aria-labelledby="prescription-preview-title">
             <header className="prescription-preview-heading">
                 <h2 id="prescription-preview-title">{words.preview}</h2>
                 {regions.length > 0 && <button type="button" className="button secondary"
                     onClick={() => setShowHighlights(current => !current)}>{showHighlights ? words.hide : words.show}</button>}
             </header>
-            {photoUrl ? <PrescriptionImageViewport key={photoUrl} source={photoUrl} regions={regions} showHighlights={showHighlights}
-                reading={reading} language={arabic ? 'ar' : 'en'} photoLabel={words.photo} /> : <div className="prescription-preview-stage">
-                <div className="prescription-preview-placeholder"><Icon name="medicines" size={32} /><p>{words.previewEmpty}</p></div>
-            </div>}
+            <PrescriptionImageViewport key={photoUrl} source={photoUrl} regions={regions} showHighlights={showHighlights}
+                reading={reading} language={arabic ? 'ar' : 'en'} photoLabel={words.photo} />
             {reading && <p role="status" className="prescription-preview-status">{words.scanning}</p>}
-            {recognized.length > 0 && <div className="prescription-transcript">
-                <h3>{words.recognized}</h3>
+            {recognized.length > 0 && <details className="prescription-transcript">
+                <summary>{words.recognized}</summary>
                 <ul>{recognized.map(({ name, strength }, index) => <li key={index}>
                     <bdi>{name}</bdi>{strength && <> · <bdi>{strength}</bdi></>}
                 </li>)}</ul>
                 <p>{regions.length ? words.locations : words.noLocations}</p>
-            </div>}
+            </details>}
         </section>}
         {confirmReset && <CustomerDialog title={arabic ? 'هل تريد بدء مسح جديد؟' : 'Start a new scan?'} onClose={() => setConfirmReset(false)}>
             <p>{arabic ? 'ستُحذف صورة الوصفة وقائمة الأدوية وتعديلاتك عليها.' : 'The prescription image, medicine list and edits will be cleared.'}</p>
@@ -280,5 +310,6 @@ export default function PrescriptionReview({ busy, initialMedicines, onSearch, o
                 <button className="button primary" type="button" onClick={reset}>{arabic ? 'بدء مسح جديد' : 'Start a new scan'}</button>
             </div>
         </CustomerDialog>}
-    </section>;
+    </section>}
+    </>;
 }

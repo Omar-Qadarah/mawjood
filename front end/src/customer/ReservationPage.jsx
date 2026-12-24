@@ -342,7 +342,7 @@ function ReservationPage({ prescriptionPage }) {
                 {prescriptionPage && loadingResume && <Skeleton variant="detail" />}
                 {prescriptionPage && !loadingResume && (!resumeId || continuedFromId) && !(continuedFromId && confirmedSearch) && <div className="prescription-workflow" hidden={Boolean(review)}>
                     <Suspense fallback={<Skeleton variant="detail" />}>
-                        <PrescriptionReview busy={busy} initialMedicines={prescriptionDraft}
+                        <PrescriptionReview busy={busy} canEdit={!cart.length} hasResults={prescriptionMatches !== null} initialMedicines={prescriptionDraft}
                             onSearch={searchReviewedPrescription} onClearResults={clearPrescriptionResults}
                             onReadAnotherPhoto={readAnotherPrescription} />
                         {!review && prescriptionMatches !== null && <PrescriptionPharmacyResults

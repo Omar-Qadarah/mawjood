@@ -140,3 +140,36 @@
     .prescription-studio:not(.prescription-studio-review-only) { grid-template-columns:minmax(0, 1fr); grid-template-areas:"controls" "preview"; }
     .prescription-preview-stage { min-height:13rem; }
 }
+
+.prescription-workflow { min-width:0; }
+.rx-progress {
+    width:min(100%,46rem); margin-inline:auto; scroll-margin-block-start:6rem;
+    display:grid; gap:12px; outline:none; color:var(--reference-text);
+}
+.rx-progress ol { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:0; padding:0; list-style:none; }
+.rx-progress li {
+    display:grid; justify-items:center; align-content:start; text-align:center; gap:6px;
+    color:var(--reference-muted); font-size:clamp(11px,2.7vw,15px); font-weight:550;
+}
+.rx-progress li span {
+    display:grid; place-items:center; border-radius:50%; width:32px; height:32px;
+    background:var(--reference-page); border:1px solid var(--reference-edge); font-size:14px;
+}
+.rx-progress li:is([data-complete],[aria-current]) { color:var(--reference-green); }
+.rx-progress li[data-complete] span { background:var(--reference-accent); }
+.rx-progress [aria-current] span { background:#087746; color:white; border-color:#087746; box-shadow:0 0 0 4px var(--reference-accent); }
+.rx-progress progress { display:block; width:100%; height:5px; appearance:none; border:0; border-radius:8px; overflow:hidden; background:var(--reference-edge); }
+.rx-progress progress::-webkit-progress-bar { background:var(--reference-edge); }
+.rx-progress progress::-webkit-progress-value { background:var(--reference-green); border-radius:8px; }
+.rx-progress progress::-moz-progress-bar { background:var(--reference-green); }
+.rx-back { justify-self:start; }
+.prescription-studio-review-only { width:min(100%,40rem); margin-inline:auto; }
+.prescription-upload > div { min-width:0; }
+.prescription-upload > div[hidden] { display:none; }
+.prescription-transcript summary { cursor:pointer; font-weight:600; }
+.prescription-workflow .prescription-scan-controls { align-content:start; }
+@media (prefers-reduced-motion:no-preference) {
+    .rx-progress progress::-webkit-progress-value { transition:width .25s ease-out; }
+    .prescription-scan-controls h2 { animation:rx-enter .18s ease-out; }
+}
+@keyframes rx-enter { from { opacity:0; transform:translateY(4px); } }
