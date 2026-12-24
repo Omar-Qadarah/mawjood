@@ -39,8 +39,10 @@ export default function PharmacyProfileReviews({ profile, language }) {
             const score = number.format(review.score);
             return <li className="pharmacy-review-entry" key={index}>
                 <div className="pharmacy-review-score">
-                    <span className="pharmacy-review-stars" aria-hidden="true">{'★'.repeat(review.score) + '☆'.repeat(5 - review.score)}</span>
-                    <span>{t(score + ' من ' + number.format(5), score + ' out of ' + number.format(5))}</span>
+                    <span className="pharmacy-review-stars" role="img"
+                        aria-label={t(score + ' من ' + number.format(5), score + ' out of ' + number.format(5))}>
+                        {'★'.repeat(review.score) + '☆'.repeat(5 - review.score)}
+                    </span>
                 </div>
                 <div className="pharmacy-review-meta">
                     <span>{t('استلام مؤكّد', 'Verified pickup')}</span>
