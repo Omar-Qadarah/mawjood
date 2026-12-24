@@ -244,8 +244,7 @@
 .profile-mobile-links [aria-pressed=true] .device-alert-switch { background:#078449; }
 [aria-pressed=true] .device-alert-switch::before { transform:translateX(16px); }
 [aria-pressed=true]:dir(rtl) .device-alert-switch::before { transform:translateX(-16px); }
-[aria-busy=true] .device-alert-switch::before { transform:translateX(8px); }
-[aria-busy=true]:dir(rtl) .device-alert-switch::before { transform:translateX(-8px); }
+.profile-mobile-links button[aria-busy=true] { opacity: .85; }
 @media (prefers-reduced-motion:no-preference) {
     .device-alert-switch::before { transition:transform .2s ease; }
     .device-alert-switch { transition:background-color .2s ease; }

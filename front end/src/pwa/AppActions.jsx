@@ -8,6 +8,7 @@ export default function AppActions({ language, notifications = false, notificati
     const t = (ar, en) => language === 'ar' ? ar : en;
     const [active, setActive] = useState(false);
     const [busy, setBusy] = useState(false);
+    const [changing, setChanging] = useState(false);
     const [hint, setHint] = useState('');
     const push = Boolean(notifications && canPush());
     const path = '/push-subscriptions';
@@ -25,6 +26,7 @@ export default function AppActions({ language, notifications = false, notificati
 
     async function toggle() {
         setBusy(true);
+        setChanging(true);
         setHint('');
         try {
             if (active) {
@@ -43,7 +45,7 @@ export default function AppActions({ language, notifications = false, notificati
             setHint(Notification.permission === 'denied'
                 ? t('اسمح بالإشعارات من إعدادات المتصفح.', 'Allow notifications in your browser settings.')
                 : t('تعذّر تغيير الإشعارات. حاول مجددًا.', 'Could not change notifications. Try again.'));
-        } finally { setBusy(false); }
+        } finally { setChanging(false); setBusy(false); }
     }
     if (notificationsOnly && !push) return null;
     if (!canInstall() && !push && !updateReady() && !hint) return null;
@@ -54,9 +56,9 @@ export default function AppActions({ language, notifications = false, notificati
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
             {t('تثبيت موجود', 'Install Mawjood')}
         </button>}
-        {push && <button type="button" disabled={busy} aria-busy={busy} aria-pressed={active} onClick={toggle}>
-            {notificationIcon?.(active) ?? <span aria-hidden="true">{active ? '✓' : '○'}</span>}
-            {notificationsOnly ? t('إشعارات الجهاز', 'Device alerts') : active ? t('إيقاف إشعارات الجهاز', 'Turn off device alerts') : t('تفعيل إشعارات الجهاز', 'Enable device alerts')}
+        {push && <button type="button" disabled={busy} aria-busy={busy} aria-pressed={changing ? !active : active} onClick={toggle}>
+            {notificationIcon?.(changing ? !active : active) ?? <span aria-hidden="true">{active ? '✓' : '○'}</span>}
+            {changing ? t('جارٍ الحفظ…', 'Saving…') : notificationsOnly ? t('إشعارات الجهاز', 'Device alerts') : active ? t('إيقاف إشعارات الجهاز', 'Turn off device alerts') : t('تفعيل إشعارات الجهاز', 'Enable device alerts')}
             {notificationsOnly && <span className="device-alert-switch" aria-hidden="true" />}
         </button>}
         {!notificationsOnly && updateReady() && <button type="button" onClick={() => {

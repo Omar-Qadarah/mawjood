@@ -33,12 +33,13 @@ export async function currentSubscription() {
     return worker.pushManager.getSubscription();
 }
 export async function enablePush() {
-    if (await Notification.requestPermission() !== 'granted') throw new Error('permission');
+    if (Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') throw new Error('permission');
     const existing = await currentSubscription();
     const key = window.mawjood.settings.pushKey;
     const bytes = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
-    if (existing && existing.options.applicationServerKey &&
-        !bytes.every((value, i) => new Uint8Array(existing.options.applicationServerKey)[i] === value)) {
+    if (existing && existing.options.applicationServerKey) {
+        const current = new Uint8Array(existing.options.applicationServerKey);
+        if (bytes.length === current.length && bytes.every((value, i) => current[i] === value)) return existing;
         await existing.unsubscribe();
     }
     return worker.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:bytes });
