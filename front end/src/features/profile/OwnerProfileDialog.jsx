@@ -1,23 +1,14 @@
+import useModalDialog from '../../components/useModalDialog';
 import dismissDialog from '../../components/dismissDialog';
-import { useEffect, useId, useRef } from 'react';
+import { useId, useRef } from 'react';
 import '../../styles/ownerAccountDialog.css';
 
 export default function OwnerProfileDialog({ title, closeLabel, onClose, busy, children, iconClose = false }) {
-    const dialog = useRef(null);
+    const dialog = useModalDialog('[data-dialog-focus]');
     const dismiss = () => dismissDialog(dialog.current, onClose);
     const outside = useRef(false);
     const headingId = useId();
 
-    useEffect(() => {
-        const node = dialog.current;
-        const opener = document.activeElement;
-        node.showModal();
-        node.querySelector('[data-dialog-focus]')?.focus();
-        return () => {
-            node.close();
-            if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
-        };
-    }, []);
 
     function close(event) {
         event.preventDefault();
