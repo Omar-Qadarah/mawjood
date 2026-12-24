@@ -172,6 +172,8 @@
 .reference-search-pin svg { width: 25px; height: 25px; }
 :root[data-customer-theme=dark] .reference-search-pin { --search-pin-paper: #142019; color: #65e6a0; border-color: #486252; }
 .reference-search-map-frame .medicine-map-cluster { background: #087c45; }
+.reference-search-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.reference-search-actions .reference-mobile-map-toggle { padding-inline: clamp(8px, 3vw, 14px); }
 .reference-mobile-map-toggle { justify-self: start; padding-inline: 14px; cursor: pointer; scroll-margin-block-start: calc(var(--reference-search-header) + 10px); }
 .reference-pack-empty { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--reference-edge); border-radius: 15px; background: var(--reference-page); }
 .reference-pack-empty strong { display: block; margin-block-start: 5px; }
@@ -275,8 +277,6 @@
 }
 .reference-search-results .reference-offer { display: grid; grid-template-columns: minmax(0,1fr); gap: 0; padding: 6px; }
 .reference-offer-media { display: grid; position: relative; overflow: hidden; aspect-ratio: 4/3; border-radius: 10px; background: var(--reference-tray); }
-.reference-offer-media-action { position: absolute; inset: 0; display: block; padding: 0; border: 0; background: transparent; cursor: pointer; }
-.reference-offer-media-action:focus-visible { outline: 2px solid var(--reference-green); outline-offset: -3px; }
 .reference-offer-media .medicine-pharmacy-photo { width: 100%; height: 100%; color: var(--reference-muted); background: transparent; border: 0; border-radius: 0; }
 .reference-offer-media img { position: absolute; inset: 0; object-position: center 56%; transition: transform .3s; }
 .reference-offer-statuses { position: absolute; inset: 7px 7px auto; display: flex; flex-wrap: wrap; gap: 4px; pointer-events: none; }

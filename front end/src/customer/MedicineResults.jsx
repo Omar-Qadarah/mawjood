@@ -90,7 +90,6 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     } : initialFilters);
     const [page, setPage] = useState(1);
     const [mapOpen, setMapOpen] = useState(false);
-    const [mapPharmacyId, setMapPharmacyId] = useState(null);
     const [picking, setPicking] = useState(false);
     const [desktop, setDesktop] = useState(() => matchMedia('(min-width: 731px)').matches);
     const [mapDrawFailed, setMapDrawFailed] = useState(false);
@@ -196,10 +195,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
             return;
         }
         resultsReturn.current = null;
-        const selector = saved.pharmacyId === null ? null
-            : `[data-map-pharmacy="${CSS.escape(String(saved.pharmacyId))}"][data-map-part="${saved.part}"]`;
-        const trigger = selector ? resultsListRef.current?.querySelector(selector) : null;
-        (trigger ?? mapTrigger.current)?.focus({ preventScroll: true });
+        mapTrigger.current?.focus({ preventScroll: true });
         window.scrollTo({ top: saved.top, behavior: 'instant' });
     }, [mapOpen]);
 
@@ -362,7 +358,6 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         setPicking(false);
         setPreferredPack(null);
         setHighlight(null);
-        setMapPharmacyId(null);
         resultsReturn.current = null;
         setMapOpen(false);
         setInput(term);
@@ -390,22 +385,19 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         setIgnoreSavedLocation(true);
     }
 
-    function openMobileMap(pharmacyId = null, part = 'image') {
+    function openMobileMap() {
         if (mapData?.failed) setMapData(null);
-        resultsReturn.current = { top: window.scrollY, pharmacyId, part };
-        setMapPharmacyId(pharmacyId);
+        resultsReturn.current = { top: window.scrollY };
         setMapOpen(true);
     }
 
     function closeMap() {
         setPicking(false);
-        setMapPharmacyId(null);
         setMapOpen(false);
     }
 
     function pickLocation() {
         setPicking(true);
-        setMapPharmacyId(null);
         if (!desktop && !mapOpen) openMobileMap();
     }
 
@@ -445,7 +437,6 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         setMedicineId(pack ? String(pack.id) : null);
         setPage(1);
         setHighlight(null);
-        setMapPharmacyId(null);
     }
 
     const refreshing = dedicatedSearch && !resultsAvailable && !error;
@@ -534,14 +525,18 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         {(mapPoints || noMapMatches || (refreshing && results)) && <Suspense fallback={null}>
             <MedicineSearchMap referenceMode pharmacies={pins} words={words} localizedName={localizedName}
                 onUnavailable={mapUnavailable} highlightRef={mapHighlight}
-                focusedPharmacyId={mapOpen ? mapPharmacyId : null}
-                preferNearest={filters.radius !== 'all' && mapPharmacyId === null && Boolean(results?.meta.location?.source) && ['recommended', 'distance'].includes(filters.sort)}
+                preferNearest={filters.radius !== 'all' && Boolean(results?.meta.location?.source) && ['recommended', 'distance'].includes(filters.sort)}
                 governorate={filters.governorate} city={filters.city}
                 {...{ picking, searchPin }} onChoosePoint={chooseMapCenter} onCancelPoint={closeMap} />
             {!pins.length && !picking && !refreshing && (!noResults || !desktop) && <p className="reference-search-map-message" role="status">{missingPins ? words.unmapped(missingPins) : words.noMapPoints}</p>}
         </Suspense>}
     </>;
 
+    const profileLink = !awaitingSearch && showPharmacyList && returnProfile && !unavailablePack && (
+        <button type="button" className="reference-mobile-map-toggle" onClick={() => showProfile(returnProfile.id, returnProfile.pharmacy)}>
+            {arabic ? 'العودة إلى تفاصيل الدواء' : 'Back to medicine details'}
+        </button>
+    );
     return <><section className="medicine-results reference-search-results" aria-labelledby="medicine-results-title"
         data-dedicated-search={dedicatedSearch || undefined}
         data-empty={dedicatedSearch && !mapVisible && (awaitingSearch || noResults)}
@@ -555,19 +550,20 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
             {error && <Notice error>{error}</Notice>}
         </div>
         <div ref={resultsBodyRef} className={`reference-search-body${besideResults ? ' has-map' : ''}`}>
-            {!desktop && (mapVisible || canShowMap) && <button type="button" className="reference-mobile-map-toggle"
-                ref={mapTrigger} aria-expanded={mapOpen} onClick={mapOpen ? closeMap : () => openMobileMap()}>
-                {mapOpen ? words.backToResults : words.showMap}
-            </button>}
+            {!desktop && (mapVisible || canShowMap || profileLink) && <div className="reference-search-actions">
+                {(mapVisible || canShowMap) && <button type="button" className="reference-mobile-map-toggle"
+                    ref={mapTrigger} aria-expanded={mapOpen} onClick={mapOpen ? closeMap : () => openMobileMap()}>
+                    {mapOpen ? words.backToResults : words.showMap}
+                </button>}
+                {profileLink}
+            </div>}
             {awaitingSearch && showPharmacyList && <div className="reference-search-empty">
                 <RecentViews language={arabic ? 'ar' : 'en'} />
                 <h2>{arabic ? 'ابحث عن دوائك' : 'Find your medicine'}</h2>
                 <p>{arabic ? 'أدخل اسم الدواء أو المادة الفعّالة للعثور على الصيدليات.' : 'Enter a medicine or active ingredient to find pharmacies.'}</p>
             </div>}
             {!awaitingSearch && showPharmacyList && <div ref={resultsListRef} className="medicine-result-list reference-search-list" aria-busy={loading}>
-                {returnProfile && !unavailablePack && <button type="button" className="reference-mobile-map-toggle" onClick={() => showProfile(returnProfile.id, returnProfile.pharmacy)}>
-                    {arabic ? 'العودة إلى تفاصيل الدواء' : 'Back to medicine details'}
-                </button>}
+                {desktop && profileLink}
                 {corrected && <p role="status" className="medicine-smart-correction">
                     {words.didYouMean} <strong><bdi>{search}</bdi></strong>{words.questionMark}
                 </p>}
@@ -610,9 +606,9 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                         <a href={'/medicine-directory?lang=' + (arabic ? 'ar' : 'en')}>{words.catalog}</a>
                     </div>}
                     <div className="reference-pharmacy-grid" ref={gridRef}>
-                        {visiblePharmacies.map(pharmacy => <PharmacyCard dedicatedSearch={dedicatedSearch} key={pharmacy.id} pharmacy={pharmacy} busy={busy}
+                        {visiblePharmacies.map(pharmacy => <PharmacyCard compact={compactGrid} dedicatedSearch={dedicatedSearch} key={pharmacy.id} pharmacy={pharmacy} busy={busy}
                             {...reservationActions(pharmacy)}
-                            onOpenMap={!desktop && !mapFailed && hasMapCoordinates(pharmacy) ? openMobileMap : undefined}
+                            showProfileAction={!desktop}
                             onHighlight={id => { if (desktop && matchMedia('(hover: hover)').matches) setHighlight(id); }} />)}
                     </div>
                 </>}

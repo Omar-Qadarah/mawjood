@@ -36,9 +36,9 @@ function PharmacyDirectoryCard({ pharmacy, language, number, priority }) {
                     {rating}
                 </a>
             </div>
-            <p><bdi>{cityLabel(pharmacy.city, language)}</bdi>{pharmacy.address && <>
+            <p><bdi>{cityLabel(pharmacy.city, language)}</bdi>{pharmacy.address && <span className="pharmacy-directory-address">
                 {' · '}<bdi>{pharmacy.address}</bdi>
-            </>}</p>
+            </span>}</p>
             {pharmacy.distance_km != null && <span className="pharmacy-directory-distance">
                 {number.format(pharmacy.distance_km)} {ar ? 'كم' : 'km'}
             </span>}

@@ -15,7 +15,7 @@ export function pharmacyProfileUrl(value, medicineId) {
     return url.pathname + url.search;
 }
 
-export default function PharmacyCard({ dedicatedSearch, pharmacy, busy, quantityFor, onAdd, onHighlight, onOpenMap, renderPackages }) {
+export default function PharmacyCard({ compact, dedicatedSearch, pharmacy, busy, quantityFor, onAdd, onHighlight, showProfileAction, renderPackages }) {
     const [details, setDetails] = useState(null);
     const dialog = useRef(null);
     const [opened, setOpened] = useState(false);
@@ -29,10 +29,9 @@ export default function PharmacyCard({ dedicatedSearch, pharmacy, busy, quantity
     const from = pharmacy.listings.reduce((lowest, item) => !lowest || Number(item.selling_price) < Number(lowest.selling_price) ? item : lowest, null);
     const multiplePacks = dedicatedSearch && pharmacy.listings.length > 1;
     const profileUrl = pharmacyProfileUrl(pharmacy.profile_url, multiplePacks ? null : from?.medicine.id);
-    const mapLabel = (arabic ? 'عرض على الخريطة' : 'Show on map') + ' · ' + name;
     const number = new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO', { maximumFractionDigits: 1 });
     const actions = <div className="medicine-actions">
-        {onOpenMap && <a className="medicine-icon" href={profileUrl} title={words.pharmacyProfile} aria-label={words.pharmacyProfile}><Icon name="pharmacies" /></a>}
+        {showProfileAction && <a className="medicine-icon" href={profileUrl} title={words.pharmacyProfile} aria-label={words.pharmacyProfile}><Icon name="pharmacies" /></a>}
         <a className="medicine-icon"
             href={pharmacyDirectionsUrl(pharmacy)} target="_blank" rel="noopener noreferrer"
             title={words.directions} aria-label={words.directions}><Icon name="location" /></a>
@@ -87,25 +86,18 @@ export default function PharmacyCard({ dedicatedSearch, pharmacy, busy, quantity
             })}
         </ul>;
     const stocked = pharmacy.listings.some(item => item.available_quantity > 0);
-    const Media = onOpenMap ? 'button' : 'a';
     const title = <bdi>{name}</bdi>;
     return <article className="medicine-pharmacy reference-offer" data-offer-id={pharmacy.id} onPointerEnter={() => onHighlight(pharmacy.id)} onPointerLeave={() => onHighlight(null)}>
         <div className="reference-offer-media">
+            {compact && <Favorite type="pharmacy" id={pharmacy.id} name={name} names={{ ar: pharmacy.name_ar, en: pharmacy.name_en }} language={arabic ? 'ar' : 'en'} />}
             <PharmacyAvatar name={name} photo={directoryImage(pharmacy.photo_url)} key={pharmacy.photo_url} deferPhoto fallback={<span className="reference-mark" />} />
             <span className="reference-offer-statuses">
                 {pharmacy.open_now != null && <span data-positive={pharmacy.open_now || undefined}>{pharmacy.open_now ? words.open : words.closed}</span>}
                 {from && <span className="reference-offer-stock" data-positive={stocked || undefined}>{stocked ? words.available : words.unavailable}</span>}
             </span>
-            <Media className="reference-offer-media-action" {...(onOpenMap ? {
-                type: 'button', 'data-map-pharmacy': pharmacy.id, 'data-map-part': 'image',
-                'aria-label': mapLabel, onClick: () => onOpenMap(pharmacy.id),
-            } : { href: profileUrl, 'aria-label': words.pharmacyProfile + ' · ' + name })} />
         </div>
         <header className="reference-offer-identity">
-            <div><h3>{onOpenMap ? <button type="button" className="medicine-profile-link reference-offer-map-title"
-                title={name} aria-label={mapLabel} data-map-pharmacy={pharmacy.id} data-map-part="title"
-                onClick={() => onOpenMap(pharmacy.id, 'title')}>{title}</button>
-                : <a className="medicine-profile-link" title={name} href={profileUrl}>{title}</a>}</h3>
+            <div><h3><a className="medicine-profile-link" href={profileUrl} title={name}>{title}</a></h3>
                 <span className="reference-offer-rating">{pharmacy.rating_count > 0
                     ? <bdi>★ {number.format(pharmacy.average_score)} ({number.format(pharmacy.rating_count)})</bdi>
                     : (arabic ? 'لا تقييمات' : 'No reviews')}</span></div>

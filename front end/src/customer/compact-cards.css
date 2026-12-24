@@ -36,9 +36,6 @@
     #app .directory-card-body label > span:first-child { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
     #app .directory-card-body label select { position:absolute; inset:0; height:100%; opacity:0; font-size:16px; }
     .directory-card-body label:focus-within { outline:2px solid var(--reference-green); border-radius:9px; }
-    #app .pharmacy-directory-name h3 { flex-basis:100%; font-size:15px; }
-    #app .pharmacy-directory-rating { min-height:44px; padding:2px 6px; }
-    #app .pharmacy-directory-hours { inset-block-start:5px; inset-inline-start:4px; font-size:10px; padding:4px; backdrop-filter:none; }
     #app .mw-favorites-page { font-family:Geist,"IBM Plex Sans Arabic",system-ui,sans-serif; }
     #app .mw-favorite-card a { padding:0 0 6px; }
     #app .mw-favorite-card :is(strong,small) { padding-inline:4px; font-size:14px; margin-top:6px; line-height:1.35; }
@@ -138,8 +135,80 @@
     #app .search-pack-grid .search-pack-mark { position:absolute; inset-inline-end:6px; top:7px; width:15px; height:15px; }
 }
 @media (max-width:359px) {
-    #app .directory-grid .directory-card-body h3, #app .mw-favorite-card strong,
+    #app .mw-favorite-card strong,
     #app .pharmacy-inventory-card-body h3 { padding-inline-end:40px; }
     #app .mw-favorite-card strong { align-self:center; }
     #app .pharmacy-inventory-grid .pharmacy-inventory-card { align-items:start; }
+}
+
+@media (max-width:730px) {
+    #app .directory-grid:not([data-list]), #app .reference-search-results .reference-pharmacy-grid {
+        grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+    #app .directory-grid:not([data-list]) .directory-card {
+        display:grid; grid-template:auto 1fr / minmax(0,1fr); padding:0; gap:0; align-items:stretch; overflow:hidden;
+    }
+    #app .directory-grid:not([data-list]) .directory-card .directory-photo {
+        height:clamp(86px,25vw,146px); min-height:0; border-radius:0;
+    }
+    #app .directory-grid .pharmacy-directory-card .pharmacy-directory-info {
+        display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:3px 4px;
+        min-width:0; padding:7px;
+    }
+    #app .directory-grid:not([data-list]) .directory-card-body { grid-area:2/1; }
+    #app .pharmacy-directory-name { display:contents; }
+    #app .pharmacy-directory-name h3, #app .reference-offer-identity h3, #app .directory-grid .directory-medicine-name {
+        grid-column:1/-1; font-size:clamp(13px,3.75vw,15px); line-height:1.4; height:2.8em;
+        display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden;
+    }
+    #app .pharmacy-directory-info p {
+        grid-area:2/1; font-size:11px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis;
+    }
+    #app .pharmacy-directory-address { display:none; }
+    #app .pharmacy-directory-rating {
+        grid-area:2/2; min-height:26px; font-size:11px; padding:0 3px; background:transparent;
+    }
+    #app .pharmacy-directory-distance { grid-column:1/-1; }
+    #app .directory-grid .directory-card > button.mw-heart, #app .reference-offer-media > button.mw-heart {
+        width:28px; height:28px; min-width:28px; min-height:28px; padding:0; border-radius:50%;
+    }
+    #app .directory-grid[data-list] .directory-card > button.mw-heart {
+        inset:auto; inset-inline-start:11px; inset-block-end:11px;
+    }
+    #app :is(.directory-card,.reference-offer-media) button.mw-heart svg { width:15px; height:15px; }
+    #app .pharmacy-directory-hours { inset-block-start:6px; inset-inline-start:6px; font-size:10px; backdrop-filter:none; padding:3px 5px; border-radius:20px; }
+
+    #app .directory-grid:not([data-list]) .directory-card:not(.pharmacy-directory-card) .directory-photo {
+        padding-inline:0; height:clamp(86px,25vw,146px);
+    }
+    #app .directory-grid .directory-medicine-name { min-height:0; text-align:start; padding:0; }
+    #app .directory-grid .directory-card:not(.pharmacy-directory-card) .directory-card-body {
+        padding:7px; gap:4px; min-width:0;
+    }
+    #app .directory-card:not(.pharmacy-directory-card) .directory-card-body p {
+        font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%;
+    }
+    #app .directory-card-body .mobile-pack-value { min-height:36px; font-size:11px; gap:6px; }
+    #app .mobile-pack-value::after { margin-inline-end:2px; }
+    #app .directory-grid .directory-card-body .directory-action { min-height:36px; font-size:12px; }
+    #app .reference-pharmacy-grid .reference-offer {
+        padding:0; gap:0; overflow:hidden; grid-template:auto 1fr auto / minmax(0,1fr); align-items:stretch;
+    }
+    #app .reference-offer .reference-offer-media {
+        grid-area:1/1; height:clamp(86px,25vw,146px); min-height:0; border-radius:0;
+    }
+    #app .reference-offer-media > button.mw-heart { position:absolute; inset-block-start:6px; inset-inline-end:6px; z-index:2; }
+    #app .reference-offer .reference-offer-statuses { inset:6px; flex-direction:column; align-items:start; justify-content:space-between; }
+    #app .reference-offer-statuses span { margin:0; border-radius:20px; padding:3px 5px; }
+    #app .reference-offer .reference-offer-identity {
+        grid-area:2/1; grid-template-columns:minmax(0,1fr) auto; gap:3px 4px; padding:7px; align-items:center;
+    }
+    #app .reference-offer-identity > div { display:contents; }
+    #app .reference-offer-identity .medicine-profile-link {
+        min-height:0; white-space:normal; line-height:inherit; font-size:inherit; text-align:start;
+        display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+    }
+    #app .reference-offer-identity .medicine-meta { grid-area:2/1; font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    #app .reference-offer-rating { grid-area:2/2; background:transparent; color:var(--reference-green); padding:0 4px; line-height:26px; }
+    #app .reference-offer .reference-offer-packages { grid-area:3/1; margin-inline:7px; }
 }
