@@ -1,3 +1,5 @@
+import PageSizeField from '../components/fields/PageSizeField';
+import PageControls from '../components/PageControls';
 import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import useLiveRead from '../hooks/useLiveRead.js';
@@ -129,12 +131,10 @@ function ReservationList({ checkoutReturn }) {
         </header>
         <div className="booking-tools">
             <span aria-live="polite">{!busy && result && t('عدد الحجوزات', 'Reservations') + ' · ' + number.format(result.total)}</span>
-            <label>{t('الحجوزات في الصفحة', 'Reservations per page')}
-                <select name="per_page" value={perPage} onChange={event => showPage(1, sort, Number(event.target.value))}>
-                    {legacyReturn && <option value={10} disabled>{number.format(10)}</option>}
-                    {pageSizes.map(count => <option key={count} value={count}>{number.format(count)}</option>)}
-                </select>
-            </label>
+            <PageSizeField label={t('الحجوزات في الصفحة', 'Reservations per page')} name="per_page" value={perPage} sizes={pageSizes} format={number.format}
+                onChange={size => showPage(1, sort, size)}>
+                {legacyReturn && <option value={10} disabled>{number.format(10)}</option>}
+            </PageSizeField>
             <label>{t('ترتيب حسب', 'Sort by')}
                 <select value={sort} onChange={event => showPage(1, event.target.value)}>
                     {Object.entries(options).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -190,18 +190,16 @@ function ReservationList({ checkoutReturn }) {
                     </div>;
                 })}
         </section>
-        {result && result.last_page > 1 && <nav className="customer-booking-actions booking-pages" aria-label={t('صفحات الحجوزات', 'Reservation pages')}>
-            <button className="customer-booking-button" type="button" disabled={busy || page === 1}
-                onClick={() => showPage(page - 1)}>{t('السابق', 'Previous')}</button>
+        {result && result.last_page > 1 && <PageControls className="customer-booking-actions booking-pages" label={t('صفحات الحجوزات', 'Reservation pages')} buttonClass="customer-booking-button"
+            current={page} last={result.last_page} busy={busy} onPage={showPage}
+            previous={t('السابق', 'Previous')} next={t('التالي', 'Next')}>
             {Array.from({ length: Math.min(5, result.last_page) }, (_, index) => {
                 const target = Math.max(1, Math.min(page - 2, result.last_page - 4)) + index;
                 return <button type="button" key={target} className="customer-booking-button"
                     aria-current={target === page ? 'page' : undefined} disabled={busy}
                     onClick={() => target !== page && showPage(target)}>{number.format(target)}</button>;
             })}
-            <button className="customer-booking-button" type="button" disabled={busy || page >= result.last_page}
-                onClick={() => showPage(page + 1)}>{t('التالي', 'Next')}</button>
-        </nav>}
+        </PageControls>}
         {drafts.length > 0 && <section className="customer-booking-drafts" aria-labelledby="reservation-drafts">
             <h2 id="reservation-drafts">{t('مسوّدات الحجز', 'Reservation drafts')}</h2>
             <div className="customer-bookings-list">{drafts.map(([pharmacy, draft]) =>

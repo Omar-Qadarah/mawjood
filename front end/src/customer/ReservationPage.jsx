@@ -1,8 +1,9 @@
+import PageControls from '../components/PageControls';
 import DraftStatus from '../components/DraftStatus.jsx';
 import { forgetReview } from './useReviewPosition';
 import { alreadyAnnounced, rememberReservationFeedback } from './reservationFeedback.js';
 import Skeleton from '../components/Skeleton.jsx';
-import SmartMedicineButton from './SmartMedicineButton.jsx';
+import MedicineSearchInput from './MedicineSearchInput';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { laravelSettings } from '../services/laravel';
@@ -478,14 +479,13 @@ function ReservationPage({ prescriptionPage }) {
                     }}>
                         <div className="smart-medicine-stacked">
                             <label htmlFor="reservation-search-medicine">{tr('اسم الدواء', 'Medicine name')}</label>
-                            <div className="smart-medicine-query smart-medicine-inline">
-                                <input id="reservation-search-medicine" name="search" type="search" defaultValue={startingSearch} maxLength={cardSelection ? 100 : 150} required />
-                                <SmartMedicineButton language={language} disabled={busy} onResult={term => {
+                            <MedicineSearchInput language={language} inline smartDisabled={busy}
+                                id="reservation-search-medicine" name="search" defaultValue={startingSearch} maxLength={cardSelection ? 100 : 150} required
+                                onResult={term => {
                                     const input = document.getElementById('reservation-search-medicine');
                                     input.value = term;
                                     input.form.requestSubmit();
                                 }} />
-                            </div>
                         </div>
                         <button className="button primary" disabled={busy || review !== null}>{tr('بحث', 'Search')}</button>
                     </form>
@@ -497,13 +497,11 @@ function ReservationPage({ prescriptionPage }) {
                             || (cart.length > 0 && cart[0].listing.pharmacy.id !== listing.pharmacy.id)}
                             onClick={() => updateCart([...cart, { listing, quantity: 1 }])}>{tr('إضافة', 'Add')}</button>
                     </li>)}</ul>
-                    {localSearchPage?.last > 1 && <nav className="customer-list-pagination" aria-label="Medicine search pages">
-                        <button className="button secondary" type="button" disabled={busy || localSearchPage.current === 1}
-                            onClick={() => findMedicine(localSearchPage.search, localSearchPage.current - 1)}>Previous</button>
-                        <span>Page {localSearchPage.current} of {localSearchPage.last}</span>
-                        <button className="button secondary" type="button" disabled={busy || localSearchPage.current >= localSearchPage.last}
-                            onClick={() => findMedicine(localSearchPage.search, localSearchPage.current + 1)}>Next</button>
-                    </nav>}
+                    {localSearchPage?.last > 1 && <PageControls className="customer-list-pagination" label={tr('صفحات الأدوية', 'Medicine search pages')} buttonClass="button secondary"
+                        current={localSearchPage.current} last={localSearchPage.last} busy={busy} onPage={target => findMedicine(localSearchPage.search, target)}
+                        previous={tr('السابق', 'Previous')} next={tr('التالي', 'Next')}>
+                        <span>{tr('صفحة', 'Page')} {localSearchPage.current} {tr('من', 'of')} {localSearchPage.last}</span>
+                    </PageControls>}
                 </section>}
             </>}
     </main>;

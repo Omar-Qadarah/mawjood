@@ -1,3 +1,5 @@
+import PageSizeField from '../components/fields/PageSizeField';
+import PageControls from '../components/PageControls';
 import { laravelSettings } from '../services/laravel.js';
 import { useRef, useState } from 'react';
 import { Field } from '../admin/ui';
@@ -120,23 +122,17 @@ export default function PrescriptionPharmacyResults({ matches, page, busy, onPag
                     <option value="name_desc">{t('الاسم تنازليًا', 'Name Z–A')}</option>
                 </select>
             </label>
-            <label>{t('النتائج في الصفحة', 'Results per page')}
-                <select disabled={busy} value={page.per_page ?? 9}
-                    onChange={event => onPage(1, { perPage: Number(event.target.value) })}>
-                    {[3, 6, 9, 12, 18, 24].map(size => <option key={size} value={size}>{size}</option>)}
-                </select>
-            </label>
+            <PageSizeField label={t('النتائج في الصفحة', 'Results per page')} disabled={busy} value={page.per_page ?? 9}
+                sizes={[3, 6, 9, 12, 18, 24]} onChange={perPage => onPage(1, { perPage })} />
         </div>}
         <div className="prescription-results-grid">
             {matches.map(match => <PharmacyMatch key={match.pharmacy.id} match={match} arabic={arabic}
                 partial={partial} busy={busy} onChoose={onChoose} />)}
         </div>
-        {page.last_page > 1 && <nav className="customer-list-pagination" aria-label={t('صفحات الصيدليات', 'Matching pharmacy pages')}>
-            <button type="button" className="button secondary" disabled={busy || page.current_page <= 1}
-                onClick={() => goToPage(page.current_page - 1)}>{t('السابق', 'Previous')}</button>
+        {page.last_page > 1 && <PageControls className="customer-list-pagination" label={t('صفحات الصيدليات', 'Matching pharmacy pages')} buttonClass="button secondary"
+            current={page.current_page} last={page.last_page} busy={busy} onPage={goToPage}
+            previous={t('السابق', 'Previous')} next={t('التالي', 'Next')}>
             <span>{t('صفحة', 'Page')} {page.current_page} {t('من', 'of')} {page.last_page}</span>
-            <button type="button" className="button secondary" disabled={busy || page.current_page >= page.last_page}
-                onClick={() => goToPage(page.current_page + 1)}>{t('التالي', 'Next')}</button>
-        </nav>}
+        </PageControls>}
     </section>;
 }

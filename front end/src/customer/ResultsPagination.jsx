@@ -1,4 +1,5 @@
-import { PageControls, parsePage } from './Pagination.jsx';
+import PageControls from '../components/PageControls';
+import { parsePage } from './Pagination.jsx';
 import { useState } from 'react';
 import { PageSizeField } from './MedicineSearchSidebar';
 import { words } from './medicineSearchLocale.js';

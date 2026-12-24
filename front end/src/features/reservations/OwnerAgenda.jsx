@@ -1,3 +1,4 @@
+import PageControls from '../../components/PageControls';
 import { useState } from 'react';
 import { useOwnerWeek } from '../../api/ownerApi.js';
 import ReservationWeek, { AgendaRows } from './ReservationWeek.jsx';
@@ -21,11 +22,11 @@ export default function OwnerAgenda({ language, live, activePharmacy, region, re
         onRetry={() => { changeDay(''); setRetry(value => value + 1); }}>
         {!day || (week && week.selected === week.today) ? today : meta && <>
             <AgendaRows language={language} items={result.data.data} onOpen={onEvent} />
-            {meta.last_page > 1 && <nav className="agenda-pages" aria-label={t('صفحات حجوزات اليوم المحدّد', 'Agenda pages')}>
-                <button type="button" disabled={page <= 1} onClick={() => setPage(page - 1)}>{t('السابق', 'Previous')}</button>
+            {meta.last_page > 1 && <PageControls className="agenda-pages" label={t('صفحات حجوزات اليوم المحدّد', 'Agenda pages')}
+                current={page} last={meta.last_page} onPage={setPage}
+                previous={t('السابق', 'Previous')} next={t('التالي', 'Next')}>
                 <bdi>{number.format(page)} / {number.format(meta.last_page)}</bdi>
-                <button type="button" disabled={page >= meta.last_page} onClick={() => setPage(page + 1)}>{t('التالي', 'Next')}</button>
-            </nav>}
+            </PageControls>}
         </>}
     </ReservationWeek>;
 }

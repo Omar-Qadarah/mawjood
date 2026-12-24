@@ -1,3 +1,4 @@
+import PageControls from '../../components/PageControls';
 import { DeadlineNotice } from '../../components/PortalNotices.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { useId, useState } from 'react';
@@ -55,11 +56,11 @@ export default function TodayPriorities({ items, language, live, scope, pharmacy
             : loading ? <Skeleton variant="notification" count={2} label={t('جارٍ تحميل الأولويات…', 'Loading priorities…')} />
                 : !rows.length ? <p role="status">{t('لا توجد حجوزات تحتاج إلى رد أو استلامات مجدولة اليوم.', 'No reservations need a response and no pickups are scheduled today.')}</p>
                     : <>
-                        {showAll && priorityList?.pages > 1 && <nav className="agenda-pages" aria-label={t('صفحات التنبيهات', 'Alert pages')}>
-                            <button type="button" disabled={priorityList.page <= 1} onClick={() => priorityList.change(priorityList.page - 1)}>{t('السابق', 'Previous')}</button>
+                        {showAll && priorityList?.pages > 1 && <PageControls className="agenda-pages" label={t('صفحات التنبيهات', 'Alert pages')}
+                            current={priorityList.page} last={priorityList.pages} onPage={target => priorityList.change(target)}
+                            previous={t('السابق', 'Previous')} next={t('التالي', 'Next')}>
                             <bdi>{digits.format(priorityList.page)} / {digits.format(priorityList.pages)}</bdi>
-                            <button type="button" disabled={priorityList.page >= priorityList.pages} onClick={() => priorityList.change(priorityList.page + 1)}>{t('التالي', 'Next')}</button>
-                        </nav>}
+                        </PageControls>}
                         <ol id={listId}>
                             {(showAll ? rows : rows.slice(0, initialCount)).map(({ item, due }) => {
                                 const { text, blocked } = followUp(item);

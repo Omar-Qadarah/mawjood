@@ -1,3 +1,4 @@
+import PageControls from '../../components/PageControls';
 import DetailPanelHeader from '../../components/DetailPanelHeader.jsx';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
@@ -71,11 +72,11 @@ export default function AdminCustomerDetails({ id, row, result, language, expand
                             <span className="admin-review-badge" data-status={booking.status}>{bookingStatusText(booking.status, language)}</span>
                         </li>)}
                     </ul> : reservations && <p className="admin-customer-note">{t('لا توجد حجوزات لهذا الحساب.', 'This account has no reservations.')}</p>}
-                    {pages > 1 && <nav className="admin-customer-booking-pages" aria-label={t('صفحات حجوزات العميل', 'Customer reservation pages')}>
-                        <button type="button" className="admin-outline" disabled={page === 1} onClick={() => setPage(value => value - 1)}>{t('السابق', 'Previous')}</button>
+                    {pages > 1 && <PageControls className="admin-customer-booking-pages" label={t('صفحات حجوزات العميل', 'Customer reservation pages')} buttonClass="admin-outline"
+                        current={page} last={pages} onPage={setPage}
+                        previous={t('السابق', 'Previous')} next={t('التالي', 'Next')}>
                         <bdi aria-live="polite">{number(page)} / {number(pages)}</bdi>
-                        <button type="button" className="admin-outline" disabled={page >= pages} onClick={() => setPage(value => value + 1)}>{t('التالي', 'Next')}</button>
-                    </nav>}
+                    </PageControls>}
                 </section>
             </>}
         </div>

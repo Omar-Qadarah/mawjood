@@ -1,3 +1,4 @@
+import PageControls from '../components/PageControls';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { medicineForm } from '../features/admin-medicines/medicineDisplay.js';
 import { medicinePackFormatters } from './medicine-pack-format';
@@ -137,11 +138,11 @@ export default function MedicinePicker({ fetchResults, matches, queryKey, arabic
                         </div>;
                     })}
                 </div>
-                {results.length > pageSize && <nav aria-label={t('صفحات الأدوية', 'Medicine pages')}>
-                    <button type="button" disabled={!page} onClick={() => move(page - 1)}>{t('السابق', 'Previous')}</button>
+                {results.length > pageSize && <PageControls label={t('صفحات الأدوية', 'Medicine pages')}
+                    current={page + 1} last={Math.ceil(results.length / pageSize)} onPage={target => move(target - 1)}
+                    previous={t('السابق', 'Previous')} next={t('التالي', 'Next')}>
                     <bdi dir="ltr">{format(page + 1)} / {format(Math.ceil(results.length / pageSize))}</bdi>
-                    <button type="button" disabled={(page + 1) * pageSize >= results.length} onClick={() => move(page + 1)}>{t('التالي', 'Next')}</button>
-                </nav>}
+                </PageControls>}
             </>}
         </div>
     </dialog>;

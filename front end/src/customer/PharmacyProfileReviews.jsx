@@ -1,3 +1,4 @@
+import PageControls from '../components/PageControls';
 import { useEffect, useRef } from 'react';
 
 export default function PharmacyProfileReviews({ profile, language }) {
@@ -50,10 +51,10 @@ export default function PharmacyProfileReviews({ profile, language }) {
                 {review.comment && <p className="pharmacy-review-comment"><bdi dir="auto">{review.comment}</bdi></p>}
             </li>;
         })}</ol> : <p className="pharmacy-reviews-empty">{t('لا توجد تقييمات بعد.', 'No reviews yet.')}</p>}
-        {lastReviewPage > 1 && <nav className="pharmacy-review-pagination" aria-label={t('صفحات التقييمات', 'Review pages')}>
-            {reviewPage > 1 && <a className="pharmacy-profile-secondary" href={reviewPageUrl(reviewPage - 1)}>{t('السابق', 'Previous')}</a>}
+        {lastReviewPage > 1 && <PageControls className="pharmacy-review-pagination" label={t('صفحات التقييمات', 'Review pages')} buttonClass="pharmacy-profile-secondary"
+            current={reviewPage} last={lastReviewPage} hrefFor={reviewPageUrl}
+            previous={t('السابق', 'Previous')} next={t('التالي', 'Next')}>
             <span>{t('صفحة', 'Page')} {number.format(reviewPage)} / {number.format(lastReviewPage)}</span>
-            {reviewPage < lastReviewPage && <a className="pharmacy-profile-secondary" href={reviewPageUrl(reviewPage + 1)}>{t('التالي', 'Next')}</a>}
-        </nav>}
+        </PageControls>}
     </section>;
 }

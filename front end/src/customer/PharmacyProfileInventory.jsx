@@ -4,10 +4,9 @@ import useMobileLayout from './useMobileLayout';
 import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import { useLiveStock } from '../hooks/useLiveRead.js';
-import SmartMedicineButton from './SmartMedicineButton.jsx';
+import MedicineSearchInput from './MedicineSearchInput';
 import { useEffect, useRef, useState } from 'react';
 import { listPharmacyMedicines } from '../services/pharmacyDirectory';
-import CustomerIcon from './CustomerIcon.jsx';
 import PharmacyInventoryCard from './PharmacyInventoryCard.jsx';
 import ReservationDraftFeedback, { useReservationDraft } from './ReservationDraftFeedback';
 
@@ -115,13 +114,12 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
         </div>
         {selected && <PharmacyInventoryCard featured medicine={selected} {...{ language, profile, draft, searchUrl }} />}
         <form className="pharmacy-inventory-search" role="search" onSubmit={submit}>
-            <div className="smart-medicine-query"><CustomerIcon name="search" /><input type="search" enterKeyHint="search" value={input} maxLength={150}
+            <MedicineSearchInput language={language} enterKeyHint="search" value={input} maxLength={150}
                 placeholder={t('ابحث عن دواء', 'Search medicines')} aria-label={t('ابحث عن دواء', 'Search medicines')}
-                onChange={event => { setCorrected(''); setInput(event.target.value); }} />
-                <SmartMedicineButton language={language} value={input} onResult={term => {
+                onChange={event => { setCorrected(''); setInput(event.target.value); }}
+                onResult={term => {
                     setCorrected(term); setInput(term); filter({ search: term });
                 }} />
-            </div>
             <button type="submit" className="pharmacy-profile-primary">{t('بحث', 'Search')}</button>
             {mobile && <DirectoryFilters t={t} count={activeCount}>{fields}</DirectoryFilters>}
         </form>

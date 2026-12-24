@@ -1,3 +1,5 @@
+import PageControls from '../PageControls';
+import PageSizeField from '../fields/PageSizeField';
 import useRowMotion from './useRowMotion';
 import { useEffect, useId, useMemo, useRef } from 'react';
 import { normalizeTableText } from './tableValues.js';
@@ -58,20 +60,16 @@ export function TablePagination({ language, page, pages, size, onChange, disable
     }
 
     return <nav className="owner-today-pagination" aria-label={label ?? t('صفحات الجدول', 'Table pages')}>
-        <label>{t('الصفوف في الصفحة', 'Rows per page')}
-            <select value={size} disabled={disabled} onChange={event => { field.current.value = digits(1); onChange({ size: Number(event.target.value), page: 1 }); }}>
-                {pageSizes.map(size => <option key={size} value={size}>{digits(size)}</option>)}
-            </select>
-        </label>
-        <div>
-            <button type="button" disabled={disabled || page === 1} onClick={() => goTo(page - 1)}><span>{t('السابق', 'Previous')}</span></button>
+        <PageSizeField label={t('الصفوف في الصفحة', 'Rows per page')} value={size} sizes={pageSizes} disabled={disabled} format={digits}
+            onChange={next => { field.current.value = digits(1); onChange({ size: next, page: 1 }); }} />
+        <PageControls current={page} last={pages} busy={disabled} onPage={goTo}
+            previous={<span>{t('السابق', 'Previous')}</span>} next={<span>{t('التالي', 'Next')}</span>}>
             <span dir="ltr"><input ref={field} disabled={disabled} defaultValue={digits(page)} type="text" inputMode="numeric" maxLength={5}
                 autoComplete="off" aria-label={t('رقم الصفحة', 'Page number')} aria-describedby={pageCountId}
                 onBlur={event => { event.target.value = digits(page); }} onChange={event => {
                     const value = Number(normalizeTableText(event.target.value));
                     if (Number.isInteger(value) && value >= 1 && value <= pages && value !== page) onChange({ page: value });
                 }} /><span id={pageCountId}>/ {digits(pages)}</span></span>
-            <button type="button" disabled={disabled || page === pages} onClick={() => goTo(page + 1)}><span>{t('التالي', 'Next')}</span></button>
-        </div>
+        </PageControls>
     </nav>;
 }
