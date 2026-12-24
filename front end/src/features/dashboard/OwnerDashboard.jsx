@@ -1,9 +1,10 @@
+import DashboardCardPicker from './DashboardCardPicker.jsx';
 import DashboardPeriod from './DashboardPeriod.jsx';
 import MetricCount from './MetricCount';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import DashboardCardEditor from './DashboardCardEditor.jsx';
-import { lazy, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { FinanceChart, MoneyCard } from './DashboardFinance.jsx';
 import { cards, groupDashboardRows, dashboardTotals, financialSummary, kinds, metricKeys, regionKey, regions } from './dashboardData.js';
 import useDashboardApi from './dashboardApi.js';
@@ -31,7 +32,6 @@ export default function OwnerDashboard({
     const [retried, retry] = useState(0);
     const picker = useRef(null);
     const map = useRef(null);
-    const pickerTitle = useId();
     const result = useDashboardApi(live, pharmacies, activePharmacy, !sitesLoading && !sitesError, revision + retried, range);
     const availableSites = pharmacies.filter(site => !activePharmacy || String(site.id) === String(activePharmacy));
     const previewRows = useMemo(() => live ? [] : pharmacies.map(site => {
@@ -170,13 +170,7 @@ export default function OwnerDashboard({
             <button type="button" className="today-outline" disabled={!board.canRedo} onClick={board.redo}>{t('إعادة', 'Redo')}</button>
             <button type="button" className="today-outline" onClick={board.reset}>{t('الترتيب الافتراضي', 'Reset layout')}</button>
         </div>}
-        <dialog className="overview-card-picker" ref={picker} aria-labelledby={pickerTitle} onClick={event => { if (event.target === picker.current) picker.current.close(); }}>
-            <div className="overview-panel-head"><h3 id={pickerTitle}>{t('البطاقات المخفية', 'Hidden cards')}</h3><button type="button" className="today-outline" onClick={() => picker.current.close()}>{t('إغلاق', 'Close')}</button></div>
-            <div data-card-picker-list>{layout.hidden.length ? layout.hidden.map(key => <button type="button" key={key} onClick={() => {
-                board.commit({ ...layout, hidden: layout.hidden.filter(item => item !== key) });
-                picker.current.close();
-            }}>{translate(cards[key])}<DashboardIcon name="add" /></button>) : <p className="overview-empty">{t('جميع البطاقات ظاهرة.', 'All cards are visible.')}</p>}</div>
-        </dialog>
+        <DashboardCardPicker {...{ picker, layout, board, cards, t }} translate={translate} />
         {board.insights.length > 0 && <div className="dashboard-insights">
             {board.insights.map(key => <div key={key}>{cardContent(key)}</div>)}
         </div>}

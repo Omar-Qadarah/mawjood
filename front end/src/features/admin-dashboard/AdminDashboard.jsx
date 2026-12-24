@@ -1,3 +1,4 @@
+import DashboardCardPicker from '../dashboard/DashboardCardPicker.jsx';
 import { groupDashboardRows } from '../dashboard/dashboardData.js';
 import DashboardPeriod from '../dashboard/DashboardPeriod.jsx';
 import Count from '../dashboard/MetricCount';
@@ -6,7 +7,7 @@ import Skeleton from '../../components/Skeleton.jsx';
 import { FinanceChart, MoneyCard as FinanceCard } from '../dashboard/DashboardFinance.jsx';
 import { financialSummary } from '../dashboard/dashboardData.js';
 import DashboardCardEditor from '../dashboard/DashboardCardEditor.jsx';
-import { lazy, memo, useMemo, useId, useRef, useState } from 'react';
+import { lazy, memo, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import OwnerFloatingToolbar from '../../components/layout/OwnerFloatingToolbar.jsx';
 import Icon from '../dashboard/DashboardIcon.jsx';
@@ -55,7 +56,6 @@ export default function AdminDashboard({ header, language, filters, navigate, up
         ? new Intl.DateTimeFormat(t('ar-JO', 'en-GB'), { month: 'short', year: 'numeric', timeZone: 'UTC' })
         : calendar;
     const picker = useRef(null);
-    const pickerId = useId();
     const name = displayedRegion ? local(governorates[displayedRegion]) : t('جميع المحافظات', 'All governorates');
     const loadingCard = <Skeleton variant="chart" label={pending} />;
     const chartRows = groupDashboardRows(data?.series.map(row => ({
@@ -165,15 +165,7 @@ export default function AdminDashboard({ header, language, filters, navigate, up
                 <button type="button" className="admin-outline" onClick={board.redo} disabled={!board.canRedo}>{t('إعادة', 'Redo')}</button>
                 <button type="button" className="admin-outline" onClick={board.reset}>{t('الترتيب الافتراضي', 'Reset layout')}</button>
             </div>}
-            <dialog className="overview-card-picker" ref={picker} aria-labelledby={pickerId} onClick={event => { if (event.target === picker.current) picker.current.close(); }}>
-                <header className="overview-panel-head"><h3 id={pickerId}>{t('البطاقات المخفية', 'Hidden cards')}</h3>
-                    <button type="button" className="admin-outline" onClick={() => picker.current.close()}>{t('إغلاق', 'Close')}</button>
-                </header>
-                <div data-card-picker-list>{layout.hidden.length ? layout.hidden.map(key => <button type="button" key={key} onClick={() => {
-                    board.commit({ ...layout, hidden: layout.hidden.filter(card => card !== key) });
-                    picker.current.close();
-                }}>{local(cards[key])}<DashboardIcon name="add" /></button>) : <p className="overview-empty">{t('جميع البطاقات ظاهرة.', 'All cards are visible.')}</p>}</div>
-            </dialog>
+            <DashboardCardPicker {...{ picker, layout, board, cards, t }} admin translate={local} />
             {board.insights.length > 0 && <div className="dashboard-insights">
                 {board.insights.map(key => <div key={key}>{cardContent(key)}</div>)}
             </div>}
