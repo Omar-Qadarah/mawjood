@@ -125,3 +125,9 @@ body:has(.account-shell) { margin:0; }
     .account-banner h2 { font-size:clamp(1.75rem,6cqi,2.4rem); }
 }
 @media (prefers-reduced-motion:reduce) { .account-role::before { transition:none; } }
+
+.account-google-divider { display:flex; align-items:center; gap:12px; font-size:14px; color:var(--account-soft); }
+.account-google-divider::before,.account-google-divider::after { content:""; height:1px; flex:1; background:var(--account-edge); }
+.account-form .account-google { display:flex; align-items:center; justify-content:center; gap:10px; padding:10px; min-height:46px; background:var(--account-page); color:var(--account-ink); border:1px solid var(--account-edge); border-radius:12px; font:inherit; font-weight:600; cursor:pointer; }
+.account-form .account-google:hover { background:var(--account-tray); }
+.account-form .account-google:disabled { cursor:wait; opacity:.65; }

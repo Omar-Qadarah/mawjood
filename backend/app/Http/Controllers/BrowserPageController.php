@@ -68,7 +68,12 @@ class BrowserPageController extends Controller
             return response($data, 200, $headers);
         }
 
+        $pending = $request->routeIs('login') && $request->query('google') === 'link'
+            ? $request->session()->get('google_link') : null;
         $settings = [
+            'googleLink' => $pending && $pending['expires'] > time()
+                ? ['email' => $pending['email'], 'token' => $pending['token']] : null,
+            'googleLogin' => filled(config('services.google.client_id')) && filled(config('services.google.client_secret')),
             'pushKey' => $role ? (\App\Support\PushKeys::read()['publicKey'] ?? null) : null,
             'apiBase' => url('/api/v1'),
             'errorPages' => config('error_pages.'.$language),
