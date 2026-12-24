@@ -211,7 +211,7 @@
     .customer-profile-heading .profile-mobile-back { color:light-dark(#087c45,#69dfab); }
     .profile-mobile-links a svg, .profile-mobile-back svg { flex:none; width:21px; height:21px; }
     .profile-mobile-links a svg:last-child, .profile-mobile-links small { margin-inline-start:auto; color:var(--reference-muted); }
-    .profile-mobile-links small + svg { margin-inline-start:0; }
+    .profile-mobile-links a small + svg:last-child { margin-inline-start:0; }
     .profile-mobile-links:dir(rtl) a svg:last-child, .profile-mobile-back:dir(ltr) svg { transform:rotate(180deg); }
     .profile-mobile-links form button { width:100%; color:light-dark(#b32125,#ff8989); }
     .profile-mobile-links .reference-login-icon { font-size:22px; line-height:1; }
