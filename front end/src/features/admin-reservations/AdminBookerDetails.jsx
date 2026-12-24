@@ -1,7 +1,7 @@
+import DetailPanelHeader from '../../components/DetailPanelHeader.jsx';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import { useAdminResource } from '../../api/useAdminResource.js';
 import { nameFor } from '../pharmacies/pharmacyData.js';
 import { reservationDate, reservationStatusText } from './reservationDisplay.js';
@@ -18,19 +18,11 @@ export default function AdminBookerDetails({ id, row, scope, language, expanded,
     useEffect(() => heading.current?.focus({ preventScroll: true }), []);
 
     return <aside className="admin-panel admin-review-details admin-reservation-details" aria-labelledby="admin-booker-title">
-        <header className="admin-review-detail-heading">
+        <DetailPanelHeader expandClass="admin-reservation-expand" expanded={expanded} onClose={onClose}
+            t={t} onExpand={onExpand}>
             <div><h2 id="admin-booker-title" ref={heading} tabIndex={-1}><bdi>{row?.anonymized
                 ? t('عميل مجهول الهوية', 'Anonymized customer') : row?.name || t('العميل', 'Customer') + ' #' + id}</bdi></h2></div>
-            <div className="admin-review-detail-controls">
-                <button type="button" className="admin-outline admin-icon-button admin-reservation-expand" onClick={onExpand}
-                    aria-label={expanded ? t('استعادة حجم التفاصيل', 'Restore detail size') : t('توسيع التفاصيل', 'Expand details')}>
-                    <AdminIcon name={expanded ? 'minimize' : 'maximize'} />
-                </button>
-                <button type="button" className="admin-outline admin-icon-button" onClick={onClose} aria-label={t('إغلاق التفاصيل', 'Close details')}>
-                    <AdminIcon name="close" />
-                </button>
-            </div>
-        </header>
+        </DetailPanelHeader>
         <div className="admin-review-detail-body" aria-busy={result.loading || undefined}>
             <section><h3>{t('الحجوزات ضمن النطاق المحدّد', 'Reservations within the selected scope')}</h3>
                 {result.loading && <Skeleton variant="table" label={t('جارٍ تحميل الحجوزات…', 'Loading reservations…')} />}

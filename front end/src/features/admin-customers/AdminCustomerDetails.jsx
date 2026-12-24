@@ -1,3 +1,4 @@
+import DetailPanelHeader from '../../components/DetailPanelHeader.jsx';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { displayEmail } from '../../displayEmail.js';
@@ -24,22 +25,14 @@ export default function AdminCustomerDetails({ id, row, result, language, expand
     useEffect(() => heading.current?.focus({ preventScroll: true }), []);
 
     return <aside className="admin-panel admin-review-details admin-customer-details" aria-labelledby="admin-customer-title">
-        <header className="admin-review-detail-heading">
+        <DetailPanelHeader expandClass="admin-customer-expand" expanded={expanded} onClose={onClose}
+            t={t} onExpand={onExpand}>
             <div>
                 <h2 id="admin-customer-title" ref={heading} tabIndex={-1}><bdi>{status === 'anonymized'
                     ? t('عميل مجهول الهوية', 'Anonymized customer') : identity?.name ?? '#' + id}</bdi></h2>
                 {status && <span className="admin-review-badge" data-status={status}>{customerStatusText(status, language)}</span>}
             </div>
-            <div className="admin-review-detail-controls">
-                <button type="button" className="admin-outline admin-icon-button admin-customer-expand" onClick={onExpand}
-                    aria-label={expanded ? t('استعادة حجم التفاصيل', 'Restore detail size') : t('توسيع التفاصيل', 'Expand details')}>
-                    <AdminIcon name={expanded ? 'minimize' : 'maximize'} />
-                </button>
-                <button type="button" className="admin-outline admin-icon-button" onClick={onClose} aria-label={t('إغلاق التفاصيل', 'Close details')}>
-                    <AdminIcon name="close" />
-                </button>
-            </div>
-        </header>
+        </DetailPanelHeader>
         <div className="admin-review-detail-body" aria-busy={result.loading || undefined}>
             {result.loading && <Skeleton variant="detail" label={t('جارٍ تحميل تفاصيل العميل…', 'Loading customer details…')} />}
             {result.error && <div className="admin-customer-error">

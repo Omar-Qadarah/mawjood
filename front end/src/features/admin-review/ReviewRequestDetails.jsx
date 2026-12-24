@@ -1,8 +1,8 @@
+import DetailPanelHeader from '../../components/DetailPanelHeader.jsx';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { displayEmail } from '../../displayEmail.js';
 import { useEffect, useRef } from 'react';
-import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import { reviewPharmacy } from './reviewCopy.js';
 import AdminReviewDecision from './AdminReviewDecision.jsx';
 
@@ -45,23 +45,15 @@ export default function ReviewRequestDetails({ row, detail, loading, error, acti
 
     return (
         <aside className="admin-panel admin-review-details" aria-labelledby="admin-review-detail-title">
-            <header className="admin-review-detail-heading">
+            <DetailPanelHeader expandClass="admin-review-expand" expanded={expanded} onClose={onClose}
+            labels={labels} disabled={busy} onExpand={onToggle}>
                 <div>
                     <h2 id="admin-review-detail-title" tabIndex={-1} ref={title}>{labels.request} <bdi>#{digits(item.id)}</bdi></h2>
                     {item.status && <span className="admin-review-badge" data-status={item.status}>{labels[item.status]}</span>}
                     {item.revision_of_id && <span className="admin-review-badge admin-review-resubmitted">{labels.resubmitted}</span>}
                     <span>{labels[item.type]}</span>
                 </div>
-                <div className="admin-review-detail-controls">
-                    <button type="button" className="admin-outline admin-icon-button admin-review-expand" disabled={busy}
-                        aria-label={expanded ? labels.restore : labels.expand} title={expanded ? labels.restore : labels.expand} onClick={onToggle}>
-                        <AdminIcon name={expanded ? 'minimize' : 'maximize'} />
-                    </button>
-                    <button type="button" className="admin-outline admin-icon-button" disabled={busy} aria-label={labels.close} title={labels.close} onClick={onClose}>
-                        <AdminIcon name="close" />
-                    </button>
-                </div>
-            </header>
+            </DetailPanelHeader>
             <div className="admin-review-detail-body" aria-busy={loading}>
                 {loading && <Skeleton variant="detail" label={labels.loading} />}
                 {error && <div>

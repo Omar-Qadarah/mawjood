@@ -1,7 +1,7 @@
+import DetailPanelHeader from '../../components/DetailPanelHeader.jsx';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { useEffect, useRef } from 'react';
-import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import { days, regionLabel } from '../pharmacies/pharmacyData.js';
 import { dateText } from './activityDates.js';
 import { auditAction, auditActor, auditField, auditSection, auditSubject, auditValue } from './activityDisplay.js';
@@ -22,20 +22,12 @@ export default function AdminActivityDetails({ id, row, result, language, expand
     }
 
     return <aside className="admin-panel admin-review-details admin-activity-details" aria-labelledby="admin-activity-title">
-        <header className="admin-review-detail-heading">
+        <DetailPanelHeader expandClass="admin-activity-expand" expanded={expanded} onClose={onClose}
+            t={t} onExpand={onExpand}>
             <div><h2 id="admin-activity-title" ref={heading} tabIndex={-1}>{identity ? auditAction(identity, language) : <bdi>#{id}</bdi>}</h2>
                 {identity && <bdi>{auditSubject(identity, language)}</bdi>}
             </div>
-            <div className="admin-review-detail-controls">
-                <button className="admin-outline admin-icon-button admin-activity-expand" type="button" onClick={onExpand}
-                    aria-label={expanded ? t('استعادة حجم التفاصيل', 'Restore detail size') : t('توسيع التفاصيل', 'Expand details')}>
-                    <AdminIcon name={expanded ? 'minimize' : 'maximize'} />
-                </button>
-                <button className="admin-outline admin-icon-button" type="button" onClick={onClose} aria-label={t('إغلاق التفاصيل', 'Close details')}>
-                    <AdminIcon name="close" />
-                </button>
-            </div>
-        </header>
+        </DetailPanelHeader>
         <div className="admin-review-detail-body" aria-busy={result.loading || undefined}>
             {result.loading && <Skeleton variant="detail" label={t('جارٍ تحميل تفاصيل الإجراء…', 'Loading activity details…')} />}
             {result.error && <div className="admin-activity-error">

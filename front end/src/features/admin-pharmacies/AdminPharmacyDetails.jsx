@@ -1,3 +1,4 @@
+import DetailPanelHeader from '../../components/DetailPanelHeader.jsx';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { displayEmail } from '../../displayEmail.js';
@@ -69,20 +70,14 @@ export default function AdminPharmacyDetails({ id, row, result, language, expand
     }
 
     return <aside className="admin-panel admin-review-details admin-pharmacy-details" aria-labelledby="admin-pharmacy-detail-heading">
-        <header className="admin-review-detail-heading">
+        <DetailPanelHeader expandClass="admin-pharmacy-expand" expanded={expanded} onClose={onClose}
+            t={t} onExpand={onExpand} disabled={deciding}>
             <div>
                 <h2 id="admin-pharmacy-detail-heading" ref={headingRef} tabIndex={-1}><bdi>{nameFor(identity, language) || '#' + number.format(id)}</bdi></h2>
                 {identity?.status && <span className="admin-review-badge" data-status={pharmacyDisplayStatus(identity)}>{status[pharmacyDisplayStatus(identity)]}</span>}
                 {identity?.city && <span>{cityLabel(identity.city, language)}</span>}
             </div>
-            <div className="admin-review-detail-controls">
-                <button type="button" className="admin-outline admin-icon-button admin-pharmacy-expand" disabled={deciding} onClick={onExpand}
-                    aria-label={expanded ? t('استعادة حجم التفاصيل', 'Restore detail size') : t('توسيع التفاصيل', 'Expand details')}>
-                    <AdminIcon name={expanded ? 'minimize' : 'maximize'} />
-                </button>
-                <button type="button" className="admin-outline admin-icon-button" disabled={deciding} onClick={onClose} aria-label={t('إغلاق التفاصيل', 'Close details')}><AdminIcon name="close" /></button>
-            </div>
-        </header>
+        </DetailPanelHeader>
         <div className="admin-review-detail-body" aria-busy={result.loading || undefined}>
             {result.loading && <Skeleton variant="detail" label={t('جارٍ تحميل تفاصيل الصيدلية…', 'Loading pharmacy details…')} />}
             {result.error && <div>

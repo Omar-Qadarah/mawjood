@@ -1,3 +1,4 @@
+import FormDialog from '../../components/FormDialog.jsx';
 import Toast from '../../components/Toast.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
@@ -114,17 +115,9 @@ export default function AdminMedicineEditor({ language, item, onClose, onSaved }
         </label>;
     }
 
-    return <dialog ref={dialog} className="admin-dialog admin-medicine-editor" aria-labelledby={titleId}
-        onCancel={event => { event.preventDefault(); if (!requestInFlight.current) onClose(); }}
-        onClick={event => {
-            if (event.target !== event.currentTarget || requestInFlight.current) return;
-            const bounds = event.currentTarget.getBoundingClientRect();
-            if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) onClose();
-        }}>
-        <header><h2 id={titleId}>{title}</h2>
-            <button type="button" className="admin-outline admin-icon-button" aria-label={t('إغلاق النافذة','Close dialog')}
-                disabled={saving} onClick={onClose}><AdminIcon name="close" /></button>
-        </header>
+    return <FormDialog dialog={dialog} className="admin-medicine-editor" titleId={titleId}
+        title={title}
+        saving={saving} inFlight={requestInFlight} onClose={onClose} t={t}>
         <form ref={form} onSubmit={save}>
             <div className="admin-medicine-editor-scroll" inert={saving}>
                 {sections.map(([labels, fields]) => <fieldset key={labels[1]}>
@@ -155,6 +148,6 @@ export default function AdminMedicineEditor({ language, item, onClose, onSaved }
                 </div>
             </footer>
         </form>
-    </dialog>;
+    </FormDialog>;
 }
 

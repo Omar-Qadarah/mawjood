@@ -1,8 +1,8 @@
+import FormDialog from '../../components/FormDialog.jsx';
 import dismissDialog from '../../components/dismissDialog';
 import Toast from '../../components/Toast.jsx';
 import { displayEmail, isPlaceholderEmail } from '../../displayEmail.js';
 import { useLayoutEffect, useId, useRef, useState } from 'react';
-import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import { request } from '../../services/laravel.js';
 
 export default function AdminCustomerEditor({ language, customer, onSaved, onClose }) {
@@ -100,19 +100,9 @@ export default function AdminCustomerEditor({ language, customer, onSaved, onClo
         return errors[key] && <small className="admin-customer-validation">{errors[key][0]}</small>;
     }
 
-    return <dialog ref={dialog} className="admin-dialog admin-customer-editor" aria-labelledby={title}
-        onCancel={event => { event.preventDefault(); if (!inFlight.current) dismiss(); }}
-        onClick={event => {
-            if (event.currentTarget !== event.target || inFlight.current) return;
-            const box = event.currentTarget.getBoundingClientRect();
-            if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dismiss();
-        }}>
-        <header>
-            <h2 id={title}>{customer ? t('تعديل بيانات العميل', 'Edit customer details') : t('إضافة عميل', 'Add customer')}</h2>
-            <button type="button" className="admin-outline admin-icon-button" aria-label={t('إغلاق النافذة', 'Close dialog')} disabled={saving} onClick={dismiss}>
-                <AdminIcon name="close" />
-            </button>
-        </header>
+    return <FormDialog dialog={dialog} className="admin-customer-editor" titleId={title}
+        title={customer ? t('تعديل بيانات العميل', 'Edit customer details') : t('إضافة عميل', 'Add customer')}
+        saving={saving} inFlight={inFlight} onClose={dismiss} t={t}>
         <form ref={form} onSubmit={save} aria-busy={saving || undefined}>
             <div className="admin-customer-editor-fields" inert={saving}>
                 <label><span>{t('الاسم الكامل', 'Full name')}</span>
@@ -148,6 +138,6 @@ export default function AdminCustomerEditor({ language, customer, onSaved, onClo
                 </button>
             </footer>
         </form>
-    </dialog>;
+    </FormDialog>;
 }
 

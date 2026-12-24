@@ -1,3 +1,4 @@
+import DetailPanelHeader from '../../components/DetailPanelHeader.jsx';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
@@ -50,20 +51,14 @@ export default function AdminMedicineDetails({ id, row, result, language, expand
     ].filter(([, value]) => value != null && value !== '') : [];
 
     return <aside className="admin-panel admin-review-details admin-medicine-details" aria-labelledby="admin-medicine-detail-title">
-        <header className="admin-review-detail-heading">
+        <DetailPanelHeader expandClass="admin-medicine-expand" expanded={expanded} onClose={onClose}
+            t={t} onExpand={onExpand}>
             <div>
                 <h2 id="admin-medicine-detail-title" ref={title} tabIndex={-1}><bdi>{identity ? medicineName(identity, language) : '#' + id}</bdi></h2>
                 {catalog && <span className="admin-review-badge" data-status={catalog}>{localized(catalogVisibilities[catalog], language)}</span>}
                 {identity && <span><bdi>{packageLabel(identity, language)}</bdi></span>}
             </div>
-            <div className="admin-review-detail-controls">
-                <button type="button" className="admin-outline admin-icon-button admin-medicine-expand" onClick={onExpand}
-                    aria-label={expanded ? t('استعادة حجم التفاصيل', 'Restore detail size') : t('توسيع التفاصيل', 'Expand details')}>
-                    <AdminIcon name={expanded ? 'minimize' : 'maximize'} />
-                </button>
-                <button type="button" className="admin-outline admin-icon-button" onClick={onClose} aria-label={t('إغلاق التفاصيل', 'Close details')}><AdminIcon name="close" /></button>
-            </div>
-        </header>
+        </DetailPanelHeader>
         <div className="admin-review-detail-body" aria-busy={result.loading || undefined}>
             {result.loading && <Skeleton variant="detail" label={t('جارٍ تحميل تفاصيل الدواء…', 'Loading details…')} />}
             {result.error && <div>

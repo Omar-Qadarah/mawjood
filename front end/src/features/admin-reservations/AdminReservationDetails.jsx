@@ -1,8 +1,8 @@
+import DetailPanelHeader from '../../components/DetailPanelHeader.jsx';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import ReservationPaymentBadge from '../reservations/ReservationPaymentBadge.jsx';
 import { useEffect, useRef } from 'react';
-import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import { nameFor, regionLabel } from '../pharmacies/pharmacyData.js';
 import { reservationDate, reservationStatusText } from './reservationDisplay.js';
 
@@ -22,22 +22,14 @@ export default function AdminReservationDetails({ id, row, result, language, exp
     useEffect(() => heading.current?.focus({ preventScroll: true }), []);
 
     return <aside className="admin-panel admin-review-details admin-reservation-details" aria-labelledby="admin-reservation-title">
-        <header className="admin-review-detail-heading">
+        <DetailPanelHeader expandClass="admin-reservation-expand" expanded={expanded} onClose={onClose}
+            t={t} onExpand={onExpand}>
             <div>
                 <h2 id="admin-reservation-title" ref={heading} tabIndex={-1}>{t('حجز', 'Reservation')} <bdi>#{id}</bdi></h2>
                 {record && <span className="admin-review-badge" data-status={record.status}>{reservationStatusText(record.status, language)}</span>}
                 {record?.pharmacy?.governorate && <span>{regionLabel(record.pharmacy.governorate, language)}</span>}
             </div>
-            <div className="admin-review-detail-controls">
-                <button type="button" className="admin-outline admin-icon-button admin-reservation-expand" onClick={onExpand}
-                    aria-label={expanded ? t('استعادة حجم التفاصيل', 'Restore detail size') : t('توسيع التفاصيل', 'Expand details')}>
-                    <AdminIcon name={expanded ? 'minimize' : 'maximize'} />
-                </button>
-                <button type="button" className="admin-outline admin-icon-button" onClick={onClose} aria-label={t('إغلاق التفاصيل', 'Close details')}>
-                    <AdminIcon name="close" />
-                </button>
-            </div>
-        </header>
+        </DetailPanelHeader>
         <div className="admin-review-detail-body" aria-busy={result.loading || undefined}>
             {result.loading && <Skeleton variant="detail" label={t('جارٍ تحميل تفاصيل الحجز…', 'Loading reservation details…')} />}
             {result.error && <div className="admin-reservation-error">
