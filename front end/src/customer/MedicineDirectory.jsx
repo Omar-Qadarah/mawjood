@@ -1,9 +1,8 @@
-import PharmacyDirectoryPagination from './PharmacyDirectoryPagination.jsx';
+import Pagination from './Pagination.jsx';
 import DirectoryMotion from './DirectoryMotion.jsx';
-import { DirectoryLayout, useDirectoryLayout } from './DirectoryLayout';
-import { Favorites } from './Favorites';
+import { useDirectoryLayout } from './DirectoryLayout';
 import useMobileLayout from './useMobileLayout';
-import DirectoryFilters from './DirectoryFilters.jsx';
+import DirectoryToolbar from './DirectoryToolbar.jsx';
 import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import SmartMedicineButton from './SmartMedicineButton.jsx';
@@ -102,7 +101,7 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
 
     const currentPage = response?.meta.current_page ?? page;
     const lastPage = response?.meta.last_page ?? 1;
-    const number = (value) => new Intl.NumberFormat(ar ? 'ar-JO' : 'en-JO').format(value);
+    const number = new Intl.NumberFormat(ar ? 'ar-JO' : 'en-JO');
 
     const activeCount = Object.values(filters).filter(Boolean).length;
 
@@ -146,14 +145,8 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
                     </form>
                 </div>
             </header>
-            {!mobile && <div className="directory-toolbar">{fields}</div>}
-            <div className="directory-result-head" ref={heading}>
-                {mobile && <DirectoryFilters t={t} count={activeCount}>{fields}</DirectoryFilters>}
-                <Favorites language={language} />
-                <DirectoryLayout {...layout} language={language} />
-                <h2>{t('نتائج البحث', 'Search results')}</h2>
-                {response && <span role="status">{number(response.meta.total)} {t('نتيجة', 'results')}</span>}
-            </div>
+            <DirectoryToolbar {...{ mobile, fields, t, activeCount, language, layout, heading }}
+                status={response && <>{number.format(response.meta.total)} {t('نتيجة', 'results')}</>} />
             {suggestion && <p role="status" className="directory-status">{t('نتائج البحث عن', 'Showing results for')} <bdi>{suggestion}</bdi></p>}
             <div className="directory-grid" ref={layout.grid} data-list={layout.list || undefined} aria-busy={loading}>
                 {loading ? <Skeleton variant="product" count={8} label={t('جارٍ تحميل الأدوية…', 'Loading medicines…')} />
@@ -166,20 +159,10 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
                         {(activeCount > 0 || search) && clearFilters}
                     </div>}
             </div>
-            {response && mobile && <PharmacyDirectoryPagination key={currentPage} busy={loading} t={t}
-                number={{ format: number }} current={currentPage} last={lastPage} size={size ?? response.meta.per_page}
+            {response && <Pagination simple={!mobile} key={currentPage} busy={loading} t={t}
+                number={number} current={currentPage} last={lastPage} size={size ?? response.meta.per_page}
                 sizes={response.meta.per_page_options} onPage={changePage}
                 onSize={value => { setSize(value); setPage(1); }} />}
-            {response && !mobile && <div className="directory-pagination">
-                <label>{t('النتائج في الصفحة', 'Results per page')} <select value={size ?? response.meta.per_page} onChange={e => { setSize(Number(e.target.value)); setPage(1); }}>
-                    {response.meta.per_page_options.map(value => <option key={value} value={value}>{number(value)}</option>)}
-                </select></label>
-                <div>
-                    <button type="button" className="directory-secondary" disabled={loading || currentPage <= 1} onClick={() => changePage(currentPage - 1)}>{t('السابق', 'Previous')}</button>
-                    <span>{number(currentPage)} / {number(lastPage)}</span>
-                    <button type="button" className="directory-secondary" disabled={loading || currentPage >= lastPage} onClick={() => changePage(currentPage + 1)}>{t('التالي', 'Next')}</button>
-                </div>
-            </div>}
         </section>
         <CustomerHomeFooter language={language} searchTarget={'/search?lang=' + language + '#medicine-query'} />
     </>;

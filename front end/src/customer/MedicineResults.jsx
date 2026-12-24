@@ -1,4 +1,4 @@
-import PharmacyDirectoryPagination from './PharmacyDirectoryPagination.jsx';
+import Pagination from './Pagination.jsx';
 import { RecentViews } from './ProfileActions';
 import SearchSuggestions from './SearchSuggestions';
 import useCardMotion from './useCardMotion';
@@ -31,6 +31,7 @@ import './reference-search.css';
 const mobileLayout = window.matchMedia('(max-width: 730px)');
 const MedicineProfilePanel = lazy(() => import('./MedicineProfilePanel.jsx'));
 const MedicineDirectory = lazy(() => import('./MedicineDirectory.jsx'));
+const pageNumber = new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO');
 const { strengthFor, sizeFor } = medicinePackFormatters(arabic ? 'ar' : 'en');
 
 const defaultFilters = { governorate: '', city: '', radius: 20, inStock: false, open: false, sort: 'recommended' };
@@ -614,8 +615,8 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                     </div>
                 </>}
                 {!refreshing && results?.meta.total > perPage && (compactGrid
-                    ? <PharmacyDirectoryPagination key={results.meta.current_page} busy={loading}
-                        number={new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO')} t={(ar, en) => arabic ? ar : en}
+                    ? <Pagination key={results.meta.current_page} busy={loading}
+                        number={pageNumber} t={(ar, en) => arabic ? ar : en}
                         current={results.meta.current_page} last={results.meta.last_page} size={perPage}
                         sizes={pageSizes} onPage={setPage} onSize={changePageSize} />
                     : <ResultsPagination key={results.meta.current_page + ':' + results.meta.last_page}

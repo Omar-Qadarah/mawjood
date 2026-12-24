@@ -2,11 +2,10 @@ import DirectoryInput from './DirectoryInput';
 import { loadRecent, storeRecent, withSearch, pharmacyKey } from './recentSearches';
 import DirectoryMotion from './DirectoryMotion.jsx';
 import { constrainedConnection } from './directoryNetwork';
-import { DirectoryLayout, useDirectoryLayout } from './DirectoryLayout';
-import { Favorites } from './Favorites';
+import { useDirectoryLayout } from './DirectoryLayout';
 import { useNavigation } from 'react-router';
 import useMobileLayout from './useMobileLayout';
-import DirectoryFilters from './DirectoryFilters.jsx';
+import DirectoryToolbar from './DirectoryToolbar.jsx';
 import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import { useEffect, useRef, useState } from 'react';
@@ -16,7 +15,7 @@ import { searchPharmacies } from '../services/pharmacyDirectory';
 import CustomerIcon from './CustomerIcon';
 import CustomerSearchAddress from './CustomerSearchAddress';
 import PharmacyDirectoryCard from './PharmacyDirectoryCard';
-import PharmacyDirectoryPagination from './PharmacyDirectoryPagination';
+import Pagination from './Pagination';
 import '../admin/admin.css';
 import './reservation.css';
 import './medicine-results.css';
@@ -148,19 +147,14 @@ export default function PharmacyDirectory({ language, governorate }) {
                     </form>
                 </div>
             </header>
-            {!mobile && <div className="directory-toolbar">{fields}</div>}
-            {(filters.sort || defaultSort) === 'near' && <div className="pharmacy-directory-location">
-                <CustomerSearchAddress searchPin={pin} location={response?.location}
-                    onPinChange={point => { setPin(point); setIgnoreSaved(true); setPage(1); }}
-                    onUseSaved={() => { setPin(null); setIgnoreSaved(false); setPage(1); }} />
-            </div>}
-            <div className="directory-result-head" ref={heading}>
-                {mobile && <DirectoryFilters t={t} count={activeCount}>{fields}</DirectoryFilters>}
-                <Favorites language={language} />
-                <DirectoryLayout {...layout} language={language} />
-                <h2>{t('نتائج البحث', 'Search results')}</h2>
-                {pharmacies && <span role="status">{number.format(pharmacies.total)}</span>}
-            </div>
+            <DirectoryToolbar {...{ mobile, fields, t, activeCount, language, layout, heading }}
+                status={pharmacies && number.format(pharmacies.total)}>
+                {(filters.sort || defaultSort) === 'near' && <div className="pharmacy-directory-location">
+                    <CustomerSearchAddress searchPin={pin} location={response?.location}
+                        onPinChange={point => { setPin(point); setIgnoreSaved(true); setPage(1); }}
+                        onUseSaved={() => { setPin(null); setIgnoreSaved(false); setPage(1); }} />
+                </div>}
+            </DirectoryToolbar>
             <div className="directory-grid" ref={layout.grid} data-list={layout.list || undefined} aria-busy={busy}>
                 {busy ? <Skeleton variant="product" count={8} label={t('جارٍ تحميل الصيدليات…', 'Loading pharmacies…')} />
                     : error ? <div className="directory-status">
@@ -174,7 +168,7 @@ export default function PharmacyDirectory({ language, governorate }) {
                         {(activeCount > 0 || filters.search) && clearFilters}
                     </div>}
             </div>
-            {pharmacies && <PharmacyDirectoryPagination key={pharmacies.current_page} {...{ busy, number, t }}
+            {pharmacies && <Pagination key={pharmacies.current_page} {...{ busy, number, t }}
                 current={pharmacies.current_page} last={pharmacies.last_page} size={filters.per_page ?? pharmacies.per_page}
                 sizes={response.per_page_options}
                 onSize={per_page => update({ per_page })} onPage={changePage} />}
