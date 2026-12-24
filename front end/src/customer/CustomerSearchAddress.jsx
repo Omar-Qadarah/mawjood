@@ -303,8 +303,9 @@ export default function CustomerSearchAddress({ onSaved, manage = false, compact
         {temporary && canClear && <button type="button" className="button secondary destructive-action" onClick={() => onPinChange(null)}>
             <Icon name="close" />{searchLocation ? copy.clearLocation : placesCopy.clear}
         </button>}
-        <dialog ref={dialog} className="medicine-address-dialog" aria-labelledby={titleId}
-            onClose={() => {
+        <dialog ref={dialog} className="medicine-address-dialog" onCancel={event => event.stopPropagation()} aria-labelledby={titleId}
+            onClose={event => {
+                event.stopPropagation();
                 mapAddress.clear();
                 autoFields.current = {};
                 setPinAddress('');
