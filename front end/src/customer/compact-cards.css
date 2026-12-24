@@ -111,17 +111,15 @@
 @media (max-width:730px) {
     #app button.mw-heart svg { width:17px; height:17px; }
     #app :is(.mw-favorite-card,.directory-card,.pharmacy-inventory-card-body) > button.mw-heart,
-    #app .offer-dialog .medicine-actions button.mw-heart,
-    #app .pharmacy-profile-heading > button.mw-heart {
+    #app .offer-dialog .medicine-actions button.mw-heart {
         position:absolute; inset:auto; inset-block-start:6px; inset-inline-end:6px;
         margin:0; width:34px; height:34px; min-width:34px; min-height:34px; border-radius:10px;
         z-index:3;
     }
     #app .offer-contact button.mw-heart { width:34px; height:34px; min-width:34px; min-height:34px; }
     #app button.mw-heart::after { content:''; position:absolute; inset:-5px; }
-    #app .offer-dialog .medicine-package, #app .pharmacy-profile-heading { position:relative; }
+    #app .offer-dialog .medicine-package { position:relative; }
     #app .offer-dialog .medicine-package .medicine-identity { padding-inline-end:42px; }
-    #app .pharmacy-profile-heading > p { padding-inline-end:44px; }
     #app .directory-grid[data-list] .directory-card-body h3 { padding-inline-end:40px; }
     #app .search-matches { min-width:0; }
     #app .search-pack-grid {

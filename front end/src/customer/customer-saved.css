@@ -31,7 +31,6 @@ button.mw-heart[aria-pressed=true], .mw-saved:has(svg[fill=currentColor]) {
     z-index: 3;
 }
 .pharmacy-inventory-card-body > .mw-heart { float: inline-end; margin-inline-start: 6px; }
-.pharmacy-profile-heading > .mw-heart { margin-inline-end: 8px; vertical-align: middle; }
 .directory-result-head .mw-saved {
     color: var(--reference-green);
     background: var(--reference-tray);
@@ -163,6 +162,18 @@ button.mw-heart[aria-pressed=true], .mw-saved:has(svg[fill=currentColor]) {
 
 .mw-context-panel { padding: 16px; border: 1px solid var(--reference-edge); border-radius: 16px; background: var(--reference-tray); color: var(--reference-text); margin-block: 16px; text-align: start; }
 .mw-context-panel > div { display: flex; gap: 8px; flex-wrap: wrap; margin-block: 12px; }
+.profile-icon-actions {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px;
+}
+.profile-icon-actions > button svg { width: 20px; height: 20px; }
+
+#app .profile-icon-actions > button {
+    width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+    padding: 0; border-radius: 50%; margin: 0; box-shadow: 0 2px 10px #0002;
+}
+#app .profile-icon-actions > button.mw-heart::after { content: none; }
+.profile-icon-actions input { order: 1; flex-basis: 100%; min-width: 0; max-width: 100%; }
+
 button.mw-context-action, a.mw-context-action {
     display: inline-flex; align-items: center; gap: 7px; justify-content: center; font: inherit; font-size: 14px; font-weight: 600;
     padding: 8px 12px; min-height: 42px; box-sizing: border-box; background: var(--reference-page);

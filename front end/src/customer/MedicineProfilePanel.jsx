@@ -1,4 +1,5 @@
 import { ShareProfile } from './ProfileActions';
+import { Favorite } from './Favorites';
 import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import { useEffect, useRef, useState } from 'react';
@@ -62,14 +63,20 @@ export default function MedicineProfilePanel({ imageOrigin, id, language, onBack
             <button type="button" className="medicine-profile-control" onClick={() => { setResult(null); retry(value => value + 1); }}>{t('إعادة المحاولة', 'Try again')}</button></div>}
         {item && <>
             <header className="medicine-profile-hero">
-                <div className="medicine-profile-art">
-                    {item.photo_url ? <MedicinePackageImage photo={item.photo_url} loading="eager" onLoad={revealPackage} />
-                        : <span className="reference-searched-carton" aria-hidden="true"><strong><bdi>{name}</bdi></strong>
-                            <small><bdi>{specFor(selected)}</bdi></small></span>}
+                <div className="medicine-profile-media">
+                    <div className="medicine-profile-actions profile-icon-actions">
+                        <ShareProfile iconsOnly type="medicine" id={id} name={name} language={language} />
+                        <Favorite type="medicine" id={Number(id)} name={name} language={language}
+                            names={{ ar: item.name_ar, en: item.name_en }} detail={selected ? specFor(selected) : ''} />
+                    </div>
+                    <div className="medicine-profile-art">
+                        {item.photo_url ? <MedicinePackageImage photo={item.photo_url} loading="eager" onLoad={revealPackage} />
+                            : <span className="reference-searched-carton" aria-hidden="true"><strong><bdi>{name}</bdi></strong>
+                                <small><bdi>{specFor(selected)}</bdi></small></span>}
+                    </div>
                 </div>
                 <div className="medicine-profile-summary">
                     <h1 ref={heading} tabIndex={-1}><bdi>{name}</bdi></h1>
-                    <ShareProfile type="medicine" id={id} name={name} language={language} />
                     <dl>
                         <div><dt>{t('المادة الفعالة', 'Active ingredient')}</dt><dd><bdi>{ingredients || '—'}</bdi></dd></div>
                         <div><dt>{t('التركيز', 'Strength')}</dt><dd><bdi>{strengthFor(selected) || '—'}</bdi></dd></div>

@@ -16,9 +16,11 @@ function path(type, id, language) {
         : '/pharmacies/' + id + '?lang=' + language;
 }
 
-export function ShareProfile({ type, id, name, language }) {
+export function ShareProfile({ type, id, name, language, iconsOnly = false }) {
     const [feedback, setFeedback] = useState(null);
     const ar = language === 'ar';
+    const shareLabel = ar ? 'مشاركة' : 'Share';
+    const copyLabel = ar ? 'نسخ الرابط' : 'Copy link';
     const url = location.origin + path(type, id, language);
     useEffect(() => {
         const row = { type, id: String(id), name };
@@ -40,13 +42,18 @@ export function ShareProfile({ type, id, name, language }) {
     }
 
     return <>
-        {navigator.share && <button type="button" className="mw-context-action" onClick={() => share(true)}>
+        {navigator.share && <button type="button" className="mw-context-action" aria-label={shareLabel} title={iconsOnly ? shareLabel : undefined} onClick={() => share(true)}>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                 <path d="M12 15V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2" />
-            </svg>{ar ? 'مشاركة' : 'Share'}
+            </svg>{!iconsOnly && shareLabel}
         </button>}
-        <button type="button" className="mw-context-action mw-copy-link" onClick={() => share(false)}>
-            {ar ? 'نسخ الرابط' : 'Copy link'}
+        <button type="button" className="mw-context-action mw-copy-link" aria-label={copyLabel}
+            title={iconsOnly ? copyLabel : undefined} onClick={() => share(false)}>
+            {iconsOnly ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <rect x="8" y="8" width="13" height="13" rx="3" />
+                <path d="M15 5V4a2 2 0 0 0-2-2H5a3 3 0 0 0-3 3v8a2 2 0 0 0 2 2h1" />
+            </svg> : copyLabel}
         </button>
         {feedback === 'copied' && <Toast onDismiss={() => setFeedback(null)}>{ar ? 'تم نسخ الرابط' : 'Link copied'}</Toast>}
         {feedback === 'manual' && <input dir="ltr" readOnly value={url} autoFocus onFocus={e => e.target.select()}
