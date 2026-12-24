@@ -176,6 +176,10 @@
         inset:auto; inset-inline-start:11px; inset-block-end:11px;
     }
     #app :is(.directory-card,.reference-offer-media,.pharmacy-inventory-grid) button.mw-heart svg { width:15px; height:15px; }
+    #app .directory-grid[data-list] .pharmacy-directory-card > button.mw-heart {
+        inset: auto; inset-block-start: 6px; inset-inline-end: 6px;
+    }
+    #app .directory-grid[data-list] .pharmacy-directory-name h3 { padding-inline-end: 32px; }
     #app .pharmacy-directory-hours { inset-block-start:6px; inset-inline-start:6px; font-size:10px; backdrop-filter:none; padding:3px 5px; border-radius:20px; }
 
     #app .directory-grid:not([data-list]) .directory-card:not(.pharmacy-directory-card) .directory-photo {
