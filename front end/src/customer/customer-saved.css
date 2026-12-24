@@ -86,7 +86,7 @@ button.mw-heart[aria-pressed=true], .mw-saved:has(svg[fill=currentColor]) {
 }
 .mw-bar-space { height: 90px; }
 @media (max-width: 730px) {
-    .customer-dock-space ~ .mw-draft-bar { bottom: calc(72px + env(safe-area-inset-bottom)); }
+    .customer-dock-space ~ .mw-draft-bar { bottom: calc(98px + env(safe-area-inset-bottom)); }
     .mw-draft-bar { padding: 7px; gap: 6px; }
     .mw-draft-action { padding-inline: 10px; font-size: 13px; }
     .offer-dialog .medicine-package .medicine-actions { flex-wrap: wrap; }

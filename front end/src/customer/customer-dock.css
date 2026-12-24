@@ -5,16 +5,12 @@
         height: calc(64px + env(safe-area-inset-bottom));
         flex: none;
     }
-    html:has(.customer-dock) { scroll-padding-block-end: calc(72px + env(safe-area-inset-bottom)); }
+    html:has(.customer-dock) { scroll-padding-block-end: calc(98px + env(safe-area-inset-bottom)); }
     .customer-dock {
-        position: fixed;
-        inset: auto 0 0;
-        z-index: 24;
-        display: grid;
+        --dock-bg: var(--reference-page);
+        --dock-edge: var(--reference-edge);
         grid-template-columns: repeat(5, minmax(0, 1fr));
         padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
-        background: var(--reference-page);
-        border-top: 1px solid var(--reference-edge);
     }
     .customer-dock a {
         display: grid;
@@ -32,7 +28,6 @@
     .customer-dock span { display: grid; place-items: center; width: 48px; height: 28px; border-radius: 20px; }
     .customer-dock svg { width: 21px; height: 21px; }
     .customer-dock a[aria-current] { color: light-dark(#087c45, #69dfab); }
-    .customer-dock :is(a[aria-current], a:active) span { background: light-dark(#e8f4ec, #103328); }
     .customer-dock a:focus-visible { outline: 2px solid var(--reference-green); }
     body:has(.reference-mobile-map-toggle[aria-expanded=true]) .customer-dock {
         display: none;

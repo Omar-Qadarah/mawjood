@@ -1,0 +1,47 @@
+.mobile-dock { display: none; }
+@media (max-width: 730px) {
+    #app .mobile-dock {
+        position: fixed;
+        inset: auto 0 0;
+        z-index: 24;
+        display: grid;
+        background: var(--dock-bg);
+        border-top: 1px solid var(--dock-edge);
+        font-family: Geist, "IBM Plex Sans Arabic", system-ui, sans-serif;
+    }
+    .mobile-dock > :is(a,button) { position: relative; z-index: 1; }
+    .mobile-dock .dock-indicator {
+        position: absolute;
+        grid-row: 1 / span 1;
+        place-self: center;
+        margin-bottom: 18px;
+        width: 46px;
+        height: 28px;
+        border-radius: 20px;
+        background: light-dark(#e8f4ec, #103328);
+        pointer-events: none;
+    }
+    .mobile-dock:has(> :nth-child(3)[aria-current]) .dock-indicator { opacity: 0; }
+    #app .mobile-dock > :nth-child(3) { gap: 8px; }
+    #app .mobile-dock > :nth-child(3) span {
+        position: relative;
+        width: 52px;
+        height: 52px;
+        margin-top: -30px;
+        border-radius: 50%;
+        background: #008744;
+        color: white;
+        box-shadow: 0 0 0 5px light-dark(#f4f5f2,#171717), 0 0 0 6px var(--dock-edge);
+    }
+    #app .mobile-dock > :nth-child(3) svg { inline-size:25px; block-size:25px; }
+    @media (prefers-reduced-motion: no-preference) {
+        .mobile-dock :is(a,button) span { transition: transform .18s cubic-bezier(.2,.9,.3,1.3); }
+        .mobile-dock :is(a,button):active span { transform: scale(.9); transition-duration: .08s; }
+        .mobile-dock :is(a,button)[aria-current] svg { animation: dock-arrive .22s ease-out; }
+    }
+}
+@keyframes dock-arrive {
+    0% { transform: scale(.88); }
+    60% { transform: scale(1.07); }
+    100% { transform: scale(1); }
+}

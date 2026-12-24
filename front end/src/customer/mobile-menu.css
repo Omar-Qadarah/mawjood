@@ -40,5 +40,4 @@
     .customer-dock span[data-icon=account] { position:relative; }
     .customer-dock img { position:absolute; width:26px; height:26px; border-radius:50%; object-fit:cover; }
     .customer-dock a[aria-current] img { outline:2px solid currentColor; }
-    .customer-dock a span[data-icon=search] { width:36px; height:36px; margin-top:-8px; background:#008744; color:white; }
 }
