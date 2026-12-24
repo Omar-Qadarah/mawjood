@@ -1,5 +1,4 @@
-import { useDirectoryPhoto } from './directoryNetwork';
-import { Favorite } from './Favorites';
+import CardMedia from './CardMedia';
 import { memo, useId, useState } from 'react';
 import { MedicinePackageImage } from './CatalogCard';
 import { directoryImage } from './directoryImage';
@@ -7,7 +6,6 @@ import { medicinePackFormatters } from './medicine-pack-format';
 import { medicineForm } from '../features/admin-medicines/medicineDisplay.js';
 
 function MedicineDirectoryCard({ medicine, language, onOpenMedicine, priority }) {
-    const [photoRef, showPhoto] = useDirectoryPhoto(priority);
     const [selectedId, setSelectedId] = useState('');
     const packField = useId();
     const arabic = language === 'ar';
@@ -20,10 +18,12 @@ function MedicineDirectoryCard({ medicine, language, onOpenMedicine, priority })
     if (medicine.dosage_form) summary.push(medicineForm(medicine.dosage_form, language));
 
     return <article className="directory-card">
-        <Favorite type="medicine" id={pack.id} name={name} names={{ ar: medicine.name_ar, en: medicine.name_en }} language={language} detail={[strengthFor(pack), sizeFor(pack)].filter(Boolean).join(' · ')} />
-        <div className="directory-photo" ref={photoRef}>
-            {showPhoto && <MedicinePackageImage maxWidth={480} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'low'} photo={directoryImage(pack.photo_url)} decoding="async" />}
-        </div>
+        <CardMedia priority={priority} favorite={{
+            type: 'medicine', id: pack.id, name, language, names: { ar: medicine.name_ar, en: medicine.name_en },
+            detail: [strengthFor(pack), sizeFor(pack)].filter(Boolean).join(' · ')
+        }}>
+            <MedicinePackageImage maxWidth={480} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : 'low'} photo={directoryImage(pack.photo_url)} decoding="async" />
+        </CardMedia>
         <div className="directory-card-body">
             <h3><button className="directory-medicine-name" type="button" onClick={event => {
                 const photo = event.currentTarget.closest('article')?.querySelector('.directory-photo img');

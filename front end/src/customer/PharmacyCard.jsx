@@ -1,3 +1,4 @@
+import PharmacyCardBase from './PharmacyCardBase';
 import { Favorite } from './Favorites';
 import { useRef, useState } from 'react';
 import { Icon } from '../admin/ui';
@@ -87,7 +88,8 @@ export default function PharmacyCard({ compact, dedicatedSearch, pharmacy, busy,
         </ul>;
     const stocked = pharmacy.listings.some(item => item.available_quantity > 0);
     const title = <bdi>{name}</bdi>;
-    return <article className="medicine-pharmacy reference-offer" data-offer-id={pharmacy.id} onPointerEnter={() => onHighlight(pharmacy.id)} onPointerLeave={() => onHighlight(null)}>
+    return <PharmacyCardBase {...{ pharmacy, name, number, profileUrl }} language={arabic ? 'ar' : 'en'}
+         data-offer-id={pharmacy.id} onPointerEnter={() => onHighlight(pharmacy.id)} onPointerLeave={() => onHighlight(null)} media={
         <div className="reference-offer-media">
             {compact && <Favorite type="pharmacy" id={pharmacy.id} name={name} names={{ ar: pharmacy.name_ar, en: pharmacy.name_en }} language={arabic ? 'ar' : 'en'} />}
             <PharmacyAvatar name={name} photo={directoryImage(pharmacy.photo_url)} key={pharmacy.photo_url} deferPhoto fallback={<span className="reference-mark" />} />
@@ -96,13 +98,7 @@ export default function PharmacyCard({ compact, dedicatedSearch, pharmacy, busy,
                 {from && <span className="reference-offer-stock" data-positive={stocked || undefined}>{stocked ? words.available : words.unavailable}</span>}
             </span>
         </div>
-        <header className="reference-offer-identity">
-            <div><h3><a className="medicine-profile-link" href={profileUrl} title={name}>{title}</a></h3>
-                <span className="reference-offer-rating">{pharmacy.rating_count > 0
-                    ? <bdi>★ {number.format(pharmacy.average_score)} ({number.format(pharmacy.rating_count)})</bdi>
-                    : (arabic ? 'لا تقييمات' : 'No reviews')}</span></div>
-            <span className="medicine-meta"><bdi>{cityLabel(pharmacy.city, arabic ? 'ar' : 'en')}</bdi></span>
-        </header>
+    }>
         <button type="button" className="reference-offer-packages" aria-haspopup="dialog"
             onClick={showPackages}>
             {multiplePacks && <span className="search-price-prefix">{arabic ? 'ابتداءً من' : 'From'}</span>}
@@ -130,5 +126,5 @@ export default function PharmacyCard({ compact, dedicatedSearch, pharmacy, busy,
                 {renderPackages && opened ? renderPackages(() => dialog.current.close()) : packages}
             </div>
         </dialog>
-    </article>;
+    </PharmacyCardBase>;
 }
