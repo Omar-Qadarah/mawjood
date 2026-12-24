@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { formatWeeklyHours, weeklyShifts } from '../pharmacyHours';
 import { cityLabel } from '../features/pharmacies/pharmacyData.js';
 
@@ -34,6 +35,26 @@ function OpeningHours({ hours, ar }) {
         </div>)}</dl>;
 }
 
+function InsuranceProviders({ insurers, ar }) {
+    const [expanded, setExpanded] = useState(false);
+    const [query, setQuery] = useState('');
+    const names = [...new Set(insurers)];
+    const filtered = expanded ? names.filter(name => name.toLowerCase().includes(query.trim().toLowerCase())) : names.slice(0, 3);
+    const search = ar ? 'ابحث عن شركة تأمين' : 'Search providers';
+    return <section className="pharmacy-profile-insurance">
+        <h3>{ar ? 'شركات التأمين' : 'Insurance providers'} {names.length > 3 && <small>({names.length})</small>}</h3>
+        {expanded && names.length >= 10 && <input type="search" aria-label={search} placeholder={search}
+            value={query} onChange={event => setQuery(event.target.value)} />}
+        {filtered.length ? <ul tabIndex={expanded ? 0 : undefined} key={query}>
+            {filtered.map(name => <li key={name}><bdi>{name}</bdi></li>)}</ul>
+            : <p role="status">{names.length ? (ar ? 'لا توجد نتائج' : 'No matches') : (ar ? 'لا توجد شركات تأمين مدرجة.' : 'No insurers listed.')}</p>}
+        {names.length > 3 && <button type="button" aria-expanded={expanded}
+            onClick={() => { setExpanded(!expanded); setQuery(''); }}>
+            {expanded ? (ar ? 'عرض أقل' : 'Show less') : (ar ? 'عرض الكل' : 'Show all') + ' (+' + (names.length - 3) + ')'}
+        </button>}
+    </section>;
+}
+
 export default function PharmacyProfileInformation({ profile, language }) {
     const ar = language === 'ar';
     const t = (arabic, english) => ar ? arabic : english;
@@ -55,11 +76,7 @@ export default function PharmacyProfileInformation({ profile, language }) {
                 {profile.sampleOpeningHours && <small>{t('ساعات عمل تقديرية', 'Estimated hours')}</small>}
                 <OpeningHours hours={profile.openingHours} ar={ar} />
             </section>
-            <section className="pharmacy-profile-insurance">
-                <h3>{t('شركات التأمين', 'Insurance providers')}</h3>
-                {profile.insurers.length ? <ul>{profile.insurers.map(name => <li key={name}><bdi>{name}</bdi></li>)}</ul>
-                    : <p>{t('لا توجد شركات تأمين مدرجة.', 'No insurers listed.')}</p>}
-            </section>
+            <InsuranceProviders key={profile.id} insurers={profile.insurers} ar={ar} />
         </div>
     </section>;
 }

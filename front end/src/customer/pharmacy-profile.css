@@ -69,6 +69,16 @@ body:has(#pharmacy-content) { background: var(--reference-tray); }
 .profile-shifts dd { margin-inline-start: auto; text-align: end; font-size: 13px; font-variant-numeric: tabular-nums; }
 .profile-shifts dd span, .profile-shifts dd small { display: block; }
 .profile-shifts dd bdi { white-space: nowrap; }
+.pharmacy-profile-insurance li { max-width: 100%; overflow-wrap: anywhere; }
+.pharmacy-profile-insurance ul[tabindex] { max-height: 13rem; overflow-y: auto; }
+.pharmacy-profile-insurance input {
+    width: 100%; box-sizing: border-box; min-height: 42px; padding: 6px 10px; border-radius: 10px;
+    color: inherit; background: var(--reference-page); border: 1px solid var(--reference-edge);
+}
+.pharmacy-profile-insurance button {
+    background: none; border: 0; padding: 0; min-height: 44px; color: var(--reference-green);
+    font: inherit; font-weight: 600; cursor: pointer;
+}
 .pharmacy-profile-insurance ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 6px 0 0; list-style: none; }
 .pharmacy-profile-insurance li { padding: 4px 8px; border-radius: 7px; background: var(--reference-tray); }
 .pharmacy-profile .pharmacy-profile-info-grid section > p { color: var(--reference-muted); }
