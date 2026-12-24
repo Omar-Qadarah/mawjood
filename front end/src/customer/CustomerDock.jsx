@@ -1,3 +1,4 @@
+import MobileDock from '../components/layout/MobileDock';
 import { useLocation } from 'react-router';
 import CustomerIcon from './CustomerIcon';
 import './customer-dock.css';
@@ -21,7 +22,7 @@ export default function CustomerDock({ language, role, avatar }) {
         field.scrollIntoView({ block: 'nearest' });
     }
     return <div className="customer-dock-space">
-        <nav className="customer-dock" aria-label={ar ? 'اختصارات التنقل' : 'Quick navigation'} dir={ar ? 'rtl' : 'ltr'}>
+        <MobileDock className="customer-dock" aria-label={ar ? 'اختصارات التنقل' : 'Quick navigation'} dir={ar ? 'rtl' : 'ltr'}>
             {links.map(([path, icon, arabic, english]) => <a key={path}
                 href={path + '?lang=' + language + (icon === 'search' ? '#medicine-query' : '')}
                 target={!role && icon === 'bookings' ? '_self' : undefined}
@@ -31,6 +32,6 @@ export default function CustomerDock({ language, role, avatar }) {
                     {icon === 'account' && avatar && <img src={avatar} loading="lazy" alt="" onError={e => { e.currentTarget.hidden = true; }} />}
                 </span>{ar ? arabic : english}
             </a>)}
-        </nav>
+        </MobileDock>
     </div>;
 }

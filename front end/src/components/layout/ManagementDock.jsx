@@ -1,3 +1,4 @@
+import MobileDock from './MobileDock';
 import AppActions from '../../pwa/AppActions';
 import ManagementHeading from '../fields/ManagementHeading';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -46,14 +47,14 @@ export default function ManagementDock({ layer, admin, locale, activePage, navig
     }
 
     return createPortal(<>
-        <nav className="management-dock" aria-label={t('التنقل الرئيسي', 'Main navigation')}>
+        <MobileDock className="management-dock" aria-label={t('التنقل الرئيسي', 'Main navigation')}>
             {items.map(([key, icon, label, action]) =>
                 <button key={key} type="button" data-destination={key} onClick={action ?? (() => navigate(key))}
                     aria-current={page === key || (key === 'more' && !items.some(([id]) => id === page)) ? 'page' : undefined}
                     aria-haspopup={action ? 'dialog' : undefined} aria-expanded={key === 'more' ? Boolean(panel) : undefined}>
                     <span><CustomerIcon name={icon} /></span>{label}
                 </button>)}
-        </nav>
+        </MobileDock>
         {panel && <dialog className="mw-drawer management-more" ref={drawer} aria-label={more}
             onClose={() => setPanel(null)} onCancel={event => { event.preventDefault(); dismiss(drawer.current); }}
             onClick={event => { if (event.target === drawer.current) dismiss(drawer.current); }}>
