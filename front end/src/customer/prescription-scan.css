@@ -146,7 +146,7 @@
     width:min(100%,46rem); margin-inline:auto; scroll-margin-block-start:6rem;
     display:grid; gap:12px; outline:none; color:var(--reference-text);
 }
-.rx-progress ol { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:0; padding:0; list-style:none; }
+.rx-progress ol { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:0; padding:0; list-style:none; }
 .rx-progress li {
     display:grid; justify-items:center; align-content:start; text-align:center; gap:6px;
     color:var(--reference-muted); font-size:clamp(11px,2.7vw,15px); font-weight:550;
@@ -165,7 +165,16 @@
 .rx-back { justify-self:start; }
 .prescription-studio-review-only { width:min(100%,40rem); margin-inline:auto; }
 .prescription-upload > div { min-width:0; }
-.prescription-upload > div[hidden] { display:none; }
+.rx-actions { display:flex; gap:.6rem; align-items:center; flex-wrap:wrap; }
+@media (min-width:42.01rem) {
+    .prescription-studio .prescription-preview {
+        position:sticky;
+        top:5.5rem;
+        align-self:start;
+        max-height:calc(100dvh - 6.5rem);
+        overflow:auto;
+    }
+}
 .prescription-transcript summary { cursor:pointer; font-weight:600; }
 .prescription-workflow .prescription-scan-controls { align-content:start; }
 @media (prefers-reduced-motion:no-preference) {

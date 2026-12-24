@@ -212,11 +212,9 @@ test('prescription consent resets when the selected photo or provider changes', 
     const upload = page.getByLabel('Prescription photo');
     const scan = page.getByRole('button', { name: 'Scan', exact: true });
     const geminiConsent = page.getByRole('checkbox', { name: /I consent to sending this photo/ });
-    const next = page.getByRole('button', { name: 'Next', exact: true });
-    await expect(next).toBeDisabled();
+    await expect(page.locator('.rx-progress li')).toHaveCount(3);
     await expect(geminiConsent).toHaveCount(0);
     await upload.setInputFiles({ name: 'first.png', mimeType: 'image/png', buffer: photo });
-    await next.click();
     await expect(geminiConsent).not.toBeChecked();
     await expect(scan).toBeDisabled();
     await geminiConsent.check();
@@ -228,10 +226,7 @@ test('prescription consent resets when the selected photo or provider changes', 
     await expect(scan).toBeDisabled();
     await localConsent.check();
     await expect(scan).toBeEnabled();
-    await page.getByRole('button', { name: 'Back to photo' }).click();
-    await expect(next).toBeEnabled();
     await upload.setInputFiles({ name: 'replacement.png', mimeType: 'image/png', buffer: photo });
-    await next.click();
     await expect(localConsent).not.toBeChecked();
     await expect(scan).toBeDisabled();
 });
@@ -259,10 +254,9 @@ test('partial prescription opens the selected pharmacy checkout on each click', 
     await page.goto('/read-prescription?lang=en');
     await signIn(page,'customer');
     await page.getByLabel('Prescription photo').setInputFiles({name:'photo.png', mimeType:'image/png', buffer:photo});
-    await page.getByRole('button', { name: 'Next', exact: true }).click();
     await page.getByRole('checkbox',{name:/I consent to sending this photo/}).check();
     await page.getByRole('button',{name:'Scan',exact:true}).click();
-    await page.getByRole('button',{name:'Confirm selected and search'}).click();
+    await page.locator('.prescription-confirm').getByRole('button', { name: 'Search', exact: true }).click();
     const results = page.locator('.prescription-results');
     const cards = results.locator('.prescription-pharmacy');
     await expect(cards).toHaveCount(8);
@@ -336,10 +330,9 @@ test('partial prescription keeps the remainder and excludes the first pharmacy a
     await page.goto('/read-prescription?lang=en');
     await signIn(page, 'customer');
     await page.getByLabel('Prescription photo').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: photo });
-    await page.getByRole('button', { name: 'Next', exact: true }).click();
     await page.getByRole('checkbox', { name: /I consent to sending this photo/ }).check();
     await page.getByRole('button', { name: 'Scan', exact: true }).click();
-    const searchButton = page.getByRole('button', { name: 'Confirm selected and search' });
+    const searchButton = page.locator('.prescription-confirm').getByRole('button', { name: 'Search', exact: true });
     const verified = page.getByRole('checkbox', { name: /I checked each selected strength/ });
     await expect(searchButton).toBeDisabled();
     await verified.check();
