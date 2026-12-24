@@ -193,3 +193,21 @@ body:has(#pharmacy-content) { background: var(--reference-tray); }
     .pharmacy-profile-cover .reference-mark { width: 52px; height: 52px; }
     .pharmacy-inventory-filters label { min-height: 44px; }
 }
+
+@media (max-width:760px) {
+    .pharmacy-inventory-heading {
+        position:sticky; inset-block-start:60px; z-index:5; padding-block:4px; background:var(--reference-tray);
+    }
+    .pharmacy-inventory-heading h2 { flex:1; min-width:0; font-size:clamp(15px,4.6vw,18px); }
+    .pharmacy-inventory-heading .pharmacy-profile-mobile-map { position:static; padding:0; }
+    .pharmacy-inventory-heading > a { flex-basis:100%; }
+}
+@media (max-width:730px) {
+    .pharmacy-inventory-search { grid-template-columns:minmax(0,1fr) auto 44px; }
+    .pharmacy-inventory-search .smart-medicine-query { gap:4px; padding-inline:5px; min-width:0; }
+    .pharmacy-inventory-search .directory-filter-toggle {
+        background:var(--reference-page); color:var(--reference-text); border:1px solid var(--reference-edge);
+    }
+    .pharmacy-inventory-search .directory-toolbar label { display:grid; }
+    .pharmacy-inventory-search .directory-toolbar label.directory-check { display:flex; align-items:center; }
+}

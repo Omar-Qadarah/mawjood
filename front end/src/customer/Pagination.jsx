@@ -17,7 +17,7 @@ export function PageControls({ current, last, busy, onPage, previous, next, chil
     </div>;
 }
 
-export default function Pagination({ simple = false, busy, number, t, current, last, size, sizes, onPage, onSize }) {
+export default function Pagination({ simple = false, className = '', buttonClass = 'directory-secondary', busy, number, t, current, last, size, sizes, onPage, onSize }) {
     const [input, setInput] = useState(() => number.format(current));
 
     useEffect(() => {
@@ -28,13 +28,13 @@ export default function Pagination({ simple = false, busy, number, t, current, l
     }, [simple, busy, current, input, last, onPage]);
 
     const Container = simple ? 'div' : 'nav';
-    return <Container className="directory-pagination" aria-label={simple ? undefined : t('صفحات النتائج', 'Result pages')}>
+    return <Container className={className ? "directory-pagination " + className : "directory-pagination"} aria-label={simple ? undefined : t('صفحات النتائج', 'Result pages')}>
         <label><span>{t('النتائج في الصفحة', 'Results per page')}</span><span hidden>{t('لكل صفحة', 'Per page')}</span>
             <select value={size} disabled={!simple && busy} onChange={event => onSize(Number(event.target.value))}>
                 {sizes.map(value => <option key={value} value={value}>{number.format(value)}</option>)}
             </select>
         </label>
-        <PageControls {...{ current, last, busy, onPage }} buttonClass="directory-secondary"
+        <PageControls {...{ current, last, busy, onPage, buttonClass }}
             previous={t('السابق', 'Previous')} next={t('التالي', 'Next')}>
             {simple ? <span>{number.format(current)} / {number.format(last)}</span> : <>
                 <input type="text" inputMode="numeric" maxLength={6} value={input} disabled={busy}

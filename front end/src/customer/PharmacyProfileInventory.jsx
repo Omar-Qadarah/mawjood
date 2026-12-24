@@ -1,3 +1,6 @@
+import Pagination from './Pagination.jsx';
+import DirectoryFilters from './DirectoryFilters.jsx';
+import useMobileLayout from './useMobileLayout';
 import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import { useLiveStock } from '../hooks/useLiveRead.js';
@@ -15,6 +18,7 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
     const ar = language === 'ar';
     const t = (arabic, english) => ar ? arabic : english;
     const number = new Intl.NumberFormat(ar ? 'ar-JO' : 'en-JO');
+    const mobile = useMobileLayout();
     const draft = useReservationDraft();
     const reviewUrl = draft.reviewUrlFor(profile.id);
     const [input, setInput] = useState('');
@@ -23,7 +27,6 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
     const [result, setResult] = useState(null);
     const [busy, setBusy] = useState(true);
     const [error, setError] = useState(false);
-    const [pageText, setPageText] = useState('1');
     const [selected, setSelected] = useState(null);
 
     useEffect(() => {
@@ -40,7 +43,6 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
         if (query === filters.search) return;
         const timer = setTimeout(() => {
             setCorrected('');
-            setPageText('1');
             setFilters(current => ({ ...current, search: query, page: 1 }));
         }, 350);
         return () => clearTimeout(timer);
@@ -71,16 +73,8 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
 
     const results = useRef(null);
     const lastPage = result?.meta.last_page ?? 1;
-    useEffect(() => {
-        const normalized = pageText.replace(/[٠-٩۰-۹]/g, digit => '٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'.indexOf(digit) % 10);
-        const page = Number(normalized);
-        if (!/^\d+$/.test(normalized) || page < 1 || page > lastPage || filters.page === page) return;
-        const timer = setTimeout(() => setFilters(current => ({ ...current, page })), 300);
-        return () => clearTimeout(timer);
-    }, [pageText, filters.page, lastPage]);
 
     function filter(change) {
-        setPageText('1');
         setFilters(current => ({ ...current, ...change, page: 1 }));
     }
 
@@ -95,16 +89,30 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
         if (window.matchMedia('(max-width: 767px)').matches) {
             results.current?.scrollIntoView({ block: 'start' });
         }
-        setPageText(String(page));
         setFilters(current => ({ ...current, page }));
     }
+
+    const activeCount = filters.in_stock + Number(Boolean(filters.dispensing)) + Number(filters.sort !== defaults.sort);
+    const fields = <>
+            <label className={mobile ? "directory-check" : undefined}><input type="checkbox" checked={Boolean(filters.in_stock)}
+                onChange={event => filter({ in_stock: Number(event.target.checked) })} />{t('المتوفر فقط', 'In stock only')}</label>
+            <label className={mobile ? "directory-check" : undefined}><input type="checkbox" checked={filters.dispensing === 'prescription'}
+                onChange={event => filter({ dispensing: event.target.checked ? 'prescription' : '' })} />{t('بوصفة طبية', 'Prescription only')}</label>
+            <label>{t('الترتيب', 'Sort')} <select value={filters.sort} onChange={event => filter({ sort: event.target.value })}>
+                <option value="asc">{t('الاسم تصاعديًا', 'Name A–Z')}</option>
+                <option value="desc">{t('الاسم تنازليًا', 'Name Z–A')}</option>
+            </select></label>
+            <button type="button" className="pharmacy-profile-secondary" onClick={() => {
+                setInput(''); setCorrected(''); setFilters(defaults);
+            }}>{t('مسح الفلاتر', 'Clear filters')}</button>
+        </>;
 
     return <section className="pharmacy-profile-catalog" aria-labelledby="pharmacy-medicines">
         <div className="pharmacy-inventory-heading">
             <h2 id="pharmacy-medicines">{t('أدوية الصيدلية', 'Medicines at this pharmacy')}</h2>
+            {mobileMap}
             {reviewUrl && <a href={reviewUrl}>{t('راجع المسودة', 'Review draft')}</a>}
         </div>
-        {mobileMap}
         {selected && <PharmacyInventoryCard featured medicine={selected} {...{ language, profile, draft, searchUrl }} />}
         <form className="pharmacy-inventory-search" role="search" onSubmit={submit}>
             <div className="smart-medicine-query"><CustomerIcon name="search" /><input type="search" enterKeyHint="search" value={input} maxLength={150}
@@ -115,20 +123,9 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
                 }} />
             </div>
             <button type="submit" className="pharmacy-profile-primary">{t('بحث', 'Search')}</button>
+            {mobile && <DirectoryFilters t={t} count={activeCount}>{fields}</DirectoryFilters>}
         </form>
-        <div className="pharmacy-inventory-filters">
-            <label><input type="checkbox" checked={Boolean(filters.in_stock)}
-                onChange={event => filter({ in_stock: Number(event.target.checked) })} />{t('المتوفر فقط', 'In stock only')}</label>
-            <label><input type="checkbox" checked={filters.dispensing === 'prescription'}
-                onChange={event => filter({ dispensing: event.target.checked ? 'prescription' : '' })} />{t('بوصفة طبية', 'Prescription only')}</label>
-            <label>{t('الترتيب', 'Sort')} <select value={filters.sort} onChange={event => filter({ sort: event.target.value })}>
-                <option value="asc">{t('الاسم تصاعديًا', 'Name A–Z')}</option>
-                <option value="desc">{t('الاسم تنازليًا', 'Name Z–A')}</option>
-            </select></label>
-            <button type="button" className="pharmacy-profile-secondary" onClick={() => {
-                setInput(''); setCorrected(''); setPageText('1'); setFilters(defaults);
-            }}>{t('مسح الفلاتر', 'Clear filters')}</button>
-        </div>
+        {!mobile && <div className="pharmacy-inventory-filters">{fields}</div>}
         {corrected && <p role="status">{t('نعرض نتائج البحث عن', 'Showing results for')} <bdi>{corrected}</bdi></p>}
         <ReservationDraftFeedback feedback={draft.feedback} onDismiss={draft.dismiss} />
         <div ref={results} data-inventory-results="" aria-busy={busy}>
@@ -147,17 +144,9 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
                 </div> : <p className="pharmacy-profile-panel">{t('لا توجد أدوية مطابقة.', 'No matching medicines.')}</p>)}
             </>}
         </div>
-        {!error && Boolean(result?.meta.total) && <nav className="pharmacy-inventory-pager" aria-label={t('صفحات الأدوية', 'Medicine pages')}>
-            <label>{t('النتائج في الصفحة', 'Results per page')}<select value={filters.per_page} onChange={event => filter({ per_page: Number(event.target.value) })}>
-                {pageSizes.map(size => <option key={size} value={size}>{number.format(size)}</option>)}
-            </select></label>
-            <div><button type="button" className="pharmacy-profile-secondary" disabled={busy || filters.page <= 1}
-                onClick={() => move(filters.page - 1)}>{t('السابق', 'Previous')}</button>
-                <input type="text" inputMode="numeric" maxLength={6} value={pageText} onChange={event => setPageText(event.target.value)}
-                    aria-label={t('رقم الصفحة', 'Page number')} />
-                <bdi>/ {number.format(lastPage)}</bdi>
-                <button type="button" className="pharmacy-profile-secondary" disabled={busy || filters.page >= lastPage}
-                    onClick={() => move(filters.page + 1)}>{t('التالي', 'Next')}</button></div>
-        </nav>}
+        {!error && Boolean(result?.meta.total) && <Pagination
+            key={filters.page} className="pharmacy-inventory-pager" buttonClass="pharmacy-profile-secondary" {...{ busy, number, t }}
+            current={filters.page} last={lastPage} size={filters.per_page} sizes={pageSizes}
+            onPage={move} onSize={per_page => filter({ per_page })} />}
     </section>;
 }
