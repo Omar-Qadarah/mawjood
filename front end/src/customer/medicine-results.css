@@ -128,6 +128,16 @@
 .medicine-sort-note, .medicine-meta { color:var(--search-muted); font-size:.83rem; }
 .medicine-sort-note { display:flex; align-items:center; gap:.33rem; }
 .medicine-filter-trigger { display:none; }
+:is(.medicine-map-popup, .medicine-address-dialog .medicine-filter-heading, .offer-dialog-header) button.medicine-icon {
+    background:var(--reference-tray, #f4f5f2);
+    color:var(--reference-text, #0f1211);
+    border-color:var(--reference-edge, #dddfda);
+    cursor:pointer;
+}
+:is(.medicine-map-popup, .medicine-address-dialog .medicine-filter-heading, .offer-dialog-header) button.medicine-icon:is(:hover, :active, :focus-visible) {
+    background:var(--reference-accent, #e8f4ec);
+    border-color:currentColor;
+}
 .medicine-result-list { grid-area:results; display:grid; gap:.7rem; min-width:0; }
 .medicine-result-list > p { margin:0; font-size:.9rem; }
 .medicine-result-list > p:empty { display:none; }
