@@ -73,6 +73,11 @@ final class PageAssets
             $initial += self::assets($manifest, $directory, $entry);
         }
 
+        $profile = 'src/customer/CustomerProfile.jsx';
+        if ($route === '/my-profile' && isset($manifest[$profile])) {
+            $initial += self::assets($manifest, $profile, $entry);
+        }
+
         $files = $routes = [];
         foreach ($groups as $name => $assets) {
             // A small group already finishes alongside the page request.

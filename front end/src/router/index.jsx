@@ -79,6 +79,7 @@ function page(path, load) {
                     await Promise.all([screen, import('../customer/MedicineDirectory.jsx')]);
                 }
             }
+            if (path === '/my-profile') await Promise.all([screen, import('../customer/CustomerProfile.jsx')]);
             const { default: Screen } = await screen;
             return { Component: () => <Page Screen={Screen} /> };
         },

@@ -1,3 +1,4 @@
+import { getCustomerAddress } from '../services/customerAddress';
 import PageControls from '../components/PageControls';
 import DraftStatus from '../components/DraftStatus.jsx';
 import { forgetReview } from './useReviewPosition';
@@ -511,6 +512,18 @@ function ReservationApp({ mode, csrf, logout }) {
     const { user } = useAuth();
     const profilePage = mode === 'customer-profile-shell';
     const historyPage = mode === 'customer-reservation-history-shell';
+    const [address, setAddress] = useState(undefined);
+    const [addressError, setAddressError] = useState(false);
+    useEffect(() => {
+        if (!profilePage) return;
+        const controller = new AbortController();
+        getCustomerAddress(controller.signal).then(({ data }) => {
+            if (!controller.signal.aborted) setAddress(data);
+        }).catch(() => {
+            if (!controller.signal.aborted) setAddressError(true);
+        });
+        return () => controller.abort();
+    }, [profilePage]);
 
     useEffect(() => {
         if (mode === 'customer-search-shell' || user === undefined || user?.portal === 'customer') return;
@@ -519,7 +532,8 @@ function ReservationApp({ mode, csrf, logout }) {
 
     if (profilePage) return <main className="customer-profile-page">
         {user === undefined ? <Skeleton variant="detail" label={arabic ? 'جارٍ تحميل الملف الشخصي…' : 'Loading profile…'} />
-            : user?.portal === 'customer' && <CustomerProfile user={user} csrf={csrf} logout={logout} />}
+            : user?.portal === 'customer' && <CustomerProfile user={user} csrf={csrf} logout={logout} address={address} addressError={addressError}
+                onAddressSaved={data => { setAddress(data); setAddressError(false); }} />}
     </main>;
 
     if (historyPage) return <div className="customer-reservations-root">

@@ -11,7 +11,6 @@ import { Field, Icon, Modal, Notice, TablePopover } from '../admin/ui';
 import { ProfilePhotoCrop } from '../admin/ProfilePhotoCrop';
 import CustomerAccountSettings from './CustomerAccountSettings';
 import { useAuth } from '../context/AuthContext';
-import { getCustomerAddress } from '../services/customerAddress';
 import { request } from '../services/laravel';
 import CustomerSearchAddress from './CustomerSearchAddress';
 import './customer-profile.css';
@@ -45,12 +44,11 @@ const copy = arabic ? {
     addressError: 'Could not load the saved address.',
 };
 
-export default function CustomerProfile({ user, csrf, logout }) {
+export default function CustomerProfile({ user, csrf, logout, address, addressError, onAddressSaved }) {
     const mobile = useMobileLayout();
     const { setUser } = useAuth();
     const input = useRef(null);
-    const [address, setAddress] = useState(undefined);
-    const [addressError, setAddressError] = useState(false);
+    const [switching, setSwitching] = useState(false);
     const [selectedPhoto, setSelectedPhoto] = useState(null);
     const [crop, setCrop] = useState(null);
     const [dialog, setDialog] = useState(null);
@@ -64,16 +62,6 @@ export default function CustomerProfile({ user, csrf, logout }) {
     const image = crop?.preview || preview || user.avatar_url;
     const original = preview || user.avatar_original_url || user.avatar_url;
     const initials = user.name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase();
-
-    useEffect(() => {
-        const controller = new AbortController();
-        getCustomerAddress(controller.signal).then(({ data }) => {
-            if (!controller.signal.aborted) setAddress(data);
-        }).catch(() => {
-            if (!controller.signal.aborted) setAddressError(true);
-        });
-        return () => controller.abort();
-    }, []);
 
     useEffect(() => () => {
         if (preview) URL.revokeObjectURL(preview);
@@ -236,13 +224,17 @@ export default function CustomerProfile({ user, csrf, logout }) {
                         {address === null && <p>{copy.empty}</p>}
                         {address && <address><bdi>{[address.city, address.street, address.building].filter(Boolean).join(arabic ? '، ' : ', ')}</bdi></address>}
                     </div>
-                    <CustomerSearchAddress manage savedAddress={address} onSaved={data => { setAddress(data); setAddressError(false); }} />
+                    <CustomerSearchAddress manage savedAddress={address} onSaved={onAddressSaved} />
                 </section>
                 {mobile && <div className="customer-profile-card profile-mobile-links">
                     <a href={'/my-profile?lang=' + (arabic ? 'en' : 'ar')}
-                        onClick={() => rememberLanguage(arabic ? 'en' : 'ar')}>
+                        aria-busy={switching} onClick={event => {
+                            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                            setSwitching(true);
+                            rememberLanguage(arabic ? 'en' : 'ar');
+                        }}>
                         <CustomerIcon name="globe" />{arabic ? 'اللغة' : 'Language'}
-                        <small>{arabic ? 'العربية' : 'English'}</small><CustomerIcon name="chevron" />
+                        <small>{switching ? '…' : arabic ? 'العربية' : 'English'}</small><CustomerIcon name="chevron" />
                     </a>
                     <AppActions language={language} notifications notificationsOnly notificationIcon={active => <CustomerIcon name={active ? "bell" : "bellOff"} />} />
                     <a href={profileUrl + '&section=settings'}>
