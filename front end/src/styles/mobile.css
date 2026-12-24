@@ -1,3 +1,6 @@
+/* Use the app’s pressed states instead of the browser tap overlay. */
+:root { -webkit-tap-highlight-color: transparent; }
+
 /* Keep mobile controls readable without disabling pinch zoom. */
 @media (max-width: 767px) {
     #app :is(input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[type=file],[type=color]), select, textarea) {
