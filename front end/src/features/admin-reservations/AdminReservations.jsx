@@ -1,8 +1,8 @@
-import ManagementSearchInput from '../../components/fields/ManagementSearchInput';
+import TableState from '../../components/table/TableState';
+import AdminSearchField from '../../components/fields/AdminSearchField';
 import ManagementFilters from '../../components/fields/ManagementFilters';
 import { DeadlineNotice } from '../../components/PortalNotices.jsx';
 import Toast from '../../components/Toast.jsx';
-import Skeleton from '../../components/Skeleton.jsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ReservationWeek, { AgendaRows } from '../reservations/ReservationWeek.jsx';
 import SchedulePeriod from '../reservations/SchedulePeriod.jsx';
@@ -169,13 +169,11 @@ export default function AdminReservations({ language, header, filters, updateFil
                     </details>}
                 </ReservationWeek>}
                 <div className="admin-review-filters admin-reservation-filters">
-                    <label className="admin-review-search"><AdminIcon name="search" />
-                        <ManagementSearchInput ref={searchInput} language={language} value={search} maxLength={150}
-                            aria-label={bookers ? t('ابحث في العملاء والحجوزات', 'Search customers and reservations') : t('ابحث برقم الحجز أو اسم الصيدلية', 'Search by reservation number or pharmacy')}
-                            placeholder={bookers ? t('ابحث باسم العميل أو رقم الحجز أو الصيدلية', 'Search by customer, reservation or pharmacy')
-                                : t('ابحث برقم الحجز أو اسم الصيدلية', 'Search by reservation number or pharmacy')}
-                            onChange={event => typeSearch(event.target.value)} />
-                    </label>
+                    <AdminSearchField ref={searchInput} language={language} value={search} maxLength={150}
+                        aria-label={bookers ? t('ابحث في العملاء والحجوزات', 'Search customers and reservations') : t('ابحث برقم الحجز أو اسم الصيدلية', 'Search by reservation number or pharmacy')}
+                        placeholder={bookers ? t('ابحث باسم العميل أو رقم الحجز أو الصيدلية', 'Search by customer, reservation or pharmacy')
+                            : t('ابحث برقم الحجز أو اسم الصيدلية', 'Search by reservation number or pharmacy')}
+                        onChange={event => typeSearch(event.target.value)} />
                     {!today && <ReservationDateFilter language={language} from={from} to={to} onChange={change}
                         anchorDate={new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Amman' }).format(new Date())} />}
                     <ManagementFilters language={language} className="admin-reservation-selects"
@@ -248,17 +246,16 @@ export default function AdminReservations({ language, header, filters, updateFil
                             deadline={item.status === 'pending' ? item.response_deadline : item.pickup_deadline} language={language} />}
                     </>}
                 </button>}
-                empty={<div className="admin-review-empty">{list.loading
-                    ? <Skeleton variant="table" label={t('جارٍ تحميل النتائج…', 'Loading results…')} />
-                    : list.error
-                        ? <><Toast error>{t('تعذّر تحميل الحجوزات.', 'Could not load reservations.')}</Toast>
-                            <button className="admin-outline" type="button" onClick={() => setListRevision(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></>
-                        : <><p role="status">{t('لا توجد نتائج مطابقة.', 'No results match.')}</p>
-                            {(payment || savedSearch || status || governorate || pharmacyId || from || to || deadline || dateBasis || fees || customerId > 0) &&
-                                <button className="admin-outline" type="button" onClick={() => {
-                                    setSearch('');
-                                    change({ payment: '', search: '', status: '', governorate: '', pharmacy_id: '', from: '', to: '', deadline: '', date_basis: '', has_service_fee: '', customer_id: '' });
-                                }}>{t('مسح البحث وعوامل التصفية', 'Clear search and filters')}</button>}</>}</div>} />
+                empty={<TableState loading={list.loading} loadingLabel={t('جارٍ تحميل النتائج…', 'Loading results…')}
+                    error={list.error} errorLabel={t('تعذّر تحميل الحجوزات.', 'Could not load reservations.')}
+                    onRetry={() => setListRevision(value => value + 1)} retryLabel={t('إعادة المحاولة', 'Try again')}
+                    emptyLabel={t('لا توجد نتائج مطابقة.', 'No results match.')}>
+                    {(payment || savedSearch || status || governorate || pharmacyId || from || to || deadline || dateBasis || fees || customerId > 0) &&
+                        <button className="admin-outline" type="button" onClick={() => {
+                            setSearch('');
+                            change({ payment: '', search: '', status: '', governorate: '', pharmacy_id: '', from: '', to: '', deadline: '', date_basis: '', has_service_fee: '', customer_id: '' });
+                        }}>{t('مسح البحث وعوامل التصفية', 'Clear search and filters')}</button>}
+                </TableState>} />
         </main>
         {id > 0 && (bookers ? <AdminBookerDetails key={'customer-' + id} {...detailControls} scope={scope} onReservation={openBookerReservation} />
             : <AdminReservationDetails key={id} {...detailControls} result={detail} onRetry={() => setDetailRevision(value => value + 1)}

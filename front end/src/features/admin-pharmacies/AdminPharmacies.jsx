@@ -1,7 +1,6 @@
-import ManagementSearchInput from '../../components/fields/ManagementSearchInput';
+import AdminSearchField from '../../components/fields/AdminSearchField';
 import ManagementFilters from '../../components/fields/ManagementFilters';
-import Toast from '../../components/Toast.jsx';
-import Skeleton from '../../components/Skeleton.jsx';
+import TableState from '../../components/table/TableState';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import OwnerTable from '../../components/table/OwnerTable.jsx';
@@ -150,19 +149,17 @@ export default function AdminPharmacies({ language, theme, header, filters, upda
             <header className="admin-header">
                 {header}
                 <div className="admin-review-filters admin-pharmacy-filter-bar">
-                    <label className="admin-review-search"><AdminIcon name="search" />
-                        <ManagementSearchInput language={language} maxLength={100} value={search} aria-label={t('ابحث عن صيدلية', 'Search pharmacies')}
-                            placeholder={t('ابحث عن صيدلية أو رقم ترخيص', 'Search by pharmacy or licence')}
-                            onChange={event => {
-                                const value = event.target.value;
-                                setSearch(value);
-                                clearTimeout(timer.current);
-                                timer.current = setTimeout(() => {
-                                    setExpanded(false);
-                                    updateFilters({ ...filterSnapshot.current, search: value.trim(), page: '', id: '' }, true);
-                                }, 220);
-                            }} />
-                    </label>
+                    <AdminSearchField language={language} maxLength={100} value={search} aria-label={t('ابحث عن صيدلية', 'Search pharmacies')}
+                        placeholder={t('ابحث عن صيدلية أو رقم ترخيص', 'Search by pharmacy or licence')}
+                        onChange={event => {
+                            const value = event.target.value;
+                            setSearch(value);
+                            clearTimeout(timer.current);
+                            timer.current = setTimeout(() => {
+                                setExpanded(false);
+                                updateFilters({ ...filterSnapshot.current, search: value.trim(), page: '', id: '' }, true);
+                            }, 220);
+                        }} />
                     <button type="button" className="admin-outline admin-primary admin-pharmacy-add"
                         aria-label={t('إضافة صيدلية', 'Add pharmacy')} title={t('إضافة صيدلية', 'Add pharmacy')} onClick={event => openEditor(event)}>
                         <AdminIcon name="plus" />
@@ -208,15 +205,15 @@ export default function AdminPharmacies({ language, theme, header, filters, upda
                     <span>{cityLabel(row.city, language)}</span>
                     <span><span className="admin-review-badge" data-status={pharmacyDisplayStatus(row)}>{labels[pharmacyDisplayStatus(row)]}</span></span>
                 </button>}
-                empty={<div className="admin-review-empty">
-                    {list.loading ? <Skeleton variant="table" label={t('جارٍ تحميل الصيدليات…', 'Loading pharmacies…')} /> : list.error
-                        ? <><Toast error>{errorLabel}</Toast><button type="button" className="admin-outline" onClick={() => setListRevision(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></>
-                        : <><p role="status">{t('لا توجد صيدليات مطابقة.', 'No pharmacies match.')}</p>
-                            {(savedSearch || governorate || status || city || from || to) && <button type="button" className="admin-outline"
-                                onClick={() => { setSearch(''); change({ search: '', governorate: '', status: '', city: '', from: '', to: '' }); }}>
-                                {t('مسح البحث وعوامل التصفية', 'Clear search and filters')}
-                            </button>}</>}
-                </div>} />
+                empty={<TableState loading={list.loading} loadingLabel={t('جارٍ تحميل الصيدليات…', 'Loading pharmacies…')}
+                    error={list.error} errorLabel={errorLabel}
+                    onRetry={() => setListRevision(value => value + 1)} retryLabel={t('إعادة المحاولة', 'Try again')}
+                    emptyLabel={t('لا توجد صيدليات مطابقة.', 'No pharmacies match.')}>
+                    {(savedSearch || governorate || status || city || from || to) && <button type="button" className="admin-outline"
+                        onClick={() => { setSearch(''); change({ search: '', governorate: '', status: '', city: '', from: '', to: '' }); }}>
+                        {t('مسح البحث وعوامل التصفية', 'Clear search and filters')}
+                    </button>}
+                </TableState>} />
         </main>
         {id > 0 && <AdminPharmacyDetails key={id} id={id} row={items.find(row => row.id === id)} result={detail}
             language={language} headingRef={detailsHeading} expanded={expanded} onClose={closeDetail}

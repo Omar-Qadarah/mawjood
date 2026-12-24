@@ -1,9 +1,7 @@
-import ManagementSearchInput from '../../components/fields/ManagementSearchInput';
+import TableState from '../../components/table/TableState';
+import AdminSearchField from '../../components/fields/AdminSearchField';
 import ManagementFilters from '../../components/fields/ManagementFilters';
-import Toast from '../../components/Toast.jsx';
-import Skeleton from '../../components/Skeleton.jsx';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import ReservationDateFilter from '../../components/fields/ReservationDateFilter.jsx';
 import OwnerTable from '../../components/table/OwnerTable.jsx';
 import { useAdminResource } from '../../api/useAdminResource.js';
@@ -117,12 +115,10 @@ export default function AdminActivity({ pending, language, header, filters, upda
             <header className="admin-header">
                 {header}
                 <div className="admin-review-filters admin-activity-filters">
-                    <label className="admin-review-search"><AdminIcon name="search" />
-                        <ManagementSearchInput ref={searchInput} language={language} value={search} maxLength={150}
-                            aria-label={t('ابحث بالإجراء أو السجل أو اسم المنفّذ', 'Search by action, record or actor')}
-                            placeholder={t('ابحث بالإجراء أو السجل أو اسم المنفّذ', 'Search by action, record or actor')}
-                            onChange={event => typeSearch(event.target.value)} />
-                    </label>
+                    <AdminSearchField ref={searchInput} language={language} value={search} maxLength={150}
+                        aria-label={t('ابحث بالإجراء أو السجل أو اسم المنفّذ', 'Search by action, record or actor')}
+                        placeholder={t('ابحث بالإجراء أو السجل أو اسم المنفّذ', 'Search by action, record or actor')}
+                        onChange={event => typeSearch(event.target.value)} />
                     <ReservationDateFilter language={language} from={from} to={to} onChange={change}
                         anchorDate={new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Amman' }).format(new Date())} />
                     <ManagementFilters language={language} className="admin-activity-selects"
@@ -149,16 +145,15 @@ export default function AdminActivity({ pending, language, header, filters, upda
                     ...(values.sort ? { sort: values.order ? values.sort : '', direction: values.order > 0 ? 'asc' : values.order < 0 ? 'desc' : '' } : {}),
                 })}
                 renderRow={renderRow}
-                empty={<div className="admin-review-empty">{list.loading
-                    ? <Skeleton variant="table" label={t('جارٍ تحميل سجل النشاط…', 'Loading activity…')} />
-                    : list.error
-                        ? <><Toast error>{t('تعذّر تحميل سجل النشاط.', 'Could not load activity.')}</Toast>
-                            <button className="admin-outline" type="button" onClick={() => setListRevision(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></>
-                        : <><p role="status">{t('لا توجد إجراءات مطابقة.', 'No activity matches your filters.')}</p>
-                            {(savedSearch || actor || action || from || to) && <button className="admin-outline" type="button" onClick={() => {
-                                setSearch('');
-                                change({ search: '', action: '', actor: '', from: '', to: '' });
-                            }}>{t('مسح البحث وعوامل التصفية', 'Clear search and filters')}</button>}</>}</div>} />
+                empty={<TableState loading={list.loading} loadingLabel={t('جارٍ تحميل سجل النشاط…', 'Loading activity…')}
+                    error={list.error} errorLabel={t('تعذّر تحميل سجل النشاط.', 'Could not load activity.')}
+                    onRetry={() => setListRevision(value => value + 1)} retryLabel={t('إعادة المحاولة', 'Try again')}
+                    emptyLabel={t('لا توجد إجراءات مطابقة.', 'No activity matches your filters.')}>
+                    {(savedSearch || actor || action || from || to) && <button className="admin-outline" type="button" onClick={() => {
+                        setSearch('');
+                        change({ search: '', action: '', actor: '', from: '', to: '' });
+                    }}>{t('مسح البحث وعوامل التصفية', 'Clear search and filters')}</button>}
+                </TableState>} />
         </main>
         {id > 0 && <AdminActivityDetails key={id} id={id} row={items.find(row => row.id === id)} result={detail}
             language={language} expanded={expanded} navigate={navigate} onClose={closeDetail}

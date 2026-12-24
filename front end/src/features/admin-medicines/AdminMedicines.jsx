@@ -1,7 +1,7 @@
-import ManagementSearchInput from '../../components/fields/ManagementSearchInput';
+import TableState from '../../components/table/TableState';
+import AdminSearchField from '../../components/fields/AdminSearchField';
 import ManagementFilters from '../../components/fields/ManagementFilters';
 import Toast from '../../components/Toast.jsx';
-import Skeleton from '../../components/Skeleton.jsx';
 import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
@@ -155,12 +155,11 @@ export default function AdminMedicines({ pending, language, header, filters, upd
             <header className="admin-header">
                 {header}
                 <div className="admin-review-filters admin-medicine-filters">
-                    <div className="admin-review-search"><AdminIcon name="search" />
-                        <ManagementSearchInput language={language} maxLength={150} value={search} aria-label={t('ابحث عن دواء', 'Search medicines')}
-                            placeholder={t('ابحث باسم الدواء أو المادة الفعالة', 'Search by medicine or active ingredient')}
-                            onChange={event => typeSearch(event.target.value)} />
+                    <AdminSearchField language={language} maxLength={150} value={search} aria-label={t('ابحث عن دواء', 'Search medicines')}
+                        placeholder={t('ابحث باسم الدواء أو المادة الفعالة', 'Search by medicine or active ingredient')}
+                        onChange={event => typeSearch(event.target.value)}>
                         <SmartMedicineButton language={language} value={search} onResult={typeSearch} />
-                    </div>
+                    </AdminSearchField>
                     <button type="button" className="admin-outline admin-primary admin-medicine-add"
                         aria-haspopup="dialog" aria-label={t('إضافة دواء', 'Add medicine')} title={t('إضافة دواء', 'Add medicine')}
                         onClick={event => openEditor(event, null)}><AdminIcon name="plus" /></button>
@@ -186,15 +185,15 @@ export default function AdminMedicines({ pending, language, header, filters, upd
                     ...(values.sort ? { sort: values.order ? values.sort : '', direction: values.order > 0 ? 'asc' : values.order < 0 ? 'desc' : '' } : {}),
                 })}
                 renderRow={renderRow}
-                empty={<div className="admin-review-empty">{list.loading
-                    ? <Skeleton variant="table" label={t('جارٍ تحميل الأدوية…', 'Loading medicines…')} />
-                    : list.error
-                        ? <><Toast error>{t('تعذّر تحميل الأدوية.', 'Could not load medicines.')}</Toast><button type="button" className="admin-outline"
-                            onClick={() => setListRevision(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></>
-                        : <><p role="status">{t('لا توجد أدوية مطابقة.', 'No medicines match.')}</p>{(savedSearch || catalog || form) &&
-                            <button type="button" className="admin-outline" onClick={() => { setSearch(''); change({ search: '', catalog_visibility: '', form_group: '' }); }}>
-                                {t('مسح البحث وعوامل التصفية', 'Clear search and filters')}
-                            </button>}</>}</div>} />
+                empty={<TableState loading={list.loading} loadingLabel={t('جارٍ تحميل الأدوية…', 'Loading medicines…')}
+                    error={list.error} errorLabel={t('تعذّر تحميل الأدوية.', 'Could not load medicines.')}
+                    onRetry={() => setListRevision(value => value + 1)} retryLabel={t('إعادة المحاولة', 'Try again')}
+                    emptyLabel={t('لا توجد أدوية مطابقة.', 'No medicines match.')}>
+                    {(savedSearch || catalog || form) &&
+                    <button type="button" className="admin-outline" onClick={() => { setSearch(''); change({ search: '', catalog_visibility: '', form_group: '' }); }}>
+                        {t('مسح البحث وعوامل التصفية', 'Clear search and filters')}
+                    </button>}
+                </TableState>} />
         </main>
         {id > 0 && <AdminMedicineDetails key={id} id={id} row={items.find(row => row.id === id)} result={detail} language={language}
             expanded={expanded} onClose={closeDetail} onExpand={() => setExpandedId(expanded ? 0 : id)}

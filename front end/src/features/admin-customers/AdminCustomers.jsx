@@ -1,7 +1,7 @@
-import ManagementSearchInput from '../../components/fields/ManagementSearchInput';
+import TableState from '../../components/table/TableState';
+import AdminSearchField from '../../components/fields/AdminSearchField';
 import ManagementFilters from '../../components/fields/ManagementFilters';
 import Toast from '../../components/Toast.jsx';
-import Skeleton from '../../components/Skeleton.jsx';
 import { displayEmail } from '../../displayEmail.js';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
@@ -134,10 +134,8 @@ export default function AdminCustomers({ language, header, filters, updateFilter
             <header className="admin-header">
                 {header}
                 <div className="admin-review-filters admin-customer-filters">
-                    <label className="admin-review-search"><AdminIcon name="search" />
-                        <ManagementSearchInput language={language} value={search} maxLength={100} aria-label={t('ابحث بالاسم أو البريد الإلكتروني', 'Search by name or email')}
-                            placeholder={t('ابحث بالاسم أو البريد الإلكتروني', 'Search by name or email')} onChange={event => typeSearch(event.target.value)} />
-                    </label>
+                    <AdminSearchField language={language} value={search} maxLength={100} aria-label={t('ابحث بالاسم أو البريد الإلكتروني', 'Search by name or email')}
+                        placeholder={t('ابحث بالاسم أو البريد الإلكتروني', 'Search by name or email')} onChange={event => typeSearch(event.target.value)} />
                     <button type="button" className="admin-outline admin-customer-save admin-customer-add"
                         aria-label={t('إضافة عميل', 'Add customer')} title={t('إضافة عميل', 'Add customer')}
                         aria-haspopup="dialog" ref={addTrigger} onClick={event => openEditor(event, null)}><AdminIcon name="plus" /></button>
@@ -168,16 +166,15 @@ export default function AdminCustomers({ language, header, filters, updateFilter
                     <span><bdi>{formatCustomerDate(row.created_at, language)}</bdi></span>
                     <span className="admin-review-badge" data-status={customerStatus(row)}>{customerStatusText(customerStatus(row), language)}</span>
                 </button>}
-                empty={<div className="admin-review-empty">{list.loading
-                    ? <Skeleton variant="table" label={t('جارٍ تحميل حسابات العملاء…', 'Loading customer accounts…')} />
-                    : list.error
-                        ? <><Toast error>{t('تعذّر تحميل حسابات العملاء.', 'Could not load customer accounts.')}</Toast>
-                            <button className="admin-outline" type="button" onClick={() => setListRevision(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></>
-                        : <><p role="status">{t('لا توجد حسابات عملاء مطابقة.', 'No customer accounts match.')}</p>
-                            {(savedSearch || status) && <button className="admin-outline" type="button" onClick={() => {
-                                setSearch('');
-                                change({ search: '', status: '' });
-                            }}>{t('مسح البحث وعوامل التصفية', 'Clear search and filters')}</button>}</>}</div>} />
+                empty={<TableState loading={list.loading} loadingLabel={t('جارٍ تحميل حسابات العملاء…', 'Loading customer accounts…')}
+                    error={list.error} errorLabel={t('تعذّر تحميل حسابات العملاء.', 'Could not load customer accounts.')}
+                    onRetry={() => setListRevision(value => value + 1)} retryLabel={t('إعادة المحاولة', 'Try again')}
+                    emptyLabel={t('لا توجد حسابات عملاء مطابقة.', 'No customer accounts match.')}>
+                    {(savedSearch || status) && <button className="admin-outline" type="button" onClick={() => {
+                        setSearch('');
+                        change({ search: '', status: '' });
+                    }}>{t('مسح البحث وعوامل التصفية', 'Clear search and filters')}</button>}
+                </TableState>} />
         </main>
         {id > 0 && <AdminCustomerDetails key={id} id={id} row={items.find(row => row.id === id)} result={detail}
             language={language} expanded={expanded} onClose={closeDetail}

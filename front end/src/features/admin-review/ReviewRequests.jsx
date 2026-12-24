@@ -1,13 +1,12 @@
-import ManagementSearchInput from '../../components/fields/ManagementSearchInput';
+import AdminSearchField from '../../components/fields/AdminSearchField';
 import ManagementFilters from '../../components/fields/ManagementFilters';
 import { ReviewAge } from '../../components/PortalNotices.jsx';
 import { TablePagination } from '../../components/table/OwnerTable';
 import useRowMotion from '../../components/table/useRowMotion';
-import Toast from '../../components/Toast.jsx';
+import TableState from '../../components/table/TableState';
 import Skeleton from '../../components/Skeleton.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { governorates as reviewGovernorates } from '../admin-dashboard/dashboardConfig.js';
-import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import ReviewRequestDetails from './ReviewRequestDetails.jsx';
 import { decideReview, loadReview, loadReviews } from './reviewApi.js';
 import { reviewCopy, reviewPharmacy, reviewTypes } from './reviewCopy.js';
@@ -151,10 +150,8 @@ export default function ReviewRequests({ language, header, governorate, onClearG
                         <button type="button" className="admin-outline" onClick={clearFilters}>{language === 'ar' ? 'إزالة عوامل التصفية' : 'Clear filters'}</button>
                     </div>}
                     <div className="admin-review-filters">
-                        <label className="admin-review-search"><AdminIcon name="search" />
-                            <ManagementSearchInput ref={searchField} language={language} maxLength={120} aria-label={labels.search} placeholder={labels.search} value={search} disabled={busy}
-                                onChange={event => { setSearch(event.target.value); select(null); }} />
-                        </label>
+                        <AdminSearchField ref={searchField} language={language} maxLength={120} aria-label={labels.search} placeholder={labels.search} value={search} disabled={busy}
+                            onChange={event => { setSearch(event.target.value); select(null); }} />
                         <ManagementFilters language={language}
                             count={Number(Boolean(filters.type)) + Number(filters.status !== 'pending')}
                             onClear={() => changeFilters({ type: '', status: 'pending' })}>
@@ -174,10 +171,8 @@ export default function ReviewRequests({ language, header, governorate, onClearG
                 <div className="portal-table-scroll"><div className="admin-review-columns" aria-hidden="true"><span>{labels.request}</span><span className="review-status-heading">{labels.status}</span><span>{labels.type}</span><span>{labels.submitted}</span></div>
                 <div className="admin-review-rows" ref={rows} aria-busy={!list}>
                     {!list && <Skeleton variant="table" label={labels.loading} />}
-                    {list?.error && <div className="admin-review-empty">
-                        <Toast error>{loadError(list.error, 'loadError')}</Toast>
-                        <button type="button" className="admin-outline" onClick={() => setRevision(previous => previous + 1)}>{labels.retry}</button>
-                    </div>}
+                    {list?.error && <TableState error errorLabel={loadError(list.error, 'loadError')}
+                        onRetry={() => setRevision(previous => previous + 1)} retryLabel={labels.retry} />}
                     {list?.data?.data.map(row => (
                         <button type="button" className="admin-review-row" key={row.id}
                             ref={element => { if (element) rowButtons.current.set(row.id, element); else rowButtons.current.delete(row.id); }}
@@ -191,10 +186,9 @@ export default function ReviewRequests({ language, header, governorate, onClearG
                             </time>
                         </button>
                     ))}
-                    {list?.data?.data.length === 0 && <div className="admin-review-empty">
-                        <p role="status">{labels.empty}</p>
+                    {list?.data?.data.length === 0 && <TableState emptyLabel={labels.empty}>
                         {(search || filters.type) && <button type="button" className="admin-outline" onClick={clearFilters}>{labels.clear}</button>}
-                    </div>}
+                    </TableState>}
                 </div>
                 </div>
                 {pageMeta && <TablePagination language={language} label={labels.pages} disabled={busy}

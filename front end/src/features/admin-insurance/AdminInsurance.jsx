@@ -1,7 +1,7 @@
-import ManagementSearchInput from '../../components/fields/ManagementSearchInput';
+import TableState from '../../components/table/TableState';
+import AdminSearchField from '../../components/fields/AdminSearchField';
 import ManagementFilters from '../../components/fields/ManagementFilters';
 import Toast from '../../components/Toast.jsx';
-import Skeleton from '../../components/Skeleton.jsx';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import OwnerTable from '../../components/table/OwnerTable.jsx';
@@ -134,10 +134,8 @@ export default function AdminInsurance({ language, header, filters, updateFilter
             <header className="admin-header">
                 {header}
                 <div className="admin-review-filters admin-insurance-filters">
-                    <label className="admin-review-search"><AdminIcon name="search" />
-                        <ManagementSearchInput language={language} value={search} maxLength={120} aria-label={t('ابحث باسم شركة التأمين', 'Search by insurance company')}
-                            placeholder={t('ابحث باسم شركة التأمين', 'Search by insurance company')} onChange={event => typeSearch(event.target.value)} />
-                    </label>
+                    <AdminSearchField language={language} value={search} maxLength={120} aria-label={t('ابحث باسم شركة التأمين', 'Search by insurance company')}
+                        placeholder={t('ابحث باسم شركة التأمين', 'Search by insurance company')} onChange={event => typeSearch(event.target.value)} />
                     <button type="button" className="admin-outline admin-insurer-save admin-insurance-add"
                         aria-label={t('إضافة شركة تأمين', 'Add insurance company')} title={t('إضافة شركة تأمين', 'Add insurance company')}
                         aria-haspopup="dialog" onClick={event => openEditor(event, null)}><AdminIcon name="plus" /></button>
@@ -167,16 +165,15 @@ export default function AdminInsurance({ language, header, filters, updateFilter
                     <span><strong><bdi>{insurerDisplayName(row, language)}</bdi></strong></span>
                     <span className="admin-review-badge" data-status={row.is_active ? 'active' : 'inactive'}>{statusLabel(row)}</span>
                 </button>}
-                empty={<div className="admin-review-empty">{list.loading
-                    ? <Skeleton variant="table" label={t('جارٍ تحميل شركات التأمين…', 'Loading insurance companies…')} />
-                    : list.error
-                        ? <><Toast error>{t('تعذّر تحميل شركات التأمين.', 'Could not load insurance companies.')}</Toast>
-                            <button className="admin-outline" type="button" onClick={() => setListRevision(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button></>
-                        : <><p role="status">{t('لا توجد شركات تأمين مطابقة.', 'No insurance companies match.')}</p>
-                            {(savedSearch || status) && <button className="admin-outline" type="button" onClick={() => {
-                                setSearch('');
-                                change({ search: '', status: '' });
-                            }}>{t('مسح البحث وعوامل التصفية', 'Clear search and filters')}</button>}</>}</div>} />
+                empty={<TableState loading={list.loading} loadingLabel={t('جارٍ تحميل شركات التأمين…', 'Loading insurance companies…')}
+                    error={list.error} errorLabel={t('تعذّر تحميل شركات التأمين.', 'Could not load insurance companies.')}
+                    onRetry={() => setListRevision(value => value + 1)} retryLabel={t('إعادة المحاولة', 'Try again')}
+                    emptyLabel={t('لا توجد شركات تأمين مطابقة.', 'No insurance companies match.')}>
+                    {(savedSearch || status) && <button className="admin-outline" type="button" onClick={() => {
+                        setSearch('');
+                        change({ search: '', status: '' });
+                    }}>{t('مسح البحث وعوامل التصفية', 'Clear search and filters')}</button>}
+                </TableState>} />
         </main>
         {id > 0 && <AdminInsurerDetails key={id} id={id} row={items.find(row => row.id === id)} result={detail}
             language={language} expanded={expanded} statusLabel={statusLabel} onClose={closeDetail}
