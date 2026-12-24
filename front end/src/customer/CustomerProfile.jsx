@@ -1,4 +1,6 @@
 import useMobileLayout from './useMobileLayout';
+import AppActions from '../pwa/AppActions';
+import { rememberLanguage } from '../hooks/usePortalPreferences';
 import CustomerIcon from './CustomerIcon';
 import CustomerAccountMenu from './CustomerAccountMenu';
 import Skeleton from '../components/Skeleton.jsx';
@@ -237,10 +239,12 @@ export default function CustomerProfile({ user, csrf, logout }) {
                     <CustomerSearchAddress manage savedAddress={address} onSaved={data => { setAddress(data); setAddressError(false); }} />
                 </section>
                 {mobile && <div className="customer-profile-card profile-mobile-links">
-                    <a href={'/my-profile?lang=' + (arabic ? 'en' : 'ar')}>
+                    <a href={'/my-profile?lang=' + (arabic ? 'en' : 'ar')}
+                        onClick={() => rememberLanguage(arabic ? 'en' : 'ar')}>
                         <CustomerIcon name="globe" />{arabic ? 'اللغة' : 'Language'}
                         <small>{arabic ? 'العربية' : 'English'}</small><CustomerIcon name="chevron" />
                     </a>
+                    <AppActions language={language} notifications notificationsOnly notificationIcon={active => <CustomerIcon name={active ? "bell" : "bellOff"} />} />
                     <a href={profileUrl + '&section=settings'}>
                         <CustomerIcon name="controls" />{arabic ? 'إعدادات الحساب' : 'Account settings'}<CustomerIcon name="chevron" />
                     </a>

@@ -3,7 +3,7 @@ import { request } from '../services/laravel';
 import { applyUpdate, canInstall, canPush, currentSubscription, enablePush, install, ios, snapshot, subscribe, updateReady } from './client';
 import './actions.css';
 
-export default function AppActions({ language, notifications = false }) {
+export default function AppActions({ language, notifications = false, notificationsOnly = false, notificationIcon }) {
     useSyncExternalStore(subscribe, snapshot);
     const t = (ar, en) => language === 'ar' ? ar : en;
     const [active, setActive] = useState(false);
@@ -14,11 +14,12 @@ export default function AppActions({ language, notifications = false }) {
     useEffect(() => {
         if (!push || Notification.permission !== 'granted') return;
         let ignore = false;
+        setBusy(true);
         currentSubscription().then(async sub => {
             if (!sub) return;
             const result = await request(path, { method:'POST', body:{ endpoint:sub.endpoint } });
             if (!ignore) setActive(result.active);
-        }).catch(() => {});
+        }).catch(() => {}).finally(() => { if (!ignore) setBusy(false); });
         return () => { ignore = true; };
     }, [push]);
 
@@ -44,19 +45,21 @@ export default function AppActions({ language, notifications = false }) {
                 : t('تعذّر تغيير الإشعارات. حاول مجددًا.', 'Could not change notifications. Try again.'));
         } finally { setBusy(false); }
     }
+    if (notificationsOnly && !push) return null;
     if (!canInstall() && !push && !updateReady() && !hint) return null;
     return <div className="mw-app-actions">
-        {canInstall() && <button type="button" onClick={() => ios
+        {!notificationsOnly && canInstall() && <button type="button" onClick={() => ios
             ? setHint(t('من قائمة المشاركة اختر «إضافة إلى الشاشة الرئيسية».', 'Tap Share, then Add to Home Screen.'))
             : install().catch(() => setHint(t('جرّب التثبيت من قائمة المتصفح.', 'Try installing from the browser menu.')))}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
             {t('تثبيت موجود', 'Install Mawjood')}
         </button>}
-        {push && <button type="button" disabled={busy} aria-pressed={active} onClick={toggle}>
-            <span aria-hidden="true">{active ? '✓' : '○'}</span>
-            {active ? t('إيقاف إشعارات الجهاز', 'Turn off device alerts') : t('تفعيل إشعارات الجهاز', 'Enable device alerts')}
+        {push && <button type="button" disabled={busy} aria-busy={busy} aria-pressed={active} onClick={toggle}>
+            {notificationIcon?.(active) ?? <span aria-hidden="true">{active ? '✓' : '○'}</span>}
+            {notificationsOnly ? t('إشعارات الجهاز', 'Device alerts') : active ? t('إيقاف إشعارات الجهاز', 'Turn off device alerts') : t('تفعيل إشعارات الجهاز', 'Enable device alerts')}
+            {notificationsOnly && <span className="device-alert-switch" aria-hidden="true" />}
         </button>}
-        {updateReady() && <button type="button" onClick={() => {
+        {!notificationsOnly && updateReady() && <button type="button" onClick={() => {
             if (confirm(t('احفظ تعديلاتك أولًا. إعادة تحميل التطبيق الآن؟', 'Save your changes first. Reload the app now?'))) applyUpdate();
         }}>{t('تحديث التطبيق', 'Update app')}</button>}
         {hint && <small role="status">{hint}</small>}

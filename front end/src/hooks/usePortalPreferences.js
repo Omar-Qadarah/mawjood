@@ -20,6 +20,14 @@ function readPreferences() {
     }
 }
 
+export function rememberLanguage(language) {
+    try {
+        window.localStorage.setItem(storageKey, JSON.stringify({ ...readPreferences(), language }));
+    } catch {
+        // The destination URL also carries the language.
+    }
+}
+
 export default function usePortalPreferences({ defaultLanguage, defaultTheme, legacyThemeKey }) {
     const [preferences] = useState(readPreferences);
     const [language, setLanguage] = useState(() => {

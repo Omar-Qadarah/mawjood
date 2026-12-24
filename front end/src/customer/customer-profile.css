@@ -205,9 +205,12 @@
         background:none; border:0; text-align:start; text-decoration:none;
         color:inherit; font:inherit; font-weight:600; box-sizing:border-box; cursor:pointer;
     }
-    .profile-mobile-links > a + a { border-top:1px solid var(--reference-edge); }
+    .profile-mobile-links > .mw-app-actions { margin:0; }
+    .profile-mobile-links > .mw-app-actions button { border-radius:0; background:none; }
+    .profile-mobile-links .mw-app-actions svg { width:21px; height:21px; flex:none; color:light-dark(#087c45,#69dfab); }
+    .profile-mobile-links > :is(a,.mw-app-actions) + :is(a,.mw-app-actions) { border-top:1px solid var(--reference-edge); }
     .profile-mobile-links a svg:first-child, .customer-profile-grid #customer-profile-address svg,
-    .customer-profile-grid .customer-profile-options-trigger, .customer-profile-grid .customer-profile-address .button,
+    .customer-profile-grid .customer-profile-options-trigger, .customer-profile-grid .customer-profile-address .button.secondary,
     .customer-profile-heading .profile-mobile-back { color:light-dark(#087c45,#69dfab); }
     .profile-mobile-links a svg, .profile-mobile-back svg { flex:none; width:21px; height:21px; }
     .profile-mobile-links a svg:last-child, .profile-mobile-links small { margin-inline-start:auto; color:var(--reference-muted); }
@@ -218,4 +221,32 @@
     .profile-mobile-links :is(a,button):focus-visible { outline:2px solid var(--reference-green); }
     .profile-mobile-links a:active { background:var(--reference-accent); }
     .customer-profile-heading .profile-mobile-back { min-height:44px; }
+}
+
+.profile-mobile-links .device-alert-switch {
+    margin-inline-start:auto;
+    flex:none;
+    width:40px;
+    height:24px;
+    padding:3px;
+    box-sizing:border-box;
+    border-radius:16px;
+    background:#69736f;
+}
+.device-alert-switch::before {
+    content:'';
+    display:block;
+    width:18px;
+    height:18px;
+    border-radius:50%;
+    background:white;
+}
+.profile-mobile-links [aria-pressed=true] .device-alert-switch { background:#078449; }
+[aria-pressed=true] .device-alert-switch::before { transform:translateX(16px); }
+[aria-pressed=true]:dir(rtl) .device-alert-switch::before { transform:translateX(-16px); }
+[aria-busy=true] .device-alert-switch::before { transform:translateX(8px); }
+[aria-busy=true]:dir(rtl) .device-alert-switch::before { transform:translateX(-8px); }
+@media (prefers-reduced-motion:no-preference) {
+    .device-alert-switch::before { transition:transform .2s ease; }
+    .device-alert-switch { transition:background-color .2s ease; }
 }

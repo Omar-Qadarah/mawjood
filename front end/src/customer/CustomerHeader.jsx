@@ -1,3 +1,4 @@
+import { rememberLanguage } from '../hooks/usePortalPreferences';
 import wipeTheme from '../themeWipe.js';
 import Skeleton from '../components/Skeleton.jsx';
 import { lazy, Suspense, useCallback, useImperativeHandle, useEffect, useRef, useState } from 'react';
@@ -75,7 +76,7 @@ export default function CustomerHeader({ language, mode, role, accountId, name, 
             onLanguage(next);
             return;
         }
-        remember({ language: next });
+        rememberLanguage(next);
         const url = new URL(location.href);
         url.searchParams.set('lang', next);
         location.assign(url);
@@ -140,7 +141,7 @@ export default function CustomerHeader({ language, mode, role, accountId, name, 
                 <CustomerIcon name="signIn" />
             </button>}
         </div>
-        {panel === 'drawer' && <MobileMenu {...{ language, close, switchLanguage, switchTheme, role, csrf, logout }} />}
+        {panel === 'drawer' && <MobileMenu {...{ language, close, switchLanguage, switchTheme, role }} />}
         {panel === 'account' && <CustomerAccountMenu {...{ language, role, csrf, logout }} name={updatedProfile?.name ?? name} />}
         {signInOpen && <CustomerDialog title={t('تسجيل الدخول', 'Sign in')} onClose={() => setSignInOpen(false)}>
             <p>{t('سجّل الدخول لمتابعة حجوزاتك وإدارة حسابك.', 'Sign in to manage your reservations and account.')}</p>

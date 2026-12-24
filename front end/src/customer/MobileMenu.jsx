@@ -2,9 +2,9 @@ import AppActions from '../pwa/AppActions';
 import { useEffect, useRef } from 'react';
 import { dismiss } from './useDrawerSwipe';
 import CustomerIcon from './CustomerIcon';
-import CustomerAccountMenu from './CustomerAccountMenu';
 
-export default function MobileMenu({ language, close, switchLanguage, switchTheme, role, csrf, logout }) {
+
+export default function MobileMenu({ language, close, switchLanguage, switchTheme, role }) {
     const ar = language === 'ar';
     const t = (a, b) => ar ? a : b;
     const ref = useRef(null);
@@ -42,9 +42,8 @@ export default function MobileMenu({ language, close, switchLanguage, switchThem
             {link('/', 'help', t('الأسئلة الشائعة', 'Common questions'), '#home-pickup')}
             <div className="mw-join">{link('/for-pharmacies', 'pharmacy', t('انضم بصيدليتك', 'For pharmacies'))}</div>
             <button type="button" className="mw-extra-theme" onClick={switchTheme}>{t('تبديل المظهر', 'Toggle theme')}</button>
-            <button type="button" lang={t('en', 'ar')} onClick={() => { close(); switchLanguage(); }}>{t('English', 'العربية')}</button>
-            <AppActions language={language} notifications={role === 'customer' || role === 'owner'} />
-            {role === 'customer' && <CustomerAccountMenu {...{ language, role, csrf, logout }} signOutOnly />}
+            {role !== 'customer' && <button type="button" lang={t('en', 'ar')} onClick={() => { close(); switchLanguage(); }}>{t('English', 'العربية')}</button>}
+            <AppActions language={language} notifications={role === 'owner'} />
         </div>
     </dialog>;
 }
