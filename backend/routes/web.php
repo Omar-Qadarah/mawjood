@@ -5,6 +5,7 @@ use App\Http\Controllers\Customer\DemoMedicinePhotoController;
 use App\Http\Controllers\Customer\PharmacyDirectoryController;
 use App\Http\Controllers\Customer\PublicPharmacyPhotoController;
 use App\Http\Controllers\Customer\PublicPharmacyProfileController;
+use App\Http\Controllers\GoogleLoginController;
 use App\Http\Controllers\LoginPageController;
 use App\Http\Controllers\BrowserPageController;
 use App\Http\Middleware\EnsurePortalAccess;
@@ -33,6 +34,8 @@ Route::get('/pharmacies/{pharmacy}', PublicPharmacyProfileController::class)
 Route::get('/pharmacies/{pharmacy}/photos/{photo}', PublicPharmacyPhotoController::class)
     ->whereNumber('pharmacy')->whereIn('photo', ['cover', 'profile'])->name('customer.pharmacies.photo');
 Route::get('/signup', BrowserPageController::class)->name('customer.signup');
+Route::get('/auth/google', [GoogleLoginController::class, 'start'])->middleware('throttle:15,1')->name('google.start');
+Route::get('/auth/google/callback', [GoogleLoginController::class, 'callback'])->middleware('throttle:15,1')->name('google.callback');
 Route::get('/login', LoginPageController::class)->name('login');
 Route::post('/logout', [LogoutController::class, 'redirectHome'])->middleware('auth')->name('logout');
 Route::get('/admin/login', LoginPageController::class)->name('admin.login');

@@ -1,6 +1,11 @@
 <?php
 
 return [
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+    ],
+
     'public_images' => env('CLOUDINARY_PUBLIC_IMAGES_ENABLED', false) ? [
         'cloud' => env('CLOUDINARY_CLOUD_NAME'),
         'images' => json_decode((string) env('CLOUDINARY_PUBLIC_IMAGES', '{}'), true),
