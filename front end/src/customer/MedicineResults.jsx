@@ -1,3 +1,4 @@
+import PharmacyDirectoryPagination from './PharmacyDirectoryPagination.jsx';
 import { RecentViews } from './ProfileActions';
 import SearchSuggestions from './SearchSuggestions';
 import useCardMotion from './useCardMotion';
@@ -612,9 +613,14 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                             onHighlight={id => { if (desktop && matchMedia('(hover: hover)').matches) setHighlight(id); }} />)}
                     </div>
                 </>}
-                {!refreshing && results?.meta.total > perPage && <ResultsPagination key={results.meta.current_page + ':' + results.meta.last_page}
+                {!refreshing && results?.meta.total > perPage && (compactGrid
+                    ? <PharmacyDirectoryPagination key={results.meta.current_page} busy={loading}
+                        number={new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO')} t={(ar, en) => arabic ? ar : en}
+                        current={results.meta.current_page} last={results.meta.last_page} size={perPage}
+                        sizes={pageSizes} onPage={setPage} onSize={changePageSize} />
+                    : <ResultsPagination key={results.meta.current_page + ':' + results.meta.last_page}
                     current={results.meta.current_page} last={results.meta.last_page} loading={loading} onPage={setPage}
-                    perPage={perPage} onPageSize={changePageSize} />}
+                    perPage={perPage} onPageSize={changePageSize} />)}
             </div>}
             {mapVisible && <aside className="reference-search-map-frame" data-no-results={noResults || undefined} aria-label={words.mapLabel}>
                 {resultsMap}

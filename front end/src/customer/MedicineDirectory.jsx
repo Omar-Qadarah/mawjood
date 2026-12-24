@@ -1,3 +1,4 @@
+import PharmacyDirectoryPagination from './PharmacyDirectoryPagination.jsx';
 import DirectoryMotion from './DirectoryMotion.jsx';
 import { DirectoryLayout, useDirectoryLayout } from './DirectoryLayout';
 import { Favorites } from './Favorites';
@@ -165,7 +166,11 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
                         {(activeCount > 0 || search) && clearFilters}
                     </div>}
             </div>
-            {response && <div className="directory-pagination">
+            {response && mobile && <PharmacyDirectoryPagination key={currentPage} busy={loading} t={t}
+                number={{ format: number }} current={currentPage} last={lastPage} size={size ?? response.meta.per_page}
+                sizes={response.meta.per_page_options} onPage={changePage}
+                onSize={value => { setSize(value); setPage(1); }} />}
+            {response && !mobile && <div className="directory-pagination">
                 <label>{t('النتائج في الصفحة', 'Results per page')} <select value={size ?? response.meta.per_page} onChange={e => { setSize(Number(e.target.value)); setPage(1); }}>
                     {response.meta.per_page_options.map(value => <option key={value} value={value}>{number(value)}</option>)}
                 </select></label>

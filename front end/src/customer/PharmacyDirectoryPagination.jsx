@@ -12,7 +12,7 @@ export default function PharmacyDirectoryPagination({ busy, number, t, current, 
     }, [busy, current, input, last, onPage]);
 
     return <nav className="directory-pagination" aria-label={t('صفحات النتائج', 'Result pages')}>
-        <label>{t('النتائج في الصفحة', 'Results per page')}
+        <label><span>{t('النتائج في الصفحة', 'Results per page')}</span><span hidden>{t('لكل صفحة', 'Per page')}</span>
             <select value={size} disabled={busy} onChange={event => onSize(Number(event.target.value))}>
                 {sizes.map(value => <option key={value} value={value}>{number.format(value)}</option>)}
             </select>
