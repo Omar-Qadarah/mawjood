@@ -60,6 +60,15 @@ body:has(#pharmacy-content) { background: var(--reference-tray); }
 .pharmacy-profile-info-grid dd { margin: 0; overflow-wrap: anywhere; }
 .pharmacy-profile-info-grid :is(dt,small) { color: var(--reference-muted); font-weight: 400; font-size: 12px; }
 .pharmacy-profile a.pharmacy-profile-phone { color: var(--reference-green); text-underline-offset: 3px; }
+.pharmacy-profile-info-grid dl.profile-shifts > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+}
+.profile-shifts dd { margin-inline-start: auto; text-align: end; font-size: 13px; font-variant-numeric: tabular-nums; }
+.profile-shifts dd span, .profile-shifts dd small { display: block; }
+.profile-shifts dd bdi { white-space: nowrap; }
 .pharmacy-profile-insurance ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 6px 0 0; list-style: none; }
 .pharmacy-profile-insurance li { padding: 4px 8px; border-radius: 7px; background: var(--reference-tray); }
 .pharmacy-profile .pharmacy-profile-info-grid section > p { color: var(--reference-muted); }

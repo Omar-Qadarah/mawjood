@@ -1,21 +1,42 @@
-import { formatWeeklyHours } from '../pharmacyHours';
+import { formatWeeklyHours, weeklyShifts } from '../pharmacyHours';
 import { cityLabel } from '../features/pharmacies/pharmacyData.js';
+
+const arabicDays = { sunday: 'الأحد', monday: 'الاثنين', tuesday: 'الثلاثاء', wednesday: 'الأربعاء',
+    thursday: 'الخميس', friday: 'الجمعة', saturday: 'السبت' };
+
+function OpeningHours({ hours, ar }) {
+    const regular = Array.isArray(hours) && hours.length && hours.every(slot => slot?.day && slot.opens_at && slot.closes_at);
+    if (!regular) {
+        const text = formatWeeklyHours(hours, ar ? { days: arabicDays, allDay: 'على مدار الساعة', closed: 'مغلق' } : undefined);
+        return <p style={{ whiteSpace: 'pre-line' }}>{text || (ar ? 'ساعات العمل غير متوفرة.' : 'Hours are unavailable.')}</p>;
+    }
+    const dayNames = days => {
+        if (days.length === 7) return ar ? 'كل أيام الأسبوع' : 'Every day';
+        const names = days.map(({ day, label }) => ar ? arabicDays[day] : label);
+        const order = Object.keys(arabicDays);
+        if (days.length > 1 && days.every(({ day }, i) => order.indexOf(day) === (order.indexOf(days[0].day) + i) % 7)) {
+            return names[0] + ' – ' + names.at(-1);
+        }
+        return new Intl.ListFormat(ar ? 'ar-JO' : 'en-GB').format(names);
+    };
+    const clock = value => {
+        const hour = Number(value.slice(0, 2)) % 24;
+        return (hour % 12 || 12) + value.slice(2) + ' ' + (ar ? (hour < 12 ? 'ص' : 'م') : (hour < 12 ? 'AM' : 'PM'));
+    };
+    return <dl className="profile-shifts">{weeklyShifts(hours).map(({ days, slots, continued }) =>
+        <div key={days[0].day}>
+            <dt>{dayNames(days)}</dt>
+            <dd>{slots.length ? slots.map(({ start, end, overnight }) =>
+                <span key={start}>{start === '00:00' && end === '24:00' ? (ar ? 'على مدار الساعة' : 'Open 24 hours') : <>
+                    <bdi dir={ar ? 'rtl' : 'ltr'}>{clock(start)} – {clock(end)}</bdi>
+                    {overnight && <small>{ar ? 'اليوم التالي' : 'Next day'}</small>}
+                </>}</span>) : continued ? (ar ? 'امتداد لدوام اليوم السابق فقط' : 'Previous shift only') : (ar ? 'مغلق' : 'Closed')}</dd>
+        </div>)}</dl>;
+}
 
 export default function PharmacyProfileInformation({ profile, language }) {
     const ar = language === 'ar';
     const t = (arabic, english) => ar ? arabic : english;
-    const schedule = formatWeeklyHours(profile.openingHours, ar ? {
-        days: { sunday: 'الأحد', monday: 'الاثنين', tuesday: 'الثلاثاء', wednesday: 'الأربعاء',
-            thursday: 'الخميس', friday: 'الجمعة', saturday: 'السبت' },
-        allDay: 'على مدار الساعة', closed: 'مغلق',
-    } : undefined);
-    const grouped = new Map();
-    for (const line of schedule?.split('\n') ?? []) {
-        const [day, time] = line.split(' · ', 2);
-        if (!day || !time) continue;
-        grouped.set(time, [...(grouped.get(time) ?? []), day]);
-    }
-    const weekdays = new Intl.ListFormat(ar ? 'ar-JO' : 'en-GB', { type: 'conjunction' });
     return <section className="pharmacy-profile-panel pharmacy-profile-information" aria-labelledby="pharmacy-information">
         <h2 id="pharmacy-information">{t('معلومات الصيدلية', 'Pharmacy information')}</h2>
         <div className="pharmacy-profile-info-grid">
@@ -32,9 +53,7 @@ export default function PharmacyProfileInformation({ profile, language }) {
             <section>
                 <h3>{t('ساعات العمل', 'Opening hours')} <small>{t('بتوقيت عمّان', 'Amman time')}</small></h3>
                 {profile.sampleOpeningHours && <small>{t('ساعات عمل تقديرية', 'Estimated hours')}</small>}
-                {grouped.size ? <dl>{[...grouped].map(([time, days]) => <div key={time}>
-                    <dt>{days.length === 7 ? t('كل أيام الأسبوع', 'Every day') : weekdays.format(days)}</dt><dd><bdi>{time}</bdi></dd>
-                </div>)}</dl> : <p>{t('ساعات العمل غير متوفرة.', 'Hours are unavailable.')}</p>}
+                <OpeningHours hours={profile.openingHours} ar={ar} />
             </section>
             <section className="pharmacy-profile-insurance">
                 <h3>{t('شركات التأمين', 'Insurance providers')}</h3>

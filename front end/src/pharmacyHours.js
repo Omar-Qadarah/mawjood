@@ -13,6 +13,34 @@ export function formatHours(hours, labels = {}) {
                 ? (labels.allDay ?? 'Open 24 hours') : slot.opens_at + '–' + slot.closes_at)).join('\n');
 }
 
+// Present shifts by opening day. Keep the stored calendar-day slots intact for availability checks.
+export function weeklyShifts(hours) {
+    const week = [weekdays[6], ...weekdays.slice(0, 6)].map(([day, label]) => ({
+        day, label, slots: hours.filter(slot => slot.day === day)
+            .map(({ opens_at: start, closes_at: end }) => ({ start, end }))
+            .sort((a, b) => a.start.localeCompare(b.start)),
+    }));
+    for (const [index, current] of week.entries()) {
+        const last = current.slots.at(-1);
+        const next = week[(index + 1) % 7];
+        const first = next.slots[0];
+        if (last?.end === '24:00' && last.start !== '00:00' &&
+            first?.start === '00:00' && first.end !== '24:00') {
+            last.end = first.end;
+            last.overnight = true;
+            next.slots.shift();
+            next.continued = true;
+        }
+    }
+    const groups = new Map();
+    for (const { day, label, slots, continued } of week) {
+        const key = JSON.stringify([slots, !slots.length && !!continued]);
+        if (!groups.has(key)) groups.set(key, { days: [], slots, continued });
+        groups.get(key).days.push({ day, label });
+    }
+    return [...groups.values()];
+}
+
 export function formatWeeklyHours(hours, labels = {}) {
     if (!Array.isArray(hours)) return formatHours(hours, labels);
 
