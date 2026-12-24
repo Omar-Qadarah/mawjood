@@ -38,7 +38,16 @@ function DraftLinks({ language }) {
         };
     }, []);
     const rows = Object.entries(drafts);
-    if (!rows.length) return null;
+    const [hidden, setHidden] = useState(false);
+    const contents = JSON.stringify(rows.map(([id, row]) => [id, row.items.map(item => [item.id, item.quantity])]));
+    useEffect(() => {
+        setHidden(false);
+        if (open || !rows.length) return;
+        const timer = setTimeout(() => setHidden(true), 2000);
+        return () => clearTimeout(timer);
+    }, [contents, rows.length, open]);
+
+    if (!rows.length || hidden) return null;
     const [id, draft] = rows[0];
     const total = rows.reduce((sum, [, row]) => sum + row.items.reduce((n, item) => n + item.quantity, 0), 0);
     const title = ar ? 'مسودات الحجز' : 'Reservation drafts';
