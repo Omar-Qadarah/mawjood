@@ -1,3 +1,4 @@
+import ChangesTable from '../../components/table/ChangesTable';
 import DetailPanelHeader from '../../components/DetailPanelHeader.jsx';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
@@ -78,10 +79,7 @@ export default function ReviewRequestDetails({ row, detail, loading, error, acti
                             <p dir="auto">{resubmission.previous_rejection_reason}</p>
                         </div>}
                         <h3>{labels.revisionChanges}</h3>
-                        {revisionChanges.length ? <table className="admin-review-compare">
-                            <thead><tr><th>{labels.field}</th><th>{labels.originalRequest} <bdi>#{digits(resubmission.original_id)}</bdi></th>
-                                <th>{labels.currentRequest} <bdi>#{digits(detail.id)}</bdi></th></tr></thead>
-                            <tbody>{revisionChanges.map(([key, values]) => (
+                        {revisionChanges.length ? <ChangesTable field={labels.field} before={<>{labels.originalRequest} <bdi>#{digits(resubmission.original_id)}</bdi></>} after={<>{labels.currentRequest} <bdi>#{digits(detail.id)}</bdi></>}>{revisionChanges.map(([key, values]) => (
                                 <tr key={key}>
                                     <th scope="row">{labels[key] ?? key}</th>
                                     {[values.original, values.current].map((value, column) => <td key={column}>
@@ -90,14 +88,11 @@ export default function ReviewRequestDetails({ row, detail, loading, error, acti
                                             : fieldValue(key, value, language)}
                                     </td>)}
                                 </tr>
-                            ))}</tbody>
-                        </table> : <p>{labels.noRevisionChanges}</p>}
+                            ))}</ChangesTable> : <p>{labels.noRevisionChanges}</p>}
                     </section>}
                     <section>
                         <h3>{labels.compare}</h3>
-                        <table className="admin-review-compare">
-                            <thead><tr><th>{labels.field}</th><th>{labels.approvedValue}</th><th>{labels.proposed}</th></tr></thead>
-                            <tbody>
+                        <ChangesTable field={labels.field} before={labels.approvedValue} after={labels.proposed}>
                                 {changes.map(([key, change]) => <tr key={key}>
                                     <th scope="row">{labels[key] ?? key}</th>
                                     <td>{fieldValue(key, change.approved, language)}</td>
@@ -109,8 +104,7 @@ export default function ReviewRequestDetails({ row, detail, loading, error, acti
                                         <img src={url} alt={labels[key]} loading="lazy" />
                                     </a> : labels.removed}</td>
                                 </tr>)}
-                            </tbody>
-                        </table>
+                            </ChangesTable>
                     </section>
                 </>}
             </div>

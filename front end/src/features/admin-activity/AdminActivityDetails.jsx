@@ -1,3 +1,4 @@
+import ChangesTable from '../../components/table/ChangesTable';
 import DetailPanelHeader from '../../components/DetailPanelHeader.jsx';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
@@ -46,14 +47,11 @@ export default function AdminActivityDetails({ id, row, result, language, expand
                 </dl>
                 <section>
                     <h3>{t('التغييرات', 'Changes')}</h3>
-                    {event.changes?.length ? <table className="admin-review-compare admin-activity-compare">
-                        <thead><tr><th scope="col">{t('الحقل', 'Field')}</th><th scope="col">{t('قبل', 'Before')}</th><th scope="col">{t('بعد', 'After')}</th></tr></thead>
-                        <tbody>{event.changes.map(change => <tr key={change.field}>
+                    {event.changes?.length ? <ChangesTable className="admin-activity-compare" field={t('الحقل', 'Field')} before={t('قبل', 'Before')} after={t('بعد', 'After')}>{event.changes.map(change => <tr key={change.field}>
                             <th scope="row">{auditField(change.field, language)}</th>
                             <td>{value(change.before, change.field)}</td>
                             <td>{value(change.after, change.field)}</td>
-                        </tr>)}</tbody>
-                    </table> : <p className="admin-activity-note">{t('لا توجد قيم مقارنة مسجّلة لهذا الحدث.', 'No comparison values were recorded for this event.')}</p>}
+                        </tr>)}</ChangesTable> : <p className="admin-activity-note">{t('لا توجد قيم مقارنة مسجّلة لهذا الحدث.', 'No comparison values were recorded for this event.')}</p>}
                 </section>
             </>}
         </div>
