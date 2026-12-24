@@ -42,7 +42,6 @@ function MapLoadFailure({ onUnavailable }) {
 }
 
 const loadSearchMap = () => import('./MedicineSearchMap');
-const MedicineSearchMap = lazy(() => loadSearchMap().catch(() => ({ default: MapLoadFailure })));
 
 function SearchMapSkeleton({ label }) {
     return <div className="reference-search-map-skeleton" role="status">
@@ -227,11 +226,18 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         return () => viewport.removeEventListener('change', resize);
     }, []);
 
+    const [MedicineSearchMap, setSearchMap] = useState(null);
     useEffect(() => {
-        if (profile || directory || !mapVisible || (!awaitingSearch && !resultsAvailable)) return;
-        loadSearchMap().catch(() => {});
+        if (profile || directory || !mapVisible || MedicineSearchMap) return;
+        let cancelled = false;
+        loadSearchMap().then(module => {
+            if (!cancelled) setSearchMap(() => module.default);
+        }).catch(() => {
+            if (!cancelled) setSearchMap(() => MapLoadFailure);
+        });
         import('../components/auth/customerTourPainter').then(({ loadTourGeometry }) => loadTourGeometry()).catch(() => {});
-    }, [profile, directory, awaitingSearch, resultsAvailable, mapVisible]);
+        return () => { cancelled = true; };
+    }, [profile, directory, mapVisible, MedicineSearchMap]);
 
     useEffect(() => {
         setMapDrawFailed(false);
@@ -524,7 +530,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
 
     const resultsMap = mapFailed || error ? <Notice error>{words.mapUnavailable}</Notice> : <>
         <SearchMapSkeleton label={words.mapLoading} />
-        {(mapPoints || noMapMatches || (refreshing && results)) && <Suspense fallback={null}>
+        {MedicineSearchMap && (mapPoints || noMapMatches || (refreshing && results)) && <Suspense fallback={null}>
             <MedicineSearchMap referenceMode pharmacies={pins} words={words} localizedName={localizedName}
                 onUnavailable={mapUnavailable} highlightRef={mapHighlight}
                 preferNearest={filters.radius !== 'all' && Boolean(results?.meta.location?.source) && ['recommended', 'distance'].includes(filters.sort)}

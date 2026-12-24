@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <meta name="csrf-token" content="{{ $data['csrf'] }}">
     <title>{{ $data['title'] }}</title>
+    @if (request()->is('search') && request()->filled('search'))
+        <link rel="preconnect" href="https://tile.openstreetmap.org" media="(min-width: 731px)">
+    @endif
     @include('components.favicon')
     @unless (Vite::isRunningHot())
         <link rel="manifest" href="/manifest.webmanifest">
