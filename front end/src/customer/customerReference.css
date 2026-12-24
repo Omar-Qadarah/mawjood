@@ -288,3 +288,24 @@ header.reference-header .reference-desktop-preferences button:not(.reference-lan
     background: var(--reference-accent);
     color: var(--reference-green);
 }
+
+.reference-header .reference-alert-trigger[aria-expanded=true] {
+    background: var(--reference-accent);
+    color: var(--reference-green);
+}
+.reference-bell-icon { transform-origin: 50% 0; }
+@media (prefers-reduced-motion: no-preference) {
+    .reference-alert-trigger[aria-expanded=true] .reference-bell-icon,
+    .profile-mobile-links .mw-app-actions button[aria-pressed=true] svg {
+        animation: customer-bell-ring .48s ease-out;
+    }
+    .reference-alert-trigger:active .reference-bell-icon,
+    .profile-mobile-links .mw-app-actions button:active svg { transform: scale(.88); }
+    .profile-mobile-links .mw-app-actions button:disabled svg { opacity: .55; }
+}
+@keyframes customer-bell-ring {
+    20% { transform: rotate(18deg); }
+    40% { transform: rotate(-15deg); }
+    60% { transform: rotate(10deg); }
+    80% { transform: rotate(-6deg); }
+}

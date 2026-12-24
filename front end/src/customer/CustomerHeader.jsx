@@ -14,12 +14,27 @@ import './mobile-menu.css';
 const Notifications = lazy(() => import('./CustomerNotifications.jsx'));
 const preferenceKey = 'mawjood.portal.preferences.v1';
 
-function AlertCount({ ref, language }) {
+function AlertBell({ ref, language }) {
     const [count, setCount] = useState(0);
+    const bell = useRef(null);
+    const previous = useRef(null);
     useImperativeHandle(ref, () => setCount, []);
-    return count > 0 && <span className="reference-alert-count">
-        {new Intl.NumberFormat(language === 'ar' ? 'ar-JO' : 'en').format(count)}
-    </span>;
+    useEffect(() => {
+        const last = previous.current;
+        previous.current = count;
+        if (last === null || count <= last || !matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+        const motion = bell.current.animate(
+            [0, 18, -15, 10, -6, 0].map(angle => ({ transform: 'rotate(' + angle + 'deg)' })),
+            { duration: 520, easing: 'ease-out' },
+        );
+        return () => motion.cancel();
+    }, [count]);
+    return <>
+        <span ref={bell} className="reference-bell-icon" aria-hidden="true" />
+        {count > 0 && <span className="reference-alert-count">
+            {new Intl.NumberFormat(language === 'ar' ? 'ar-JO' : 'en').format(count)}
+        </span>}
+    </>;
 }
 
 export default function CustomerHeader({ language, mode, role, accountId, name, initials, avatar, csrf, logout, theme: selectedTheme, onLanguage, onTheme }) {
@@ -124,7 +139,7 @@ export default function CustomerHeader({ language, mode, role, accountId, name, 
                     }}><span className="reference-search-icon" aria-hidden="true" /></a>
                 <button type="button" className="reference-alert-trigger" aria-label={t('إشعارات الحجوزات', 'Booking notifications')} aria-expanded={panel === 'alerts'}
                     aria-controls={requestedAlerts ? 'customer-notifications-panel' : undefined}
-                    onClick={event => toggle(event, 'alerts')}><span className="reference-bell-icon" aria-hidden="true" /><AlertCount ref={counter} language={language} /></button>
+                    onClick={event => toggle(event, 'alerts')}><AlertBell key={accountId} ref={counter} language={language} /></button>
             </div>
             <div className="reference-desktop-preferences">{preferences}</div>
             {role ? <button type="button" className="reference-account reference-account-avatar" aria-label={t('الحساب', 'Account')} aria-expanded={panel === 'account'}
