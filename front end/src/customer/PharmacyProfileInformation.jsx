@@ -30,7 +30,7 @@ function OpeningHours({ hours, ar }) {
             <dd>{slots.length ? slots.map(({ start, end, overnight }) =>
                 <span key={start}>{start === '00:00' && end === '24:00' ? (ar ? 'على مدار الساعة' : 'Open 24 hours') : <>
                     <bdi dir={ar ? 'rtl' : 'ltr'}>{clock(start)} – {clock(end)}</bdi>
-                    {overnight && <small>{ar ? 'اليوم التالي' : 'Next day'}</small>}
+                    {overnight && <small className="shift-day-note">{ar ? 'اليوم التالي' : 'Next day'}</small>}
                 </>}</span>) : continued ? (ar ? 'امتداد لدوام اليوم السابق فقط' : 'Previous shift only') : (ar ? 'مغلق' : 'Closed')}</dd>
         </div>)}</dl>;
 }
