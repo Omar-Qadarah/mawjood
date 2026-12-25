@@ -90,11 +90,12 @@
     #app .owner-movement-scope button { font-size:11px; padding-inline:8px; }
     #app nav.directory-pagination.owner-today-pagination {
         display:flex; align-items:center; justify-content:space-between; flex-wrap:nowrap;
-        margin-block-start:auto; padding:8px; font-size:12px; gap:4px; white-space:nowrap;
+        margin-block-start:auto; padding:8px; font-size:clamp(12px,3.3vw,13px); gap:4px; white-space:nowrap;
         border-block-start:1px solid var(--owner-layout-divider,var(--line));
     }
     #app nav.owner-today-pagination :is(label,div) { display:flex; align-items:center; gap:4px; flex-wrap:nowrap; }
     #app nav.owner-today-pagination > label { max-width:none; flex:none; white-space:nowrap; }
+    #app nav.owner-today-pagination button { font:inherit; min-inline-size:0; width:auto; }
     #app nav.owner-today-pagination label span:first-child { display:none; }
     #app nav.owner-today-pagination label span[hidden] { display:inline; }
     #app nav.owner-today-pagination :is(input,button,select) { min-height:38px; min-width:36px; height:38px; padding:0 4px; border-radius:8px; }
