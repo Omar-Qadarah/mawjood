@@ -97,7 +97,6 @@
     color: var(--reference-green);
 }
 .partner-benefit-icon svg { inline-size: 18px; block-size: 18px; }
-.partner-benefits-intro .partner-button { margin-block-start: 12px; }
 .partner-steps h2 { font-size: clamp(23px, 3.3cqi, 35px); font-weight: 700; margin-block-end: 16px; }
 .partner-steps ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; counter-reset: partner-step; }
 .partner-steps li {

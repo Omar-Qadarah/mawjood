@@ -12,7 +12,7 @@ export default function PharmacyPartnerPage({ language, photo, signup }) {
     return <>
         <main className="partner-page" aria-labelledby="partner-title">
             <PharmacyPartnerHero {...{ text, photo, signup }} />
-            <PharmacyPartnerBenefits {...{ text, signup }} />
+            <PharmacyPartnerBenefits text={text} />
             <PharmacyPartnerSteps text={text} />
         </main>
         <CustomerHomeFooter language={language} searchTarget={'/search?lang=' + language + '#medicine-query'} />

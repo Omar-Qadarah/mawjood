@@ -3,7 +3,6 @@ export default {
         title: 'انضم بصيدليتك إلى موجود',
         lead: 'اعرض الأدوية المتوفرة وساعات العمل، واستقبل طلبات الحجز للاستلام من العملاء القريبين.',
         register: 'تسجيل صيدلية',
-        registerYourPharmacy: 'سجّل صيدليتك',
         benefitsTitle: 'لماذا تنضم صيدليتك إلى موجود؟',
         benefitsLead: 'ساعد العميل على معرفة الأدوية المتوفرة وموقع الصيدلية وموعد استلام طلبه.',
         benefits: [
@@ -22,7 +21,6 @@ export default {
         title: 'Bring your pharmacy to Mawjood',
         lead: 'Show nearby customers what’s in stock and when you’re open, and manage their pickup reservations.',
         register: 'Register a pharmacy',
-        registerYourPharmacy: 'Register your pharmacy',
         benefitsTitle: 'Why join Mawjood?',
         benefitsLead: 'Help customers know what’s in stock, where to go, and when to pick up their order.',
         benefits: [

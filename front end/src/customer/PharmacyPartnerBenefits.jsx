@@ -4,12 +4,11 @@ const paths = [
     <path key="package" d="M7.5 4.3 16.5 9.5 M3.3 7 12 12l8.7-5 M12 22V12 M21 11V7l-9-5-9 5v10l9 5 3-1.7 M16 17l2 2 4-4" />,
 ];
 
-export default function PharmacyPartnerBenefits({ text, signup }) {
+export default function PharmacyPartnerBenefits({ text }) {
     return <section className="partner-benefits" aria-labelledby="partner-benefits-title">
         <div className="partner-benefits-intro">
             <h2 id="partner-benefits-title">{text.benefitsTitle}</h2>
             <p>{text.benefitsLead}</p>
-            <a className="partner-button" href={signup}>{text.registerYourPharmacy}</a>
         </div>
         <ul>{text.benefits.map(([title, detail], index) => <li key={title}>
             <span className="partner-benefit-icon" aria-hidden="true">
