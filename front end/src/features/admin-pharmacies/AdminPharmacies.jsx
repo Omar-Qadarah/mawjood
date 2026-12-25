@@ -30,7 +30,7 @@ function positiveInt(value, fallback = 0) {
 
 export default function AdminPharmacies({ language, theme, header, filters, updateFilters }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
-    const labels = { active: t('نشطة', 'Active'), pending: t('بانتظار الموافقة', 'Awaiting approval'), suspended: t('موقوفة', 'Suspended'), rejected: t('مرفوضة', 'Rejected') };
+    const labels = { active: t('نشطة', 'Active'), pending: t('بانتظار الموافقة', 'Pending'), suspended: t('موقوفة', 'Suspended'), rejected: t('مرفوضة', 'Rejected') };
     const status = statuses.includes(filters.status) ? filters.status : '';
     const governorate = Object.hasOwn(citiesByRegion, filters.governorate ?? '') ? filters.governorate : '';
     const cities = citiesByRegion[governorate]?.cities ?? [];

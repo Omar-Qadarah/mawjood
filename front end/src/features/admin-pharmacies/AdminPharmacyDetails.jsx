@@ -29,7 +29,7 @@ export default function AdminPharmacyDetails({ id, row, result, language, expand
     };
     const number = new Intl.NumberFormat(t('ar-JO', 'en'), { useGrouping: false });
     const date = value => value ? new Intl.DateTimeFormat(t('ar-JO', 'en-GB'), { dateStyle: 'medium', timeZone: 'Asia/Amman' }).format(new Date(value)) : '—';
-    const status = { active: t('نشطة', 'Active'), pending: t('بانتظار الموافقة', 'Awaiting approval'), suspended: t('موقوفة', 'Suspended'), rejected: t('مرفوضة', 'Rejected') };
+    const status = { active: t('نشطة', 'Active'), pending: t('بانتظار الموافقة', 'Pending'), suspended: t('موقوفة', 'Suspended'), rejected: t('مرفوضة', 'Rejected') };
     const hours = weeklySlots(pharmacy?.opening_hours);
     const dayLabel = entry => entry.day ? days[entry.day]?.[language === 'ar' ? 0 : 1] : date(entry.date + 'T12:00:00Z');
 
