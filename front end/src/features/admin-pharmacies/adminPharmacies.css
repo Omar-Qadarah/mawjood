@@ -49,7 +49,7 @@
 .admin-pharmacy-editor-host .managed-field-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,175px),1fr)); gap:8px; }
 .admin-pharmacy-editor-host .managed-photos { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .admin-pharmacy-editor-host .managed-field-grid label:not(.managed-upload) { display:grid; min-inline-size:0; gap:4px; }
-.admin-pharmacy-editor-host :is(.managed-field-grid input:not([type=file],[type=range]),.managed-field-grid select,.managed-place-search input,.managed-hours-row input) {
+.admin-pharmacy-editor-host :is(.managed-field-grid input:not([type=file],[type=range]),.managed-field-grid select,.managed-place-search input) {
     inline-size:100%; min-inline-size:0; min-block-size:37px; padding:5px 8px; border:1px solid var(--edge);
     border-radius:8px; background:var(--surface); color:var(--text); font:inherit;
 }

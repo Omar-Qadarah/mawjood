@@ -108,14 +108,51 @@
 :is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-photo-adjust { display:grid; gap:4px; }
 :is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-photo-adjust label { display:grid; grid-template-columns:56px 1fr; align-items:center; font-size:11px; }
 :is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-photo-adjust input { min-width:0; width:100%; }
-:is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-hours-row { display:grid; grid-template-columns:minmax(55px,1fr) minmax(72px,1fr) minmax(72px,1fr); align-items:center; gap:5px; padding-block:3px; }
-:is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-hours-row .time-field > input { min-block-size:44px; }
-.managed-hours-row .time-field .time-field-trigger { min-block-size:0; block-size:100%; inset-block:0; }
-.managed-hours-row .time-field-trigger svg { display:block; }
-.managed-form-scroll fieldset:has(.managed-hours-row) { container-type:inline-size; }
-@container (width < 305px) {
-    :is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-hours-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
-    .managed-hours-row > span { grid-column:1 / -1; }
+.weekly-hours { container-type:inline-size; color:var(--managed-text); }
+.weekly-hours legend { font-weight:650; }
+.weekly-hours small { display:block; color:var(--managed-muted, inherit); font-size:13px; }
+.schedule-head, .schedule-options, .schedule-days { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.schedule-head { justify-content:space-between; }
+.schedule-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr)); gap:10px; align-items:start; }
+.schedule-card, .schedule-picker { min-width:0; border:1px solid var(--managed-line); padding:12px; border-radius:14px; background:var(--managed-panel); }
+.schedule-picker { margin-block:10px; text-align:center; border-style:dashed; padding:4px; }
+.schedule-options, .schedule-days { margin-block:10px; }
+.weekly-hours :is(.schedule-head,.schedule-options,.schedule-days,.schedule-picker) button,
+.weekly-hours .schedule-add, .weekly-hours .schedule-range > button {
+    cursor:pointer; background:transparent; color:inherit; border:1px solid transparent;
+    border-radius:9px; font:inherit; font-size:13px; font-weight:550; min-height:38px; padding:5px 8px;
+}
+.weekly-hours :is(.schedule-options,.schedule-days) button { flex:1; border-color:var(--managed-line); }
+.weekly-hours .schedule-days button { flex-basis:80px; }
+.weekly-hours .schedule-tabs { padding:4px; border-radius:12px; background:var(--managed-tray); flex-wrap:nowrap; }
+.weekly-hours .schedule-tabs button { border-color:transparent; }
+.weekly-hours :is(.schedule-options,.schedule-days) button[aria-pressed=true] {
+    background:color-mix(in srgb,#19b566 12%,var(--managed-surface)); border-color:#15965e;
+}
+.weekly-hours .schedule-picker > button, .weekly-hours .schedule-add, .weekly-hours .schedule-head button:not([role]) {
+    color:light-dark(#067343,#76e4b4);
+}
+.weekly-hours .schedule-picker button:disabled { opacity:.5; cursor:default; }
+.weekly-hours [role=switch] { display:flex; align-items:center; gap:8px; }
+.weekly-hours [role=switch] i { display:flex; width:36px; padding:3px; border-radius:20px; background:#68736e; }
+.weekly-hours [role=switch] i::after { content:''; background:white; width:16px; height:16px; border-radius:50%; }
+.weekly-hours [role=switch][aria-checked=true] i { background:#087747; justify-content:flex-end; }
+.schedule-range { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) auto; align-items:end; gap:6px; margin-top:8px; }
+.schedule-range small { margin-bottom:4px; }
+.schedule-range .schedule-night { grid-column:1/-1; }
+.weekly-hours .schedule-range > button { font-size:20px; padding-inline:5px; }
+.schedule-range .time-field .time-field-trigger { min-block-size:0; block-size:100%; inset-block:0; }
+.schedule-range .time-field-trigger svg { display:block; }
+.weekly-hours [role=alert] { color:light-dark(#b32727,#ff9494); margin-block:8px; }
+@container (width < 360px) {
+    .schedule-card { padding:8px; }
+    .weekly-hours .schedule-days button { flex-basis:28%; padding-inline:2px; font-size:12px; }
+    .weekly-hours .schedule-options button { padding-inline:3px; }
+    .schedule-range { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .weekly-hours .schedule-range > button { grid-column:1/-1; justify-self:end; min-height:30px; padding:0 10px; }
+    .weekly-hours .schedule-range .time-field > input { font-size:13px; padding-inline:4px 34px; }
+    [dir="rtl"] .weekly-hours .schedule-range .time-field > input { padding-inline:34px 4px; }
+    .schedule-range .time-field .time-field-trigger { width:32px; }
 }
 .insurer-picker { margin-block-end:8px; color:var(--managed-text); }
 .insurer-tools, .insurer-pages { display:flex; flex-wrap:wrap; gap:6px; margin-block:8px; }
@@ -147,7 +184,7 @@
 :is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-place-search { display:flex; gap:6px; }
 :is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-place-results { display:grid; border:1px solid var(--managed-line); border-radius:8px; }
 :is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-place-results button { text-align:start; border:0; border-radius:6px; }
-:is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-location-map { position:relative; height:clamp(195px,32dvh,310px); border:1px solid var(--managed-line); border-radius:10px; overflow:hidden; background:var(--managed-tray); }
+:is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-location-map { isolation:isolate; position:relative; height:clamp(195px,32dvh,310px); border:1px solid var(--managed-line); border-radius:10px; overflow:hidden; background:var(--managed-tray); }
 :is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .managed-leaflet { width:100%; height:100%; direction:ltr; color:var(--managed-text); background:var(--managed-tray); }
 :is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .leaflet-tile-pane { filter:grayscale(1) contrast(.85); }
 .owner-layout[data-theme=dark] :is(.owner-my-pharmacies,.admin-pharmacy-editor-host) .leaflet-tile-pane { filter:grayscale(1) invert(1) brightness(.8); }

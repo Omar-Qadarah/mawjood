@@ -2,13 +2,13 @@ import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { displayEmail, isPlaceholderEmail } from '../../displayEmail.js';
 import { lazy, Suspense, useLayoutEffect, useId, useRef, useState } from 'react';
-import { citiesByRegion, cityLabel, days, regionLabel, weeklySlots } from './pharmacyData.js';
+import { citiesByRegion, cityLabel, regionLabel, weeklySlots } from './pharmacyData.js';
 import PharmacyPhotoField from './PharmacyPhotoField.jsx';
 import InsurerPicker from './InsurerPicker.jsx';
-import TimeField from '../../components/fields/TimeField.jsx';
+import { readSchedule, serializeSchedule } from './weeklySchedule.js';
+import WeeklyHoursEditor from './WeeklyHoursEditor.jsx';
 
 const Map = lazy(() => import('./PharmacyLocationMap.jsx'));
-const blankSlot = day => ({ day, opens_at: '', closes_at: '' });
 
 export default function PharmacyEditor({ language, theme, site, review, companies, onSave, onClose, inline = false, admin = false, companiesLoading = false, companiesError = false, onRetryCompanies }) {
     const index = language === 'ar' ? 0 : 1;
@@ -17,7 +17,8 @@ export default function PharmacyEditor({ language, theme, site, review, companie
     const source = { ...site, ...proposed };
     const keepEmail = isPlaceholderEmail(source.email);
     const [form, setForm] = useState(() => keepEmail ? { ...source, email: '' } : source);
-    const [hours, setHours] = useState(() => weeklySlots(source.opening_hours));
+    const [schedule, setSchedule] = useState(() => readSchedule(weeklySlots(source.opening_hours)));
+    const validation = serializeSchedule(schedule);
     const [files, setFiles] = useState({});
     const [remove, setRemove] = useState({});
     const [pickInsurer, setPickInsurer] = useState(false);
@@ -39,24 +40,16 @@ export default function PharmacyEditor({ language, theme, site, review, companie
     function field(key, name, props = {}) {
         return <label><span>{name}</span><input {...props} name={key} aria-invalid={errorField === key || undefined} value={form[key] ?? ''} onChange={event => set({ [key]: event.target.value })} /></label>;
     }
-    function setHour(day, position, key, value) {
-        setHours(previous => {
-            const slots = previous.filter(item => item.day === day);
-            if (!slots.length) slots.push(blankSlot(day));
-            slots[position] = { ...slots[position], [key]: value };
-            return [...previous.filter(item => item.day !== day), ...slots];
-        });
-    }
     async function submit(event) {
         event.preventDefault();
         if (busy) return;
         setError('');
         setErrorField('');
-        const finalHours = hours.filter(slot => slot.opens_at || slot.closes_at);
-        if (finalHours.some(slot => !slot.opens_at || !slot.closes_at)) {
-            setError(t('أدخل وقت الفتح والإغلاق لكل فترة.', 'Enter an opening and closing time for each interval.'));
+        if (validation.error) {
+            formElement.current.querySelector('.weekly-hours [role=alert]')?.scrollIntoView({ block: 'center' });
             return;
         }
+        const finalHours = validation.slots;
         const keys = ['name_ar','name_en','governorate','city','address','phone','latitude','longitude'];
         if (admin || !site || review?.type === 'pharmacy_registration' && review.can_resubmit) keys.push('license_no');
         if (admin) keys.push('email');
@@ -152,19 +145,7 @@ export default function PharmacyEditor({ language, theme, site, review, companie
                         {field('longitude',t('خط الطول','Longitude'),{required:true,type:'number',step:'any',min:34.9,max:39.4,dir:'ltr'})}
                     </div>
                 </fieldset>
-                <fieldset><legend>{t('أوقات الدوام','Opening hours')}</legend>
-                    <p>{t('اترك حقلَي الفتح والإغلاق فارغين في أيام الإغلاق.', 'Leave both times blank for a closed day.')}</p>
-                    {Object.entries(days).map(([day, names]) => <div className="managed-day" key={day}>
-                        {(hours.filter(slot => slot.day === day).length ? hours.filter(slot => slot.day === day) : [blankSlot(day)]).map((slot, position) =>
-                            <div className="managed-hours-row" key={position}>
-                                <span>{position === 0 ? names[index] : ''}</span>
-                                <TimeField language={language} label={names[index] + ' · ' + t('يفتح','Opens')} value={slot.opens_at}
-                                    onChange={value => setHour(day, position, 'opens_at', value)} />
-                                <TimeField language={language} label={names[index] + ' · ' + t('يغلق','Closes')} value={slot.closes_at}
-                                    allowEndOfDay onChange={value => setHour(day, position, 'closes_at', value)} />
-                            </div>)}
-                    </div>)}
-                </fieldset>
+                <WeeklyHoursEditor language={language} schedule={schedule} onChange={setSchedule} validation={validation} />
                 <fieldset><legend>{t('شركات التأمين','Insurance companies')}</legend>
                     {companiesLoading ? <Skeleton variant="compact" label={t('جارٍ تحميل شركات التأمين…','Loading insurance companies…')} />
                     : companiesError ? <div><Toast error>{t('تعذّر تحميل شركات التأمين.','Could not load insurance companies.')}</Toast>
