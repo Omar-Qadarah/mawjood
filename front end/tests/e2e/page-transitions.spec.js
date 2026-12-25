@@ -18,7 +18,7 @@ test('page transitions preserve the document, history anchors and motion prefere
     const entries = () => page.evaluate(() => window.entries);
     await expect(page.locator('#contact')).toBeInViewport();
     expect(await entries()).toEqual([]);
-    await page.locator('#contact a').click();
+    await page.locator('header a[href^="/pharmacy-directory"]').click();
     await expect(page.locator('.pharmacy-directory-shell main')).toBeVisible();
     expect(await entries()).toEqual(['MAIN']);
     await page.goBack();

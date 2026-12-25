@@ -12,7 +12,7 @@ test('customer links retain the document, history, language and focus anchors', 
 
     await page.goto('/about?lang=en#contact');
     await expect(page.locator('#contact')).toBeInViewport();
-    await page.locator('#contact a').click();
+    await page.locator('header a[href^="/pharmacy-directory"]').click();
     await expect(page).toHaveURL(/\/pharmacy-directory\?lang=en$/);
     await expect(page.locator('.pharmacy-directory-shell main')).toBeVisible();
 
@@ -73,7 +73,7 @@ test('lazy pages use document data once and refresh on subsequent visits', async
     await expect(page.locator('#contact')).toBeInViewport();
     expect(loads).toEqual([]);
 
-    await page.locator('#contact a').click();
+    await page.locator('header a[href^="/pharmacy-directory"]').click();
     await expect(page.locator('.pharmacy-directory-shell main')).toBeVisible();
     expect(loads).toEqual(['/pharmacy-directory']);
 
@@ -86,7 +86,7 @@ for (const lang of ['ar', 'en']) {
     test(`returning from search preserves the home URL in ${lang}`, async ({ page, baseURL }) => {
         const home = '/?lang=' + lang;
         await page.goto(home);
-        const field = page.locator('.reference-hero-search').getByRole('searchbox');
+        const field = page.locator('.reference-hero-search').getByRole('combobox');
         await field.fill('Demo Paracetamol Tablets');
         await field.press('Enter');
         await expect(page.locator('.medicine-pharmacy').first()).toBeVisible();

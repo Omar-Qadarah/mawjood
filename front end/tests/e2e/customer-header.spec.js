@@ -25,6 +25,25 @@ for (const layout of layouts) {
 
                 await expect(header).toHaveCSS('height', layout.height + 'px');
                 await expect(header).toHaveAttribute('dir', language === 'ar' ? 'rtl' : 'ltr');
+                if (layout.width <= 730) {
+                    const dock = page.locator('.customer-dock');
+                    const drawer = header.locator('.mw-drawer');
+                    await expect(account).toBeHidden();
+                    await expect(searchButton).toBeHidden();
+                    await header.locator('.reference-desktop-preferences button[aria-pressed]').tap();
+                    await expect(page.locator('html')).toHaveAttribute('data-customer-theme', theme === 'dark' ? 'light' : 'dark');
+                    await menu.tap();
+                    await expect(drawer).toBeVisible();
+                    const next = language === 'ar' ? 'en' : 'ar';
+                    await drawer.locator('button[lang="' + next + '"]').tap();
+                    await expect(drawer).toBeHidden();
+                    await expect(header).toHaveAttribute('dir', next === 'ar' ? 'rtl' : 'ltr');
+                    await expect(dock.locator('a[href^="/login"]')).toHaveAttribute('href', '/login?lang=' + next);
+                    await dock.locator('a[href^="/search"]').tap();
+                    await expect(page).toHaveURL('/search?lang=' + next + '#medicine-query');
+                    await expect(page.locator('#medicine-query')).toBeFocused();
+                    return;
+                }
                 for (const control of [searchButton, header.locator('.reference-alert-trigger'), account]) {
                     await expect(control).toHaveCSS('width', layout.controlSize + 'px');
                     await expect(control).toHaveCSS('height', layout.controlSize + 'px');

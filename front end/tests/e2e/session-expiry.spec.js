@@ -1,7 +1,7 @@
 import { expect, test } from 'playwright/test';
 
 for (const [role, path] of [['customer', '/my-reservations'], ['owner', '/owner'], ['admin', '/admin']]) {
-    test(`expired ${role} sessions leave private pages on the next live update`, async ({ page }) => {
+    test(`expired ${role} sessions lock private pages on the next live update`, async ({ page }) => {
         const login = role === 'admin' ? '/admin/login' : '/login';
         await page.goto(path + '?lang=en');
         await page.waitForURL(url => url.pathname === login);
@@ -28,6 +28,12 @@ for (const [role, path] of [['customer', '/my-reservations'], ['owner', '/owner'
         });
         expect(status).toBe(204);
         await denied;
+        const lock = page.locator('dialog[data-session-lock]');
+        await expect(lock).toBeVisible();
+        await expect(lock.getByRole('link')).toHaveAttribute('href', new URL(login + '?lang=en', page.url()).href);
+        await page.keyboard.press('Escape');
+        await expect(lock).toBeVisible();
+        await lock.getByRole('button', { name: 'Discard entries and reload' }).click();
         await page.waitForURL(url => url.pathname === login, { timeout: 10000 });
         await expect(page.locator('input[type=password]').first()).toBeVisible();
         await page.goBack();

@@ -15,7 +15,7 @@ for (const [status, title] of [[403, 'Access restricted'], [404, 'Page not found
         await page.goto('/about?lang=en#contact');
         await page.route('**/pharmacy-directory?lang=en', route =>
             route.fulfill({ status, body: 'private-message' }), { times: 1 });
-        await page.locator('#contact a').click();
+        await page.getByRole('link', { name: 'Browse pharmacies', exact: true }).click();
         await expect(page.locator('.mw-error h1')).toContainText(title);
         await expect(page.locator('body')).not.toContainText('private-message');
         await expect(page.locator('.mw-error')).toHaveCSS('display', 'flex');
@@ -30,10 +30,10 @@ for (const [status, title] of [[403, 'Access restricted'], [404, 'Page not found
     });
 }
 
+test.use({ serviceWorkers: 'block' });
+
 for (const persistent of [false, true]) {
     test('missing home bundle ' + (persistent ? 'stops after one reload' : 'recovers on navigation'), async ({ page }) => {
-        await page.goto('/about?lang=en');
-        await expect(page.locator('#contact')).toBeAttached();
         let documents = 0;
         let failures = 0;
         page.on('request', request => {
@@ -44,6 +44,8 @@ for (const persistent of [false, true]) {
             failures++;
             return route.fulfill({ status: 404, contentType: 'text/plain', body: 'missing bundle' });
         });
+        await page.goto('/about?lang=en');
+        await expect(page.locator('#contact')).toBeAttached();
         await page.locator('.reference-brand').first().evaluate(link => link.click());
         await expect.poll(() => documents).toBe(1);
         if (persistent) {

@@ -1,8 +1,8 @@
 import { expect, test } from 'playwright/test';
 
 for (const [directory, endpoint, language, theme, width, columns] of [
-    ['medicine', '/api/v1/medicines/catalog', 'ar', 'dark', 390, 1],
-    ['medicine', '/api/v1/medicines/catalog', 'en', 'light', 430, 1],
+    ['medicine', '/api/v1/medicines/catalog', 'ar', 'dark', 390, 2],
+    ['medicine', '/api/v1/medicines/catalog', 'en', 'light', 430, 2],
     ['pharmacy', '/pharmacy-directory/search', 'en', 'light', 1440, 4],
     ['medicine', '/api/v1/medicines/catalog', 'en', 'dark', 768, 2],
 ]) {
@@ -25,9 +25,9 @@ for (const [directory, endpoint, language, theme, width, columns] of [
             await expect(grid.getByRole('status')).toHaveCount(1);
             await expect(grid.getByRole('status')).toContainText(language === 'ar' ? 'جارٍ' : 'Loading');
             await expect(page.locator('html')).toHaveAttribute('data-customer-theme', theme);
-            const first = placeholders.first().locator('.mw-placeholder-photo');
-            await expect(first).toHaveCSS('animation-name', 'mw-loading-sweep');
-            await expect(first).toHaveCSS('animation-direction', language === 'ar' ? 'reverse' : 'normal');
+            const first = placeholders.first().locator('.mw-placeholder-shapes');
+            await expect(first).toHaveCSS('animation-name', 'mw-loading-pulse');
+            await expect(grid).toHaveCSS('direction', language === 'ar' ? 'rtl' : 'ltr');
             const layout = await grid.evaluate(node => ({
                 columns: getComputedStyle(node).gridTemplateColumns.split(' ').length,
                 overflow: node.scrollWidth - node.clientWidth,

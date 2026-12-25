@@ -53,17 +53,17 @@ test.describe('Mobile browser', () => {
 
         const header = page.getByRole('banner');
         const drawer = page.getByRole('dialog', { name: 'Menu', exact: true });
-        const account = drawer.getByRole('navigation', { name: 'Account' });
+        const account = page.getByRole('main');
         await header.getByLabel('Main menu').tap();
-        await expect(account).toBeVisible();
+        await expect(drawer).toBeVisible();
         await page.keyboard.press('Escape');
         await expect(drawer).toBeHidden();
         await page.getByRole('navigation', { name: 'Quick navigation' }).getByRole('link', { name: 'Profile' }).tap();
         await page.getByRole('link', { name: 'Account settings' }).tap();
         await expect(page).toHaveURL(/\/my-profile\?lang=en&section=settings$/);
         await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
-        await header.getByLabel('Main menu').tap();
-        await expect(account).toBeVisible();
+        await account.locator('.profile-mobile-back').tap();
+        await expect(page).toHaveURL(/\/my-profile\?lang=en$/);
         const logout = page.waitForResponse(response =>
             new URL(response.url()).pathname === '/logout' && response.request().method() === 'POST');
         await account.getByRole('button', { name: 'Sign out' }).tap();

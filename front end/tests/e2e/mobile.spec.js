@@ -12,8 +12,11 @@ async function expectControlsToFit(group) {
 for (const lang of ['ar', 'en']) {
     test(`phone search filters fit and respond to touch in ${lang}`, async ({ page }) => {
         await page.goto('/search?lang=' + lang + '&search=Demo%20Paracetamol%20Tablets');
+        await page.locator('.filter-toggle').tap();
         const options = page.locator('.reference-explore-options');
         await expectControlsToFit(options);
+        await page.locator('.filter-panel').evaluate(panel =>
+            Promise.all(panel.getAnimations().map(animation => animation.finished)));
         for (const control of await options.locator('.reference-search-check, .reference-search-reset').all()) {
             const box = await control.boundingBox();
             expect(box.height).toBeGreaterThanOrEqual(44);
@@ -57,7 +60,7 @@ for (const lang of ['ar', 'en']) {
         await expectControlsToFit(page.locator('.directory-grid'));
         await page.setViewportSize({ width: 640, height: 320 });
         await page.locator('.reference-menu').tap();
-        const language = page.locator('.reference-mobile-preferences .reference-language');
+        const language = page.locator('.mw-drawer button[lang]');
         await language.scrollIntoViewIfNeeded();
         await expect(language).toBeInViewport({ ratio: 0.95 });
         await language.tap();
@@ -66,7 +69,7 @@ for (const lang of ['ar', 'en']) {
 }
 
 for (const [role, path] of [['owner', '/owner?view=inventory'], ['admin', '/admin?section=medicines']]) {
-    test(`${role} pagination stays clear of the floating shortcuts`, async ({ page }) => {
+    test(`${role} pagination stays clear of the bottom navigation`, async ({ page }) => {
         await page.goto('/' + role + '?lang=en');
         await page.getByLabel('Email address', { exact: true }).fill('playwright-' + role + '@example.test');
         await page.getByLabel('Password', { exact: true }).fill('Playwright-test1!');
@@ -78,7 +81,7 @@ for (const [role, path] of [['owner', '/owner?view=inventory'], ['admin', '/admi
             if (lang === 'ar') await page.getByRole('button', { name: 'العربية', exact: true }).tap();
             await expect(page.locator('html')).toHaveAttribute('lang', lang);
             const pager = page.locator('.owner-today-pagination');
-            const shortcuts = page.locator('.owner-toolbar');
+            const shortcuts = page.locator('.management-dock');
             await expect(shortcuts).toBeVisible();
             await expectControlsToFit(pager);
             await expect(pager.getByRole('button', { name: lang === 'ar' ? 'التالي' : 'Next' })).toBeVisible();
@@ -87,7 +90,7 @@ for (const [role, path] of [['owner', '/owner?view=inventory'], ['admin', '/admi
                 await expect.poll(async () => {
                     const bar = await shortcuts.boundingBox();
                     const controls = await pager.boundingBox();
-                    return bar.y + bar.height <= controls.y && controls.y + controls.height <= 641;
+                    return controls.y >= 0 && controls.y + controls.height <= bar.y + 1 && bar.y + bar.height <= 641;
                 }).toBe(true);
             }
         }
@@ -107,18 +110,15 @@ for (const lang of ['ar', 'en']) {
         await page.goto('/reserve?' + new URLSearchParams({ ...await demoListing(page), lang }));
         const summary = page.locator('.reservation-booking-summary');
         const quantity = page.locator('.reservation-line-quantity');
-        const menu = page.locator('.reference-menu');
-        const toggle = page.locator('.reference-mobile-preferences .reference-theme-icon').locator('..');
+        const toggle = page.locator('.reference-desktop-preferences button[aria-pressed]');
         await expect(page.locator('html')).toHaveAttribute('lang', lang);
         await expect(quantity).toBeVisible();
         await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
         await expect(summary).toHaveCSS('background-color', 'rgb(23, 23, 23)');
         await expect(quantity).toHaveCSS('color', 'rgb(255, 255, 255)');
-        await menu.tap();
         await toggle.tap();
         await expect(summary).toHaveCSS('background-color', 'rgb(255, 255, 255)');
         await toggle.tap();
-        await menu.tap();
         await summary.locator('.primary').tap();
         const back = summary.locator('.secondary');
         await expect(back).toHaveCSS('background-color', 'rgb(0, 0, 0)');
