@@ -94,7 +94,7 @@ export default function OwnerProfileEditor({ user, language, onClose, onSaved, o
         save: t('تعذّر حفظ الملف الشخصي. حاول مرة أخرى.', 'Could not save the profile. Try again.'),
     };
 
-    return <OwnerProfileDialog title={t('تعديل الملف', 'Edit profile')} closeLabel={t('إغلاق', 'Close')} busy={busy} onClose={onClose} iconClose={!owner}>
+    return <OwnerProfileDialog title={t('تعديل الملف', 'Edit profile')} closeLabel={t('إغلاق', 'Close')} busy={busy} onClose={onClose}>
         <form onSubmit={save}>
             <label className="owner-profile-field">
                 <span>{t('الاسم', 'Name')}</span>

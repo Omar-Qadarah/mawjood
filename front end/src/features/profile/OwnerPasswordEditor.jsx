@@ -39,7 +39,7 @@ export default function OwnerPasswordEditor({ language, onClose, onSaved, owner 
         save: t('تعذّر تغيير كلمة السر. حاول مرة أخرى.', 'Could not change the password. Try again.'),
     };
 
-    return <OwnerProfileDialog title={t('تغيير كلمة السر', 'Change password')} closeLabel={t('إغلاق', 'Close')} busy={busy} onClose={onClose} iconClose={!owner}>
+    return <OwnerProfileDialog title={t('تغيير كلمة السر', 'Change password')} closeLabel={t('إغلاق', 'Close')} busy={busy} onClose={onClose}>
         <form onSubmit={save}>
             <label className="owner-profile-field"><span>{t('كلمة السر الحالية', 'Current password')}</span>
                 <input data-dialog-focus name="current_password" type="password" dir="ltr" autoComplete="current-password" required maxLength={255}

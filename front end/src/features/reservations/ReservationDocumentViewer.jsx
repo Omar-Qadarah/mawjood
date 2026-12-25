@@ -112,7 +112,7 @@ export default function ReservationDocumentViewer({ name, kind, language, reserv
                 const rect = event.currentTarget.getBoundingClientRect();
                 if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onClose();
             }}>
-            <header className="owner-today-between"><h2>{name}</h2><button type="button" onClick={onClose}>{t('إغلاق', 'Close')}</button></header>
+            <header className="owner-today-between"><h2>{name}</h2><button type="button" onClick={onClose} aria-label={t('إغلاق', 'Close')} data-portal-close="">×</button></header>
             <div className="owner-today-between owner-today-document-tools"><p className="owner-today-banner"><strong>{live || source ? name : t('نموذج توضيحي', 'Sample document')}</strong><bdi>#{reservationId}</bdi></p>
                 <div className="owner-today-document-controls">
                     <button type="button" disabled={view.zoom <= 1} aria-label={t('تصغير الصورة', 'Zoom out')} onClick={() => zoomFromButton(1 / 1.25)}>−</button>

@@ -15,7 +15,7 @@ export default function DashboardCardPicker({ picker, layout, board, cards, tran
         onClick={event => { if (event.target === picker.current) close(); }}>
         <Header className="overview-panel-head">
             <h3 id={title}>{t('البطاقات المخفية', 'Hidden cards')}</h3>
-            <button type="button" className={admin ? 'admin-outline' : 'today-outline'} onClick={close}>{t('إغلاق', 'Close')}</button>
+            <button type="button" className={admin ? 'admin-outline' : 'today-outline'} onClick={close} aria-label={t('إغلاق', 'Close')} data-portal-close="">×</button>
         </Header>
         <div data-card-picker-list>
             {layout.hidden.length ? layout.hidden.map(key => <button type="button" key={key} onClick={() => restore(key)}>

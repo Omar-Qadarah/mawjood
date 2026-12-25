@@ -166,7 +166,7 @@ export default function OwnerPharmacies({ language, theme, pharmacyId, onOpen, o
         {editing && companyResult?.error && <div className="managed-request">
             <Toast error>{t('تعذّر تحميل شركات التأمين.', 'Insurance companies could not be loaded.')}</Toast>
             <button type="button" className="today-outline" onClick={() => { setCompanies(null); setRevision(value => value+1); }}>{t('إعادة المحاولة','Try again')}</button>
-            <button type="button" className="today-outline" onClick={() => setEditing('')}>{t('إغلاق','Close')}</button>
+            <button type="button" className="today-outline" onClick={() => setEditing('')} aria-label={t('إغلاق','Close')} data-portal-close="">×</button>
         </div>}
         {editing && companyResult?.data && (editing === 'add' || selected) && <Suspense fallback={<Skeleton variant="detail" />}>
             <Editor key={editing} language={language} theme={theme} companies={companies} site={editing === 'edit' ? selected.site : null}

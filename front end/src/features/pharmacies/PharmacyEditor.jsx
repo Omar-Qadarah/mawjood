@@ -109,7 +109,7 @@ export default function PharmacyEditor({ language, theme, site, review, companie
 
     return <Editor className={inline ? 'managed-editor-inline' : 'managed-editor'} ref={dialog} aria-labelledby={inline ? undefined : title} onCancel={inline ? undefined : close} onClick={closeOnBackdrop}>
         {!inline && <header><h3 id={title}>{!site ? t('إضافة صيدلية','Add pharmacy') : review?.can_resubmit ? t('تعديل وإعادة الإرسال','Edit and resubmit') : t('تعديل بيانات الصيدلية','Edit pharmacy details')}</h3>
-            <button type="button" className="today-outline" disabled={busy} onClick={close}>{t('إغلاق','Close')}</button></header>}
+            <button type="button" className="today-outline" disabled={busy} onClick={close} aria-label={t('إغلاق','Close')} data-portal-close="">×</button></header>}
         <form ref={formElement} onSubmit={submit}>
             <div className="managed-form-scroll" inert={busy}>
                 {review?.can_resubmit && review.rejection_reason && <div className="managed-rejection-reason" data-feedback="danger">

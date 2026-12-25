@@ -159,7 +159,7 @@ export default function InventoryEditor({ live, pharmacies, edit, items, photos,
             const hit = event.currentTarget.getBoundingClientRect();
             if (event.clientX < hit.left || event.clientX > hit.right || event.clientY < hit.top || event.clientY > hit.bottom) popup.current.close();
         }}>
-        <header><h2 id={titleId}>{headings[kind]}</h2><button type="button" onClick={() => popup.current.close()}>{t('إغلاق', 'Close')}</button></header>
+        <header><h2 id={titleId}>{headings[kind]}</h2><button type="button" onClick={() => popup.current.close()} aria-label={t('إغلاق', 'Close')} data-portal-close="">×</button></header>
         {kind === 'view' && <img className="owner-stock-view" src={photo} alt={medicine.name[language]} />}
         {hasForm && <form onSubmit={submit} onChange={event => {
             if (['price', 'quantity', 'code', 'cost', 'listed'].includes(event.target.name)) remember();
