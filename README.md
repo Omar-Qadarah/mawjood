@@ -190,3 +190,11 @@ php backend/tests/run-all.php
 ```
 
 The PHP runner builds the frontend, runs PHPUnit, and starts a temporary server on port 8892 for Playwright. To use an installed Chrome browser instead of Chromium, set `$env:MAWJOOD_E2E_BROWSER_CHANNEL = "chrome"` before running it.
+
+#### Dashboard demo data
+
+After building the frontend, run `php "front end/tests/e2e/serve.php" --dashboard` from the project root. This resets **only** `mawjood_phpunit_test`, seeds the dashboards, and serves the preview at `http://127.0.0.1:8892`. Open `/owner` or `/admin` using the test accounts defined in `front end/tests/e2e/serve.php`.
+
+For the four-branch preview, sign in as `demo.owner.20261206@mawjood.example.test` using the Playwright owner test password. The demo uses synthetic inventory and sales for Al Narjes, Jasmine, Olive, and Coral. Generating the full scenario can take several minutes.
+
+The preview includes the last 30 days and 30 days of simulated future outcomes in Amman time. Repeat this command after a reset to restore the demo. Regular browser tests omit the flag because they require empty reservation history.
