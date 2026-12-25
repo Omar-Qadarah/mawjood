@@ -5,7 +5,7 @@ export const customerStatuses = {
 };
 
 const bookingStatuses = {
-    pending: ['بانتظار الرد', 'Awaiting response'],
+    pending: ['بانتظار رد', 'Pending'],
     confirmed: ['مؤكّد', 'Confirmed'],
     rejected: ['مرفوض', 'Rejected'],
     cancelled: ['ملغى', 'Cancelled'],

@@ -242,7 +242,6 @@ export default function AdminReservations({ language, header, filters, updateFil
                         <span className="reservation-status-stack">
                             <span className="admin-review-badge" data-status={item.status}>{item.status === 'pending' ? t('بانتظار رد', 'Pending') : reservationStatusText(item.status, language)}</span>
                             {['pending', 'confirmed'].includes(item.status) && <DeadlineNotice
-                                label={item.status === 'pending' ? t('الرد', 'Reply') : t('الاستلام', 'Pickup')}
                                 deadline={item.status === 'pending' ? item.response_deadline : item.pickup_deadline} language={language} />}
                         </span>
                         {!today && <span><ReservationPaymentBadge bookingState={item.status} status={item.payment_status} refund={item.refund_status} language={language} /></span>}

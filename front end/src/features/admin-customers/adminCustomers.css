@@ -78,3 +78,13 @@
     .admin-customer-add { inline-size: 44px; min-block-size: 44px; }
     .admin-customer-editor-fields :is(input, select) { min-block-size: 44px; font-size: 16px; }
 }
+
+.admin-customer-booking-list { list-style:none; margin:8px 0; padding:0; display:grid; gap:8px; }
+.admin-customer-booking-list li {
+    display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:5px 8px;
+    padding:10px; border:1px solid var(--edge); border-radius:10px;
+}
+.admin-customer-booking-list li > div { display:contents; }
+.admin-customer-booking-list li p { grid-area:2/1/3/-1; margin:0; overflow-wrap:anywhere; }
+.admin-customer-booking-list time { grid-area:3/1/4/-1; font-size:.9em; color:var(--muted); }
+.admin-customer-booking-list .admin-review-badge { grid-area:1/2; justify-self:end; }
