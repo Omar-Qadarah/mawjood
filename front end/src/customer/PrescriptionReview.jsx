@@ -42,7 +42,7 @@ const words = arabic ? {
     add: 'Add medicine', selectAll: 'Select all', clear: 'Clear selection', selected: (n, total) => `${n} of ${total} selected`,
     medicine: 'Medicine', name: 'Medicine name', strength: 'Strength (optional)', example: 'e.g. 500 mg', quantity: 'Packages',
     max: n => `Select up to ${n} medicines per search.`, required: 'Enter a name and quantity for each selected medicine.',
-    searching: 'Searching…', confirm: 'بحث', another: 'Scan another photo', manual: 'Search by medicine name instead',
+    searching: 'Searching…', confirm: 'Search', another: 'Scan another photo', manual: 'Search by medicine name instead',
     preview: 'Prescription preview', previewEmpty: 'Your prescription photo will appear here.', recognized: 'Recognized text',
     show: 'Show highlights', hide: 'Hide highlights', noLocations: 'The reader did not locate the words on the photo.',
     locations: 'Text positions on the photo are approximate.',
