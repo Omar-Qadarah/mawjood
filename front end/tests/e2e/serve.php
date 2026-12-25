@@ -82,4 +82,8 @@ DB::transaction(function (): void {
     $owner->pharmacies()->syncWithoutDetaching([$pharmacy->id => ['role' => 'owner', 'is_active' => true]]);
 });
 
+if (in_array('--dashboard', $argv, true)) {
+    app(\Database\Seeders\DashboardDemoSeeder::class)->setContainer($app)->run();
+}
+
 exit(Artisan::call('serve', ['--host' => '127.0.0.1', '--port' => 8892, '--tries' => 1, '--no-reload' => true], $output));
