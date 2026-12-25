@@ -1,6 +1,6 @@
 @media (max-width:730px) {
     #app :is(.owner-layout,.admin-root) {
-        --dock-space:calc(64px + env(safe-area-inset-bottom));
+        --dock-space:calc(83px + env(safe-area-inset-bottom));
         --dock-bg:light-dark(#fff,#000);
         --dock-edge:light-dark(#dddfda,#373737);
         --dock-muted:light-dark(#545d57,#c3c3c3);
@@ -11,7 +11,7 @@
     #app .owner-layout:has(.management-dock) .owner-today-search-row .owner-stock-add { display:none; }
     #app .owner-layout-frame { min-block-size:calc(100dvh - var(--dock-space)); --owner-content-height:calc(100dvh - var(--dock-space) - 2px); }
     #app :is(.owner-layout,.admin-root) .owner-toolbar-layer > .owner-toolbar { display:none; }
-    #app :is(.owner-layout,.admin-root):has(.management-dock) { padding-block-end:var(--dock-space); }
+    #app :is(.owner-layout,.admin-root):has(.management-dock) { padding-block-end:var(--dock-space); background-color:var(--dock-bg); }
     #app .admin-root :is(.admin-shell, .admin-panel, .admin-review-list, .admin-review-details) {
         min-block-size:calc(100dvh - var(--dock-space));
     }
@@ -81,7 +81,6 @@
     min-block-size:40px; padding:0; border-radius:50%; font-size:18px; line-height:1;
 }
 @media (max-width:730px) {
-    #app :is(.owner-layout,.admin-root) { --dock-space:calc(83px + env(safe-area-inset-bottom)); }
     #app .owner-today[data-show-detail=true] .owner-today-mobile-detail-controls,
     #app .owner-today-detail-header .owner-reservation-expand { display:none; }
     #app .owner-today[data-show-detail=true] .owner-today-detail-header { position:relative; inset-block-start:auto; }
