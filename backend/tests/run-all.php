@@ -15,6 +15,12 @@ $environment = [
     'DB_URL' => '',
 ];
 
+// Windows PHP reads OpenSSL configuration at process startup.
+$opensslConfig = dirname(PHP_BINARY).'/extras/ssl/openssl.cnf';
+if (PHP_OS_FAMILY === 'Windows' && !getenv('OPENSSL_CONF') && is_file($opensslConfig)) {
+    $environment['OPENSSL_CONF'] = $opensslConfig;
+}
+
 $configuration = simplexml_load_file('phpunit.xml');
 if ($configuration === false) {
     throw new RuntimeException('Could not read phpunit.xml.');
