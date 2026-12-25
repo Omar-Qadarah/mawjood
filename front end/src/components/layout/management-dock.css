@@ -104,4 +104,14 @@
     #app nav.owner-today-pagination :is(input,button,select) { min-height:38px; min-width:36px; height:38px; padding:0 4px; border-radius:8px; }
     #app nav.owner-today-pagination input { width:38px; text-align:center; }
     #app nav.owner-today-pagination select { width:54px; min-inline-size:54px; }
+    #app .overview-arrange-tools { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; padding:6px; }
+    #app .overview-arrange-tools button { justify-content:center; font-size:12px; }
+    #app .overview-edit-actions > button { flex:1; justify-content:center; }
+    #app .overview-board[data-editing] .overview-resize[data-resize^="bottom-"] {
+        width:30px; height:30px; display:grid; place-items:center;
+    }
+    #app .overview-resize[data-resize^="bottom-"]::after {
+        content:''; width:9px; height:9px; border-block-end:2px solid var(--resize-mark); border-inline-end:2px solid var(--resize-mark);
+    }
+    #app .overview-resize[data-resize="bottom-start"]::after { transform:scaleX(-1); }
 }

@@ -37,7 +37,7 @@ function arrange(config, layout, width, compact, mobile, queueLength) {
             : key === 'jordanMap' ? (compact ? 430 : pairedHeight)
             : key === 'financial' ? (compact ? 350 : pairedHeight)
             : key === 'upNext' ? 338 : key === 'activity' ? 365 : 290);
-        const minHeight = minimumHeight(config, key, layout.type[key], w);
+        const minHeight = mobile && metric ? (width < 340 ? 82 : 76) : minimumHeight(config, key, layout.type[key], w);
         let h = Math.max(minHeight, Number(saved?.height) > 0 ? Number(saved.height) : natural);
         if (mobile && !saved?.height) {
             if (metric) h = width < 340 ? 82 : 76;
@@ -106,7 +106,7 @@ export default function useDashboardLayout(editing, rtl, config = ownerBoard, qu
     }, [config]);
 
     const width = measured.width || 1;
-    const insights = measured.mobile && !editing
+    const insights = measured.mobile && !editing && !Object.keys(layout.slots[2] ?? {}).length
         ? layout.order.filter(key => config.metricKeys.includes(key) && !layout.hidden.includes(key)) : [];
     const canvasLayout = insights.length ? {
         ...layout, order: layout.order.filter(key => !insights.includes(key)), slots: {},
@@ -164,6 +164,12 @@ export default function useDashboardLayout(editing, rtl, config = ownerBoard, qu
     function positionCard(key, rect, resize = false) {
         const slots = cardSlots();
         slots[key] = { x: rect.x / width, y: rect.y };
+        if (measured.mobile && resize) {
+            // Anchor the resized card first so adjacent cards can move down.
+            const reordered = { [key]: slots[key], ...slots };
+            const cards = Object.values(packed).map(card => card.key === key ? { ...card, ...rect } : card);
+            Object.assign(slots, cardSlots(packCards(cards, width, gap, reordered)));
+        }
         const sizes = resize ? { ...layout.sizes, [key]: { span: (rect.w + gap) / step, height: rect.h } } : layout.sizes;
         commit({ ...layout, sizes, slots: { ...layout.slots, [columns]: slots } });
     }
@@ -207,7 +213,7 @@ export default function useDashboardLayout(editing, rtl, config = ownerBoard, qu
                 if (leading) x = edge;
             }
             if (upper || lower) {
-                const minHeight = minimumHeight(config, start.key, layout.type[start.key], w);
+                const minHeight = Math.min(start.h, minimumHeight(config, start.key, layout.type[start.key], w));
                 const at = upper ? y : y + h;
                 block = magnet(at + dy, [...yLines, ...neighbors.map(card => upper ? y + h - card.h : y + card.h)], 27);
                 const edge = upper ? clamp(block.value, 0, Math.max(0, y + h - minHeight)) : clamp(block.value, y + minHeight, y + 1400);
@@ -215,10 +221,10 @@ export default function useDashboardLayout(editing, rtl, config = ownerBoard, qu
                 if (upper) y = edge;
             }
         }
-        const fits = rect => !neighbors.some(card => overlaps(rect, card, gap));
+        const fits = rect => (measured.mobile && side !== 'drag') || !neighbors.some(card => overlaps(rect, card, gap));
         const target = { x, y, w, h };
         const rect = side === 'drag' ? target : fitResize(start, target, candidate =>
-            candidate.h >= minimumHeight(config, start.key, layout.type[start.key], candidate.w) && fits(candidate));
+            candidate.h >= Math.min(start.h, minimumHeight(config, start.key, layout.type[start.key], candidate.w)) && fits(candidate));
         const snapped = rect === target ? { inline, block } : {};
         start.next = { key: start.key, side, ...rect, ...snapped, valid: fits(rect) };
         setDrag(start.next);
