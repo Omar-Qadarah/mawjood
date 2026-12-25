@@ -9,10 +9,11 @@ export default function AboutPage(page) {
     const title = arabic ? 'عن موجود' : 'About Mawjood';
     return <CustomerLayout page={page} footer>
         <main className="information-wrap">
-            <section className="information-hero">
+            <section className="information-hero" aria-labelledby="about-title">
                 <div>
-                    <h1>{title}</h1>
-                    <p>{arabic ? 'يساعدك موجود في العثور على دوائك لدى صيدلية في الأردن وحجزه للاستلام بعد تأكيد الصيدلية.' : 'Mawjood helps you find medicine at a pharmacy in Jordan and reserve it for pickup after the pharmacy confirms.'}</p>
+                    <span className="information-kicker">{title}</span>
+                    <h1 id="about-title">{arabic ? 'اعرف وين دواؤك قبل ما تطلع' : 'Find your medicine before you leave home'}</h1>
+                    <p>{arabic ? 'يساعدك موجود تلاقي الدواء الموصوف في صيدلية قريبة بالأردن، وتحجزه للاستلام بعد تأكيد الصيدلية.' : 'Mawjood helps you find your prescribed medicine at nearby pharmacies in Jordan. Reserve it and wait for confirmation before heading out.'}</p>
                     <div className="information-actions">
                         <a className="information-button" href={'/search?lang=' + language}>{arabic ? 'ابحث عن دواء' : 'Search medicines'}</a>
                         <a className="information-button secondary" href={'/pharmacy-directory?lang=' + language}>{arabic ? 'تصفّح الصيدليات' : 'Browse pharmacies'}</a>
