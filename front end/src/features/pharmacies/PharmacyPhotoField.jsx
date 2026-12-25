@@ -59,6 +59,8 @@ export default function PharmacyPhotoField({ language, kind, current, onChange }
     return <div className="managed-file-card">
         <strong>{label}</strong>
         <div className="managed-photo-stage">
+            {image && <button type="button" className="today-outline managed-remove" aria-label={t('إزالة الصورة','Remove photo') + ' · ' + label} onClick={() => { setReplacement(null); setRemoved(true); onChange(null, Boolean(current)); }}>
+                <PharmacyIcon name="trash" /></button>}
             {kind === 'profile' && url ? <canvas width="480" height="480" ref={canvas} aria-label={label} role="img" />
                 : image ? <img className={`managed-photo-${kind}`} src={image} alt={label} />
                     : <span className="managed-photo-placeholder">{kind === 'profile' && <PharmacyIcon name="store" />}{t('لم يتم اختيار صورة','No photo selected')}</span>}
@@ -66,8 +68,6 @@ export default function PharmacyPhotoField({ language, kind, current, onChange }
         <div className="managed-photo-tools">
             <label className="file-action managed-upload"><PharmacyIcon name="upload" />{t('اختيار صورة','Choose photo')}
                 <input type="file" accept="image/jpeg,image/png,image/webp" aria-label={label} onChange={choose} /></label>
-            {image && <button type="button" className="today-outline" onClick={() => { setReplacement(null); setRemoved(true); onChange(null, Boolean(current)); }}>
-                <PharmacyIcon name="trash" />{t('إزالة الصورة','Remove photo')}</button>}
         </div>
         {kind === 'profile' && url && <div className="managed-photo-adjust">
             {[['zoom',t('تكبير','Zoom'),1,3,.01], ['x',t('أفقي','Horizontal'),0,100,1], ['y',t('عمودي','Vertical'),0,100,1]].map(([key,text,min,max,step]) =>

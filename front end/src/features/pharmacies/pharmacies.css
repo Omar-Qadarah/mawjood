@@ -246,3 +246,15 @@
     background:var(--danger-surface);
 }
 
+
+.managed-file-card .managed-photo-stage { position:relative; }
+#app .managed-photo-stage button.managed-remove {
+    position:absolute; inset-block-start:5px; inset-inline-end:5px; z-index:1;
+    display:grid; place-items:center; padding:0; width:34px; height:34px; min-inline-size:34px;
+    min-block-size:34px; color:light-dark(#ad2525,#ffa6a6); background:var(--managed-surface,Canvas);
+    border:1px solid var(--managed-line); border-radius:50%;
+}
+#app .managed-photo-tools .managed-upload {
+    display:flex; justify-content:center; align-items:center; width:100%; min-width:0;
+    box-sizing:border-box; padding-inline:4px; gap:5px; font-size:clamp(11px,3.2vw,14px); white-space:normal;
+}
