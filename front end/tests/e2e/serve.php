@@ -50,7 +50,14 @@ $app->make(Kernel::class)->bootstrap();
 $output = new ConsoleOutput();
 $output->writeln('Playwright database: '.$database);
 
-if (Artisan::call('migrate', ['--force' => true], $output) !== 0) {
+// Browser scenarios expect a clean reservation history on every run.
+if (!$app->environment('testing') || DB::getDriverName() !== 'mysql'
+    || DB::getDatabaseName() !== TestDatabaseLock::DATABASE
+    || DB::selectOne('SELECT DATABASE() AS current_db')->current_db !== TestDatabaseLock::DATABASE) {
+    throw new RuntimeException('Refusing to reset any database except the isolated browser test database.');
+}
+
+if (Artisan::call('migrate:fresh', ['--force' => true], $output) !== 0) {
     exit(1);
 }
 
