@@ -9,9 +9,14 @@ const labels = {
     card_partially_refunded: ['مستردّ جزئيًا', 'Partially refunded', 'expired'],
 };
 
-export default function ReservationPaymentBadge({ status, language, refund, cents }) {
+export default function ReservationPaymentBadge({ status, language, refund, cents, bookingState }) {
     const label = refund === 'pending' ? labels.processing
         : ['failed', 'requires_action', 'canceled'].includes(refund) ? labels.refund_review : labels[status];
+    if (!label && bookingState) {
+        const active = ['pending', 'confirmed'].includes(bookingState);
+        return <span className="owner-portal-badge">{language === 'ar'
+            ? (active ? 'غير مدفوع' : 'لا ينطبق') : (active ? 'Unpaid' : 'N/A')}</span>;
+    }
     if (!label) return null;
 
     return <span className="owner-portal-badge" data-payment-status={status} data-status={label[2]} data-attention={label === labels.refund_review || undefined}>

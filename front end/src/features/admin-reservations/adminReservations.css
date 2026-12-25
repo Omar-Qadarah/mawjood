@@ -10,7 +10,7 @@
 .admin-reservation-scopes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-block-start: 8px; color: var(--muted); font-size: 12px; }
 .admin-reservation-scopes button { min-block-size: 29px; }
 .admin-reservation-row :is(.admin-review-badge, .owner-portal-badge) { padding-inline: 5px; text-align: center; }
-.admin-reservation-list[data-view="reservations"] :is(.admin-reservation-row, .owner-today-columns) > :is(:nth-child(4), :nth-child(5)) { justify-self: center; }
+#app .admin-reservation-list[data-view="reservations"] :is(.admin-reservation-row, .owner-today-columns) > :is(:nth-child(4), :nth-child(5)) { justify-self: center; }
 .admin-reservation-details .admin-review-detail-heading h2 { overflow-wrap: anywhere; }
 .admin-reservation-details .admin-review-detail-body { align-content: start; overflow-wrap: anywhere; }
 .admin-reservation-lines { margin: 0; padding: 0; list-style: none; }

@@ -114,3 +114,8 @@
     }
     #app .overview-resize[data-resize="bottom-start"]::after { transform:scaleX(-1); }
 }
+
+#app .admin-review-row .reservation-status-stack {
+    display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0;
+}
+#app .reservation-status-stack .portal-notice { margin:0; white-space:normal; }

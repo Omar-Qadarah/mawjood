@@ -21,7 +21,7 @@ function medicineLabel(medicines, language, digits) {
 export default function OwnerReservationRow({
     item, selected, language, digits, archive, tab, regionName, code, paymentStatus, select,
 }) {
-    const payment = <ReservationPaymentBadge status={paymentStatus} refund={item.refundStatus} language={language} />;
+    const payment = <ReservationPaymentBadge status={paymentStatus} bookingState={archive ? item.state : undefined} refund={item.refundStatus} language={language} />;
     const ar = language === 'ar';
     const { medicines, minutes, state } = item;
     const deadline = archive ? null : tab === 'pending'
@@ -33,9 +33,9 @@ export default function OwnerReservationRow({
         {archive ? <>
             <strong><bdi className="portal-reservation-code">{code}</bdi></strong>
             <span className="owner-reservation-cell">
-                <span className="owner-portal-badge" data-status={state}>{reservationStatuses[state][language]}</span>
+                <span className="owner-portal-badge" data-status={state}>{state === 'pending' ? (ar ? 'بانتظار رد' : 'Pending') : reservationStatuses[state][language]}</span>
             </span>
-            <span className="owner-reservation-cell">{paymentStatus ? payment : '—'}</span>
+            <span className="owner-reservation-cell">{payment}</span>
             <span className="owner-reservation-cell">{regionName(item.region)}</span>
             <span className="owner-reservation-cell"><bdi>{item.total}</bdi></span>
         </> : <>
