@@ -120,3 +120,19 @@
     display:inline-grid; place-items:center; flex:none; padding:0; border-radius:50%;
     width:36px; height:36px; min-inline-size:36px; min-block-size:36px; font-size:22px; line-height:1;
 }
+@media (max-width:730px) {
+    #app .owner-stock-dialog[data-kind=create] .owner-stock-form-fields:has(select) { grid-template-columns:minmax(0,1fr); }
+    #app .owner-stock-dialog .owner-stock-form-fields :is(select,label > input,.smart-medicine-inline) {
+        box-sizing:border-box; height:44px; min-height:44px; border-radius:8px; font-size:16px;
+    }
+    #app .owner-stock-dialog .smart-medicine-inline > input { background:transparent; min-width:0; color:inherit; }
+    #app .owner-today :is(.owner-stock-heading,.owner-stock-media-actions,.owner-stock-batches) button {
+        min-height:36px; height:auto; padding:6px 10px; border-radius:9px; font-size:13px; justify-content:center;
+    }
+    #app .owner-today :is(.owner-stock-heading,.owner-stock-batches) button.owner-today-primary {
+        background:var(--dock-highlight); color:var(--dock-active); border:1px solid transparent;
+    }
+    #app .owner-stock-heading:has(> div) > div { width:100%; }
+    #app .owner-stock-heading > div > button { flex:1 1 auto; }
+    #app .owner-stock-batches li > div:last-child { justify-content:space-between; }
+}
