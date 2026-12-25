@@ -258,3 +258,18 @@
     display:flex; justify-content:center; align-items:center; width:100%; min-width:0;
     box-sizing:border-box; padding-inline:4px; gap:5px; font-size:clamp(11px,3.2vw,14px); white-space:normal;
 }
+
+@media (max-width: 730px) {
+    #app .owner-my-pharmacies .managed-search-row { flex-wrap: nowrap; gap: 6px; }
+    #app .owner-my-pharmacies .managed-search-row label { flex: 1 1 0; min-width: 0; }
+    #app .owner-my-pharmacies .managed-search-row input { min-width: 0; }
+    #app .owner-my-pharmacies .managed-search-row .today-primary {
+        width: 44px;
+        min-height: 44px;
+        padding: 0;
+        font-size: 0;
+        gap: 0;
+        justify-content: center;
+    }
+    #app .owner-my-pharmacies .managed-search-row .today-primary svg { width: 19px; height: 19px; }
+}
