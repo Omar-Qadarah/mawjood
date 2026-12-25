@@ -137,3 +137,9 @@
     #app .owner-stock-heading > div > button { flex:1 1 auto; }
     #app .owner-stock-batches li > div:last-child { justify-content:space-between; }
 }
+
+@media (max-width:730px) {
+    #app .admin-root:has(.management-dock) .admin-mobile-account { display:none; }
+    .management-avatar { object-fit:cover; border-radius:50%; flex:none; }
+    #app .management-more .admin-dialog button { width:auto; }
+}

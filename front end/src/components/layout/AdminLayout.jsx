@@ -1,3 +1,4 @@
+import { AdminDrawerContext } from './AdminAccount.jsx';
 import { adminLabels as labels } from './portalNavigation';
 import PortalKeys from './PortalKeys.jsx';
 import { useAdminTableNavigation } from '../../api/useAdminResource.js';
@@ -107,6 +108,7 @@ export default function AdminLayout({ accountName, accountAvatar, loginUrl, logo
     }
 
     return (
+        <AdminDrawerContext.Provider value={account}>
         <div className="admin-root" data-section={section} lang={language} dir={direction} data-theme={theme}>
             <PortalKeys language={language} admin navigate={navigate} page={section} />
             <div className="admin-shell">
@@ -165,5 +167,6 @@ export default function AdminLayout({ accountName, accountAvatar, loginUrl, logo
                 <AdminSectionMenu id={menuId} language={language} navigation={navigation} />
             </div>
         </div>
+        </AdminDrawerContext.Provider>
     );
 }

@@ -1,7 +1,8 @@
+import AdminAccount, { AdminDrawerContext } from './AdminAccount';
 import MobileDock from './MobileDock';
 import AppActions from '../../pwa/AppActions';
 import ManagementHeading from '../fields/ManagementHeading';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import CustomerIcon from '../../customer/CustomerIcon';
 import { dismiss, useDrawerSwipe } from '../../customer/useDrawerSwipe';
@@ -14,6 +15,8 @@ import { adminGroups, adminLabels, ownerGroups, ownerIcons, ownerLabels } from '
 const adminSections = Object.entries(adminGroups).map(([id, items]) => ({ id, items }));
 
 export default function ManagementDock({ layer, admin, locale, activePage, navigate, search, add, signOut, shortcuts }) {
+    const account = useContext(AdminDrawerContext);
+    const [failedAvatar, setFailedAvatar] = useState(null);
     const [root, setRoot] = useState(null);
     const [panel, setPanel] = useState(null);
     const drawer = useRef(null);
@@ -56,10 +59,20 @@ export default function ManagementDock({ layer, admin, locale, activePage, navig
                 </button>)}
         </MobileDock>
         {panel && <dialog className="mw-drawer management-more" ref={drawer} aria-label={more}
-            onClose={() => setPanel(null)} onCancel={event => { event.preventDefault(); dismiss(drawer.current); }}
+            onClose={event => { if (event.target === event.currentTarget) setPanel(null); }}
+            onCancel={event => {
+                if (event.target !== event.currentTarget) return;
+                event.preventDefault();
+                dismiss(drawer.current);
+            }}
             onClick={event => { if (event.target === drawer.current) dismiss(drawer.current); }}>
             <div>
                 <ManagementHeading owner={!admin} t={t} />
+                <div className="management-links">
+                    <button type="button" onClick={() => run(search)}>
+                        <span><CustomerIcon name="search" /></span>{t('البحث العام', 'Global search')}<CustomerIcon name="chevron" />
+                    </button>
+                </div>
                 {groups.map(group => <section key={group.id}>
                     <h3>{labels[group.id]}</h3>
                     <div className="management-links">
@@ -73,15 +86,17 @@ export default function ManagementDock({ layer, admin, locale, activePage, navig
                 </section>)}
                 <div className="management-links">
                     <button type="button" data-page={destination('profile')} onClick={() => run(() => navigate(destination('profile')))}>
-                        <span><AdminIcon name="profile" /></span>{labels.profile}<CustomerIcon name="chevron" />
+                        {account?.accountAvatar && failedAvatar !== account.accountAvatar
+                            ? <img width="30" height="30" className="management-avatar" alt="" src={account.accountAvatar} onError={() => setFailedAvatar(account.accountAvatar)} />
+                            : <span><AdminIcon name="profile" /></span>}{labels.profile}<CustomerIcon name="chevron" />
                     </button>
-                    {!admin && <button type="button" onClick={() => run(search)}><span><CustomerIcon name="search" /></span>{t('بحث', 'Search')}</button>}
                 </div>
                 {tools.length > 0 && <>
                     <h3>{t('اختصارات الصفحة', 'Page shortcuts')}</h3>
                     <div className="management-links">{tools}</div>
                 </>}
                 <AppActions language={locale} notifications={!admin} />
+                {admin && account && <AdminAccount {...account} drawer />}
                 {signOut && <button type="button" className="management-exit" onClick={() => run(signOut)}>
                     <CustomerIcon name="signIn" />{t('تسجيل الخروج', 'Sign out')}
                 </button>}

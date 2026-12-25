@@ -1,9 +1,11 @@
 import Toast from '../Toast.jsx';
-import { useId, useRef, useState } from 'react';
+import { createContext, useId, useRef, useState } from 'react';
 import client from '../../services/api.js';
 import AdminIcon from './AdminIcon.jsx';
 
-export default function AdminAccount({ labels, accountName, accountAvatar, loginUrl, logoutUrl, language, onProfile, mobile = false }) {
+export const AdminDrawerContext = createContext(null);
+
+export default function AdminAccount({ labels, accountName, accountAvatar, loginUrl, logoutUrl, language, onProfile, drawer = false, mobile = false }) {
     const id = useId();
     const menu = useRef(null);
     const dialog = useRef(null);
@@ -25,7 +27,7 @@ export default function AdminAccount({ labels, accountName, accountAvatar, login
     }
 
     function confirmLogout() {
-        menu.current.hidePopover();
+        menu.current?.hidePopover();
         setError(false);
         dialog.current.showModal();
     }
@@ -51,6 +53,9 @@ export default function AdminAccount({ labels, accountName, accountAvatar, login
 
     return (
         <>
+            {drawer ? <button ref={trigger} type="button" className="management-exit" onClick={confirmLogout}>
+                <AdminIcon name="signOut" />{labels.logout}
+            </button> : <>
             <button ref={trigger} type="button" className={mobile ? 'admin-outline admin-icon-button admin-mobile-account' : 'admin-account'}
                 popoverTarget={id} aria-label={labels.accountMenu} onClick={placeMenu}>
                 <span className="admin-account-avatar">
@@ -62,6 +67,7 @@ export default function AdminAccount({ labels, accountName, accountAvatar, login
                 <button type="button" onClick={() => { menu.current.hidePopover(); onProfile(); }}><AdminIcon name="profile" />{labels.profile}</button>
                 <button type="button" onClick={confirmLogout}><AdminIcon name="signOut" />{labels.logout}</button>
             </div>
+            </>}
             <dialog className="admin-dialog" ref={dialog} aria-labelledby={id + '-title'}
                 onCancel={event => { if (pending) event.preventDefault(); }} onClose={() => trigger.current?.focus()}>
                 <form onSubmit={signOut}>
