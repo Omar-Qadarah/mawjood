@@ -23,10 +23,14 @@ export default function DashboardChart({ rows, series, slices, type, language, m
     function swatch(index) {
         const singleAmount = dashboardPalette && monetary && series.length === 1;
         if (styledBars) return index === 0 && !singleAmount ? 'var(--text)' : 'var(--bar-green)';
+        if (dashboardPalette && series.length === 2) {
+            return index === 0 ? 'var(--mobile-sales-line, var(--text))' : 'var(--mobile-secondary-line, var(--chart-gray))';
+        }
         if (singleAmount) return 'var(--perch-green)';
         return index === 0 ? 'var(--text)' : 'var(--chart-gray)';
     }
     const labelSpacing = Math.max(1, Math.ceil(rows.length / Math.max(2, Math.floor((width - 50) / (monthly ? (rtl ? 112 : 92) : (rtl ? 94 : 72))))));
+    const week = rows.length === 7 && !monthly;
     const recent = rows.at(-1);
 
     useEffect(() => {
@@ -73,7 +77,7 @@ export default function DashboardChart({ rows, series, slices, type, language, m
     let sweep = 0;
 
     return <>
-        <div className="overview-trend-body" onKeyDown={event => { if (event.key === 'Escape') { setActive(null); setPinned(false); } }}>
+        <div className="overview-trend-body" data-week={week || undefined} onKeyDown={event => { if (event.key === 'Escape') { setActive(null); setPinned(false); } }}>
             {series.length > 1 && type !== 'pie' && <div className="overview-legend">{series.map((item, index) => <span key={item.key}><i className="overview-swatch" style={{ background: swatch(index) }} />{item.label}</span>)}</div>}
             {type === 'pie' ? <div className="overview-chart overview-pie-chart">
                 {pieTotal ? <div className="overview-pie">
@@ -123,7 +127,7 @@ export default function DashboardChart({ rows, series, slices, type, language, m
                     {rows.map((row, index) => {
                         const values = series.map(item => `${item.label} ${row[item.key] == null ? '—' : number.format(row[item.key])}`);
                         return <div key={row.date}>
-                            {index % labelSpacing === 0 && <span className="overview-x-label" data-label-visible style={{ left: x(index) + '%', transform: `translateX(${x(index) < 9 ? '0' : x(index) > 91 ? '-100%' : '-50%'})` }}>{day(row.date)}</span>}
+                            {(index % labelSpacing === 0 || (week && index % 3 === 0)) && <span className="overview-x-label" data-label-visible={index % labelSpacing === 0 || undefined} data-week-tick={index % 3 === 0 || undefined} style={{ left: x(index) + '%', transform: `translateX(${x(index) < 9 ? '0' : x(index) > 91 ? '-100%' : '-50%'})` }}>{day(row.date)}</span>}
                             <button type="button" className="overview-point" style={{ left: x(index) + '%', width: 100 / rows.length + '%' }}
                                 {...pointProps(row.date, [day(row.date), ...values].join(', '), [day(row.date), ...values])}>
                                 {styledBars && <span className="overview-styled-bars" aria-hidden="true"
@@ -138,7 +142,7 @@ export default function DashboardChart({ rows, series, slices, type, language, m
                                         }} />}</span>;
                                     })}
                                 </span>}
-                                {type !== 'bar' && series.map((item, column) => row[item.key] != null && <i className="overview-point-mark" key={item.key} style={{ top: y(row[item.key]) + '%', '--marker-color': dashboardPalette ? (column ? 'var(--dashboard-pickup-marker)' : 'var(--perch-green)') : swatch(column) }} />)}
+                                {type !== 'bar' && series.map((item, column) => row[item.key] != null && <i className="overview-point-mark" key={item.key} style={{ top: y(row[item.key]) + '%', '--marker-color': dashboardPalette ? (column ? 'var(--mobile-secondary-line, var(--dashboard-pickup-marker))' : 'var(--mobile-sales-line, var(--perch-green))') : swatch(column) }} />)}
                             </button>
                         </div>;
                     })}

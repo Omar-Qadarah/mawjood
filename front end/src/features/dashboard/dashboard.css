@@ -448,3 +448,16 @@
     #app .dashboard-insights .overview-metric strong { font-size: 17px; }
     #app .dashboard-insights .overview-metric small { font-size: 11px; }
 }
+
+@media (max-width: 730px) {
+    #app .overview-trend-body {
+        --mobile-sales-line: var(--bar-green);
+        --mobile-secondary-line: var(--text);
+    }
+    #app .overview-plot path { stroke-linecap: round; stroke-linejoin: round; }
+    #app .overview-point-mark { box-shadow: 0 0 0 1px var(--white); }
+    #app .overview-panel .overview-legend { font-size: 11px; gap: 4px 12px; margin-block-end: 7px; }
+    #app .overview-plot :is(.overview-x-label, .overview-y-label) { font-variant-numeric: tabular-nums; }
+    #app .overview-trend-body[data-week] .overview-x-label { visibility: hidden; }
+    #app .overview-trend-body[data-week] .overview-x-label[data-week-tick] { visibility: visible; }
+}
