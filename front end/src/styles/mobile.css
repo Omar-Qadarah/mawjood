@@ -313,3 +313,27 @@
     #app .admin-request-list .admin-review-row [data-queue-status] { margin:0; }
     #app .admin-request-list .admin-review-row { padding-block:10px; line-height:1.5; }
 }
+
+@media (max-width: 730px) {
+    #app .admin-root .admin-review-detail-controls { flex-shrink: 0; }
+    #app .admin-root .admin-review-detail-controls .admin-icon-button {
+        flex: 0 0 44px;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border-radius: 50%;
+    }
+    #app :is(.admin-profile-card, .owner-profile-card) > button[aria-haspopup=dialog],
+    #app .admin-pharmacy-detail-actions > button.admin-outline {
+        width: 100%;
+        justify-content: center;
+        border-radius: 10px;
+    }
+    #app .admin-dash-header .admin-title-actions { width: 100%; }
+    #app .admin-dash-header .admin-title-actions > button {
+        flex: 1 1 0;
+        min-width: 0;
+        justify-content: center;
+        border-radius: 10px;
+    }
+}
