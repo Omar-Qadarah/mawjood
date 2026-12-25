@@ -42,7 +42,7 @@ export default function AdminPharmacyReviewSummary({ pharmacy, language }) {
                 <AdminIcon name="search" />{t('التحقق من الدليل', 'Check directory')}
             </button>
             <button className="admin-outline" type="button" disabled={Boolean(pending)} onClick={() => run(true)}>
-                <AdminIcon name="sparkles" />{t('إنشاء ملخّص بالذكاء الاصطناعي', 'Generate AI summary')}
+                <AdminIcon name="sparkles" />{t('ملخّص ذكي', 'AI summary')}
             </button>
         </div>
         {pending && <p role="status">{pending === 'ai' ? t('جارٍ إنشاء الملخّص…', 'Generating summary…') : t('جارٍ التحقق من الدليل…', 'Checking directory…')}</p>}
@@ -55,13 +55,13 @@ export default function AdminPharmacyReviewSummary({ pharmacy, language }) {
             <p dir="auto" aria-live="polite">{result.data.summary}</p>
             {result.data.source === 'ai' && result.data.directory_summary && <p dir="auto">{result.data.directory_summary}</p>}
             {result.data.matches.length > 0 && <details>
-                <summary>{t('مقارنة التطابقات المحتملة', 'Compare possible matches')}</summary>
-                <div className="admin-pharmacy-match-list">{result.data.matches.map(match => <dl className="admin-review-context" key={match.id}>
+                <summary>{t('مقارنة التطابقات المحتملة', 'Compare possible matches')} ({result.data.matches.length})</summary>
+                <div className="admin-pharmacy-match-list">{result.data.matches.map(match => <dl className="admin-match-card" key={match.id}>
                     <div><dt>{t('الصيدلية', 'Pharmacy')}</dt><dd><bdi>{nameFor(match, language)}</bdi></dd></div>
                     <div><dt>{t('رقم الترخيص', 'Licence number')}</dt><dd><bdi>{match.license_no}</bdi></dd></div>
-                    <div><dt>{t('الموقع', 'Location')}</dt><dd>{regionLabel(match.governorate, language)} · {cityLabel(match.city, language)}</dd></div>
+                    <div><dt>{t('الموقع', 'Location')}</dt><dd>{[...new Set([regionLabel(match.governorate, language), cityLabel(match.city, language)])].join(' · ')}</dd></div>
                     <div><dt>{t('وجه التشابه', 'Match')}</dt><dd>{[match.same_name && t('الاسم', 'Name'), match.same_address && t('العنوان', 'Address')].filter(Boolean).join(' · ')}</dd></div>
-                    <div><dt>{t('العنوان', 'Address')}</dt><dd><bdi>{match.address}</bdi></dd></div>
+                    <div><dt>{t('العنوان', 'Address')}</dt><dd><bdi>{match.address || '—'}</bdi></dd></div>
                 </dl>)}</div>
             </details>}
         </>}

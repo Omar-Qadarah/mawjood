@@ -66,14 +66,31 @@
 .admin-pharmacy-editor-host .managed-map-tools button { padding:0; font-size:17px; }
 .admin-pharmacy-editor-host .managed-error { font-weight:600; white-space:pre-line; }
 .admin-pharmacy-editor-loading { position:fixed; z-index:30; inset:50% auto auto 50%; transform:translate(-50%,-50%); padding:8px 12px; border:1px solid var(--edge); border-radius:8px; background:var(--surface); }
-.admin-pharmacy-review-assist { display:grid; gap:8px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; }
-.admin-pharmacy-review-assist header,.admin-pharmacy-assist-actions { display:flex; align-items:center; flex-wrap:wrap; gap:6px 9px; }
-.admin-pharmacy-review-assist header { justify-content:space-between; }
-.admin-pharmacy-review-assist header h3 { margin:0; }
-.admin-pharmacy-review-assist p,.admin-pharmacy-review-assist summary,.admin-pharmacy-assist-actions button { font-size:12px; }
-.admin-pharmacy-review-assist details { border-block-start:1px solid var(--line); padding-block-start:6px; }
-.admin-pharmacy-review-assist summary { cursor:pointer; }
-.admin-pharmacy-match-list { display:grid; gap:6px; padding-block-start:7px; }
+.admin-pharmacy-review-assist {
+    display:grid; grid-template-columns:minmax(0,1fr); gap:10px; padding:12px;
+    border:1px solid var(--line); border-radius:12px; overflow-wrap:anywhere;
+}
+.admin-pharmacy-review-assist header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; }
+.admin-pharmacy-review-assist header h3, .admin-pharmacy-review-assist p { margin:0; }
+.admin-pharmacy-assist-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+.admin-root .admin-pharmacy-assist-actions button {
+    display:flex; align-items:center; justify-content:center; gap:5px; min-width:0; min-height:44px;
+    padding:6px; font-size:12px; line-height:1.35; white-space:normal; text-align:center; border-radius:9px;
+}
+.admin-pharmacy-assist-actions svg { flex:none; width:16px; height:16px; }
+.admin-pharmacy-review-assist p { font-size:13px; line-height:1.55; }
+.admin-pharmacy-review-assist p + p { color:var(--muted); font-size:12px; }
+.admin-pharmacy-review-assist details { border-block-start:1px solid var(--line); }
+.admin-pharmacy-review-assist summary { cursor:pointer; font-size:13px; font-weight:600; padding-block:10px 4px; }
+.admin-pharmacy-match-list { display:grid; gap:8px; padding-block-start:6px; }
+.admin-match-card {
+    display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px 12px;
+    padding:10px; margin:0; border:1px solid var(--line); border-radius:9px; font-size:13px;
+}
+.admin-match-card > div:first-child { grid-column:1/-1; padding-block-end:7px; border-block-end:1px solid var(--line); font-weight:700; }
+.admin-match-card dt { font-size:12px; color:var(--muted); font-weight:400; }
+.admin-match-card dd { margin:2px 0 0; }
+.admin-match-card > div:nth-child(4) dd { font-weight:600; }
 @media(pointer:coarse) {
     .admin-pharmacy-list button.admin-pharmacy-add,.admin-pharmacy-editor-host button.today-outline,
     .admin-pharmacy-editor-host button.today-primary,.admin-pharmacy-editor-host .managed-form-scroll :is(input:not([type=file],[type=range],[type=checkbox]),select) { min-block-size:44px; }
