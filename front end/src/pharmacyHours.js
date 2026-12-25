@@ -25,7 +25,7 @@ export function weeklyShifts(hours) {
         const next = week[(index + 1) % 7];
         const first = next.slots[0];
         if (last?.end === '24:00' && last.start !== '00:00' &&
-            first?.start === '00:00' && first.end !== '24:00') {
+            first?.start === '00:00' && first.end < last.start) {
             last.end = first.end;
             last.overnight = true;
             next.slots.shift();
