@@ -22,3 +22,8 @@
 .reference-hero-search .reference-query .smart-medicine-control > button { flex: none; padding: 0; background: transparent; color: inherit; }
 .reference-hero-search .reference-query .smart-medicine-control > button:hover { background: var(--reference-accent); color: var(--reference-green); }
 .owner-today-search-row .smart-medicine-control > button { justify-content: center; padding-inline: 0; }
+
+#app .smart-medicine-query .smart-medicine-control > button {
+    border:0; border-radius:6px; box-shadow:none; background:transparent;
+}
+#app .smart-medicine-query .smart-medicine-control > button:hover { background:var(--reference-accent,#8882); }
