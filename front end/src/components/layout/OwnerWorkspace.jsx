@@ -728,9 +728,6 @@ export default function OwnerWorkspace({
                                 </select></label>
                             </ManagementFilters>}
                             {movementItem && <div className="owner-movement-scope">
-                                <button type="button" onClick={() => onNavigate?.('inventory', { medicineId: movementItem.id, expanded: restoreExpanded })}>
-                                    {t('العودة للدواء', 'Back to medicine')}
-                                </button>
                                 <strong>{medicineFor(movementItem).name[language]} · {pharmacyName(movementItem.pharmacyId)}</strong>
                                 <button type="button" onClick={() => onNavigate?.('stock-history')}>{t('عرض كل الحركات', 'Show all movements')}</button>
                             </div>}
