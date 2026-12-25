@@ -141,5 +141,8 @@
 @media (max-width:730px) {
     #app .admin-root:has(.management-dock) .admin-mobile-account { display:none; }
     .management-avatar { object-fit:cover; border-radius:50%; flex:none; }
+    #app .management-more .mw-app-actions button[aria-pressed] {
+        border:1px solid var(--dock-edge); border-radius:15px; background:var(--dock-bg);
+    }
     #app .management-more .admin-dialog button { width:auto; }
 }

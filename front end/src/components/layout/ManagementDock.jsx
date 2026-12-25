@@ -91,11 +91,12 @@ export default function ManagementDock({ layer, admin, locale, activePage, navig
                             : <span><AdminIcon name="profile" /></span>}{labels.profile}<CustomerIcon name="chevron" />
                     </button>
                 </div>
+                <AppActions language={locale} notifications notificationsOnly notificationIcon={active => <CustomerIcon name={active ? 'bell' : 'bellOff'} />} />
                 {tools.length > 0 && <>
                     <h3>{t('اختصارات الصفحة', 'Page shortcuts')}</h3>
                     <div className="management-links">{tools}</div>
                 </>}
-                <AppActions language={locale} notifications={!admin} />
+                <AppActions language={locale} />
                 {admin && account && <AdminAccount {...account} drawer />}
                 {signOut && <button type="button" className="management-exit" onClick={() => run(signOut)}>
                     <CustomerIcon name="signIn" />{t('تسجيل الخروج', 'Sign out')}

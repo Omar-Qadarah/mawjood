@@ -7,3 +7,29 @@
 @media (display-mode: standalone) {
     .customer-dock,.management-dock {padding-bottom:env(safe-area-inset-bottom)}
 }
+
+.mw-app-actions .device-alert-switch {
+    margin-inline-start:auto;
+    flex:none;
+    width:40px;
+    height:24px;
+    padding:3px;
+    box-sizing:border-box;
+    border-radius:16px;
+    background:#69736f;
+}
+.device-alert-switch::before {
+    content:'';
+    display:block;
+    width:18px;
+    height:18px;
+    border-radius:50%;
+    background:white;
+}
+.mw-app-actions [aria-pressed=true] .device-alert-switch { background:#078449; }
+[aria-pressed=true] .device-alert-switch::before { transform:translateX(16px); }
+[aria-pressed=true]:dir(rtl) .device-alert-switch::before { transform:translateX(-16px); }
+@media (prefers-reduced-motion:no-preference) {
+    .device-alert-switch::before { transition:transform .2s ease; }
+    .device-alert-switch { transition:background-color .2s ease; }
+}
