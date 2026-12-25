@@ -58,12 +58,24 @@ class PortalAccessTest extends TestCase
             $this->app['auth']->forgetGuards();
             $this->actingAs($user, 'web')->get($allowedPage)->assertOk();
             $this->getJson($allowedApi)->assertOk();
+            if ($user === $customer) {
+                $this->get('/')->assertOk();
+            } else {
+                foreach (['/', '/search', '/medicine-directory', '/pharmacy-directory', '/favorites', '/reserve', '/my-profile', '/read-prescription'] as $path) {
+                    $this->get($path.'?lang=en')->assertRedirect($allowedPage.'?lang=en');
+                }
+                $this->get('/?lang=ar', ['X-Mawjood-Page' => '1'])->assertRedirect($allowedPage.'?lang=ar');
+            }
             $this->get('/login')->assertRedirect($allowedPage);
             $this->get('/admin/login')->assertRedirect($allowedPage);
             $this->get('/login?lang=ar')->assertRedirect($allowedPage.'?lang=ar');
             $this->get('/admin/login?lang=en')->assertRedirect($allowedPage.'?lang=en');
             foreach (array_diff(['/admin', '/owner', '/my-reservations'], [$allowedPage]) as $page) {
-                $this->get($page)->assertForbidden();
+                if ($page === '/my-reservations') {
+                    $this->get($page)->assertRedirect($allowedPage);
+                } else {
+                    $this->get($page)->assertForbidden();
+                }
             }
             foreach (array_diff(['/api/v1/admin/dashboard/summary', '/api/v1/pharmacy-operations/pharmacies', '/api/v1/reservations'], [$allowedApi]) as $api) {
                 $this->getJson($api)->assertForbidden();
