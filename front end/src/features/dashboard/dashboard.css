@@ -437,3 +437,14 @@
     #app .overview-map .overview-map-controls { top:4px; left:4px; }
     #app .overview-map .overview-map-controls button { width:30px; height:30px; }
 }
+
+@media (max-width: 420px) {
+    #app .dashboard-insights {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+    }
+    #app .dashboard-insights .overview-metric > span { font-size: 12px; min-height: 0; }
+    #app .dashboard-insights .overview-metric strong { font-size: 17px; }
+    #app .dashboard-insights .overview-metric small { font-size: 11px; }
+}
