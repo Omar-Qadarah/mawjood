@@ -39,7 +39,7 @@ class BrowserPageController extends Controller
         };
 
         $user = $request->user();
-        $role = $user ? PortalAccess::role($user) : null;
+        $role = $user ? ($request->attributes->get('customerPageRole') ?? PortalAccess::role($user)) : null;
         $avatarRoute = match ($role) {
             'admin' => 'api.v1.admin.profile.avatar',
             'owner' => 'api.v1.pharmacy-operations.profile.avatar',

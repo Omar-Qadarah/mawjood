@@ -129,9 +129,14 @@ function Navigation() {
         function restore(event) {
             if (event.persisted) window.location.reload();
         }
+        function refreshGuest(event) {
+            if (!accountId && event.key === 'mawjood.session.signed-in') window.location.reload();
+        }
+        window.addEventListener('storage', refreshGuest);
         document.addEventListener('click', follow);
         window.addEventListener('pageshow', restore);
         return () => {
+            window.removeEventListener('storage', refreshGuest);
             document.removeEventListener('click', follow);
             window.removeEventListener('pageshow', restore);
         };

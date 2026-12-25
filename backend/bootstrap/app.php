@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\RedirectManagementFromCustomerPages;
 use App\Http\Middleware\RequireHttps;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -41,6 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => EnsureUserIsAdmin::class,
         ]);
         $middleware->append(RequireHttps::class);
+        $middleware->web(append: [RedirectManagementFromCustomerPages::class]);
         $middleware->statefulApi();
     })
     ->create();

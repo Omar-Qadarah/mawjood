@@ -33,7 +33,7 @@ class EnsurePortalAccess
         }
 
         $requiredRole = $portal === 'reservation' ? 'customer' : $portal;
-        $role = PortalAccess::role($user);
+        $role = ($request->attributes->get('customerPageRole') ?? PortalAccess::role($user));
         if ($role !== $requiredRole) {
             $privateReservation = $request->is('api/*') && $request->route('reservation') !== null;
             $adminCancellation = $role === 'admin' && $request->routeIs('api.v1.reservations.cancel');
