@@ -9,6 +9,7 @@ use App\Actions\Reservation\IssuePickupCodeAction;
 use App\Actions\Reservation\ReviewReservationAction;
 use App\Enums\PharmacyStatus;
 use App\Enums\PlatformRole;
+use App\Enums\ReservationDeclineReason;
 use App\Enums\ReservationStatus;
 use App\Models\ActiveIngredient;
 use App\Models\Pharmacy;
@@ -167,7 +168,7 @@ class AdminCrudDemoSeeder extends Seeder
             match ($status) {
                 ReservationStatus::Completed => $this->complete($reservation, $customer, $admin),
                 ReservationStatus::Rejected => app(ReviewReservationAction::class)
-                    ->execute($reservation, $admin, $status, 'Demo rejection'),
+                    ->execute($reservation, $admin, $status, ReservationDeclineReason::UnableToFulfill),
                 ReservationStatus::Cancelled => app(CancelReservationAction::class)->execute($reservation, $admin),
                 ReservationStatus::Confirmed => app(ReviewReservationAction::class)->execute($reservation, $admin, $status, null),
                 default => null,
