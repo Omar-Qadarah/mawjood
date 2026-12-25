@@ -1,5 +1,5 @@
 import Toast from '../components/Toast.jsx';
-import { Children, cloneElement, useEffect, useLayoutEffect, useId, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useId, useRef, useState } from 'react';
 import logo from './mawjood-logo.png';
 
 export function Icon({ name, size = 19 }) {
@@ -39,14 +39,6 @@ export function Icon({ name, size = 19 }) {
         plus: 'M12 5v14M5 12h14',
     };
     return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name === 'dashboard' ? 'overview' : name]} /></svg>;
-}
-
-export function TableAction({ icon, label, title = label, onClick, disabled, inMenu = false }) {
-    const style = inMenu ? 'icon-button' : 'icon-button table-action';
-    return <button className={style + (icon === 'delete' ? ' table-action-danger' : '')}
-        type="button" aria-label={label} title={title} onClick={onClick} disabled={disabled}>
-        <Icon name={icon} size={17} />
-    </button>;
 }
 
 export function TablePopover({ icon, label, variant, onClose, triggerValue, children }) {
@@ -108,65 +100,6 @@ export function TablePopover({ icon, label, variant, onClose, triggerValue, chil
             })}
         </div>
     </>;
-}
-
-export function RowActions({ rowName, children }) {
-    return <>
-        <div className={'row-actions-desktop' + (Children.count(children) > 1 ? ' row-actions' : '')}>{children}</div>
-        <TablePopover icon="more" label={'Actions for ' + rowName} variant="row-action">
-            {(close) => Children.map(children, (action) => cloneElement(action, {
-                inMenu: true,
-                onClick: () => {
-                    close();
-                    action.props.onClick();
-                },
-            }))}
-        </TablePopover>
-    </>;
-}
-
-export function CopyableValue({ value, copyLabel, children }) {
-    const [feedback, setFeedback] = useState(null);
-    const request = useRef(0);
-    const copied = feedback?.copied;
-
-
-    if (!value) return '—';
-
-    async function copyValue(event) {
-        const button = event.currentTarget;
-        const attempt = ++request.current;
-        const arabic = button.closest("[lang]")?.lang.startsWith("ar");
-        let success = false;
-        try {
-            await navigator.clipboard.writeText(value);
-            success = true;
-        } catch {
-            success = false;
-        }
-        const message = success ? (arabic ? 'تم النسخ' : 'Copied') : (arabic ? 'تعذّر النسخ' : 'Couldn’t copy');
-
-        if (attempt === request.current && button.isConnected) setFeedback({ message, copied: success });
-    }
-
-    return <span className="copyable-value">
-        <span className="copyable-value-text">{children ?? value}</span>
-        <button className="icon-button copy-value-button" type="button" aria-label={copyLabel}
-            title={copyLabel} onClick={copyValue}>
-            <Icon name={copied ? 'check' : 'copy'} size={18} />
-        </button>
-        {feedback && <Toast key={request.current} error={!copied} onDismiss={() => setFeedback(null)}>{feedback.message}</Toast>}
-    </span>;
-}
-
-export function LicensePopover({ pharmacy, value }) {
-    const [session, setSession] = useState(0);
-    if (!value) return '—';
-
-    return <TablePopover icon="license" label={'License number for ' + pharmacy} variant="license"
-        onClose={() => setSession((previous) => previous + 1)}>
-        {() => <CopyableValue key={session} value={value} copyLabel="Copy license number" />}
-    </TablePopover>;
 }
 
 export function Brand({ subtitle = 'Administration' }) {

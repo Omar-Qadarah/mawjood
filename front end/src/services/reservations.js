@@ -1,13 +1,7 @@
 import { request } from './laravel';
 
-const operations = owner => owner ? '/pharmacy-operations/reservations' : '/admin/reservations';
 const customerReservations = '/reservations';
 
-export const listReservations = (owner, query, signal) => request(operations(owner), { query, signal });
-export const getReservationDetails = (owner, id, signal) => request(operations(owner) + '/' + id, { signal });
-export const reviewReservation = (owner, id, body) => request(operations(owner) + '/' + id, { method: 'PATCH', body });
-export const completeReservation = (owner, id, body) => request(operations(owner) + '/' + id + '/complete', { method: 'POST', body });
-export const cancelReservation = (owner, id, body) => request(operations(owner) + '/' + id + '/cancel', { method: 'POST', body });
 export const listCustomerReservations = (query, signal) => request(customerReservations, { query, signal });
 export const getCustomerReservation = (id, signal) => request(customerReservations + '/' + id, { signal });
 export const rateReservationPharmacy = (id, score, comment) => request(customerReservations + '/' + id + '/rating', {
