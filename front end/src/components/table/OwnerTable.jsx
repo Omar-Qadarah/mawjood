@@ -1,7 +1,6 @@
-import PageControls from '../PageControls';
-import PageSizeField from '../fields/PageSizeField';
+import Pagination from '../../customer/Pagination';
 import useRowMotion from './useRowMotion';
-import { useEffect, useId, useMemo, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 import { normalizeTableText } from './tableValues.js';
 
 export { normalizeTableText };
@@ -45,31 +44,9 @@ export default function OwnerTable({ language, columns, state, items, renderRow,
 
 export function TablePagination({ language, page, pages, size, onChange, disabled = false, label }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
-    const digits = value => new Intl.NumberFormat(t('ar-JO', 'en'), { useGrouping: false }).format(value);
-    const field = useRef(null);
-    const pageCountId = useId();
-
-    useEffect(() => {
-        if (field.current && document.activeElement !== field.current) field.current.value = digits(page);
-    }, [page, language]);
-
-    function goTo(next) {
-        if (next < 1 || next > pages) return;
-        field.current.value = digits(next);
-        onChange({ page: next });
-    }
-
-    return <nav className="owner-today-pagination" aria-label={label ?? t('صفحات الجدول', 'Table pages')}>
-        <PageSizeField label={t('الصفوف في الصفحة', 'Rows per page')} value={size} sizes={pageSizes} disabled={disabled} format={digits}
-            onChange={next => { field.current.value = digits(1); onChange({ size: next, page: 1 }); }} />
-        <PageControls current={page} last={pages} busy={disabled} onPage={goTo}
-            previous={<span>{t('السابق', 'Previous')}</span>} next={<span>{t('التالي', 'Next')}</span>}>
-            <span dir="ltr"><input ref={field} disabled={disabled} defaultValue={digits(page)} type="text" inputMode="numeric" maxLength={5}
-                autoComplete="off" aria-label={t('رقم الصفحة', 'Page number')} aria-describedby={pageCountId}
-                onBlur={event => { event.target.value = digits(page); }} onChange={event => {
-                    const value = Number(normalizeTableText(event.target.value));
-                    if (Number.isInteger(value) && value >= 1 && value <= pages && value !== page) onChange({ page: value });
-                }} /><span id={pageCountId}>/ {digits(pages)}</span></span>
-        </PageControls>
-    </nav>;
+    const number = useMemo(() => new Intl.NumberFormat(language === 'ar' ? 'ar-JO' : 'en', { useGrouping: false }), [language]);
+    return <Pagination key={language + '-' + page + '-' + size} className="owner-today-pagination"
+        label={label ?? t('صفحات الجدول', 'Table pages')} buttonClass="" busy={disabled}
+        t={t} number={number} current={page} last={pages} size={size} sizes={pageSizes}
+        onPage={next => onChange({ page: next })} onSize={next => onChange({ size: next, page: 1 })} />;
 }

@@ -92,4 +92,16 @@
     #app .owner-movement-scope { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; }
     #app .owner-movement-scope strong { font-size:12px; overflow-wrap:anywhere; }
     #app .owner-movement-scope button { font-size:11px; padding-inline:8px; }
+    #app nav.directory-pagination.owner-today-pagination {
+        display:flex; align-items:center; justify-content:space-between; flex-wrap:nowrap;
+        margin-block-start:auto; padding:8px; font-size:12px; gap:4px; white-space:nowrap;
+        border-block-start:1px solid var(--owner-layout-divider,var(--line));
+    }
+    #app nav.owner-today-pagination :is(label,div) { display:flex; align-items:center; gap:4px; flex-wrap:nowrap; }
+    #app nav.owner-today-pagination > label { max-width:none; flex:none; white-space:nowrap; }
+    #app nav.owner-today-pagination label span:first-child { display:none; }
+    #app nav.owner-today-pagination label span[hidden] { display:inline; }
+    #app nav.owner-today-pagination :is(input,button,select) { min-height:38px; min-width:36px; height:38px; padding:0 4px; border-radius:8px; }
+    #app nav.owner-today-pagination input { width:38px; text-align:center; }
+    #app nav.owner-today-pagination select { width:54px; min-inline-size:54px; }
 }
