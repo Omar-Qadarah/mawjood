@@ -27,7 +27,8 @@ export default function CustomerHomeFooter({ language, searchTarget = '#home-sea
                 <div><h2>{t('استكشف', 'Explore')}</h2>
                     <a href={searchTarget}>{t('البحث عن دواء', 'Find medicine')}</a>
                     <a href={'/medicine-directory?lang=' + language}>{t('دليل الأدوية', 'Medicine directory')}</a>
-                    <a href={'/pharmacy-directory?lang=' + language}>{t('دليل الصيدليات', 'Pharmacy directory')}</a></div>
+                    <a href={'/pharmacy-directory?lang=' + language}>{t('دليل الصيدليات', 'Pharmacy directory')}</a>
+                    <a href={'/about?lang=' + language}>{t('عن موجود', 'About Mawjood')}</a></div>
                 <div><h2>{t('دليل الاستلام', 'Pickup guide')}</h2>
                     <a href={home + '#home-how'}>{t('طريقة الحجز', 'How to reserve')}</a><a href={home + '#home-pickup'}>{t('الأسئلة الشائعة', 'Common questions')}</a></div>
                 <div><h2>{t('للصيدليات', 'For pharmacies')}</h2>
