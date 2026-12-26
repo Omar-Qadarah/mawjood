@@ -25,15 +25,16 @@ function revealImage(event) {
 }
 
 export default function PublicImage({ src, maxWidth = 640, onError, ...attributes }) {
-    const [failed, setFailed] = useState(null);
+    const [failedLocal, setFailedLocal] = useState(null);
+    const [failedCdn, setFailedCdn] = useState(null);
     const local = localPreview(src, maxWidth, window.mawjood.settings.directoryImages, window.location.origin, window.devicePixelRatio || 1);
-    if (local && failed !== local) {
+    if (local && failedLocal !== local) {
         return <img onLoad={revealImage} src={local} referrerPolicy="no-referrer" decoding="async" {...attributes}
-            onError={() => setFailed(local)} />;
+            onError={() => setFailedLocal(local)} />;
     }
     const cdn = publicImageUrl(src, maxWidth, window.mawjood.settings.publicImages, window.location.origin);
-    if (!cdn || failed === cdn) return <img onLoad={revealImage} src={src} onError={onError} {...attributes} />;
+    if (!cdn || failedCdn === cdn) return <img onLoad={revealImage} src={src} onError={onError} {...attributes} />;
 
     return <img onLoad={revealImage} crossOrigin="anonymous" referrerPolicy="no-referrer" src={cdn}
-        onError={() => setFailed(cdn)} {...attributes} />;
+        onError={() => setFailedCdn(cdn)} {...attributes} />;
 }
