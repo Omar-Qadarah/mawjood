@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\PlatformRole;
+use App\Models\Medicine;
 use App\Models\Pharmacy;
 use App\Models\User;
 use Database\Seeders\DemoInventorySeeder;
@@ -75,6 +76,17 @@ DB::transaction(function (): void {
 
     app(DemoMedicineSeeder::class)->run();
     app(DemoInventorySeeder::class)->run();
+
+    // A bilingual package that the owner can still add to stock.
+    Medicine::create([
+        'name_en' => 'Panadol Tablet', 'name_ar' => 'بانادول أقراص',
+        'generic_name_en' => 'Paracetamol', 'generic_name_ar' => 'باراسيتامول',
+        'brand_name' => 'Panadol', 'manufacturer_name' => 'Browser test',
+        'dosage_form' => 'tablet', 'route' => 'oral', 'strength_text' => '500 mg',
+        'pack_size' => 24, 'pack_unit' => 'tablet', 'dispensing_class' => 'otc',
+        'search_normalized' => 'panadol بانادول', 'catalog_status' => 'active',
+    ]);
+
     app(\Database\Seeders\HomeContentSeeder::class)->run();
 
     $owner = User::where('email', 'playwright-owner@example.test')->sole();
