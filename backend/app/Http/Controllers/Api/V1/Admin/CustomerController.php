@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Actions\Customer\RevokeCustomerAccess;
 use App\Actions\Pharmacy\RequirePharmacyOwner;
 use App\Enums\PlatformRole;
 use App\Http\Controllers\Controller;
@@ -121,6 +122,7 @@ class CustomerController extends Controller
             if ($request->has('is_active')) {
                 if (! $request->boolean('is_active')) {
                     RequirePharmacyOwner::beforeDeactivating($customer);
+                    app(RevokeCustomerAccess::class)->execute($customer);
                 }
                 $customer->is_active = $request->boolean('is_active');
             }

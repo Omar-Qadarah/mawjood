@@ -38,7 +38,7 @@ class AnonymizeCustomerAction
             }
 
             RequirePharmacyOwner::beforeDeactivating($customer);
-            $email = $customer->email;
+            app(RevokeCustomerAccess::class)->execute($customer);
             $photos = array_values(array_unique(array_filter([$customer->avatar_path, $customer->avatar_original_path])));
             $customer->forceFill([
                 'name' => 'Anonymized customer',
@@ -48,7 +48,6 @@ class AnonymizeCustomerAction
                 'password' => null,
                 'phone' => null,
                 'phone_verified_at' => null,
-                'remember_token' => null,
                 'avatar_path' => null,
                 'avatar_original_path' => null,
                 'avatar_crop_settings' => null,
@@ -61,17 +60,6 @@ class AnonymizeCustomerAction
             AccountDraft::where('user_id', $customer->id)->delete();
             DB::table('reservations')->where('user_id', $customer->id)->whereNotNull('prescription_remainder')
                 ->update(['prescription_remainder' => null]);
-
-            if ($email !== null) {
-                DB::table(config('auth.passwords.users.table'))->where('email', $email)->delete();
-            }
-
-            DB::table('personal_access_tokens')->where('tokenable_type', $customer->getMorphClass())
-                ->where('tokenable_id', $customer->id)->delete();
-
-            if (config('session.driver') === 'database') {
-                DB::connection(config('session.connection'))->table(config('session.table'))->where('user_id', $customer->id)->delete();
-            }
 
             AuditActivity::forgetCustomerIdentity($customer);
             AuditLog::forceCreate([

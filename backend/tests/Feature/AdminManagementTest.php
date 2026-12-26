@@ -8,6 +8,7 @@ use App\Models\Membership;
 use App\Models\Pharmacy;
 use App\Models\Reservation;
 use App\Models\InsuranceCompany;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\UploadedFile;
@@ -265,6 +266,31 @@ class AdminManagementTest extends TestCase
             ['date' => '2026-12-01', 'opens_at' => '09:00', 'closes_at' => '13:00'],
             ['date' => '2026-12-01', 'opens_at' => '12:00', 'closes_at' => '15:00'],
         ]])->assertUnprocessable()->assertJsonValidationErrors('opening_hours');
+    }
+
+    public function test_deactivation_revokes_the_customers_existing_access(): void
+    {
+        config(['session.driver' => 'database']);
+        $customer = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
+        DB::table('sessions')->insert(['id' => 'old-session', 'user_id' => $customer->id, 'payload' => '', 'last_activity' => time()]);
+        DB::table('password_reset_tokens')->insert(['email' => $customer->email, 'token' => 'test', 'created_at' => now()]);
+        DB::table('personal_access_tokens')->insert([
+            'tokenable_type' => $customer->getMorphClass(), 'tokenable_id' => $customer->id,
+            'name' => 'test', 'token' => hash('sha256', 'test-access'),
+        ]);
+        \App\Models\PushSubscription::create([
+            'endpoint_hash' => hash('sha256', 'test-device'), 'user_id' => $customer->id,
+            'session_hash' => hash('sha256', 'old-session'), 'subscription' => [], 'language' => 'en',
+        ]);
+
+        $this->actingAs($this->admin(), 'web')->patchJson('/api/v1/admin/customers/'.$customer->id, [
+            'is_active' => false,
+        ])->assertOk();
+        $this->assertNull($customer->fresh()->remember_token);
+        $this->assertDatabaseMissing('sessions', ['id' => 'old-session']);
+        $this->assertDatabaseMissing('password_reset_tokens', ['email' => $customer->email]);
+        $this->assertDatabaseMissing('personal_access_tokens', ['tokenable_id' => $customer->id, 'tokenable_type' => $customer->getMorphClass()]);
+        $this->assertDatabaseMissing('push_subscriptions', ['user_id' => $customer->id]);
     }
 
     public function test_admin_can_manage_customers_without_deleting_owners(): void
