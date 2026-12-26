@@ -1,13 +1,10 @@
 import Pagination from './Pagination.jsx';
 import { RecentViews } from './ProfileActions';
-import SearchSuggestions from './SearchSuggestions';
-import useCardMotion from './useCardMotion';
 import QuickSearchOptions from './QuickSearchOptions';
 import { lastPin, rememberPin } from './searchPin';
 import { useLocation } from 'react-router';
 import Skeleton from '../components/Skeleton.jsx';
-import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useLiveStock } from '../hooks/useLiveRead.js';
+import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Notice } from '../admin/ui';
 import { places } from '../places';
 import { searchPrescriptionPharmacies } from '../services/prescriptions';
@@ -23,25 +20,23 @@ import SearchMedicineMatches from './SearchMedicineMatches';
 import { request } from '../services/laravel';
 import { distances, pageSizes } from './MedicineSearchSidebar';
 import { hasMapCoordinates } from './medicine-map-location';
-import { medicinePackFormatters } from './medicine-pack-format';
 import './site.css';
 import './medicine-results.css';
 import './reference-search.css';
+import useSearchLayout from './useSearchLayout.js';
+import useSearchMap from './useSearchMap.js';
+import useResultGrid from './useResultGrid.js';
+import SearchEmptyState from './SearchEmptyState.jsx';
+import medicineQuery from './medicineQuery.js';
+import syncSearchUrl from './syncSearchUrl.js';
+import useLiveResults from './useLiveResults.js';
 
 const mobileLayout = window.matchMedia('(max-width: 730px)');
 const MedicineProfilePanel = lazy(() => import('./MedicineProfilePanel.jsx'));
 const MedicineDirectory = lazy(() => import('./MedicineDirectory.jsx'));
 const pageNumber = new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO');
-const { strengthFor, sizeFor } = medicinePackFormatters(arabic ? 'ar' : 'en');
 
 const defaultFilters = { governorate: '', city: '', radius: 20, inStock: false, open: false, sort: 'recommended' };
-
-function MapLoadFailure({ onUnavailable }) {
-    useEffect(onUnavailable, [onUnavailable]);
-    return null;
-}
-
-const loadSearchMap = () => import('./MedicineSearchMap');
 
 function SearchMapSkeleton({ label }) {
     return <div className="reference-search-map-skeleton" role="status">
@@ -99,10 +94,6 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     const setHighlight = id => mapHighlight.current?.(id);
     const [matchPage, setMatchPage] = useState(null);
     const [preferredPack, setPreferredPack] = useState(null);
-    const controlsRef = useRef(null);
-    const resultsBodyRef = useRef(null);
-    const resultsListRef = useRef(null);
-    const [controlHeight, setControlHeight] = useState(114);
     const [perPage, setPerPage] = useState(() => {
         const size = Number(params.get('per_page'));
         if (size === 9) return 12; // Older search links used nine cards per page.
@@ -113,27 +104,11 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     const [ignoreSavedLocation, setIgnoreSavedLocation] = useState(params.get('location') === 'none');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
-    const searchInput = useRef(null);
-    const mapTrigger = useRef(null);
-    const resultsReturn = useRef(null);
     const browseMode = !search && !medicineId;
     const browsePharmacies = browseMode && !dedicatedSearch && filters.radius === 'all' && pathname !== '/medicine-directory';
     const directory = browseMode && !dedicatedSearch && !browsePharmacies;
     const awaitingSearch = dedicatedSearch && browseMode;
-    const baseQuery = new URLSearchParams({ group_by: 'pharmacy', radius: filters.radius,
-        in_stock: filters.inStock ? '1' : '0', open_now: filters.open ? '1' : '0' });
-    if (search) baseQuery.set('search', search);
-    if (filters.sort !== 'recommended') baseQuery.set('sort', filters.sort);
-    if (browsePharmacies) baseQuery.set('browse_pharmacies', '1');
-    if (filters.governorate) baseQuery.set('governorate', filters.governorate);
-    if (filters.city) baseQuery.set('city', filters.city);
-    if (ignoreSavedLocation) baseQuery.set('ignore_saved_location', '1');
-    if (searchPin) {
-        baseQuery.set('latitude', searchPin.latitude);
-        baseQuery.set('longitude', searchPin.longitude);
-    }
-    // The pack chooser stays available when one medicine narrows the pharmacy list.
-    const matchKey = dedicatedSearch && search ? baseQuery.toString() : null;
+    const { matchKey, baseQuery } = medicineQuery({ filters, search, browsePharmacies, ignoreSavedLocation, searchPin, dedicatedSearch });
     const cacheMatches = useCallback(value => setMatchPage({ key: matchKey, value }), [matchKey]);
     const matches = matchKey && matchPage?.key === matchKey ? matchPage.value : null;
     if (medicineId) baseQuery.set('medicine_id', medicineId);
@@ -179,82 +154,11 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         return () => controller.abort();
     }, [emptyStockSearch, medicineId, unavailablePack]);
 
-    useEffect(() => {
-        if (!profile && window.location.hash === '#medicine-query') searchInput.current?.focus({ preventScroll: true });
-    }, [profile]);
+    const { searchInput, resultsReturn, mapTrigger, controlsRef, controlHeight, resultsBodyRef, resultsListRef } =
+        useSearchLayout({ profile, mapOpen, besideResults, setDesktop, setMapOpen });
 
-    useLayoutEffect(() => {
-        if (profile) window.scrollTo({ top: 0, behavior: 'instant' });
-    }, [profile]);
-
-    useLayoutEffect(() => {
-        const saved = resultsReturn.current;
-        if (!saved) return;
-        if (mapOpen) {
-            mapTrigger.current?.focus({ preventScroll: true });
-            mapTrigger.current?.scrollIntoView({ behavior: 'instant', block: 'start' });
-            return;
-        }
-        resultsReturn.current = null;
-        mapTrigger.current?.focus({ preventScroll: true });
-        window.scrollTo({ top: saved.top, behavior: 'instant' });
-    }, [mapOpen]);
-
-    useEffect(() => {
-        if (!controlsRef.current || profile) return;
-        const resize = new ResizeObserver(([entry]) => setControlHeight(Math.round(entry.target.getBoundingClientRect().height)));
-        resize.observe(controlsRef.current);
-        return () => resize.disconnect();
-    }, [profile]);
-
-    useEffect(() => {
-        const body = resultsBodyRef.current;
-        const list = resultsListRef.current;
-        if (!besideResults || !body || !list) return;
-        const resize = new ResizeObserver(() => body.style.setProperty('--reference-list-height', Math.max(160, list.offsetHeight) + 'px'));
-        resize.observe(list);
-        return () => {
-            resize.disconnect();
-            body.style.removeProperty('--reference-list-height');
-        };
-    }, [besideResults, profile]);
-
-    useEffect(() => {
-        const viewport = matchMedia('(min-width: 731px)');
-        const resize = () => { setDesktop(viewport.matches); if (viewport.matches) setMapOpen(false); };
-        viewport.addEventListener('change', resize);
-        return () => viewport.removeEventListener('change', resize);
-    }, []);
-
-    const [MedicineSearchMap, setSearchMap] = useState(null);
-    useEffect(() => {
-        if (profile || directory || !mapVisible || MedicineSearchMap) return;
-        let cancelled = false;
-        loadSearchMap().then(module => {
-            if (!cancelled) setSearchMap(() => module.default);
-        }).catch(() => {
-            if (!cancelled) setSearchMap(() => MapLoadFailure);
-        });
-        import('../components/auth/customerTourPainter').then(({ loadTourGeometry }) => loadTourGeometry()).catch(() => {});
-        return () => { cancelled = true; };
-    }, [profile, directory, mapVisible, MedicineSearchMap]);
-
-    useEffect(() => {
-        setMapDrawFailed(false);
-    }, [mapKey, mapVisible]);
-
-    useEffect(() => {
-        if (profile || directory || !mapVisible || !resultsAvailable || noMapMatches || mapData?.key === mapKey) return;
-        const controller = new AbortController();
-        const query = new URLSearchParams(mapKey);
-        query.set('map_only', '1');
-        fetchResults(query, controller.signal).then(({ map_points }) => {
-            if (!controller.signal.aborted) setMapData({ key: mapKey, points: map_points });
-        }).catch(() => {
-            if (!controller.signal.aborted) setMapData({ key: mapKey, failed: true });
-        });
-        return () => controller.abort();
-    }, [profile, directory, mapVisible, resultsAvailable, noMapMatches, mapKey, mapData]);
+    const MedicineSearchMap = useSearchMap({ profile, directory, mapVisible, setMapDrawFailed, mapKey, resultsAvailable, noMapMatches,
+        mapData, fetchResults, setMapData });
 
     useEffect(() => {
         // Back can change the address before the next route finishes loading.
@@ -272,22 +176,8 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         query.set('per_page', perPage);
         if (shouldIncludeMap()) query.set('include_map', '1');
         if (needsMatches()) query.set('matches', 'include');
-        const url = new URL(window.location.href);
-        for (const name of ['search', 'medicine_id', 'radius', 'governorate', 'city', 'insurer_id', 'no_insurance', 'in_stock', 'open_now', 'sort']) {
-            const value = continuation && ['search', 'medicine_id'].includes(name) ? null : query.get(name);
-            if (value === null) url.searchParams.delete(name);
-            else url.searchParams.set(name, value);
-        }
-        if (ignoreSavedLocation && !searchPin) url.searchParams.set('location', 'none');
-        else url.searchParams.delete('location');
-        if (corrected) url.searchParams.set('smart_correction', '1');
-        else url.searchParams.delete('smart_correction');
-        url.searchParams.delete('catalog_view');
-        url.searchParams.set('per_page', perPage);
-        if (!continuation || params.has('per_page') || perPage !== defaultPageSize ||
-            ignoreSavedLocation || Object.keys(defaultFilters).some(key => filters[key] !== defaultFilters[key])) {
-            window.history.replaceState(window.history.state, '', url);
-        }
+        syncSearchUrl({ continuation, query, ignoreSavedLocation, searchPin, corrected, perPage, params,
+            defaultPageSize, defaultFilters, filters });
         setLoading(true);
         setError('');
         fetchResults(query, controller.signal).catch(error => {
@@ -319,20 +209,8 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         return () => controller.abort();
     }, [pathname, profile, directory, awaitingSearch, search, medicineId, matchKey, mapKey, page, perPage, ignoreSavedLocation, corrected, retry]);
 
-    useLiveStock(!profile && !directory && !awaitingSearch && !loading && resultsAvailable && !!results,
-        JSON.stringify([mapKey, page, perPage, mapVisible]), signal => {
-            const query = new URLSearchParams(mapKey);
-            query.set('page', page);
-            query.set('per_page', perPage);
-            if (mapVisible) query.set('include_map', '1');
-            return fetchResults(query, signal);
-        }, response => {
-            if (page > response.meta.last_page) return setPage(response.meta.last_page);
-            if (Array.isArray(response.map_points) && JSON.stringify(response.map_points) !== JSON.stringify(currentMap?.points)) {
-                setMapData({ key: mapKey, points: response.map_points });
-            }
-            if (JSON.stringify(results) !== JSON.stringify(response)) setResults(response);
-        });
+    useLiveResults({ profile, directory, awaitingSearch, loading, resultsAvailable, results, mapKey, page,
+        perPage, mapVisible, fetchResults, setPage, currentMap, setMapData, setResults });
 
     function updateFilters(change) {
         setPage(1);
@@ -449,25 +327,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
 
     const refreshing = dedicatedSearch && !resultsAvailable && !error;
     const compactGrid = useMobileLayout();
-    const gridRef = useRef(null);
-    useCardMotion(gridRef, results);
-    useLayoutEffect(() => {
-        const grid = gridRef.current;
-        if (compactGrid || !grid || typeof ResizeObserver === 'undefined') return;
-
-        const observer = new ResizeObserver(entries => {
-            for (const entry of entries) {
-                const height = entry.borderBoxSize?.[0]?.blockSize ?? entry.target.offsetHeight;
-                entry.target.style.setProperty('--offer-height', Math.ceil(height));
-            }
-            grid.classList.add('is-measured');
-        });
-        for (const card of grid.children) observer.observe(card, { box: 'border-box' });
-        return () => {
-            observer.disconnect();
-            grid.classList.remove('is-measured');
-        };
-    }, [results, refreshing, profile, directory, compactGrid]);
+    const gridRef = useResultGrid({ results, compactGrid, refreshing, profile, directory });
 
     const medicines = new Map();
     if (preferredPack) medicines.set(String(preferredPack.id), preferredPack);
@@ -591,28 +451,10 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                     pickLocation={pickLocation} />}
                 {refreshing || (loading && !results) ? <div className={refreshing ? 'search-list-loading' : undefined}><div className="reference-pharmacy-grid offer-placeholders"><Skeleton variant="product" count={4} label={words.loading} /></div></div> : results && <>
                     {['expanded', 'country'].includes(scope) && <p className="medicine-meta" role="status">{words[scope]}</p>}
-                    {unavailablePack && <div className="reference-pack-empty">
-                        <p role="status">{arabic ? 'لا توجد صيدليات توفّر هذه العبوة ' : 'No pharmacies have this pack '}
-                            {nationwideStockSearch ? (arabic ? 'حاليًا.' : 'in stock right now.')
-                                : (arabic ? 'ضمن الفلاتر الحالية.' : 'in stock with the current filters.')}
-                            <strong><bdi>{localizedName(unavailablePack)}</bdi> · <bdi>{strengthFor(unavailablePack) || '—'}</bdi>
-                                {' · '}<bdi>{sizeFor(unavailablePack) || '—'}</bdi></strong></p>
-                        <button type="button" className="reference-mobile-map-toggle"
-                            onClick={() => showProfile(medicineId, returnProfile?.pharmacy, true)}>
-                            {arabic ? 'اختيار عبوة أخرى' : 'Choose another pack'}
-                        </button>
-                    </div>}
-                    {unavailablePack && expandSearch}
-                    {!results.data.length && !unavailablePack && <div className="reference-search-empty" role="status">
-                        <h3>{words.emptyTitle}</h3>
-                        {!continuation && search && !medicineId && !expandSearch && <SearchSuggestions key={search} search={search} onSelect={showSearch} />}
-                        {filters.inStock && <button className="mw-context-action" type="button" onClick={() => updateFilters({ inStock: false })}>
-                            {arabic ? 'عرض غير المتوفر أيضًا' : 'Include out-of-stock items'}
-                        </button>}
-                        <p>{browsePharmacies || expandSearch ? words.noPharmacies : words.empty}</p>
-                        {expandSearch || (search && !corrected && <p>{words.emptyHelp}</p>)}
-                        <a href={'/medicine-directory?lang=' + (arabic ? 'ar' : 'en')}>{words.catalog}</a>
-                    </div>}
+                    {(unavailablePack || !results.data.length) && <SearchEmptyState
+                        {...{ unavailablePack, nationwideStockSearch, medicineId, expandSearch, continuation, search,
+                            showSearch, updateFilters, browsePharmacies, corrected }}
+                        inStock={filters.inStock} onChoosePack={() => showProfile(medicineId, returnProfile?.pharmacy, true)} />}
                     <div className="reference-pharmacy-grid" ref={gridRef}>
                         {visiblePharmacies.map(pharmacy => <PharmacyCard compact={compactGrid} dedicatedSearch={dedicatedSearch} key={pharmacy.id} pharmacy={pharmacy} busy={busy}
                             {...reservationActions(pharmacy)}
