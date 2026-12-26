@@ -70,8 +70,41 @@
     #app .reference-shelf-media { height:clamp(85px,25vw,125px); }
     #app .reference-shelf-body { gap:3px; padding:6px 2px 2px; }
     #app .reference-shelf-body > strong { font-size:15px; }
-    #app .reference-city-deck { height:260px; }
-    #app .reference-city-card { flex-basis:min(230px,74%); }
+    #app .reference-city-deck {
+        height: clamp(202px, 56vw, 248px);
+        padding: 0;
+        scroll-padding-inline: 0;
+    }
+    #app .reference-city-card {
+        flex: 0 0 calc((100% - 10px) / 2);
+        border-radius: 15px;
+        background: #18392d;
+    }
+    #app .reference-city-card::after {
+        background: linear-gradient(0deg, #03100df5, #03100da6 32%, transparent 72%);
+    }
+    #app .reference-city-detail {
+        inset: 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 5px;
+        color: #fff;
+        text-align: start;
+    }
+    #app .reference-city-detail small {
+        margin-block-end: auto;
+        background: #03100dcc;
+        padding: 3px 9px;
+        border-radius: 20px;
+        font-weight: 600;
+    }
+    #app .reference-city-detail strong { font-size: 15px; line-height: 1.35; }
+    #app .reference-city-detail > span { font-weight: 600; }
+    #app .reference-city-detail [aria-hidden] { color: #ffda72; }
+    @media (min-width: 540px) {
+        #app .reference-city-card { flex-basis: calc((100% - 20px) / 3); }
+    }
 }
 @media (max-width:359px) {
     #app :is(.directory-grid:not([data-list]),.mw-favorites-grid,.reference-pharmacy-grid) { grid-template-columns:minmax(0,1fr); }
