@@ -26,6 +26,7 @@ return [
     */
 
     'stripe_reservations' => [
+        'cli_path' => env('STRIPE_CLI_PATH'),
         'enabled' => env('STRIPE_RESERVATION_SANDBOX', false),
         'secret' => env('STRIPE_RESERVATION_TEST_SECRET'),
         'webhook_secret' => env('STRIPE_RESERVATION_TEST_WEBHOOK_SECRET'),

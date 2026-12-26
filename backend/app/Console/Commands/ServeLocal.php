@@ -28,7 +28,13 @@ class ServeLocal extends ServeCommand
             return parent::handle();
         }
 
-        $cli = (new ExecutableFinder)->find('stripe', null, [getenv('LOCALAPPDATA').'/MawjoodStripeTools']);
+        $localCli = base_path('vendor/mawjood-tools/stripe.exe');
+        $cli = PHP_OS_FAMILY === 'Windows' && is_file($localCli)
+            ? $localCli
+            : config('services.stripe_reservations.cli_path');
+        if (! $cli || ! is_file($cli)) {
+            $cli = (new ExecutableFinder)->find('stripe', null, [getenv('LOCALAPPDATA').'/MawjoodStripeTools']);
+        }
         if (! $cli || app()->configurationIsCached()) {
             $this->warn('Automatic payments unavailable. Install Stripe CLI and run php artisan config:clear.');
 
