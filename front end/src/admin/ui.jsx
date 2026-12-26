@@ -1,6 +1,5 @@
 import Toast from '../components/Toast.jsx';
 import { useEffect, useLayoutEffect, useId, useRef, useState } from 'react';
-import logo from './mawjood-logo.png';
 
 export function Icon({ name, size = 19 }) {
     const paths = {
@@ -102,10 +101,6 @@ export function TablePopover({ icon, label, variant, onClose, triggerValue, chil
     </>;
 }
 
-export function Brand({ subtitle = 'Administration' }) {
-    return <div className="brand"><img className="brand-mark" src={logo} alt="" width="41" height="41" /><div>Mawjood{subtitle && <small>{subtitle}</small>}</div></div>;
-}
-
 export function Modal({ title, onClose, children, wide = false }) {
     const ref = useRef(null);
     const backdropPointer = useRef(false);
@@ -131,20 +126,10 @@ export function Modal({ title, onClose, children, wide = false }) {
     </dialog>;
 }
 
-export function Status({ status }) {
-    return <span className={'status status-' + status}>{status}</span>;
-}
-
 export function Field({ label, wide, children }) {
     return <label className={wide ? 'field wide' : 'field'}><span>{label}</span>{children}</label>;
 }
 
 export function Notice({ error, children, onDismiss }) {
     return <Toast error={error} onDismiss={onDismiss}>{children}</Toast>;
-}
-
-export function Details({ values }) {
-    return <dl className="details">{Object.entries(values).map(([label, value]) =>
-        <div key={label}><dt>{label}</dt><dd>{value || '—'}</dd></div>
-    )}</dl>;
 }
