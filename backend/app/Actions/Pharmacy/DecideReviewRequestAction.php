@@ -64,7 +64,7 @@ class DecideReviewRequestAction
     {
         if ($review->type === ReviewRequest::INSURANCE) {
             $name = $review->proposed_data['name'];
-            abort_if(InsuranceCompany::query()->where('name', $name)->exists(), 409, 'This insurance company already exists.');
+            abort_if(InsuranceCompany::hasName($name), 409, 'This insurance company already exists.');
             $company = InsuranceCompany::create(['name' => $name, 'is_active' => true]);
             $review->insurance_company_id = $company->id;
             AuditActivity::record($admin, $company, 'insurance_company.created', null, AuditActivity::snapshot($company->refresh()));

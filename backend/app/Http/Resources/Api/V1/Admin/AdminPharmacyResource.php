@@ -36,7 +36,7 @@ class AdminPharmacyResource extends JsonResource
                 'is_active' => $membership->is_active,
             ])),
             $this->mergeWhen($this->relationLoaded('acceptedInsurers'), fn () => [
-                'insurance_companies' => $this->acceptedInsurers->map->only(['id', 'name']),
+                'insurance_companies' => $this->acceptedInsurers->map->only(['id', 'name', 'name_ar', 'name_en']),
                 'profile_photo_url' => $this->adminPhotoUrl('profile'),
                 'cover_photo_url' => $this->adminPhotoUrl('cover'),
             ]),

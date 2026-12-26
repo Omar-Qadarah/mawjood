@@ -135,6 +135,11 @@ class ReviewRequestTest extends TestCase
         $admin = $this->admin();
         $pharmacy = $this->ownedPharmacy($owner);
         $path = self::OWNER.'/insurance-company-suggestions';
+        InsuranceCompany::create(['name' => 'Horizon', 'name_en' => 'Horizon', 'name_ar' => 'تأمين الأفق', 'is_active' => true]);
+        $this->actingAs($owner, 'sanctum')->postJson($path, [
+            'pharmacy_id' => $pharmacy->id, 'name' => 'تأمين الأفق',
+        ])->assertConflict();
+
         $body = ['pharmacy_id' => $pharmacy->id, 'name' => 'Mawjood  Insurance'];
         $this->actingAs($outsider, 'sanctum')->postJson($path, $body)->assertForbidden();
         $id = $this->actingAs($owner, 'sanctum')->postJson($path, $body)->assertCreated()->json('data.id');

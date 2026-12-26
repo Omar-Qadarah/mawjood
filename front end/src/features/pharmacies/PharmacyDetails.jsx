@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { cityLabel, days, nameFor, pharmacyStatus, regionLabel, weeklySlots } from './pharmacyData.js';
 import PharmacyIcon from './PharmacyIcon.jsx';
 
+import { insurerDisplayName } from '../admin-insurance/insurerNames';
+
 export default function PharmacyDetails({ language, details, companies, onEdit, onSuggest, onRefresh }) {
     const i = language === 'ar' ? 0 : 1;
     const t = (ar,en) => i ? en : ar;
@@ -18,7 +20,7 @@ export default function PharmacyDetails({ language, details, companies, onEdit, 
     const status = pending ? 'pending' : rejected ? 'rejected' : site.status;
     const time = new Intl.DateTimeFormat(i ? 'en' : 'ar-JO', { hour:'numeric', minute:'numeric', timeZone:'UTC' });
     const formatTime = value => value === '24:00' ? t('منتصف الليل','Midnight') : time.format(new Date('2000-01-01T' + value + ':00Z'));
-    const companyById = new Map(companies.map(item => [item.id,item.name]));
+    const companyById = new Map(companies.map(item => [item.id, insurerDisplayName(item, language)]));
 
     function summary(info) {
         const values = [

@@ -32,7 +32,7 @@ class MedicineSearchResource extends JsonResource
                 'address' => $this->pharmacy->address,
                 'photo_url' => $this->pharmacy->photoUrl('profile'),
                 'insurance_companies' => $this->when($this->pharmacy->relationLoaded('acceptedInsurers'),
-                    fn () => $this->pharmacy->acceptedInsurers->map->only(['id', 'name'])),
+                    fn () => $this->pharmacy->acceptedInsurers->map->only(['id', 'name', 'name_ar', 'name_en'])),
             ],
             'selling_price' => $this->selling_price,
             'currency' => $this->medicine->currency,

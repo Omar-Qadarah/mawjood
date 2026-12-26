@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { insurerDisplayName } from '../features/admin-insurance/insurerNames';
 import PublicImage from './PublicImage.jsx';
 import { Icon } from '../admin/ui';
 import { pharmacyDirectionsUrl } from './medicine-map-location';
@@ -39,7 +40,7 @@ export default function MapPharmacyCard({ pharmacy, anchor, hoverTimer, delayClo
             </div>
         </div>
         {pharmacy.insurance_companies?.length > 0 && <p className="medicine-meta">
-            {pharmacy.insurance_companies.map(insurer => insurer.name).join(' · ')}
+            {pharmacy.insurance_companies.map(insurer => insurerDisplayName(insurer, ar ? 'ar' : 'en')).join(' · ')}
         </p>}
         <p className="medicine-map-medicines">{pharmacy.medicines?.map(localizedName).join(' · ')}</p>
         <a className="button primary" href={pharmacyDirectionsUrl(pharmacy)} target="_blank" rel="noopener noreferrer">

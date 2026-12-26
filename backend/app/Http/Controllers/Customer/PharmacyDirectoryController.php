@@ -87,8 +87,8 @@ class PharmacyDirectoryController extends Controller
             'open_now' => $pharmacy->isOpenAt($now),
             'average_score' => $pharmacy->average_score === null ? null : round((float) $pharmacy->average_score, 1),
             'rating_count' => (int) $pharmacy->rating_count,
-            'accepted_insurers' => $pharmacy->acceptedInsurers->pluck('name'),
-            'insurance_companies' => $pharmacy->acceptedInsurers->map->only(['id', 'name']),
+            'accepted_insurers' => $pharmacy->acceptedInsurers->map(fn ($company) => $company->displayName($language)),
+            'insurance_companies' => $pharmacy->acceptedInsurers->map->only(['id', 'name', 'name_ar', 'name_en']),
             'cover_url' => $pharmacy->photoUrl('cover'),
             'photo_url' => $pharmacy->photoUrl('profile'),
             'profile_url' => route('customer.pharmacies.profile', [

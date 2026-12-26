@@ -296,7 +296,7 @@ final class GroupedPharmacySearch
             'photo_url' => $pharmacy->photoUrl('profile'),
             'average_score' => $pharmacy->average_score === null ? null : round((float) $pharmacy->average_score, 1),
             'rating_count' => (int) $pharmacy->rating_count,
-            'insurance_companies' => $pharmacy->acceptedInsurers->map->only(['id', 'name']),
+            'insurance_companies' => $pharmacy->acceptedInsurers->map->only(['id', 'name', 'name_ar', 'name_en']),
         ];
     }
 

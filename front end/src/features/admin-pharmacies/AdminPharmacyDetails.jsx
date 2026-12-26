@@ -11,6 +11,8 @@ import { approveLegacyPharmacy, pharmacyDisplayStatus } from './adminPharmaciesA
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import { cityLabel, days, nameFor, regionLabel, weeklySlots } from '../pharmacies/pharmacyData.js';
 
+import { insurerDisplayName } from '../admin-insurance/insurerNames';
+
 export default function AdminPharmacyDetails({ id, row, result, language, expanded, onClose, onExpand, onRetry, headingRef, onEdit, onDecisionChanged }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
     const [failed, setFailed] = useState({});
@@ -111,7 +113,7 @@ export default function AdminPharmacyDetails({ id, row, result, language, expand
                 </section>
                 <section><h3>{t('شركات التأمين', 'Insurance companies')}</h3>
                     {pharmacy.insurance_companies?.length ? <ul className="admin-pharmacy-insurers">{pharmacy.insurance_companies.map(company =>
-                        <li key={company.id}><bdi>{company.name}</bdi></li>)}</ul> : <p className="admin-pharmacy-empty-note">{t('لا توجد شركات تأمين مسجّلة.', 'No insurance companies are listed.')}</p>}
+                        <li key={company.id}><bdi>{insurerDisplayName(company, language)}</bdi></li>)}</ul> : <p className="admin-pharmacy-empty-note">{t('لا توجد شركات تأمين مسجّلة.', 'No insurance companies are listed.')}</p>}
                 </section>
             </>}
         </div>

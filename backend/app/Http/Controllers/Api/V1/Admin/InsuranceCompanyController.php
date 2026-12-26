@@ -60,7 +60,7 @@ class InsuranceCompanyController extends Controller
     public function publicIndex(): JsonResponse
     {
         return response()->json(['data' => InsuranceCompany::query()->where('is_active', true)
-            ->orderBy('name')->get(['id', 'name'])]);
+            ->orderBy('name')->get(['id', 'name', 'name_ar', 'name_en'])]);
     }
 
     public function store(SaveInsuranceCompanyRequest $request): JsonResponse

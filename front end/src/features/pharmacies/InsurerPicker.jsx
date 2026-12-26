@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { insurerDisplayName } from '../admin-insurance/insurerNames';
 
 const pageSize = 4;
 
@@ -12,10 +13,10 @@ export default function InsurerPicker({ companies, value, onChange, language }) 
     const [page, setPage] = useState(1);
     const t = (ar, en) => language === 'ar' ? ar : en;
     const selected = new Set(value.map(Number));
-    const sorted = [...companies].sort((a, b) => a.name.localeCompare(b.name, language, { numeric: true }));
+    const sorted = [...companies].sort((a, b) => insurerDisplayName(a, language).localeCompare(insurerDisplayName(b, language), language, { numeric: true }));
     const chosen = sorted.filter(company => selected.has(Number(company.id)));
     const term = normalize(query);
-    const matches = (selectedOnly ? chosen : sorted).filter(company => normalize(company.name).includes(term));
+    const matches = (selectedOnly ? chosen : sorted).filter(company => [company.name, company.name_ar, company.name_en].some(name => name && normalize(name).includes(term)));
     const pages = Math.max(1, Math.ceil(matches.length / pageSize));
     const current = Math.min(page, pages);
     const start = (current - 1) * pageSize;
@@ -40,7 +41,7 @@ export default function InsurerPicker({ companies, value, onChange, language }) 
                     if (selectedOnly && current > 1 && matches.length === start + 1) setPage(current - 1);
                     onChange(event.target.checked ? [...selected, id] : [...selected].filter(other => other !== id));
                 }} />
-                <bdi>{company.name}</bdi>
+                <bdi>{insurerDisplayName(company, language)}</bdi>
             </label>)}
             {!matches.length && <p role="status">{selectedOnly && !chosen.length
                 ? t('لم تحدّد أي شركة بعد.', 'No companies selected yet.')

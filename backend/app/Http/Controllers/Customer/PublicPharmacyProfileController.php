@@ -67,7 +67,8 @@ class PublicPharmacyProfileController extends Controller
                 'sampleOpeningHours' => $sampleOpeningHours,
                 'coordinates' => [(float) $pharmacy->latitude, (float) $pharmacy->longitude],
                 'phone' => $pharmacy->contactPhone(),
-                'insurers' => $pharmacy->acceptedInsurers()->pluck('name'),
+                'insurers' => $pharmacy->acceptedInsurers()->get(['name', 'name_ar', 'name_en'])->toBase()
+                    ->map(fn ($company) => $company->displayName($language)),
                 'coverUrl' => $cover ?? $avatar,
                 'photoUrl' => $avatar ?? $cover,
                 'photoPosition' => ! $avatar || $pharmacy->photoPath('profile') === $photoPath

@@ -142,7 +142,7 @@ class PublicMedicineSearchTest extends TestCase
         $customer->memberships()->forceCreate(['pharmacy_id' => $included->pharmacy_id, 'role' => MembershipRole::Owner, 'is_active' => true]);
 
         $this->actingAs($customer, 'sanctum')->postJson($directory, ['name' => 'Demo Insurance'])->assertForbidden();
-        $insurer = $this->actingAs($admin, 'sanctum')->postJson($directory, ['name' => 'Demo Insurance'])
+        $insurer = $this->actingAs($admin, 'sanctum')->postJson($directory, ['name_en' => 'Demo Insurance', 'name_ar' => 'التأمين التجريبي'])
             ->assertCreated()->assertJsonPath('data.is_active', true)->json('data.id');
         $this->getJson($directory.'?search=Demo')->assertOk()->assertJsonPath('data.0.id', $insurer);
 
@@ -164,9 +164,12 @@ class PublicMedicineSearchTest extends TestCase
         $grouped = $search.'&group_by=pharmacy&include_map=1&radius=2';
         $this->getJson($grouped)->assertOk()->assertJsonPath('meta.scope', 'expanded')
             ->assertJsonCount(1, 'data')->assertJsonCount(1, 'map_points')
+            ->assertJsonPath('data.0.insurance_companies.0.name_ar', 'التأمين التجريبي')
             ->assertJsonPath('data.0.insurance_companies.0.name', 'Demo Insurance')
             ->assertJsonPath('map_points.0.id', $included->pharmacy_id);
         $this->withoutVite()->actingAsGuest('web')->get('/pharmacies/'.$included->pharmacy_id)->assertOk()
+            ->assertViewHas('profile.insurers.0', 'التأمين التجريبي');
+        $this->get('/pharmacies/'.$included->pharmacy_id.'?lang=en')->assertOk()
             ->assertViewHas('profile.insurers.0', 'Demo Insurance');
 
         $noInsurance = self::ENDPOINT.'?group_by=pharmacy&include_map=1&no_insurance=1';

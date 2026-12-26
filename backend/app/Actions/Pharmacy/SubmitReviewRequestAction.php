@@ -41,7 +41,7 @@ class SubmitReviewRequestAction
                 $approved = null;
                 if ($type === ReviewRequest::INSURANCE) {
                     $name = trim(preg_replace('/\s+/u', ' ', $data['name']));
-                    abort_if(InsuranceCompany::query()->where('name', $name)->exists(), 409, 'This insurance company already exists.');
+                    abort_if(InsuranceCompany::hasName($name), 409, 'This insurance company already exists.');
                     $key = 'insurance:'.hash('sha256', mb_strtolower($name));
                     $proposed = ['name' => $name];
                 } elseif ($type === ReviewRequest::REGISTRATION) {
