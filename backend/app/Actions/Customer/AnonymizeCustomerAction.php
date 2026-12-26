@@ -57,6 +57,7 @@ class AnonymizeCustomerAction
             ])->save();
 
             $customer->savedAddress()->delete();
+            DB::table('favorites')->where('user_id', $customer->id)->delete();
             AccountDraft::where('user_id', $customer->id)->delete();
             DB::table('reservations')->where('user_id', $customer->id)->whereNotNull('prescription_remainder')
                 ->update(['prescription_remainder' => null]);

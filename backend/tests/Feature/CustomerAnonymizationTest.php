@@ -37,6 +37,8 @@ class CustomerAnonymizationTest extends TestCase
             'name_ar' => 'صيدلية', 'name_en' => 'History Pharmacy', 'license_no' => 'ANON-HISTORY',
             'address' => 'Test Address', 'city' => 'Amman', 'latitude' => 31.95, 'longitude' => 35.91,
         ]);
+        $favorite = ['user_id' => $customer->id, 'pharmacy_id' => $pharmacy->id];
+        DB::table('favorites')->insert($favorite);
         $customer->pharmacies()->attach($pharmacy->id, ['role' => 'owner', 'is_active' => true]);
         $reservation = Reservation::create([
             'user_id' => $customer->id, 'pharmacy_id' => $pharmacy->id,
@@ -66,6 +68,7 @@ class CustomerAnonymizationTest extends TestCase
         $this->actingAs($admin, 'web')->postJson('/api/v1/admin/customers/'.$admin->id.'/anonymize')->assertNotFound();
         $this->postJson($path.'/anonymize')->assertConflict();
         $this->assertNull($customer->fresh()->anonymized_at);
+        $this->assertDatabaseHas('favorites', $favorite);
         User::factory()->create()->pharmacies()->attach($pharmacy->id, ['role' => 'owner', 'is_active' => true]);
         $result = $this->postJson($path.'/anonymize')->assertOk()
             ->assertJsonPath('data.id', $customer->id)->assertJsonPath('data.name', 'Anonymized customer')
@@ -83,6 +86,7 @@ class CustomerAnonymizationTest extends TestCase
             $this->assertNull($customer->{$field}, $field);
         }
         Storage::disk('local')->assertMissing(['admin-avatars/cropped.png', 'admin-avatars/original.png']);
+        $this->assertDatabaseMissing('favorites', $favorite);
         $this->assertDatabaseMissing('customer_addresses', ['user_id' => $customer->id]);
         $this->assertDatabaseMissing('password_reset_tokens', ['email' => $email]);
         $this->assertDatabaseMissing('sessions', ['id' => 'old-customer-session']);
