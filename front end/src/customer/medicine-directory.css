@@ -224,3 +224,16 @@
 @media (max-width:550px) {
     .directory-result-head > h2 { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
 }
+
+/* Keep the counter shelves and the animated lighting aligned on phones. */
+@media (max-width: 680px) {
+    .medicine-directory-hero {
+        height: clamp(180px, 48vw, 220px); min-height: 0; aspect-ratio: auto;
+        background-size: 101% 207%;
+    }
+    .medicine-directory-hero .directory-art { width: 101%; }
+    .medicine-directory-hero .directory-intro { width: 95%; }
+    .medicine-directory-hero h1 { inset: 27% 16% auto; font-size: clamp(19px, 6cqw, 32px); }
+    .medicine-directory-hero[lang=ar] h1 { clip-path: none; }
+    .medicine-directory-hero .directory-hero-search { top: auto; bottom: 7%; }
+}

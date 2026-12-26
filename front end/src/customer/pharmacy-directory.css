@@ -180,3 +180,16 @@
     .pharmacy-directory-query svg { margin-inline-start: 7px; }
     .pharmacy-directory-page .directory-action { padding-inline: 9px; }
 }
+
+/* Show both shop windows and keep the live search over the painted field. */
+@media (max-width: 680px) {
+    .pharmacy-storefront { height: clamp(180px, 48vw, 220px); }
+    .pharmacy-storefront::before, .pharmacy-storefront::after { background-size: 105% 103%; }
+    .pharmacy-storefront .directory-art { width: 105%; }
+    .pharmacy-storefront .storefront-sign { width: 95%; }
+    .pharmacy-storefront h1 {
+        inset: 22% 21% auto; width: auto; height: 24%; font-size: clamp(19px, 6cqw, 32px);
+    }
+    .pharmacy-storefront[lang=ar] h1 { clip-path: none; }
+    .pharmacy-storefront .directory-hero-search { top: 48%; inset-inline: 0; max-width: 90%; margin-inline: auto; }
+}
