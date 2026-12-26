@@ -309,7 +309,9 @@ export async function saveInventory({ kind, item, previous, batch, photo, reques
         return result.data.id;
     }
     if (kind === 'price' || kind === 'status') {
-        await api(path + '/' + item.id, { method: 'PATCH', body: listingFields });
+        await api(path + '/' + item.id, { method: 'PATCH', body: {
+            ...listingFields, expected_price: previous.price, expected_listed: previous.listed,
+        } });
     } else if (kind === 'batch' && batch) {
         const updated = item.batches.find(entry => entry.id === batch.id);
         const quantity = updated.onHand - batch.onHand;

@@ -157,6 +157,10 @@ export default function InventoryEditor({ live, pharmacies, edit, items, photos,
                 setError(t('لم يصل التأكيد. أعد إرسال نفس القيم أو راجع سجل الحركات.', 'No confirmation. Retry with the same values or check movement history.'));
                 return;
             }
+            if (failure.status === 409 && (kind === 'price' || kind === 'status')) {
+                setError(t('تغيّر السعر أو حالة العرض. حدّث المخزون وراجع البيانات قبل الحفظ.', 'Price or availability changed. Reload inventory and review the listing before saving.'));
+                return;
+            }
             if (batch && failure.status === 409) {
                 setError(t('تعذّر تطبيق التعديل. حدّث المخزون وراجع كمية الدفعة قبل المحاولة مجددًا.', 'Could not apply the change. Reload inventory and check the batch quantity before retrying.'));
                 return;

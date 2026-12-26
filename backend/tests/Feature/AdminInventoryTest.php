@@ -284,6 +284,10 @@ class AdminInventoryTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('selling_price');
         $this->patchJson(self::ENDPOINT.'/'.$id, ['selling_price' => '2.125', 'is_listed' => false])
             ->assertOk()->assertJsonPath('data.is_listed', false)->assertJsonPath('data.selling_price', '2.125');
+        $this->patchJson(self::ENDPOINT.'/'.$id, [
+            'selling_price' => '1.750', 'is_listed' => true, 'expected_price' => '1.750', 'expected_listed' => true,
+        ])->assertConflict();
+        $this->assertDatabaseHas('inventory_items', ['id' => $id, 'selling_price' => '2.125', 'is_listed' => false]);
         $this->deleteJson(self::ENDPOINT.'/'.$existing->id)->assertConflict();
         $this->assertDatabaseHas('inventory_items', ['id' => $existing->id]);
         $this->deleteJson(self::ENDPOINT.'/'.$id)->assertNoContent();
