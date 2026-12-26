@@ -1,24 +1,11 @@
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
-import PublicImage from './PublicImage.jsx';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Icon } from '../admin/ui';
 import heroPin from './hero-pharmacy-pin.png';
 import pharmacyMapSymbol from './pharmacy-map-symbol.svg?raw';
-import { pharmacyDirectionsUrl } from './medicine-map-location';
-import { directoryImage } from './directoryImage';
-import { createTourPainter } from '../components/auth/customerTourPainter';
-import { cityLabel } from '../features/pharmacies/pharmacyData.js';
-import { places } from '../places';
-import { cityViews } from '../components/auth/customerTourViews';
-
-function PharmacyPhoto({ pharmacy, name }) {
-    const [failed, setFailed] = useState(false);
-    const initials = name.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase();
-    return <span className="medicine-pharmacy-photo" aria-hidden="true">
-        {pharmacy.photo_url && !failed ? <PublicImage maxWidth={192} src={directoryImage(pharmacy.photo_url)} alt="" decoding="async" onError={() => setFailed(true)} /> : initials}
-    </span>;
-}
+import attachMapLayers from './attachMapLayers.js';
+import MapPharmacyCard from './MapPharmacyCard.jsx';
+import createMapViewport from './createMapViewport.js';
 
 export default function MedicineSearchMap({ pharmacies, words, localizedName, onUnavailable, fitAll, highlightRef, referenceMode = false,
     picking, searchPin, onChoosePoint, onCancelPoint, preferNearest = false, governorate, city, focusedPharmacyId, profileMode = false }) {
@@ -244,52 +231,9 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
             }
         }
 
-        const ranked = pharmacies.filter(item => Number.isFinite(item.distance_km))
-            .sort((first, second) => first.distance_km - second.distance_km);
-        const nearest = ranked.slice(0, 3).filter(item => map.distance(item.coordinates, ranked[0].coordinates) <= 20000);
-        const initial = fitAll || !nearest.length ? pharmacies : nearest;
-        let lastFit;
-        function fitReference() {
-            if (profileMode && pharmacies.length) {
-                const zoom = Math.log2(13300 * 1.05 * 360 / map.options.crs.scale(0));
-                map.setView(pharmacies[0].coordinates, zoom, { animate: false });
-                return;
-            }
-            if (preferNearest && pharmacies.length) {
-                map.setView(pharmacies[0].coordinates, 14.6, { animate: false });
-                return;
-            }
-            if (!pharmacies.length) {
-                if (searchPin && !city && !governorate) {
-                    map.setView([searchPin.latitude, searchPin.longitude], 13, { animate: false });
-                    return;
-                }
-                const tourCenter = cityViews[(city || governorate)?.toLowerCase()]?.center;
-                const region = places[governorate] ?? Object.values(places).find(place => place.cities.includes(city));
-                const center = tourCenter ? [tourCenter[1], tourCenter[0]] : region?.center;
-                map.setView(center ?? [31.2, 36], tourCenter ? 13.5 : region ? 9 : 8.1, { animate: false });
-                return;
-            }
-            const bounds = L.bounds(pharmacies.map(item => map.project(item.coordinates, 0)));
-            const { x: width, y: height } = map.getSize();
-            const span = bounds.getSize();
-            const worldPixelsPerDegree = map.options.crs.scale(0) / 360;
-            const scale = Math.min((width - 75) / Math.max(span.x, .009 * worldPixelsPerDegree),
-                (height - 98) / Math.max(span.y, .008 * worldPixelsPerDegree));
-            map.setView(map.unproject(bounds.getCenter(), 0), Math.min(15.5, Math.log2(Math.max(1, scale))), { animate: false });
-        }
-
-        function fit() {
-            cancelHoverFlight();
-            if (referenceMode) {
-                if (choosing.current && lastFit) return;
-                fitReference();
-                lastFit = { center: map.getCenter(), zoom: map.getZoom() };
-                return;
-            }
-            if (!initial.length) { map.setView([31.25, 36], 7.5, { animate: false }); return; }
-            map.fitBounds(L.latLngBounds(initial.map(item => item.coordinates)), { padding: [30, 42], maxZoom: 15, animate: false });
-        }
+        const viewport = createMapViewport({ pharmacies, map, fitAll, profileMode, preferNearest, searchPin, city, governorate,
+            cancelHoverFlight, referenceMode, choosing });
+        const { fit } = viewport;
         fit();
         if (!referenceMode) map.zoomControl.setPosition(document.documentElement.dir === 'rtl' ? 'topright' : 'topleft');
         controls.current = {
@@ -358,107 +302,22 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
         }
         canvas.addEventListener('wheel', zoomWithTrackpad, { passive: false });
 
-        if (referenceMode) map.attributionControl.setPrefix(false);
-        const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-            maxZoom: 19, updateWhenZooming: false, updateWhenIdle: true,
-        });
-        let disposed = false;
-        let paintVector;
-        let moving = false;
-        let rasterReady = false;
-        let receivedTile = false;
-        let tileFailed = false;
-        let hasRaster = false;
-        const section = host.current;
-
-        let paintFrame;
-        function queuePaint() {
-            if (paintFrame != null) return;
-            paintFrame = requestAnimationFrame(() => {
-                paintFrame = null;
-                if (!disposed && section.hasAttribute('data-live-vector')) paintVector?.();
-            });
-        }
-        function updateMapLayer() {
-            const showVector = Boolean(paintVector && (moving || !rasterReady));
-            if (section.hasAttribute('data-live-vector') !== showVector) section.toggleAttribute('data-live-vector', showVector);
-            if (showVector) queuePaint();
-        }
-
-        map.on('movestart', () => {
-            moving = true;
-            updateMapLayer();
-        });
-        map.on('moveend', () => {
-            moving = false;
-            updateMapLayer();
-        });
-        map.on('move resize', () => {
-            if (section.hasAttribute('data-live-vector')) queuePaint();
-        });
-        const mapCamera = { deferDistricts: true, getCenter: () => map.getCenter(), getZoom: () => map.getZoom() - 1, isEasing: () => moving };
-        if (referenceMode) createTourPainter(section, vector.current, mapCamera, () => document.documentElement.lang,
-            () => !disposed && section.hasAttribute('data-live-vector')).then(paint => {
-            if (disposed) return;
-            paintVector = paint;
-            map.attributionControl.addAttribution('<a href="https://openfreemap.org/">OpenFreeMap</a> · <a href="https://openmaptiles.org/">OpenMapTiles</a>');
-            updateMapLayer();
-            setReady(true);
-        }).catch(() => {});
-        const themeObserver = new MutationObserver(updateMapLayer);
-        themeObserver.observe(document.documentElement, { attributeFilter: ['data-customer-theme'] });
-        const timeout = window.setTimeout(() => { if (!hasRaster && !paintVector) onUnavailable(); }, 8000);
-        tiles.on('loading', () => {
-            rasterReady = false;
-            receivedTile = false;
-            tileFailed = false;
-            updateMapLayer();
-        });
-        tiles.on('tileerror', () => { tileFailed = true; });
-        tiles.on('tileload', () => {
-            receivedTile = true;
-            hasRaster = true;
-            setReady(true);
-        });
-        tiles.on('load', () => {
-            rasterReady = receivedTile && !tileFailed;
-            updateMapLayer();
-        });
-        // A card opens on the country view and immediately flies to the selected
-        // pharmacy. Use the existing vector layer until the final tile grid is known.
-        let tileFallback;
-        function startTiles() {
-            if (disposed || map.hasLayer(tiles)) return;
-            clearTimeout(tileFallback);
-            map.off('moveend', startTiles);
-            tiles.addTo(map);
-        }
-        if (referenceMode && focusedPharmacyId != null) {
-            map.once('moveend', startTiles);
-            tileFallback = setTimeout(startTiles, 1200);
-        } else startTiles();
+        const detachLayers = attachMapLayers({ referenceMode, map, host, vector, setReady, onUnavailable, focusedPharmacyId });
         const resize = new ResizeObserver(() => {
             const size = map.getSize();
             if (canvas.clientWidth === size.x && canvas.clientHeight === size.y) return;
-            const shouldRefit = lastFit && map.getZoom() === lastFit.zoom && map.getCenter().equals(lastFit.center);
-            map.invalidateSize({ pan: Boolean(lastFit) });
+            const shouldRefit = viewport.lastFit && map.getZoom() === viewport.lastFit.zoom && map.getCenter().equals(viewport.lastFit.center);
+            map.invalidateSize({ pan: Boolean(viewport.lastFit) });
             if (shouldRefit) fit();
         });
         resize.observe(host.current);
         return () => {
             clearCards();
-            disposed = true;
-            clearTimeout(tileFallback);
-            map.off('moveend', startTiles);
-            cancelAnimationFrame(paintFrame);
+            detachLayers();
             cancelHoverFlight();
-            section.removeAttribute('data-live-vector');
             controls.current = null;
-            themeObserver.disconnect();
             focusPharmacy.current = null;
             window.clearTimeout(hoverTimer.current);
-            window.clearTimeout(timeout);
             resize.disconnect();
             canvas.removeEventListener('wheel', zoomWithTrackpad);
             map.stop();
@@ -511,36 +370,7 @@ export default function MedicineSearchMap({ pharmacies, words, localizedName, on
                     {ar ? 'إلغاء' : 'Cancel'}</button>
             </div>
         </>}
-        {!picking && pharmacy && anchor && <div className={'medicine-map-popup' + (anchor.below ? ' popup-below' : '')}
-            style={{ '--anchor-x': anchor.x + 'px', '--anchor-y': anchor.y + 'px' }}
-            onPointerEnter={() => window.clearTimeout(hoverTimer.current)} onPointerLeave={delayClose}
-            onFocus={() => { window.clearTimeout(hoverTimer.current); pinned.current = true; }}
-            onKeyDown={event => { if (event.key === 'Escape') { event.stopPropagation(); closeDetails(true); } }}>
-            <button type="button" className="medicine-icon medicine-map-close" aria-label={words.closeDetails}
-                onClick={() => closeDetails(true)}><Icon name="close" size={16} /></button>
-            {selection.pharmacies.length > 1 && <label className="medicine-map-pharmacy-select">{words.choosePharmacy}
-                <select value={pharmacy.id} onChange={event => {
-                    const item = selection.pharmacies.find(entry => entry.id === Number(event.target.value));
-                    if (item) focusPharmacy.current?.(item, selection.pharmacies);
-                }}>
-                    {selection.pharmacies.map(item => <option key={item.id} value={item.id}>{localizedName(item)}</option>)}
-                </select>
-            </label>}
-            <div className="medicine-map-pharmacy">
-                <PharmacyPhoto key={pharmacy.id} pharmacy={pharmacy} name={localizedName(pharmacy)} />
-                <div>
-                    <a href={pharmacy.profile_url}><strong><bdi>{localizedName(pharmacy)}</bdi></strong></a>
-                    <p className="medicine-meta">{cityLabel(pharmacy.city, ar ? 'ar' : 'en')}{pharmacy.distance_km !== null && <> · {pharmacy.distance_km} {words.km}</>}</p>
-                    {pharmacy.open_now !== null && <p className="medicine-meta">{pharmacy.open_now ? words.open : words.closed}</p>}
-                </div>
-            </div>
-            {pharmacy.insurance_companies?.length > 0 && <p className="medicine-meta">
-                {pharmacy.insurance_companies.map(insurer => insurer.name).join(' · ')}
-            </p>}
-            <p className="medicine-map-medicines">{pharmacy.medicines?.map(localizedName).join(' · ')}</p>
-            <a className="button primary" href={pharmacyDirectionsUrl(pharmacy)} target="_blank" rel="noopener noreferrer">
-                <Icon name="location" size={16} />{words.directions}
-            </a>
-        </div>}
+        {!picking && pharmacy && anchor && <MapPharmacyCard {...{ pharmacy, anchor, hoverTimer, delayClose, pinned, closeDetails, words, selection,
+            focusPharmacy, localizedName, ar }} />}
     </section>;
 }
