@@ -45,6 +45,11 @@ class RecordStockMovementAction
                 ? $this->receiptBatch($item, $data, $unitCost)
                 : $item->batches()->lockForUpdate()->findOrFail($batchId);
 
+            // Replay a completed request before comparing its original count.
+            if (isset($data['expected_on_hand']) && (int) $data['expected_on_hand'] !== (int) $batch->quantity_on_hand) {
+                abort(409, 'The batch balance changed. Reload the inventory before editing this batch.');
+            }
+
             $balance = $batch->quantity_on_hand + $quantity;
             if ($balance < $batch->quantity_held) {
                 throw ValidationException::withMessages([

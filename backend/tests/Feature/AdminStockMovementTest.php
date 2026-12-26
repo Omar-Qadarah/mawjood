@@ -67,6 +67,22 @@ class AdminStockMovementTest extends TestCase
         $this->assertSame(['1.250', '1.500'], $item->batches()->where('batch_no', 'TEST-RECEIPT')->orderBy('id')->pluck('purchase_unit_cost')->all());
     }
 
+    public function test_stale_stock_counts_are_rejected_without_breaking_safe_retries(): void
+    {
+        [$owner, $item] = $this->stock();
+        $this->actingAs($owner, 'web');
+        $batch = $item->batches()->where('batch_no', 'DEMO-PAR-01')->sole();
+        $url = self::ENDPOINT.$item->id.'/batches/'.$batch->id.'/adjustments';
+        $count = $batch->quantity_on_hand;
+        $payload = ['quantity' => 1, 'expected_on_hand' => $count, 'reason' => 'Recount', 'request_key' => (string) Str::uuid()];
+
+        $this->postJson($url, $payload)->assertCreated();
+        $this->postJson($url, $payload)->assertOk();
+        $this->postJson($url, array_replace($payload, ['quantity' => 2, 'request_key' => (string) Str::uuid()]))->assertConflict();
+        $this->assertSame($count + 1, $batch->fresh()->quantity_on_hand);
+        $this->assertSame(1, $batch->movements()->where('type', 'adjustment')->count());
+    }
+
     public function test_adjustment_preserves_holds_and_is_scoped_to_the_inventory_item(): void
     {
         [$owner, $item] = $this->stock();

@@ -314,7 +314,7 @@ export async function saveInventory({ kind, item, previous, batch, photo, reques
         const updated = item.batches.find(entry => entry.id === batch.id);
         const quantity = updated.onHand - batch.onHand;
         if (quantity) await api(path + '/' + item.id + '/batches/' + batch.id + '/adjustments', { method: 'POST', body: {
-            quantity, reason: 'Stock count correction', request_key: requestKey ?? crypto.randomUUID(),
+            quantity, expected_on_hand: batch.onHand, reason: 'Stock count correction', request_key: requestKey ?? crypto.randomUUID(),
         } });
     } else if (kind === 'batch') {
         await api(path + '/' + previous.id + '/receipts', { method: 'POST', body: {
