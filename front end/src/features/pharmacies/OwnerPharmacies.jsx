@@ -1,3 +1,4 @@
+import { pageSizePreference } from '../../components/pageSizePreference.js';
 import ManagementSearchInput from '../../components/fields/ManagementSearchInput';
 import ManagementFilters from '../../components/fields/ManagementFilters';
 import Toast from '../../components/Toast.jsx';
@@ -12,10 +13,12 @@ import './pharmacies.css';
 const Details = lazy(() => import('./PharmacyDetails.jsx'));
 const Editor = lazy(() => import('./PharmacyEditor.jsx'));
 
+const preference = pageSizePreference('owner.pharmacies');
+
 export default function OwnerPharmacies({ language, theme, pharmacyId, onOpen, onLanguage, onTheme, onRegistered, shortcut }) {
     const i = language === 'ar' ? 0 : 1;
     const t = (ar,en) => i ? en : ar;
-    const [table, setTable] = useState(ownerTableDefaults);
+    const [table, setTable] = useState(() => ({ ...ownerTableDefaults, size: preference.read() }));
     const [status, setStatus] = useState('');
     const [directoryResult, setDirectory] = useState(null);
     const [detail, setDetail] = useState(null);
@@ -143,7 +146,10 @@ export default function OwnerPharmacies({ language, theme, pharmacyId, onOpen, o
                         </div>
                     </div>
                     {directoryResult?.data && <OwnerTable language={language} columns={columns} state={table} items={items} rowsRef={rows}
-                        onChange={changes => setTable(value => ({ ...value,...changes }))} resultsLabel={t('جدول صيدلياتي','My pharmacies table')}
+                        onChange={changes => {
+                            if (changes.size) preference.save(changes.size);
+                            setTable(value => ({ ...value, ...changes }));
+                        }} resultsLabel={t('جدول صيدلياتي','My pharmacies table')}
                         empty={<div className="managed-empty">
                             <p role="status">{directoryResult.data.length ? t('لا توجد صيدليات تطابق البحث أو عوامل التصفية.', 'No pharmacies match your search or filters.')
                                 : t('ليست لديك صيدليات مسجّلة. يمكنك إضافة صيدلية لإرسال الطلب للمراجعة.', 'No pharmacies yet. You can add a pharmacy to submit it for review.')}</p>

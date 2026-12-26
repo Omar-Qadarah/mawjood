@@ -1,11 +1,14 @@
+import { pageSizePreference } from '../../components/pageSizePreference.js';
 import { useState } from 'react';
 import OwnerTable, { ownerTableDefaults, normalizeTableText } from '../../components/table/OwnerTable.jsx';
 import { inventoryCatalog, stockMovementKind, stockMovements } from '../../data/ownerInventoryData.js';
 
+const preference = pageSizePreference('owner.movements');
+
 export default function StockMovements({
     language, items, scopedItem, query, pharmacyName, rowsRef, empty, onClearQuery, onShowAll, onOpenInventory, hasPharmacies,
 }) {
-    const [list, setList] = useState(ownerTableDefaults);
+    const [list, setList] = useState(() => ({ ...ownerTableDefaults, size: preference.read() }));
     const t = (ar, en) => language === 'ar' ? ar : en;
     const locale = t('ar-JO', 'en-GB');
     const numbers = new Intl.NumberFormat(locale, { useGrouping: false });
@@ -53,7 +56,10 @@ export default function StockMovements({
     const scopeKey = query + '\\n' + (scopedItem?.id || '') + '\\n' + items.map(item => item.id).join(',');
     const state = { ...list, query, page: list.scopeKey === scopeKey ? list.page : 1 };
     return <OwnerTable language={language} state={state} columns={columns}
-        onChange={changes => setList(previous => ({ ...previous, scopeKey, ...changes }))}
+        onChange={changes => {
+            if (changes.size) preference.save(changes.size);
+            setList(previous => ({ ...previous, scopeKey, ...changes }));
+        }}
         rowsRef={rowsRef} resultsLabel={t('حركات المخزون', 'Stock movements')} items={empty ? [] : entries}
         empty={empty ?? <div className="owner-today-empty">
             <p role="status">{t('لا توجد حركات مخزون ضمن معايير العرض.', 'No stock movements in this view.')}</p>

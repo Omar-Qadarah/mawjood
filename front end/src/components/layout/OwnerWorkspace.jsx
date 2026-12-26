@@ -1,3 +1,4 @@
+import { pageSizePreference } from '../pageSizePreference.js';
 import ManagementSearchInput from '../fields/ManagementSearchInput';
 import { lastStockItem } from '../../features/inventory/stockInput.js';
 import IncomingReservations from '../../features/reservations/IncomingReservations.jsx';
@@ -43,6 +44,10 @@ const OwnerStockMovements = lazy(() => import('../../features/stock-movements/St
 const ReservationDateFilter = lazy(() => import('../fields/ReservationDateFilter.jsx'));
 
 const blankList = ownerTableDefaults;
+function initialLists() {
+    return Object.fromEntries(['confirmed', 'pending', 'archive', 'inventory'].map(key =>
+        [key, { ...blankList, size: pageSizePreference('owner.' + key).read() }]));
+}
 const blankStockFilters = { pharmacy: '', status: '' };
 const stockStorage = 'mawjood.owner.inventory.v1';
 const defaultStock = { items: initialInventory, photos: {} };
@@ -92,7 +97,7 @@ export default function OwnerWorkspace({
     });
     const switchTheme = event => wipeTheme(event, () => setTheme(theme === 'dark' ? 'light' : 'dark'));
     const [tab, setTab] = useState('confirmed');
-    const [list, setList] = useState({ confirmed: blankList, pending: blankList, archive: blankList, inventory: blankList });
+    const [list, setList] = useState(initialLists);
     const [filters, setFilters] = useState(blankFilters);
     const [dateRequest, setDateRequest] = useState(0);
     const [expanded, setExpanded] = useState(false);
@@ -190,7 +195,10 @@ export default function OwnerWorkspace({
     const detailOpen = Boolean(current || live && selected && (selection.loading || selection.error));
     const layout = expanded && detailOpen ? 'detail' : detailOpen ? 'split' : 'list';
     const movementItem = movements ? scopedStock.find(item => item.id === medicineId) || (live ? movementReturn.current?.item?.id === medicineId ? movementReturn.current.item : null : null) : null;
-    const updateList = changes => setList(previous => ({ ...previous, [listKey]: { ...previous[listKey], ...changes } }));
+    const updateList = changes => {
+        if (changes.size) pageSizePreference('owner.' + listKey).save(changes.size);
+        setList(previous => ({ ...previous, [listKey]: { ...previous[listKey], ...changes } }));
+    };
     useEffect(() => {
         if (priorityList && records.pages && priorityPage > records.pages) setPriorityPage(records.pages);
         if (paged && records.pages && state.page > records.pages) {
@@ -436,7 +444,7 @@ export default function OwnerWorkspace({
                             try { window.localStorage.removeItem(stockStorage); } catch { /* Storage is optional for reset. */ }
                         }
                         setFilters(blankFilters);
-                        setList({ confirmed: blankList, pending: blankList, archive: blankList, inventory: blankList });
+                        setList(initialLists());
                         setActivePharmacy('');
                         setIssuesOnly(false);
                         setTab('confirmed');
