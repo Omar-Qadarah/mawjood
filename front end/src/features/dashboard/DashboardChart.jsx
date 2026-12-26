@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { chartScale } from './chartScale.js';
 
 export default function DashboardChart({ rows, series, slices, type, language, monetary, activity, monthly = false, dashboardPalette = false }) {
     const [active, setActive] = useState(null);
@@ -12,11 +13,7 @@ export default function DashboardChart({ rows, series, slices, type, language, m
     const date = new Intl.DateTimeFormat(rtl ? 'ar-JO' : 'en-GB', { month: 'short', timeZone: 'UTC', ...(monthly ? { year: 'numeric' } : { day: 'numeric' }) });
     const day = value => date.format(new Date(value + 'T12:00:00Z'));
     const values = rows.flatMap(row => series.map(item => row[item.key])).filter(value => value != null);
-    const high = Math.max(0, ...values), low = Math.min(0, ...values);
-    const rawStep = (high - low) / 4 || 1;
-    const magnitude = 10 ** Math.floor(Math.log10(rawStep));
-    const step = (monetary ? magnitude : Math.max(1, magnitude)) * ([1, 2, 5, 10].find(value => value * magnitude >= rawStep) || 1);
-    const min = Math.floor(low / step) * step, max = Math.max(min + step, Math.ceil(high / step) * step);
+    const { min, max, step } = chartScale(values, monetary);
     const y = value => 100 - (value - min) * 100 / (max - min);
     const reversePlot = rtl && !styledBars;
     const x = index => (reversePlot ? 100 : 0) + (reversePlot ? -1 : 1) * (index + .5) * 100 / Math.max(1, rows.length);
@@ -123,7 +120,7 @@ export default function DashboardChart({ rows, series, slices, type, language, m
                             });
                         })}
                     </svg>
-                    {Array.from({ length: 5 }, (_, index) => <span key={index} className="overview-y-label" style={{ top: index * 25 + '%' }}>{number.format(max - index * (max - min) / 4)}</span>)}
+                    {Array.from({ length: 5 }, (_, index) => <span key={index} className="overview-y-label" style={{ top: index * 25 + '%' }}>{number.format(min + (4 - index) * step)}</span>)}
                     {rows.map((row, index) => {
                         const values = series.map(item => `${item.label} ${row[item.key] == null ? '—' : number.format(row[item.key])}`);
                         return <div key={row.date}>
