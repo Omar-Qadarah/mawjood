@@ -102,6 +102,7 @@ button.reference-tour-pharmacy:focus-visible { outline: 2px solid var(--referenc
 .reference-landing-heading p,.reference-pickup-guide > div > p { color: var(--reference-muted); margin-block-start: 8px; }
 .reference-landing-action { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 14px; border: 1px solid var(--reference-edge); border-radius: 999px; color: var(--reference-text); background: var(--reference-page); text-decoration: none; }
 .reference-landing-action:hover { background: var(--reference-accent); }
+.city-all { display: none; }
 .reference-city-pages { display: flex; align-items: center; justify-content: end; gap: 12px; margin-block-end: 12px; color: var(--reference-muted); }
 .reference-city-pages button { font: inherit; cursor: pointer; }
 .reference-city-pages button:disabled { opacity: .45; cursor: default; }
@@ -138,15 +139,28 @@ button.reference-tour-pharmacy:focus-visible { outline: 2px solid var(--referenc
     .reference-pack-shelf { grid-auto-columns: min(82%, 266px); }
 }
 @media (max-width: 730px) {
-    .reference-landing-examples .reference-landing-heading {
+    .reference-landing-cards .reference-landing-heading {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
         gap: 6px 12px;
     }
-    .reference-landing-examples .reference-landing-heading > div:first-child { display: contents; }
+    .reference-landing-cards .reference-landing-heading > div:first-child { display: contents; }
     .reference-landing-examples h2 { font-size: clamp(22px, 6.8vw, 28px); }
-    .reference-landing-examples .reference-landing-heading p { grid-column: 1 / -1; margin: 0; }
+    .reference-landing-cards .reference-landing-heading p { grid-column: 1 / -1; margin: 0; }
+    .reference-landing-cards { padding-block: 24px; }
+    .reference-landing-cards .reference-landing-heading { margin-block-end: 16px; }
+    #home-city-title { font-size: clamp(19px, 5.6vw, 26px); line-height: 1.3; }
+    .reference-landing-heading > .reference-landing-action {
+        grid-area: 1 / 2;
+        padding-inline: 12px;
+        font-weight: 600;
+        color: var(--reference-green);
+        background: var(--reference-accent);
+        border-color: transparent;
+    }
+    .city-find { display: none; }
+    .city-all { display: inline; }
     .reference-shelf-actions { grid-area: 1 / 2; }
     .reference-shelf-actions a { font-size: 14px; padding-inline: 10px; }
     .reference-shelf-actions button { display: none; }

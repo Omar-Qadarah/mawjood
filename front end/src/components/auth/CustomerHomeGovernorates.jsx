@@ -39,7 +39,7 @@ export default function CustomerHomeGovernorates({ language, governorates, activ
         <div className="reference-landing-heading"><div><h2 id="home-city-title">{hasRatings
             ? t('الصيدليات الأعلى تقييمًا', 'Top-rated pharmacies') : t('صيدليات المحافظات', 'Pharmacies by governorate')}</h2>
             <p>{t('صيدلية من كل محافظة. تُقدّم الصيدلية الأعلى تقييمًا عند توفّر تقييمات.', 'One pharmacy per governorate. The highest-rated pharmacy is shown when ratings are available.')}</p>
-        </div><a className="reference-landing-action" href={'/pharmacy-directory?lang=' + language}>{t('البحث عن صيدلية', 'Find a pharmacy')}</a></div>
+        </div><a className="reference-landing-action" href={'/pharmacy-directory?lang=' + language}><span className="city-find">{t('البحث عن صيدلية', 'Find a pharmacy')}</span><span className="city-all">{t('عرض الكل', 'View all')}</span></a></div>
         {governorates.length > cardsPerPage && !compact && <div className="reference-city-pages">
             <button type="button" className="reference-landing-action" disabled={page === 0}
                 onClick={() => setPage(page - 1)}>{t('السابق', 'Previous')}</button>
