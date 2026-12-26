@@ -34,10 +34,17 @@ Already configured? Start MySQL or MariaDB, open PowerShell at the repository ro
 | --- | --- | --- |
 | Laravel with the local payment integration when enabled | `php backend/artisan serve --host=127.0.0.1 --port=8000` | [Port 8000](http://127.0.0.1:8000) |
 | Laravel without automatic Stripe forwarding or reservation jobs | `php backend/artisan serve --without-payments` | [Port 8000](http://127.0.0.1:8000) |
+| Shared laptop and phone demo with OPcache, Stripe test payments and private Tailscale | `npm run demo` | Use the printed HTTPS link on both devices |
 | PHP with CLI OPcache | `composer --working-dir=backend run serve:fast` | [Port 8000](http://127.0.0.1:8000) |
 | Dedicated Apache on Windows with XAMPP installed at `C:\xampp` | `.\backend\local\Start-Mawjood.cmd` | [Port 8012](http://127.0.0.1:8012) |
 
-The Apache launcher starts its own loopback server and uses a separate session cookie. The OPcache and Apache commands do not start Stripe forwarding. Use **Ctrl+C** in the server terminal to stop it.
+The Apache launcher starts its own loopback server and uses a separate session cookie. The standalone `serve:fast` and Apache commands do not start Stripe forwarding. Use **Ctrl+C** in the server terminal to stop it.
+
+Run `npm run demo` from the repository root. It builds the frontend, ignores the Vite hot file and starts a dedicated local server on 127.0.0.1:8010. Connect both devices to the same tailnet with HTTPS and MagicDNS enabled. Open the **same printed URL** (port 8443) on both devices, including for Stripe returns. This command does not enable public Funnel access. Stop with Ctrl+C. Restart after code changes.
+
+The demo uses the existing database configured in `backend/.env`. Changes persist and reservation expiry, pickup reminders and refunds run every minute. Use a dedicated demo database for rehearsals. Pages without live updates require a refresh. Keep only one Stripe listener and reservation worker running for this account. The regular Vite development server can stay open.
+
+Requires PHP OPcache, a running local database, Tailscale CLI, Stripe CLI, uncached local Laravel configuration and the Stripe test configuration below. Any active customer can use sandbox checkout on their own eligible confirmed reservation, regardless of email domain. Use test cards only.
 
 **Editing React or CSS?** Keep Laravel running on port 8000 and run `npm run dev` in a second terminal at the repository root. Browse the Laravel URL. Vite serves the assets. For a local demo or phone test, stop Vite and run `npm run build` from the root. This writes the compiled assets to `backend/public/build`.
 
@@ -138,7 +145,7 @@ On Windows, `.\push-worker.ps1` from `backend/` also starts this worker. The sch
 - **Prescription scanning** works with Gemini or a local Ollama model. Set `GEMINI_API_KEY` for Gemini or `OLLAMA_PRESCRIPTION_MODEL` for Ollama. Customers can review and correct the results before searching.
 - **Google sign-in** uses `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `backend/.env`. Register the exact origin followed by `/auth/google/callback` for each installation.
 
-For automatic Stripe forwarding, use the Laravel server on port 8000. With the sandbox active and the listener ready, this command also checks expired reservations and refunds every minute.
+Automatic Stripe forwarding works with either `npm run demo` or the ordinary Laravel server on port 8000. With the sandbox active and the listener ready, this command also checks expired reservations and refunds every minute.
 
 ## Local directory images
 
