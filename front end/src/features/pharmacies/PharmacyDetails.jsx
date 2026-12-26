@@ -50,13 +50,21 @@ export default function PharmacyDetails({ language, details, companies, onEdit, 
 
     async function submitSuggestion(event) {
         event.preventDefault();
-        if (busy || !suggestion?.name.trim()) return;
+        if (busy) return;
+        if (!suggestion?.name.trim()) {
+            setError(t('أدخل اسم شركة التأمين.', 'Enter the insurance company name.'));
+            return;
+        }
         setBusy(true);
         setError('');
         try {
             await onSuggest(suggestion.name.trim(), suggestion.reviewId);
             setSuggestion(null);
-        } catch {
+        } catch (exception) {
+            if (exception.status !== 409 && exception.status !== 422) {
+                setError(t('تعذّر التأكد من إرسال الاقتراح. حدّث الطلبات قبل المحاولة مجددًا.', 'Could not confirm submission. Refresh requests before trying again.'));
+                return;
+            }
             setError(t('تعذّر إرسال الاقتراح. تحقّق مما إذا كانت الشركة مدرجة بالفعل أو قيد المراجعة.', 'Could not send the suggestion. Check whether the company already exists or is under review.'));
         } finally { setBusy(false); }
     }
@@ -82,13 +90,13 @@ export default function PharmacyDetails({ language, details, companies, onEdit, 
         {summary(registration && proposed ? { ...site, ...proposed } : site)}
         <div className="managed-request">
             <div className="managed-pharmacy-intro managed-insurance-heading"><h3>{t('طلبات إضافة شركات تأمين','Insurance company requests')}</h3>
-                <button type="button" className="today-outline" aria-expanded={suggestion !== null} onClick={() => { setError(''); setSuggestion(suggestion ? null : { name:'' }); }}>
+                <button type="button" className="today-outline" disabled={busy} aria-expanded={suggestion !== null} onClick={() => { setError(''); setSuggestion(suggestion ? null : { name:'' }); }}>
                     {t('طلب إضافة شركة تأمين','Suggest an insurer')}</button></div>
             {suggestions.length ? <ul className="managed-insurer-list">{suggestions.map(item => <li key={item.id}>
                 <div className="managed-insurer-request-heading">
                     <strong>{item.proposed_data.name}</strong>
                     <span className="managed-status owner-portal-badge" data-status={item.status}>{(pharmacyStatus[item.status] || pharmacyStatus.pending)[i]}</span>
-                    {item.can_resubmit && <button type="button" className="today-outline" onClick={() => setSuggestion({ name:item.proposed_data.name, reviewId:item.id })}>
+                    {item.can_resubmit && <button type="button" className="today-outline" disabled={busy} onClick={() => { setError(''); setSuggestion({ name:item.proposed_data.name, reviewId:item.id }); }}>
                         {t('تعديل وإعادة الإرسال','Edit and resubmit')}</button>}
                 </div>
                 {item.rejection_reason && <div className="managed-rejection-reason" data-feedback="danger">
@@ -97,7 +105,7 @@ export default function PharmacyDetails({ language, details, companies, onEdit, 
                 </div>}
             </li>)}</ul> : !suggestion && <p>{t('لا توجد طلبات إضافة.', 'No suggestions submitted.')}</p>}
             {suggestion && <form className="managed-insurance-suggestion" onSubmit={submitSuggestion}>
-                <label>{t('اسم الشركة','Company name')}<input required maxLength={120} value={suggestion.name} onChange={event => setSuggestion({ ...suggestion, name:event.target.value })} /></label>
+                <label>{t('اسم الشركة','Company name')}<input disabled={busy} required maxLength={120} value={suggestion.name} onChange={event => { setError(''); setSuggestion({ ...suggestion, name:event.target.value }); }} /></label>
                 <button type="submit" className="today-primary" aria-busy={busy} disabled={busy}>{t('إرسال للموافقة','Submit for approval')}</button>
                 {error && <Toast error>{error}</Toast>}
             </form>}
