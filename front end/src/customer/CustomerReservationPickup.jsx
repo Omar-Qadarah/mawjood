@@ -16,7 +16,8 @@ export default function CustomerReservationPickup({ reservation, expired }) {
     const chooseCash = active && reservation.pickup_code_state === 'choose';
     const waiting = active && reservation.pickup_code_state === 'awaiting_payment';
     const refundBlocked = active && reservation.pickup_code_state === 'refund_blocked';
-    const showCode = active && !chooseCash && !waiting && !refundBlocked;
+    const locked = active && reservation.pickup_code_state === 'locked';
+    const showCode = active && !locked && !chooseCash && !waiting && !refundBlocked;
 
     useEffect(() => {
         if (!showCode) return;
@@ -41,6 +42,7 @@ export default function CustomerReservationPickup({ reservation, expired }) {
         : status === 'pending' || !pickupDeadline ? t('مهلة رد الصيدلية', 'Pharmacy response deadline') : t('مهلة الاستلام', 'Pickup deadline');
 
     return <section className="customer-booking-pickup" data-columns={active && !chooseCash ? 'two' : undefined}>
+        {locked && <p role="status">{t('تم قفل رمز الاستلام بعد خمس محاولات غير صحيحة. تواصل مع الصيدلية.', 'Pickup code locked after five incorrect attempts. Contact the pharmacy.')}</p>}
         {refundBlocked && <p>{t('الاستلام متوقف بسبب استرداد دفعة البطاقة.', 'Pickup is blocked because of a card refund.')}</p>}
         {waiting && <div><h2>{t('رمز الاستلام', 'Pickup code')}</h2>
             <p>{t('يظهر الرمز بعد تأكيد الدفع بالبطاقة.', 'The code appears after card payment is confirmed.')}</p>

@@ -15,6 +15,9 @@ function PharmacyPickupCode({ reservation }) {
     const [error, setError] = useState('');
     const chooseCash = reservation.pickup_code_state === 'choose';
 
+    if (reservation.pickup_code_state === 'locked') {
+        return <p role="status">{arabic ? 'تم قفل رمز الاستلام بعد خمس محاولات غير صحيحة. تواصل مع الصيدلية.' : 'Pickup code locked after five incorrect attempts. Contact the pharmacy.'}</p>;
+    }
     if (reservation.pickup_code_state === 'refund_blocked') {
         return <p>{arabic ? 'الاستلام متوقف بسبب استرداد دفعة البطاقة.' : 'Pickup is blocked because of a card refund.'}</p>;
     }

@@ -15,6 +15,7 @@ function Progress({ booking, status }) {
     if (booking.paid_at) steps.push([t('تم الدفع', 'Card paid'), booking.paid_at]);
     if (status === 'confirmed') {
         steps.push([booking.pickup_code_state === 'refund_blocked' ? t('الاستلام متوقف بسبب الاسترداد', 'Pickup blocked by refund')
+            : booking.pickup_code_state === 'locked' ? t('رمز الاستلام مقفل', 'Pickup code locked')
             : booking.pickup_code_state === 'available' ? t('جاهز للاستلام', 'Ready for pickup')
             : t('بانتظار الدفع أو اختيار النقد', 'Payment choice pending'), null, 'current']);
         steps.push([t('الاستلام', 'Pickup'), null, 'future']);
