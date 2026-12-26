@@ -39,10 +39,6 @@
         }
     },
     "scripts": {
-        "serve:demo": [
-            "Composer\\Config::disableProcessTimeout",
-            "@php artisan serve --demo --no-reload --host=127.0.0.1 --port=8010"
-        ],
         "serve:fast": [
             "Composer\\Config::disableProcessTimeout",
             "cd public && php -d zend_extension=opcache -d opcache.enable_cli=1 -d opcache.validate_timestamps=1 -d opcache.revalidate_freq=0 -S 127.0.0.1:8000 ../server.php"
