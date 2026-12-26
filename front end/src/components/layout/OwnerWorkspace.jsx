@@ -1,6 +1,5 @@
 import { pageSizePreference } from '../pageSizePreference.js';
 import ManagementSearchInput from '../fields/ManagementSearchInput';
-import { lastStockItem } from '../../features/inventory/stockInput.js';
 import IncomingReservations from '../../features/reservations/IncomingReservations.jsx';
 import Toast from '../Toast.jsx';
 import wipeTheme from '../../themeWipe.js';
@@ -213,7 +212,7 @@ export default function OwnerWorkspace({
     useEffect(() => {
         const anchor = returnMedicine && movementReturn.current?.id === returnMedicine ? movementReturn.current : null;
         const item = returnMedicine && stock.items.find(entry => entry.id === returnMedicine && inActivePharmacy(entry));
-        const nextSelection = live ? returnMedicine || (inventory ? lastStockItem() : null) : item?.id;
+        const nextSelection = live ? returnMedicine : item?.id;
         const target = screen === 'today' ? dashboardTarget.current : null;
         dashboardTarget.current = null;
         if (screen !== 'dashboard') setDashboardShortcut(null);
@@ -278,7 +277,7 @@ export default function OwnerWorkspace({
         onNavigate?.('stock-history', { medicineId: item.id, expanded });
     }
 
-    const { openStockEditor, saveStock } = useStockEditor({ live, inventory, stockEdit, selected, detail, medicineId, activePharmacy, setStockEdit,
+    const { openStockEditor, saveStock } = useStockEditor({ live, stockEdit, activePharmacy, setStockEdit,
         setStockNotice, t, refresh, stock, stockStorage, setStock, onCreated: id => {
             setStockFilters(blankStockFilters);
             updateList({ ...blankList, size: state.size });

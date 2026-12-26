@@ -1,23 +1,8 @@
-import { resumeStock, lastStockItem } from '../../features/inventory/stockInput.js';
-import { useEffect, useRef } from 'react';
+import { resumeStock } from '../../features/inventory/stockInput.js';
 import { saveInventory } from '../../api/ownerApi.js';
 
-export default function useStockEditor({ live, inventory, stockEdit, selected, detail, medicineId, activePharmacy, setStockEdit,
+export default function useStockEditor({ live, stockEdit, activePharmacy, setStockEdit,
     setStockNotice, t, refresh, stock, stockStorage, setStock, onCreated }) {
-    const resumed = useRef(null);
-    useEffect(() => {
-        if (!live || !inventory) {
-            resumed.current = null;
-            return;
-        }
-        if (stockEdit || (selected && detail?.id !== selected) || (!selected && (medicineId || lastStockItem()))) return;
-        const target = [activePharmacy, selected].join(':');
-        if (resumed.current === target) return;
-        resumed.current = target;
-        const saved = resumeStock(detail, activePharmacy);
-        if (saved) setStockEdit(saved);
-    }, [inventory, live, activePharmacy, selected, detail, stockEdit, medicineId]);
-
     function openStockEditor(kind, item, batch) {
         setStockNotice('');
         const saved = live && resumeStock(item, activePharmacy);

@@ -1,15 +1,6 @@
 import { queueDraft } from '../../services/draftSync.js';
 import { laravelSettings } from '../../services/laravel.js';
 
-const lastItem = 'mawjood.last-stock-input.' + laravelSettings.accountId;
-
-export function lastStockItem() {
-    try {
-        const id = Number(localStorage.getItem(lastItem));
-        return Number.isSafeInteger(id) && id > 0 ? id : null;
-    } catch { return null; }
-}
-
 function key(item) {
     return 'mawjood.stock-input.' + laravelSettings.accountId + '.' +
         (item ? item.pharmacyId + '.' + item.id : 'create');
@@ -41,13 +32,10 @@ export function storeStock(edit, values) {
     if (!values) {
         localStorage.removeItem(key(item));
         queueDraft(slot);
-        if (lastStockItem() === item?.id) localStorage.removeItem(lastItem);
         return;
     }
     localStorage.setItem(key(item), JSON.stringify({
         kind, batchId: batch?.id, snapshot: snapshot(item, batch), ...values,
     }));
     queueDraft(slot);
-    if (item) localStorage.setItem(lastItem, String(item.id));
-    else localStorage.removeItem(lastItem);
 }

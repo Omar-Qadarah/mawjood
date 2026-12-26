@@ -1,5 +1,5 @@
 // The server snapshot travels with the signed-in document. Never replay a business action.
-let account, prefix, cart, stock, pointer;
+let account, prefix, cart, stock;
 const timers = new Map();
 const busy = new Set();
 const versions = new Map();
@@ -53,8 +53,6 @@ function restore(slot, value) {
         save(key, Object.keys(entries).length ? entries : null);
     } else {
         save(stock + slot.slice(6), value);
-        if (value) save(pointer, listing ? Number(listing) : null);
-        else if (String(read(pointer)) === listing) save(pointer, null);
     }
 }
 
@@ -141,7 +139,6 @@ export function startDraftSync(page, rows) {
     prefix = 'mawjood.sync.' + account + '.';
     stock = 'mawjood.stock-input.' + account + '.';
     cart = 'mawjood.reservation-drafts.' + account;
-    pointer = 'mawjood.last-stock-input.' + account;
     try {
         const customer = page.role === 'customer';
         const known = new Set();
@@ -154,7 +151,6 @@ export function startDraftSync(page, rows) {
             }
         }
         const remote = new Map(rows.map(row => [row.slot, row]));
-        // Process server rows last, oldest first, to restore the last edited stock item.
         const slots = [...[...known].filter(slot => !remote.has(slot)), ...remote.keys()];
         for (const slot of slots) {
             if (!valid.test(slot) || customer !== slot.startsWith('booking.')) continue;
