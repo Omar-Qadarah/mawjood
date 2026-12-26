@@ -109,6 +109,21 @@ class AdminMedicineWriteTest extends TestCase
         $this->assertDatabaseCount('medicine_ingredients', 0);
     }
 
+    public function test_an_outdated_editor_cannot_overwrite_a_new_composition(): void
+    {
+        $this->actingAs($this->admin(), 'web');
+        $ingredient = $this->postJson(self::INGREDIENTS, ['name_en' => 'Alpha'])->assertCreated()->json('data.id');
+        $package = $this->postJson(self::MEDICINES, $this->package() + [
+            'ingredients' => [$this->ingredientComponent($ingredient, '10')],
+        ])->assertCreated()->json('data');
+        $path = self::MEDICINES.'/'.$package['id'];
+        $version = ['catalog_revision' => $package['catalog_revision']];
+        $this->patchJson($path, $version + ['ingredients' => [$this->ingredientComponent($ingredient, '20')]])->assertOk();
+        $this->patchJson($path, $version + ['name_en' => 'Stale edit'])->assertConflict();
+        $this->getJson($path)->assertOk()->assertJsonPath('data.name_en', $package['name_en'])
+            ->assertJsonPath('data.ingredients.0.strength_value', '20.0000');
+    }
+
     public function test_stocked_medicine_and_its_composition_are_preserved_on_delete(): void
     {
         $this->actingAs($this->admin(), 'web');

@@ -17,6 +17,7 @@ class SaveMedicineRequest extends FormRequest
         $required = $this->isMethod('PATCH') ? ['sometimes', 'required'] : ['required'];
 
         return [
+            'catalog_revision' => ['sometimes', 'string', 'size:64'],
             'name_en' => [...$required, 'string', 'max:200', LocalizedName::CATALOG_ENGLISH],
             'name_ar' => ['nullable', 'string', 'max:200', LocalizedName::CATALOG_ARABIC],
             'generic_name_en' => [...$required, 'string', 'max:200', LocalizedName::CATALOG_ENGLISH],

@@ -53,7 +53,8 @@ export default function AdminMedicineEditor({ language, item, onClose, onSaved }
         requestInFlight.current = true;
         setSaving(true);
         try {
-            const body = medicinePayload(fields, ingredients, photo, Boolean(item));
+            const values = item?.catalog_revision ? { ...fields, catalog_revision: item.catalog_revision } : fields;
+            const body = medicinePayload(values, ingredients, photo, Boolean(item));
             const result = await request('/admin/medicines' + (item ? '/' + item.id : ''), {
                 method: item && !(body instanceof FormData) ? 'PATCH' : 'POST', body,
             });
@@ -61,7 +62,9 @@ export default function AdminMedicineEditor({ language, item, onClose, onSaved }
         } catch (failure) {
             const validation = failure.validationErrors ?? {};
             setErrors(validation);
-            setError(failure.status === 422
+            setError(failure.status === 409
+                ? t('عدّل شخص آخر بيانات الدواء. حدّث الصفحة وراجع التغييرات قبل الحفظ.', 'This medicine has changed. Reload the page and review the latest details before saving.')
+                : failure.status === 422
                 ? t('راجع الحقول المحدّدة ثم أعد الحفظ.', failure.message)
                 : t('تعذّر حفظ الدواء. حاول مرة أخرى.', 'Could not save the medicine. Try again.'));
             const firstField = Object.keys(validation)[0];

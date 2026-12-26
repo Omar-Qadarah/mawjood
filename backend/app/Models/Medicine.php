@@ -115,6 +115,18 @@ class Medicine extends Model
         return preg_replace(['/\s+per\s+/u', '/\s+/u'], ['/', ''], $strength);
     }
 
+    public function catalogRevision(): string
+    {
+        $components = $this->ingredients->sortBy('id')->map(fn (MedicineIngredient $row) => $row->only([
+            'active_ingredient_id', 'strength_value', 'strength_unit', 'per_value', 'per_unit',
+        ]))->values();
+
+        return hash('sha256', json_encode([
+            $this->only([...$this->getFillable(), 'package_photo_path', 'package_photo_removed']),
+            $components,
+        ], JSON_THROW_ON_ERROR));
+    }
+
     public function ingredients(): HasMany
     {
         return $this->hasMany(MedicineIngredient::class);

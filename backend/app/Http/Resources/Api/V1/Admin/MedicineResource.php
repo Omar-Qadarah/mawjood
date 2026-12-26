@@ -34,6 +34,10 @@ class MedicineResource extends JsonResource
             'pack_size' => $this->pack_size,
             'pack_unit' => $this->pack_unit,
             'catalog_status' => $this->catalog_status,
+            'catalog_revision' => $this->when(
+                $request->routeIs('api.v1.admin.medicines.show', 'api.v1.admin.medicines.store', 'api.v1.admin.medicines.update'),
+                fn () => $this->resource->catalogRevision(),
+            ),
             'package_photo_url' => $this->when(
                 $request->routeIs('api.v1.admin.medicines.show', 'api.v1.admin.medicines.store', 'api.v1.admin.medicines.update'),
                 fn () => $this->packagePhotoUrl(),

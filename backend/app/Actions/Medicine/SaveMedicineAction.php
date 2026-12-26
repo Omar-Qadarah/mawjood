@@ -28,7 +28,11 @@ class SaveMedicineAction
             [$saved, $oldPath] = DB::transaction(function () use ($medicine, $data, $newPath, $removed, $actor): array {
                 if ($medicine->exists) {
                     $medicine = Medicine::query()->lockForUpdate()->findOrFail($medicine->getKey());
+                    if (isset($data['catalog_revision'])) {
+                        abort_if($medicine->catalogRevision() !== $data['catalog_revision'], 409, 'The medicine has changed. Reload it before saving.');
+                    }
                 }
+                unset($data['catalog_revision']);
 
                 $previous = $medicine->exists ? AuditActivity::snapshot($medicine) : null;
                 $oldPath = $medicine->package_photo_path;
