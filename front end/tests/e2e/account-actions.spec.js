@@ -40,6 +40,29 @@ for (const mobile of [true, false]) {
     test.describe(mobile ? 'phone' : 'desktop', () => {
         test.use({ isMobile: mobile, hasTouch: mobile, viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 } });
 
+        test('customer rejects broken photos and can discard a replacement without uploading', async ({ page, baseURL }) => {
+            await page.route('**/*', route => route.request().url().startsWith(baseURL + '/') ? route.continue() : route.abort());
+            await signIn(page, 'customer', initial);
+            const uploads = [];
+            page.on('request', request => {
+                if (request.url().endsWith('/customer/profile/avatar')) uploads.push(request.method());
+            });
+            const picker = page.locator('.customer-profile-photo input[type=file]');
+            const draft = page.locator('.customer-profile-photo-draft');
+            const select = buffer => picker.setInputFiles({ name: 'preview.png', mimeType: 'image/png', buffer });
+            await select(Buffer.from('broken'));
+            await expect(page.getByRole('alert').last()).toContainText('JPG');
+            await expect(draft).toHaveCount(0);
+
+            await select(await page.screenshot({ clip: { x: 0, y: 0, width: 120, height: 120 } }));
+            await expect(draft.locator('.primary')).toBeEnabled();
+            const cancel = draft.locator('.secondary');
+            if (mobile) await cancel.tap();
+            else await cancel.click();
+            await expect(draft).toHaveCount(0);
+            expect(uploads).toEqual([]);
+        });
+
         for (const role of ['customer', 'owner', 'admin']) {
             test(role + ' password errors, retry and session renewal', async ({ page, baseURL }) => {
                 test.setTimeout(150000);
