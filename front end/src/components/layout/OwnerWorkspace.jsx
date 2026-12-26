@@ -1,17 +1,14 @@
 import ManagementSearchInput from '../fields/ManagementSearchInput';
-import ManagementFilters from '../fields/ManagementFilters';
-import { resumeStock, lastStockItem } from '../../features/inventory/stockInput.js';
+import { lastStockItem } from '../../features/inventory/stockInput.js';
 import IncomingReservations from '../../features/reservations/IncomingReservations.jsx';
 import Toast from '../Toast.jsx';
 import wipeTheme from '../../themeWipe.js';
 import Skeleton from '../Skeleton.jsx';
 import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
 import '../../styles/owner.css';
-import { getSession } from '../../services/auth.js';
-
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import usePortalPreferences from '../../hooks/usePortalPreferences.js';
-import { ammanDate, decideReservation, saveInventory, useOwnedPharmacies, useOwnerRecords, useOwnerDetail } from '../../api/ownerApi.js';
+import { ammanDate, useOwnedPharmacies, useOwnerRecords, useOwnerDetail } from '../../api/ownerApi.js';
 import OwnerLayout from './OwnerLayout.jsx';
 import OwnerAgenda from '../../features/reservations/OwnerAgenda.jsx';
 import SchedulePeriod from '../../features/reservations/SchedulePeriod.jsx';
@@ -20,17 +17,21 @@ import { sampleReservations, samplePharmacies } from '../../data/ownerScheduleSa
 import InventoryRow from '../../features/inventory/InventoryRow.jsx';
 import { medicineFor, matchesStockFilters, stockQuery } from '../../features/inventory/inventoryFilters.js';
 import OwnerReservationRow from '../../features/reservations/OwnerReservationRow.jsx';
-import PaymentFilter from '../../features/reservations/PaymentFilter.jsx';
 import { matchesReservationQuery, matchesFilters, stockIssue, totalPacks } from '../../features/reservations/ownerReservationFilters.js';
 import OwnerPharmaciesLoadBoundary from '../../features/pharmacies/OwnerPharmaciesLoadBoundary.jsx';
-
 import TodayScrollShadows from './OwnerScrollShadows.jsx';
-
 import { normalizeTableText as normalize, sortRows } from '../table/tableValues.js';
 import OwnerTable, { ownerTableDefaults } from '../table/OwnerTable.jsx';
-
-import { initialInventory, inventoryStatuses, stockFacts } from '../../data/ownerInventoryData.js';
+import { initialInventory } from '../../data/ownerInventoryData.js';
 import { archivePharmacies, archiveReservations, governorates, reservationStatuses } from '../../data/ownerReservationData.js';
+import OwnerInventoryFilters from './OwnerInventoryFilters.jsx';
+import OwnerReservationFilters from './OwnerReservationFilters.jsx';
+import OwnerScheduleTabs from './OwnerScheduleTabs.jsx';
+import useStockRows from './useStockRows.js';
+import ownerColumns from './ownerColumns.js';
+import useReservationDecisions from './useReservationDecisions.js';
+import useOwnerAccount from './useOwnerAccount.js';
+import useStockEditor from './useStockEditor.js';
 
 const OwnerProfile = lazy(() => import('../../features/profile/OwnerProfile.jsx'));
 const OwnerPharmacies = lazy(() => import('../../features/pharmacies/OwnerPharmacies.jsx'));
@@ -105,7 +106,6 @@ export default function OwnerWorkspace({
     const [mobileOpen, setMobileOpen] = useState(false);
     const [revision, refresh] = useState(0);
     const [detailRevision, refreshDetail] = useState(0);
-    const decisionPending = useRef(false);
     const [apiActionError, setApiActionError] = useState('');
     const showGlassFeedback = useGlassFeedback();
     const rows = useRef(null), detailPanel = useRef(null), rowAnchor = useRef(null), agenda = useRef(null);
@@ -171,19 +171,8 @@ export default function OwnerWorkspace({
         payment: item => (selection.data?.id === item.id ? selection.data.paymentStatus : item.paymentStatus) || '',
         quantity: totalPacks, deadline: item => tab === 'pending' ? item.minutes : item.pickupMinutes,
     };
-    const scopedStock = useMemo(() => inventory || movements
-        ? live ? records.data || [] : stock.items.filter(inActivePharmacy) : [],
-    [inventory, movements, live, records.data, stock.items, activePharmacy]);
-    const names = useMemo(() => new Map(pharmacyOptions.map(site => [String(site.id), site.name[language]])), [pharmacyOptions, language]);
-    const pharmacyName = id => names.get(String(id)) || '';
-    const visibleStock = useMemo(() => paged ? scopedStock : inventory
-        ? scopedStock.filter(item => matchesStockFilters(item, stockFilters) && stockQuery(item, query)) : [],
-    [paged, inventory, scopedStock, stockFilters, query]);
-    const stockSort = {
-        medicine: item => medicineFor(item).name[language] + ' ' + medicineFor(item).pack[language],
-        pharmacy: item => pharmacyName(item.pharmacyId),
-        available: item => stockFacts(item).available,
-    };
+    const { visibleStock, stockSort, names, scopedStock, pharmacyName } = useStockRows({ inventory, movements, live, records, stock, inActivePharmacy, activePharmacy,
+        pharmacyOptions, language, paged, stockFilters, query });
     const entries = inventory ? visibleStock : filtered;
     const sorted = useMemo(() => paged ? entries : !state.order && screen === 'today'
         ? [...entries].sort((a, b) => sortKeys.deadline(a) - sortKeys.deadline(b))
@@ -207,33 +196,9 @@ export default function OwnerWorkspace({
             setList(previous => ({ ...previous, [listKey]: { ...previous[listKey], page: records.pages } }));
         }
     }, [records.pages, state.page, listKey, paged, priorityList, priorityPage]);
-    const columns = inventory ? [
-        ['medicine', t('الدواء', 'Medicine')],
-        ['pharmacy', t('الصيدلية', 'Pharmacy')],
-        ['available', t('المتاح', 'Available')],
-    ] : [
-        archive ? ['reservation', t('رقم الحجز', 'Reservation number')] : ['package', t('الحجز والعبوة', 'Reservation')],
-        ...(archive ? [
-            ['status', t('الحالة', 'Status')],
-            ['payment', t('الدفع', 'Payment')],
-            ['region', t('المحافظة', 'Governorate')],
-            ['total', t('الإجمالي', 'Total')],
-        ] : [
-            ['quantity', t('الكمية', 'Qty')],
-            ['deadline', tab === 'pending' ? t('المتبقّي للرد', 'Respond by') : t('مهلة الاستلام', 'Pickup by')],
-        ]),
-    ];
+    const columns = ownerColumns({ inventory, t, archive, tab });
 
-    useEffect(() => {
-        if (!live) return;
-        const controller = new AbortController();
-        getSession(controller.signal).then(({ data }) => {
-            if (!controller.signal.aborted) setAccount({ user: data });
-        }).catch(() => {
-            if (!controller.signal.aborted) setAccount({ error: true });
-        });
-        return () => controller.abort();
-    }, [live, accountRevision]);
+    useOwnerAccount({ live, setAccount, accountRevision });
 
     const returnMedicine = inventory ? medicineId : null;
     useEffect(() => {
@@ -304,72 +269,13 @@ export default function OwnerWorkspace({
         onNavigate?.('stock-history', { medicineId: item.id, expanded });
     }
 
-    const resumed = useRef(null);
-    useEffect(() => {
-        if (!live || !inventory) {
-            resumed.current = null;
-            return;
-        }
-        if (stockEdit || (selected && detail?.id !== selected) || (!selected && (medicineId || lastStockItem()))) return;
-        const target = [activePharmacy, selected].join(':');
-        if (resumed.current === target) return;
-        resumed.current = target;
-        const saved = resumeStock(detail, activePharmacy);
-        if (saved) setStockEdit(saved);
-    }, [inventory, live, activePharmacy, selected, detail, stockEdit, medicineId]);
-
-    function openStockEditor(kind, item, batch) {
-        setStockNotice('');
-        const saved = live && resumeStock(item, activePharmacy);
-        setStockEdit(saved?.kind === kind && saved.batch?.id === batch?.id ? saved : { kind, item, batch });
-    }
-
-    function finishStockEdit() {
-        const messages = {
-            create: t('تمت إضافة الدواء للمخزون.', 'Medicine added to inventory.'),
-            price: t('تم تحديث سعر العبوة.', 'Package price updated.'),
-            status: t('تم تحديث إتاحة الدواء للحجز.', 'Booking availability updated.'),
-            batch: stockEdit.batch ? t('تم تحديث الدفعة.', 'Batch updated.') : t('تمت إضافة الدفعة.', 'Batch added.'),
-            photo: t('تم حفظ صورة الدواء.', 'Medicine photo saved.'),
-            'delete-photo': t('تم حذف صورة الدواء.', 'Medicine photo deleted.'),
-        };
-        setStockNotice(messages[stockEdit.kind]);
-        setStockEdit(null);
-    }
-
-    async function saveStock(item, photo, requestKey) {
-        if (live) {
-            const id = await saveInventory({ kind: stockEdit.kind, item, previous: stockEdit.item, batch: stockEdit.batch, photo, requestKey });
-            finishStockEdit();
-            refresh(value => value + 1);
-            if (stockEdit.kind === 'create') {
-                setStockFilters(blankStockFilters);
-                updateList({ ...blankList, size: state.size });
-                select(id);
-            }
-            return true;
-        }
-        const previous = stock.items.some(row => row.id === item.id);
-        const photos = { ...stock.photos };
-        if (photo !== undefined) {
-            if (photo) photos[item.medicineId] = photo;
-            else delete photos[item.medicineId];
-        }
-        const next = { items: previous ? stock.items.map(row => row.id === item.id ? item : row) : [item, ...stock.items], photos };
-        try {
-            window.localStorage.setItem(stockStorage, JSON.stringify(next));
-        } catch {
-            return false;
-        }
-        setStock(next);
-        finishStockEdit();
-        if (!previous) {
+    const { openStockEditor, saveStock } = useStockEditor({ live, inventory, stockEdit, selected, detail, medicineId, activePharmacy, setStockEdit,
+        setStockNotice, t, refresh, stock, stockStorage, setStock, onCreated: id => {
             setStockFilters(blankStockFilters);
             updateList({ ...blankList, size: state.size });
-            select(item.id);
+            select(id);
         }
-        return true;
-    }
+    });
 
     function changePharmacy(id) {
         setPriorityPage(0);
@@ -444,59 +350,9 @@ export default function OwnerWorkspace({
         select(item.id);
     }
 
-    function updateReservation(changes) {
-        if (live) {
-            if (changes.documents) {
-                setSelectedDocuments(changes.documents);
-                setFeedback('reviewed');
-            }
-            return;
-        }
-        const update = previous => previous.map(item => {
-            if (item.id !== selected) return item;
-            const history = item.history && changes.state && item.state !== changes.state
-                ? [...item.history, { state: changes.state, at: Date.now() }] : item.history;
-            return { ...item, ...changes, history };
-        });
-        if (archive) {
-            setArchiveData(update);
-            setReservations(update);
-        } else {
-            setReservations(update);
-            setArchiveData(update);
-        }
-    }
-
-    async function decide(next, reason, pickupInput) {
-        if (live) {
-            if (decisionPending.current) return false;
-            decisionPending.current = true;
-            setApiActionError('');
-            try {
-                await decideReservation(selected, next, reason, pickupInput);
-                setFeedback(next);
-                refresh(value => value + 1);
-                return true;
-            } catch (error) {
-                if (next === 'completed' && (error.message === 'The pickup code is incorrect.' || error.message === 'The pickup code attempt limit has been reached.')) {
-                    reloadSelectedDetails();
-                }
-                const messages = {
-                    'The pickup code is incorrect.': 'رمز الاستلام غير صحيح.',
-                    'The pickup code attempt limit has been reached.': 'بلغت الحد الأقصى لمحاولات إدخال رمز الاستلام.',
-                    'The customer must request their pickup code first.': 'يجب أن يطلب العميل رمز الاستلام أولًا.',
-                };
-                const fallback = t('تعذّر تنفيذ الإجراء. تحقّق من حالة الحجز وحاول مرة أخرى.', 'Could not complete the action. Check the reservation status and try again.');
-                setApiActionError(language === 'ar' ? messages[error.message] || fallback : error.message || fallback);
-                return false;
-            } finally {
-                decisionPending.current = false;
-            }
-        }
-        const pickup = { ar: '٢:٣٠ ظهرًا', en: '2:30 PM' };
-        updateReservation(next === 'confirmed' ? { state: next, pickup, pickupMinutes: 870 } : { state: next, reason });
-        setFeedback(next);
-    }
+    const { decide, updateReservation } = useReservationDecisions({ live, setSelectedDocuments, setFeedback, selected, archive, setArchiveData,
+        setReservations, setApiActionError, refresh,
+        reloadSelectedDetails, t, language });
 
     function openDashboardToday(tab, id, region) {
         const name = governorates[region]?.en;
@@ -667,39 +523,15 @@ export default function OwnerWorkspace({
                                 <button type="button" onClick={() => setLanguage(t('en', 'ar'))} lang={t('en', 'ar')}>{t('English', 'العربية')}</button>
                             </div>
                         </div>
-                        {screen === 'today' && !weekly && <div className="owner-today-tabs" role="group" aria-label={t('عروض اليوم', 'Today views')}>
-                            {['confirmed', 'pending'].map(value => (
-                                <button type="button" key={value} dir="auto" aria-pressed={value === tab} onClick={() => switchTab(value)}>
-                                    {value === 'pending' ? t('تتطلب ردًا', 'Needs response') : t('استلامات اليوم', 'Today’s pickups')}
-                                    <span>{digits(scoped.filter(item => item.state === value && matchesTodayRegion(item)).length)}</span>
-                                </button>
-                            ))}
-                        </div>}
+                        {screen === 'today' && !weekly && <OwnerScheduleTabs {...{ t, tab, switchTab, digits, scoped, matchesTodayRegion }} />}
                         {!weekly && <div className="owner-today-search-row">
                             <div className="smart-medicine-query"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></svg>
                                 <ManagementSearchInput language={language} value={movements ? movementQuery : state.query} placeholder={searchLabel}
                                     aria-label={recordView ? searchLabel : t('ابحث برقم الحجز أو الدواء', 'Search by reservation number or medicine')} onChange={event => changeQuery(event.target.value)} />
                                 <SmartMedicineButton language={language} value={movements ? movementQuery : state.query} onResult={changeQuery} />
                             </div>
-                            {inventory && <>
-                                <button type="button" className="owner-today-primary owner-stock-add" onClick={() => openStockEditor('create')}
-                                    aria-label={t('إضافة دواء للمخزون', 'Add medicine to inventory')} title={t('إضافة دواء للمخزون', 'Add medicine to inventory')}>
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M5 12h14m-7-7v14" /></svg>
-                                </button>
-                                {(stockFilters.pharmacy || stockFilters.status) && <button type="button" className="stock-clear-inline" onClick={() => changeStockFilters(blankStockFilters)}>{t('إزالة عوامل التصفية', 'Clear filters')}</button>}
-                                <ManagementFilters owner language={language} className="owner-reservation-filters owner-stock-filters"
-                                    count={[stockFilters.pharmacy, stockFilters.status].filter(Boolean).length} onClear={() => changeStockFilters(blankStockFilters)}>
-                                    <label><span>{t('الصيدلية', 'Pharmacy')}</span><select value={stockFilters.pharmacy} onChange={event => changeStockFilters({ pharmacy: event.target.value })}>
-                                        <option value="">{t('كل الصيدليات', 'All pharmacies')}</option>
-                                        {pharmacyOptions.filter(pharmacy => !activePharmacy || String(pharmacy.id) === activePharmacy)
-                                            .map(pharmacy => <option key={pharmacy.id} value={pharmacy.id}>{pharmacy.name[language]}</option>)}
-                                    </select></label>
-                                    <label><span>{t('حالة المخزون', 'Stock status')}</span><select value={stockFilters.status} onChange={event => changeStockFilters({ status: event.target.value })}>
-                                        <option value="">{t('كل الحالات', 'All statuses')}</option>
-                                        {Object.entries(inventoryStatuses).map(([id, label]) => <option key={id} value={id}>{label[language]}</option>)}
-                                    </select></label>
-                                </ManagementFilters>
-                            </>}
+                            {inventory && <OwnerInventoryFilters {...{ openStockEditor, t, stockFilters, changeStockFilters, blankStockFilters, language,
+                                pharmacyOptions, activePharmacy }} />}
                             {archive && <>
                                 <Suspense fallback={null}><ReservationDateFilter language={language} from={filters.from} to={filters.to} onChange={changeFilters} openRequest={dateRequest} /></Suspense>
                                 {hasFilters && <button type="button" className="owner-reservation-clear" onClick={() => changeFilters(blankFilters)}>{t('إزالة عوامل التصفية', 'Clear filters')}</button>}
@@ -708,25 +540,7 @@ export default function OwnerWorkspace({
                                 setIssuesOnly(!issuesOnly); updateList({ page: 1 });
                                 if (!issuesOnly && current && !stockIssue(current)) select(null);
                             }}><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2 5h20" /><path d="M6 12h12" /><path d="M9 19h6" /></svg><span>{t('مشاكل المخزون', 'Stock issues')}</span></button>}
-                            {archive && <ManagementFilters owner language={language} className="owner-reservation-filters"
-                                count={[filters.pharmacy, filters.region, filters.payment, filters.status].filter(Boolean).length} onClear={() => changeFilters({ pharmacy: '', region: '', payment: '', status: '' })}>
-                                <label><span>{t('الصيدلية', 'Pharmacy')}</span><select value={filters.pharmacy} onChange={event => changeFilters({ pharmacy: event.target.value })}>
-                                    <option value="">{t('كل الصيدليات', 'All pharmacies')}</option>
-                                    {pharmacyOptions.filter(pharmacy => (!filters.region || pharmacy.region === filters.region) &&
-                                        (!activePharmacy || String(pharmacy.id) === activePharmacy)).map(pharmacy =>
-                                        <option key={pharmacy.id} value={pharmacy.id}>{pharmacy.name[language]}</option>)}
-                                </select></label>
-                                <label><span>{t('المحافظة', 'Governorate')}</span><select value={filters.region} onChange={event => changeFilters({ region: event.target.value })}>
-                                    <option value="">{t('كل المحافظات', 'All governorates')}</option>
-                                    {Object.entries(regionOptions).map(([id, name]) => <option key={id} value={id}>{name[language]}</option>)}
-                                </select></label>
-                                <label><span>{t('الدفع', 'Payment')}</span><PaymentFilter language={language} value={filters.payment} onChange={changeFilters} /></label>
-                                <label><span>{t('الحالة', 'Status')}</span><select value={filters.status} onChange={event => changeFilters({ status: event.target.value })}>
-                                    <option value="">{t('كل الحالات', 'All statuses')}</option>
-                                    {Object.entries(reservationStatuses).filter(([id]) => id !== 'pickupExpired').map(([id, name]) =>
-                                        <option key={id} value={id}>{name[language]}</option>)}
-                                </select></label>
-                            </ManagementFilters>}
+                            {archive && <OwnerReservationFilters {...{ language, filters, changeFilters, t, pharmacyOptions, activePharmacy, regionOptions }} />}
                             {movementItem && <div className="owner-movement-scope">
                                 <strong>{medicineFor(movementItem).name[language]} · {pharmacyName(movementItem.pharmacyId)}</strong>
                                 <button type="button" onClick={() => onNavigate?.('stock-history')}>{t('عرض كل الحركات', 'Show all movements')}</button>
