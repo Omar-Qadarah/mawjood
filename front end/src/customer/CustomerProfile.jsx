@@ -112,6 +112,16 @@ export default function CustomerProfile({ user, csrf, logout, address, addressEr
         setSelectedPhoto({ file, preview: URL.createObjectURL(file) });
     }
 
+    function handlePhotoError() {
+        if (!preview && !crop) {
+            setFailedImage(image);
+            return;
+        }
+        setSelectedPhoto(null);
+        setCrop(null);
+        setPhotoError(copy.invalid);
+    }
+
     async function savePhoto(event) {
         event.preventDefault();
         if ((!selectedPhoto && !crop) || saving) return;
@@ -177,7 +187,7 @@ export default function CustomerProfile({ user, csrf, logout, address, addressEr
                         <div className="customer-profile-identity">
                             <div className="customer-profile-avatar">
                                 {image && image !== failedImage
-                                    ? <img src={image} alt={copy.photo} onError={() => setFailedImage(image)} />
+                                    ? <img src={image} alt={copy.photo} key={image} onError={handlePhotoError} />
                                     : <span aria-hidden="true">{initials}</span>}
                             </div>
                             <div className="customer-profile-identity-text">
