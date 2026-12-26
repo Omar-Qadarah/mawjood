@@ -1,13 +1,10 @@
 import { getCustomerAddress } from '../services/customerAddress';
-import PageControls from '../components/PageControls';
 import DraftStatus from '../components/DraftStatus.jsx';
 import { forgetReview } from './useReviewPosition';
 import { alreadyAnnounced, rememberReservationFeedback } from './reservationFeedback.js';
 import Skeleton from '../components/Skeleton.jsx';
-import MedicineSearchInput from './MedicineSearchInput';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
-import { laravelSettings } from '../services/laravel';
 import { AuthProvider, useAuth } from '../context/AuthContext';
 import useReservationSubmission from './useReservationSubmission';
 import { getCustomerReservation, getPharmacyReservationStock, quoteReservation } from '../services/reservations';
@@ -16,18 +13,17 @@ import '../admin/admin.css';
 import './reservation.css';
 import './prescription-scan.css';
 import { searchPrescriptionPharmacies, uploadPickupDocuments } from '../services/prescriptions';
-import Totals from './ReservationTotals.jsx';
-
 import { historyCheckoutReturn } from './PickupCheckout';
-import PickupDocumentFields from './PickupDocumentFields';
 import { isReservationId, readReservationSelection } from './reservationSelection';
 import { readReservationDrafts, saveReservationDraft } from './reservationDraft';
 import ReservationDraftFeedback, { useReservationDraft } from './ReservationDraftFeedback';
-
 import MedicineResults from './MedicineResults';
 import CustomerSearchPage from './CustomerSearchPage';
-import PharmacyAvatar from './PharmacyAvatar';
-import { arabic, draftsCopy, displayPrice, language, reservationDetailsUrl } from './reservationLocale';
+import { arabic, draftsCopy, language, reservationDetailsUrl } from './reservationLocale';
+import useRestoreCart from './useRestoreCart.js';
+import ReservationItems from './ReservationItems.jsx';
+import BookingSummary from './BookingSummary.jsx';
+import ReservationExtras from './ReservationExtras.jsx';
 
 const MyReservations = lazy(() => import('./MyReservations'));
 const CustomerProfile = lazy(() => import('./CustomerProfile'));
@@ -120,56 +116,8 @@ function ReservationPage({ prescriptionPage }) {
         return () => request.abort();
     }, [user]);
 
-    useEffect(() => {
-        if (!cardSelection || user?.portal !== 'customer') return;
-        const request = new AbortController();
-        const saved = readReservationDrafts(directScope)[cardSelection.pharmacy];
-        if (directScope && saved) {
-            setRestored(true);
-            if (/^[a-f0-9]{32}$/.test(saved.requestKey)) setKey(saved.requestKey);
-        }
-        if (persistedDraft && !saved) {
-            setLoadingSelection(false);
-            return;
-        }
-
-        const loadStock = async () => {
-            if (!saved) {
-                const { data } = await getPharmacyReservationStock(cardSelection.pharmacy, { listing: cardSelection.listing }, request.signal);
-                return data;
-            }
-
-            const data = [];
-            for (let offset = 0; offset < saved.items.length; offset += 100) {
-                const listingIds = saved.items.slice(offset, offset + 100).map(item => item.id);
-                const batch = await getPharmacyReservationStock(cardSelection.pharmacy, { listing_ids: listingIds }, request.signal);
-                data.push(...batch.data);
-            }
-            return data;
-        };
-        loadStock()
-            .then(data => {
-                if (request.signal.aborted) return;
-                if (!saved) {
-                    if (!data.length) throw new Error('This package is no longer available at the selected pharmacy.');
-                    setCart([{ listing: data[0], quantity: 1 }]);
-                    return;
-                }
-
-                const listings = new Map(data.map(listing => [String(listing.id), listing]));
-                setCart(saved.items.filter(item => listings.has(String(item.id))).map(item => ({
-                    listing: listings.get(String(item.id)), quantity: item.quantity,
-                })));
-                setUnavailable(saved.items.filter(item => !listings.has(String(item.id))));
-            })
-            .catch(exception => {
-                if (request.signal.aborted) return;
-                setSelectionUnavailable(true);
-                setError(exception.message);
-            })
-            .finally(() => { if (!request.signal.aborted) setLoadingSelection(false); });
-        return () => request.abort();
-    }, [user]);
+    useRestoreCart({ cardSelection, user, directScope, setRestored, setKey, persistedDraft,
+        setLoadingSelection, setCart, setUnavailable, setSelectionUnavailable, setError });
 
     const running = useRef(false);
     async function run(action) {
@@ -400,110 +348,13 @@ function ReservationPage({ prescriptionPage }) {
                             run(async () => setReview((await quoteReservation(payload())).data));
                         }
                     }}>
-                        <div className="reservation-booking-content">
-                            <section className="panel reservation-panel reservation-booking-card">
-                                <h2 id="reservation-checkout-title">{review ? draftsCopy.reviewMedicines : draftsCopy.yourMedicines}</h2>
-                                {cart.some(line => line.partial) && <p>This partial reservation includes only the medicines and quantities shown below.</p>}
-                                <ul className="reservation-lines reservation-booking-items">{cart.map(({ listing, quantity }, index) => {
-                                    const name = arabic ? listing.medicine.name_ar || listing.medicine.name_en : listing.medicine.name_en;
-                                    return <li key={listing.id}>
-                                        <div className="reservation-booking-product">
-                                            <img width="64" height="64" alt="" src={listing.medicine.photo_url || laravelSettings.packageImage} />
-                                            <div>
-                                                <strong><bdi>{name}</bdi></strong>
-                                                <small className="table-secondary">
-                                                    {[listing.medicine.strength_text, listing.medicine.dosage_form,
-                                                        listing.medicine.pack_size && listing.medicine.pack_unit
-                                                        && Number(listing.medicine.pack_size) + ' ' + listing.medicine.pack_unit].filter(Boolean).join(' · ')}
-                                                </small>
-                                                <small className="table-secondary"><bdi>{listing.currency} {displayPrice(listing.selling_price)}</bdi> {draftsCopy.each}</small>
-                                            </div>
-                                        </div>
-                                        <div className="reservation-line-controls">
-                                            {(review || prescriptionPage) ? <span className="reservation-line-quantity-readonly">{draftsCopy.quantity} {quantity}</span> : <>
-                                                <input className="reservation-line-quantity" type="number" min="1" max={listing.available_quantity}
-                                                    aria-label={draftsCopy.quantity + ' · ' + name} required value={quantity}
-                                                    disabled={busy} onChange={(event) => updateCart(cart.map((line, i) => i === index
-                                                        ? { ...line, quantity: event.target.value } : line))} />
-                                                <button className="button secondary destructive-action reservation-line-remove" type="button" disabled={busy}
-                                                    title={draftsCopy.remove} aria-label={draftsCopy.remove + ' · ' + name}
-                                                    onClick={() => updateCart(cart.filter((_, i) => i !== index))}><Icon name="delete" /></button>
-                                            </>}
-                                            <strong className="reservation-line-total">
-                                                <span className="sr-only">{draftsCopy.lineTotal} · </span>
-                                                <bdi>{listing.currency} {displayPrice(listing.selling_price, quantity)}</bdi>
-                                            </strong>
-                                        </div>
-                                    </li>;
-                                })}</ul>
-                                {prescriptionPage && !review && <button className="button secondary" type="button" disabled={busy}
-                                    onClick={() => updateCart([])}>{tr('تغيير الصيدلية', 'Clear pharmacy selection')}</button>}
-                            </section>
-                            {review?.pickup_documents_required && <section className="panel reservation-panel reservation-booking-card">
-                                {reusePickupDocuments || pickupDocumentId
-                                    ? <>
-                                        <h2>{arabic ? 'مستندات الاستلام' : 'Pickup documents'}</h2>
-                                        <p>{arabic ? 'مستندات الاستلام جاهزة. أحضر الأصلين عند استلام الحجز.' : 'Pickup documents are ready. Bring both originals when you collect the reservation.'}</p>
-                                    </>
-                                    : <PickupDocumentFields busy={busy} />}
-                            </section>}
-                        </div>
-                        <aside className="panel reservation-panel reservation-booking-card reservation-booking-summary">
-                            <div className="reservation-summary-content">
-                                <h2>{draftsCopy.summary}</h2>
-                                <a className="reservation-booking-location" href={'/pharmacies/' + pharmacy.id + '?lang=' + language}>
-                                    <PharmacyAvatar key={pharmacy.id} name={pharmacyName} photo={pharmacy.photo_url} />
-                                    <span className="reservation-location-details">
-                                        <span className="table-secondary">{draftsCopy.pickup}</span>
-                                        <strong><bdi>{pharmacyName}</bdi></strong>
-                                        {(pharmacy.address || pharmacy.city) && <span className="reservation-location-address"><bdi>{pharmacy.address || pharmacy.city}</bdi></span>}
-                                    </span>
-                                    <Icon name="arrow" size={16} />
-                                </a>
-                                {review ? <Totals pricing={review} /> : <p>{draftsCopy.reviewTotal}</p>}
-                                <p>{draftsCopy.pay}</p>
-                                <button className="button primary" disabled={busy || unavailable.length > 0}>
-                                    {review ? tr('تأكيد الحجز', 'Confirm reservation') : draftsCopy.total}
-                                </button>
-                                {review && <button className="button secondary" type="button" disabled={busy}
-                                    onClick={() => setReview(null)}>{draftsCopy.backToItems}</button>}
-                            </div>
-                        </aside>
+                        <ReservationItems {...{ review, cart, prescriptionPage, busy, updateCart, tr, reusePickupDocuments,
+                            pickupDocumentId }} />
+                        <BookingSummary {...{ pharmacy, pharmacyName, review, busy, unavailable, tr, setReview }} />
                     </form>
                 </section>}
-                {cardSelection && !persistedDraft && !review && !loadingSelection && !selectionUnavailable && <section className="panel reservation-panel reservation-booking-card reservation-add-medicine">
-                    <h2>{tr('ابحث عن دواء آخر في هذه الصيدلية', 'Find another medicine at this pharmacy')}</h2>
-                    <form className="reservation-search" onSubmit={(event) => {
-                        event.preventDefault();
-                        const search = new FormData(event.currentTarget).get('search').trim();
-                        if (search) findMedicine(search);
-                    }}>
-                        <div className="smart-medicine-stacked">
-                            <label htmlFor="reservation-search-medicine">{tr('اسم الدواء', 'Medicine name')}</label>
-                            <MedicineSearchInput language={language} inline smartDisabled={busy}
-                                id="reservation-search-medicine" name="search" defaultValue={startingSearch} maxLength={cardSelection ? 100 : 150} required
-                                onResult={term => {
-                                    const input = document.getElementById('reservation-search-medicine');
-                                    input.value = term;
-                                    input.form.requestSubmit();
-                                }} />
-                        </div>
-                        <button className="button primary" disabled={busy || review !== null}>{tr('بحث', 'Search')}</button>
-                    </form>
-                    {results?.length === 0 && <p>{tr('لا توجد عبوات متوفرة.', 'No available packages found.')}</p>}
-                    <ul className="reservation-lines">{results?.map(listing => <li key={listing.id}>
-                        <span><strong>{tr(listing.medicine.name_ar || listing.medicine.name_en, listing.medicine.name_en)}</strong> · {tr(listing.pharmacy.name_ar || listing.pharmacy.name_en, listing.pharmacy.name_en)}
-                            <small className="table-secondary"><bdi>{listing.currency} {displayPrice(listing.selling_price)}</bdi> {draftsCopy.each}</small></span>
-                        <button className="button secondary" disabled={busy || review !== null || cart.some(line => line.listing.id === listing.id)
-                            || (cart.length > 0 && cart[0].listing.pharmacy.id !== listing.pharmacy.id)}
-                            onClick={() => updateCart([...cart, { listing, quantity: 1 }])}>{tr('إضافة', 'Add')}</button>
-                    </li>)}</ul>
-                    {localSearchPage?.last > 1 && <PageControls className="customer-list-pagination" label={tr('صفحات الأدوية', 'Medicine search pages')} buttonClass="button secondary"
-                        current={localSearchPage.current} last={localSearchPage.last} busy={busy} onPage={target => findMedicine(localSearchPage.search, target)}
-                        previous={tr('السابق', 'Previous')} next={tr('التالي', 'Next')}>
-                        <span>{tr('صفحة', 'Page')} {localSearchPage.current} {tr('من', 'of')} {localSearchPage.last}</span>
-                    </PageControls>}
-                </section>}
+                {cardSelection && !persistedDraft && !review && !loadingSelection && !selectionUnavailable && <ReservationExtras {...{ cardSelection, review, tr, findMedicine, busy, startingSearch, results, cart, updateCart,
+                    localSearchPage }} />}
             </>}
     </main>;
 }
