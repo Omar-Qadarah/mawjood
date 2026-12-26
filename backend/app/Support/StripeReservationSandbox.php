@@ -25,8 +25,7 @@ final class StripeReservationSandbox
     {
         return self::enabled()
             && $user->is_active && $user->platform_role === PlatformRole::Customer
-            && (int) $reservation->user_id === (int) $user->id
-            && str_ends_with(strtolower((string) $user->email), '.test');
+            && (int) $reservation->user_id === (int) $user->id;
     }
 
     public static function canStart(Reservation $reservation): bool

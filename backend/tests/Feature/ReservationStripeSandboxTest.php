@@ -2,6 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Actions\Reservation\CreateReservationAction;
+use App\Actions\Reservation\ReviewReservationAction;
+use App\Models\InventoryItem;
+use Database\Seeders\DemoInventorySeeder;
+use Database\Seeders\DemoMedicineSeeder;
 use App\Enums\PlatformRole;
 use App\Enums\ReservationStatus;
 use App\Models\Pharmacy;
@@ -37,6 +42,44 @@ class ReservationStripeSandboxTest extends TestCase
     {
         ApiRequestor::setHttpClient($this->previousClient);
         parent::tearDown();
+    }
+
+    public function test_confirmed_booking_can_be_paid_by_signed_webhook_and_collected_once(): void
+    {
+        config(['app.url' => 'https://demo.example.ts.net:8443']);
+        User::factory()->create(['platform_role' => PlatformRole::Admin, 'is_active' => true]);
+        $this->seed([DemoMedicineSeeder::class, DemoInventorySeeder::class]);
+        $item = InventoryItem::whereHas('medicine', fn ($query) => $query->where('name_en', 'Demo Paracetamol Tablets'))->firstOrFail();
+        $customer = User::factory()->create(['email' => 'booking@example.com', 'platform_role' => PlatformRole::Customer, 'is_active' => true]);
+        $owner = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
+        $owner->pharmacies()->attach($item->pharmacy_id, ['role' => 'owner', 'is_active' => true]);
+        $pending = app(CreateReservationAction::class)->execute($customer, [
+            'pharmacy_id' => $item->pharmacy_id, 'idempotency_key' => 'demo-checkout',
+            'items' => [['inventory_item_id' => $item->id, 'quantity' => 2]],
+        ]);
+        $booking = app(ReviewReservationAction::class)->execute($pending, $owner, ReservationStatus::Confirmed, null);
+        $http = $this->createMock(ClientInterface::class);
+        $http->expects($this->once())->method('request')->willReturnCallback(function ($method, $url, $headers, $params) use ($booking) {
+            $this->assertSame('https://demo.example.ts.net:8443/reserve?reservation='.$booking->id.'&checkout=returned', $params['success_url']);
+            $payment = ReservationSandboxPayment::where('reservation_id', $booking->id)->sole();
+            $session = $this->checkoutSession($payment, 'cs_test_demo', [
+                'status' => 'open', 'payment_status' => 'unpaid', 'url' => 'https://checkout.stripe.com/c/pay/cs_test_demo',
+            ]);
+
+            return [json_encode($session, JSON_THROW_ON_ERROR), 200, []];
+        });
+        ApiRequestor::setHttpClient($http);
+        $this->actingAs($customer)->postJson($this->path($booking))->assertOk();
+        $payment = ReservationSandboxPayment::where('reservation_id', $booking->id)->sole();
+        $code = '/api/v1/reservations/'.$booking->id.'/pickup-code';
+        $this->postJson($code)->assertConflict();
+        $this->webhook($this->checkoutSession($payment, 'cs_test_demo'))->assertNoContent();
+        $this->assertNotNull($payment->fresh()->paid_at);
+        $pickup = $this->postJson($code)->assertCreated()->json('data.pickup_code');
+        $this->app['auth']->forgetGuards();
+        $complete = '/api/v1/pharmacy-operations/reservations/'.$booking->id.'/complete';
+        $this->actingAs($owner, 'web')->postJson($complete, ['pickup_code' => $pickup])->assertOk()->assertJsonPath('data.status', 'completed');
+        $this->postJson($complete, ['pickup_code' => $pickup])->assertConflict();
     }
 
     public function test_suspended_pharmacy_blocks_new_checkout_before_contacting_stripe(): void
@@ -178,7 +221,7 @@ class ReservationStripeSandboxTest extends TestCase
             ->assertJsonPath('data.pricing.total', '4.200')->assertJsonPath('data.receipt', null);
     }
 
-    public function test_only_the_synthetic_customer_can_use_checkout_with_test_keys(): void
+    public function test_checkout_requires_the_reservation_customer_and_test_keys(): void
     {
         [$customer, $reservation] = $this->fixture();
         $http = $this->createMock(ClientInterface::class);
@@ -196,7 +239,7 @@ class ReservationStripeSandboxTest extends TestCase
             ->assertJsonPath('data.stripe_sandbox', null)->assertJsonPath('data.pricing.total', '4.200');
 
         config(['services.stripe_reservations.secret' => 'sk_test_fixture']);
-        $customer->update(['email' => 'stripe-non-test@example.com']);
+        $customer->forceFill(['is_active' => false])->save();
         $this->postJson($this->path($reservation))->assertNotFound();
         $this->assertDatabaseCount('reservation_sandbox_payments', 0);
     }
@@ -474,7 +517,7 @@ class ReservationStripeSandboxTest extends TestCase
 
         $customer->update(['email' => 'customer@example.com']);
         $this->actingAs($customer->fresh())->getJson($history)->assertOk()
-            ->assertJsonPath('data.1.stripe_sandbox', null);
+            ->assertJsonPath('data.1.stripe_sandbox.can_start', true);
     }
 
     public function test_open_or_paid_stripe_checkout_blocks_customer_cancellation(): void
