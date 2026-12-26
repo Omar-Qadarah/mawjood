@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Medicine;
 use App\Models\Pharmacy;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -53,8 +54,21 @@ final class FavoriteController
             'remove' => 'sometimes|boolean',
             'import' => 'sometimes|boolean',
         ]);
+        $groups = collect($data['items'])->groupBy('type');
+        DB::transaction(function () use ($request, $groups): void {
+            // Serialize saves with account closure so an in-flight favorite cannot outlive its account.
+            $user = User::query()->lockForUpdate()->findOrFail($request->user()->id, ['id', 'is_active', 'anonymized_at']);
+            abort_unless($user->is_active && $user->anonymized_at === null, 403);
+            $this->applyChanges($request, $groups);
+        });
+
+        return response()->noContent();
+    }
+
+    private function applyChanges(Request $request, iterable $groups): void
+    {
         $user = $request->user()->id;
-        foreach (collect($data['items'])->groupBy('type') as $type => $items) {
+        foreach ($groups as $type => $items) {
             $column = $type.'_id';
             $ids = $items->pluck('id')->unique()->values()->all();
             if ($request->boolean('remove')) {
@@ -69,8 +83,6 @@ final class FavoriteController
                 ])->all(), ['user_id', $column], [$column]);
             }
         }
-
-        return response()->noContent();
     }
 
     private function catalog(string $type)

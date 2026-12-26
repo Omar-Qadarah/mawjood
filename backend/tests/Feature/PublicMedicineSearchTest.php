@@ -312,6 +312,40 @@ class PublicMedicineSearchTest extends TestCase
         $this->getJson($base.'&matches=unknown')->assertUnprocessable();
     }
 
+    public function test_mixed_favorites_are_atomic_idempotent_and_private(): void
+    {
+        $this->seed(DemoMedicineSeeder::class);
+        $medicine = Medicine::where('name_en', 'Demo Paracetamol Tablets')->sole();
+        $listing = $this->listing($medicine, 'Favorites', PharmacyStatus::Active);
+        $customer = User::factory()->create(['is_active' => true, 'platform_role' => PlatformRole::Customer]);
+        $other = User::factory()->create(['is_active' => true, 'platform_role' => PlatformRole::Customer]);
+        $url = '/api/v1/favorites';
+        $drug = ['type' => 'medicine', 'id' => $medicine->id];
+        $site = ['type' => 'pharmacy', 'id' => $listing->pharmacy_id];
+        $invalid = ['type' => 'pharmacy', 'id' => 9999999];
+        $this->getJson($url)->assertUnauthorized();
+        $this->putJson($url, ['items' => [$drug]])->assertUnauthorized();
+        $this->actingAs($customer, 'web')->putJson($url, ['items' => [$drug, $invalid]])->assertUnprocessable();
+        $this->getJson($url)->assertExactJson([]);
+        $this->putJson($url, ['items' => [$site, $drug, $invalid], 'import' => true])->assertNoContent();
+        $this->putJson($url, ['items' => [$drug, $drug, $site]])->assertNoContent();
+        $this->getJson($url)->assertJsonCount(2)->assertJsonPath('0.type', 'medicine')->assertJsonPath('1.type', 'pharmacy');
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($other, 'web')->getJson($url)->assertExactJson([]);
+        $this->putJson($url, ['items' => [$drug], 'remove' => true, 'user_id' => $customer->id])->assertNoContent();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($customer, 'web')->getJson($url)->assertJsonCount(2);
+        $this->putJson($url, ['items' => [$site, $drug], 'remove' => true])->assertNoContent();
+        $this->getJson($url)->assertExactJson([]);
+    }
+
+    public function test_management_accounts_cannot_use_customer_favorites(): void
+    {
+        $admin = User::factory()->create(['is_active' => true, 'platform_role' => PlatformRole::Admin]);
+        $this->actingAs($admin, 'web')->getJson('/api/v1/favorites')->assertForbidden();
+        $this->putJson('/api/v1/favorites', ['items' => [['type' => 'medicine', 'id' => 1]], 'remove' => true])->assertForbidden();
+    }
+
     private function listing(Medicine $medicine, string $name, PharmacyStatus $status, bool $listed = true): InventoryItem
     {
         $pharmacy = new Pharmacy([

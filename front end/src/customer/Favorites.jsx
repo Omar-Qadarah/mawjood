@@ -79,6 +79,7 @@ function subscribe(notify) {
     if (!listeners.size) {
         window.addEventListener('storage', refresh);
         window.addEventListener('focus', refresh);
+        window.addEventListener('online', refresh);
         if (state !== 'ready' || !accountId) refresh();
     }
     listeners.add(notify);
@@ -87,6 +88,7 @@ function subscribe(notify) {
         if (!listeners.size) {
             window.removeEventListener('storage', refresh);
             window.removeEventListener('focus', refresh);
+            window.removeEventListener('online', refresh);
         }
     };
 }
@@ -140,6 +142,7 @@ export function Favorite({ type, id, name, names, detail = '', language }) {
             icon.animate([{ scale: 1 }, { scale: active ? .72 : 1.27 }, { scale: 1 }],
                 { id: 'favorite-toggle', duration: 230, easing: 'ease-out' });
         }
+        setFailed(false);
         setBusy(true);
         try {
             const item = { type, id: Number(id), name, detail, names };

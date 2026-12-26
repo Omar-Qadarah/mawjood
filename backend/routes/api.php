@@ -251,8 +251,6 @@ Route::prefix('v1')
 
             Route::put('account-drafts', \App\Http\Controllers\AccountDraftController::class)
                 ->middleware('throttle:120,1,account-drafts')->name('account-drafts.update');
-            Route::get('favorites', [\App\Http\Controllers\FavoriteController::class, 'index'])->name('favorites.index');
-            Route::put('favorites', [\App\Http\Controllers\FavoriteController::class, 'update'])->middleware('throttle:120,1,favorites')->name('favorites.update');
             Route::get('auth/me', MeController::class)
                 ->name('auth.me');
             Route::post('auth/logout', LogoutController::class)
@@ -263,6 +261,8 @@ Route::prefix('v1')
                 ->whereNumber('reservation')->name('reservations.prescription.image');
 
             Route::middleware(EnsurePortalAccess::class.':customer')->group(function () {
+                Route::get('favorites', [\App\Http\Controllers\FavoriteController::class, 'index'])->name('favorites.index');
+                Route::put('favorites', [\App\Http\Controllers\FavoriteController::class, 'update'])->middleware('throttle:120,1,favorites')->name('favorites.update');
                 Route::patch('customer/profile/name', [AccountProfileController::class, 'updateCustomerName'])
                     ->middleware('throttle:10,1,customer-name')->name('customer.profile.name');
                 Route::post('customer/profile/avatar', [AccountProfileController::class, 'updateCustomerAvatar'])
