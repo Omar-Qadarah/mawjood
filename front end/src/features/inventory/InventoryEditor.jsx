@@ -28,6 +28,15 @@ export default function InventoryEditor({ live, pharmacies, edit, items, photos,
     const isBatch = kind === 'batch' || isNew;
     const medicine = item && (item.medicine || inventoryCatalog[item.medicineId]);
 
+    const options = isNew ? (live ? catalog.data || [] : inventoryCatalog).filter(row =>
+        !items.some(candidate => String(candidate.pharmacyId) === String(pharmacy) && candidate.medicineId === row.id)) : [];
+
+    function updateSearch(search) {
+        setCatalogSearch(search);
+        setSelectedMedicine('');
+        remember({ search, medicine: '' });
+    }
+
     const date = value => new Intl.DateTimeFormat(t('ar-JO', 'en-GB'), { dateStyle: 'medium', timeZone: 'Asia/Amman' }).format(new Date(value));
     const headings = {
         create: t('إضافة دواء للمخزون', 'Add medicine to inventory'),
@@ -181,16 +190,20 @@ export default function InventoryEditor({ live, pharmacies, edit, items, photos,
                     {live && <div className="smart-medicine-stacked">
                         <label htmlFor={titleId + '-catalog'}>{t('ابحث في كتالوج الأدوية', 'Search medicine catalog')}</label>
                         <div className="smart-medicine-query smart-medicine-inline">
-                            <input id={titleId + '-catalog'} type="search" value={catalogSearch} onChange={event => { setCatalogSearch(event.target.value); remember({ search: event.target.value }); }} />
-                            <SmartMedicineButton language={language} value={catalogSearch} disabled={!pharmacy} onResult={value => { setCatalogSearch(value); remember({ search: value }); }} />
+                            <input id={titleId + '-catalog'} type="search" value={catalogSearch} onChange={event => updateSearch(event.target.value)} />
+                            <SmartMedicineButton language={language} value={catalogSearch} disabled={!pharmacy} onResult={updateSearch} />
                         </div>
                     </div>}
                     <label>{t('الدواء من الكتالوج', 'Medicine from catalog')}<select key={pharmacy} name="medicine" value={selectedMedicine} onChange={event => { setSelectedMedicine(event.target.value); remember({ medicine: event.target.value }); }} required>
                         <option value="">{t('اختر دواءً', 'Select medicine')}</option>
-                        {(live ? catalog.data || [] : inventoryCatalog).filter(row => !items.some(candidate => String(candidate.pharmacyId) === String(pharmacy) && candidate.medicineId === row.id))
-                            .map(row => <option key={row.id} value={row.id}>{row.name[language]} · {row.pack[language]}</option>)}
+                        {options.map(row => <option key={row.id} value={row.id}>{row.name[language]} · {row.pack[language]}</option>)}
                     </select></label>
                     {price}
+                    {live && pharmacy && catalogSearch.trim() && !catalog.error && <small role="status" className="inventory-search-result">
+                        {catalog.loading ? t('جارٍ البحث…', 'Searching…') : options.length
+                            ? t(`اختر العبوة من قائمة الأدوية (${options.length} متاحة للإضافة).`, `Choose a pack from the list (${options.length} available to add).`)
+                            : t('لا توجد عبوات مطابقة متاحة للإضافة. تحقّق من المخزون الحالي.', 'No matching packs available to add. Check existing inventory.')}
+                    </small>}
                     {catalog.error && <Toast error>{t('تعذّر تحميل الكتالوج.', 'Unable to load the catalog.')}</Toast>}
                 </div>
                 <h3>{t('أول دفعة', 'First batch')}</h3>

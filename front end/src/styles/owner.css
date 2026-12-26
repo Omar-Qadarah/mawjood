@@ -363,6 +363,7 @@
 .owner-stock-dialog header { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-block-end:8px; }
 .owner-stock-dialog header h2 { font-size:1.17em; }
 .owner-stock-dialog form { display:grid; gap:8px; padding-block-start:5px; }
+.inventory-search-result { grid-column:1 / -1; }
 .owner-stock-form-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,108px),1fr)); gap:7px; }
 .owner-stock-dialog :is(label,.owner-stock-expiry) { display:grid; gap:3px; min-width:0; font-size:var(--today-small); }
 .owner-stock-dialog :is(label > input,label > select) { min-width:0; width:100%; padding:5px 7px; border:1px solid var(--owner-layout-divider); border-radius:6px; background:var(--today-canvas); }
