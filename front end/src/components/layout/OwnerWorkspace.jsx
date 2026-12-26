@@ -58,6 +58,7 @@ function readStock() {
 }
 
 export default function OwnerWorkspace({
+    initialAvatar,
     initialReservations = sampleReservations, pharmacies = samplePharmacies, onNavigate, screen = 'today',
     medicineId = null, pharmacyId = null, reservationId = null, restoreExpanded = false, live = false,
 }) {
@@ -198,7 +199,7 @@ export default function OwnerWorkspace({
     }, [records.pages, state.page, listKey, paged, priorityList, priorityPage]);
     const columns = ownerColumns({ inventory, t, archive, tab });
 
-    useOwnerAccount({ live, setAccount, accountRevision });
+    useOwnerAccount({ live: live && accountProfile, setAccount, accountRevision });
 
     const returnMedicine = inventory ? medicineId : null;
     useEffect(() => {
@@ -416,7 +417,7 @@ export default function OwnerWorkspace({
 
     return (
         <OwnerLayout language={language} theme={theme} activePage={screen} pharmacies={pharmacyOptions} activePharmacyId={activePharmacy}
-            accountAvatar={account?.user?.avatar_url}
+            accountAvatar={account?.user ? account.user.avatar_url : initialAvatar}
             onPharmacyChange={changePharmacy} mobileOpen={mobileOpen} onMobileOpenChange={setMobileOpen}
             footer={live || myPharmacies || accountProfile ? null : <footer className="owner-today-demo">
                 <span>{t('بيانات للمعاينة', 'Sample data')}</span>
