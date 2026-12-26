@@ -31,6 +31,7 @@ final class StripeReservationSandbox
     public static function canStart(Reservation $reservation): bool
     {
         return $reservation->status === ReservationStatus::Confirmed
+            && ! $reservation->pickupCodeLocked()
             && $reservation->pickup_payment_method !== 'cash'
             && $reservation->pickup_deadline?->gt(now()->addMinutes(31));
     }
@@ -73,6 +74,9 @@ final class StripeReservationSandbox
     {
         if ($reservation->sandboxPayment?->refundBlocksPickup()) {
             return 'refund_blocked';
+        }
+        if ($reservation->status === ReservationStatus::Confirmed && $reservation->pickupCodeLocked()) {
+            return 'locked';
         }
         if ($reservation->pickup_payment_method === 'card') {
             return $reservation->sandboxPayment?->paid_at ? 'available' : 'awaiting_payment';

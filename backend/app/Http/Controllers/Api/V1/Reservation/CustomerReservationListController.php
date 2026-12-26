@@ -32,7 +32,7 @@ class CustomerReservationListController extends Controller
         $rows = Reservation::query()->where('user_id', $user->id)
             ->orderBy('id')->get(['id', 'user_id', 'continued_from_reservation_id', 'status', 'pharmacy_id',
                 'code', 'created_at', 'prescription_remainder', 'response_deadline', 'pickup_deadline', 'decline_reason_code',
-                'subtotal', 'service_fee', 'pricing_currency', 'pickup_payment_method']);
+                'subtotal', 'service_fee', 'pricing_currency', 'pickup_payment_method', 'pickup_attempts']);
 
         foreach ($rows as $reservation) {
             $root = $rootById[$reservation->continued_from_reservation_id] ?? $reservation->id;

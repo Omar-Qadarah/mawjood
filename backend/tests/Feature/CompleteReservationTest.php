@@ -271,6 +271,19 @@ class CompleteReservationTest extends TestCase
         $this->actingAs(User::factory()->create(), 'web')->postJson($this->issueUrl())->assertNotFound();
     }
 
+    public function test_locked_pickup_does_not_reveal_or_replace_the_code(): void
+    {
+        $url = '/api/v1/reservations/'.$this->reservation->id;
+        $this->actingAs($this->customer, 'web')->postJson($url.'/pickup-code')->assertCreated();
+        $hash = $this->reservation->refresh()->pickup_code_hash;
+        $this->reservation->forceFill(['pickup_attempts' => 5])->save();
+
+        $this->postJson($url.'/pickup-code')->assertConflict()->assertJsonMissingPath('data.pickup_code');
+        $this->getJson($url)->assertOk()->assertJsonPath('data.pickup_code_state', 'locked');
+        $this->assertSame($hash, $this->reservation->refresh()->pickup_code_hash);
+        $this->assertSame(5, $this->reservation->pickup_attempts);
+    }
+
     public function test_attempt_limit_and_pickup_deadline_prevent_dispense(): void
     {
         $this->reservation->forceFill(['pickup_code_hash' => $this->reservation->hashPickupCode('000123')])->save();
