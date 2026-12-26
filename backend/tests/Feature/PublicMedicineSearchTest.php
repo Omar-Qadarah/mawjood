@@ -100,13 +100,17 @@ class PublicMedicineSearchTest extends TestCase
 
         $customer = User::factory()->create(['is_active' => true, 'platform_role' => PlatformRole::Customer]);
         $this->actingAs($customer, 'web');
-        $this->getJson($addressUrl)->assertOk()->assertJsonPath('data', null);
+        $emptyRevision = $this->getJson($addressUrl)->assertOk()->assertJsonPath('data', null)->json('revision');
         $this->getJson($url.'&radius=2')->assertUnprocessable()->assertJsonValidationErrors('address');
         $fields = ['city' => 'Amman', 'street' => 'Demo Street', 'building' => '15', 'latitude' => 31.95, 'longitude' => 35.91];
         $this->patchJson($addressUrl, array_replace($fields, ['latitude' => 91]))
             ->assertUnprocessable()->assertJsonValidationErrors('latitude');
+        $this->patchJson($addressUrl, array_replace($fields, ['latitude' => 0, 'longitude' => 0]))
+            ->assertUnprocessable()->assertJsonValidationErrors(['latitude', 'longitude']);
         $this->assertDatabaseMissing('customer_addresses', ['user_id' => $customer->id]);
         $this->patchJson($addressUrl, $fields)->assertOk()->assertJsonPath('data.building', '15')->assertJsonMissingPath('data.user_id');
+        $this->patchJson($addressUrl, ['revision' => $emptyRevision, 'street' => 'Stale'] + $fields)->assertConflict();
+        $this->deleteJson($addressUrl, ['revision' => $emptyRevision])->assertConflict();
         $this->getJson($addressUrl)->assertOk()->assertJsonPath('data.street', 'Demo Street');
         $this->getJson($url.'&radius=2')->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $near->id)->assertJsonPath('data.0.distance_km', 0)

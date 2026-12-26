@@ -60,6 +60,7 @@ export default function CustomerSearchAddress({ onSaved, manage = false, compact
     const trigger = useRef(null);
     const locationRequest = useRef(0);
     const addressForm = useRef(null);
+    const revision = useRef(null);
     const autoFields = useRef({});
     const mapAddress = useMapAddress();
     const temporary = Boolean(onPinChange);
@@ -112,6 +113,19 @@ export default function CustomerSearchAddress({ onSaved, manage = false, compact
         document.getElementById(resultsId + '-' + highlighted)?.scrollIntoView({ block: 'nearest' });
     }, [suggestionsOpen, highlighted, resultsId]);
 
+    function addressError(exception) {
+        if (exception.status === 409) return arabic
+            ? 'تغيّر العنوان. أغلق النافذة وافتحها مجددًا لمراجعة العنوان الحالي.'
+            : 'The address changed. Reopen this window to review the current address.';
+        if (exception.status === 422) return arabic
+            ? 'راجع المدينة والشارع والمبنى والموقع على الخريطة.'
+            : 'Check the city, street, building and map location.';
+        if (!exception.status) return arabic
+            ? 'تعذّر الاتصال. تحقق من اتصالك ثم حاول مجددًا.'
+            : 'Connection failed. Check your connection and try again.';
+        return exception.message;
+    }
+
     async function open(removeRequested = false) {
         setRemoving(removeRequested);
         setError('');
@@ -124,13 +138,14 @@ export default function CustomerSearchAddress({ onSaved, manage = false, compact
         }
         setBusy(true);
         try {
-            const { data } = await getCustomerAddress();
+            const { data, revision: currentRevision } = await getCustomerAddress();
             if (!dialog.current?.open) return;
+            revision.current = currentRevision;
             setAddress(data);
             setCoordinates(data && { latitude: data.latitude, longitude: data.longitude });
             setActive(true);
         } catch (exception) {
-            if (dialog.current?.open) setError(exception.message);
+            if (dialog.current?.open) setError(addressError(exception));
         } finally {
             setBusy(false);
         }
@@ -153,12 +168,13 @@ export default function CustomerSearchAddress({ onSaved, manage = false, compact
         setError('');
         try {
             const { data } = await saveCustomerAddress({
+                revision: revision.current,
                 city: fields.get('city').trim(), street: fields.get('street').trim(), building: fields.get('building').trim(), ...coordinates,
             });
             onSaved(data);
             dialog.current.close();
         } catch (exception) {
-            setError(exception.message);
+            setError(addressError(exception));
         } finally {
             setBusy(false);
         }
@@ -168,11 +184,11 @@ export default function CustomerSearchAddress({ onSaved, manage = false, compact
         setBusy(true);
         setError('');
         try {
-            await removeCustomerAddress();
+            await removeCustomerAddress(revision.current);
             onSaved(null);
             dialog.current.close();
         } catch (exception) {
-            setError(exception.message);
+            setError(addressError(exception));
         } finally {
             setBusy(false);
         }
@@ -250,18 +266,18 @@ export default function CustomerSearchAddress({ onSaved, manage = false, compact
         setError('');
         navigator.geolocation.getCurrentPosition(({ coords }) => {
             if (requestId !== locationRequest.current) return;
+            const { latitude, longitude } = coords;
+            setLocating(false);
+            if (latitude < 29 || latitude > 33.5 || longitude < 34.9 || longitude > 39.4) {
+                setError(copy.locationUnavailable);
+                return;
+            }
             if (commit) {
-                setLocating(false);
-                const { latitude, longitude } = coords;
-                if (latitude < 29 || latitude > 33.5 || longitude < 34.9 || longitude > 39.4) {
-                    setError(copy.locationUnavailable);
-                    return;
-                }
                 onPinChange({ latitude, longitude });
                 return;
             }
-            placePin({ latitude: coords.latitude, longitude: coords.longitude });
-            setCenter([coords.latitude, coords.longitude]);
+            placePin({ latitude, longitude });
+            setCenter([latitude, longitude]);
         }, () => {
             if (requestId !== locationRequest.current) return;
             setLocating(false);
@@ -380,9 +396,10 @@ export default function CustomerSearchAddress({ onSaved, manage = false, compact
                 {mapAddress.status === 'loading' && <p role="status">{copy.addressLoading}</p>}
                 {mapAddress.status === 'missing' && <p role="status">{copy.addressMissing}</p>}
                 {mapAddress.status === 'unavailable' && <Notice error>{copy.addressUnavailable}</Notice>}
-                <button className="button primary" disabled={busy || (temporary ? !coordinates : mapAddress.status === 'loading')}>{temporary ? placesCopy.use : copy.save}</button>
+                <button className="button primary" disabled={busy || locating || (temporary ? !coordinates : mapAddress.status === 'loading')}>{temporary ? placesCopy.use : copy.save}</button>
             </form>}
             {manage && active && removing && <>
+                {address && <p dir="auto">{[address.city, address.street, address.building].join(arabic ? '، ' : ', ')}</p>}
                 <p>{copy.removeHelp}</p>
                 <div className="customer-reservation-links">
                     <button className="button secondary" type="button" disabled={busy} onClick={() => dialog.current.close()}><Icon name="close" />{copy.keep}</button>
