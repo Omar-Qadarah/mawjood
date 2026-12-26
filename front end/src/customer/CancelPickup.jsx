@@ -6,7 +6,7 @@ import { arabic, pharmacyName } from './reservationLocale';
 
 const copy = arabic ? {
     reason: 'سبب الإلغاء', select: 'اختر سببًا', keep: 'الاحتفاظ بالحجز', cancel: 'إلغاء الحجز',
-    confirm: 'تأكيد الإلغاء', busy: 'جارٍ الإلغاء…', error: 'تعذّر إلغاء الحجز. حدّث الصفحة وحاول مجددًا.',
+    confirm: 'تأكيد الإلغاء', busy: 'جارٍ الإلغاء…', error: 'تعذّر تأكيد الإلغاء. تحقّق من حالة الحجز قبل المحاولة مجددًا.',
     contact: 'تواصل مع الصيدلية لإلغاء الحجز بعد بدء الدفع عبر Stripe.',
     reasons: {
         no_longer_needed: 'لم أعد بحاجة إليه', found_elsewhere: 'وجدته في مكان آخر',
@@ -15,6 +15,7 @@ const copy = arabic ? {
 } : {
     reason: 'Cancellation reason', select: 'Select a reason', keep: 'Keep reservation', cancel: 'Cancel reservation',
     confirm: 'Confirm cancellation', busy: 'Cancelling…',
+    error: 'Could not confirm cancellation. Check the reservation status before trying again.',
     contact: 'Contact the pharmacy to cancel after starting Stripe checkout.',
     reasons: {},
 };
@@ -37,6 +38,7 @@ export default function CancelPickup({ reservation, reasons, onCancelled }) {
 
     async function confirm(event) {
         event.preventDefault();
+        if (busy) return;
         const reason = new FormData(event.currentTarget).get('reason');
         setBusy(true);
         setError('');
@@ -46,7 +48,7 @@ export default function CancelPickup({ reservation, reasons, onCancelled }) {
             setConfirming(false);
             onCancelled(reservation);
         } catch (exception) {
-            setError(arabic ? copy.error : exception.message);
+            setError(arabic || !exception.status ? copy.error : exception.message);
         } finally {
             setBusy(false);
         }
