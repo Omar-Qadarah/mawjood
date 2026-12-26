@@ -500,3 +500,53 @@ test('submitting a saved draft opens its details and clears the draft', async ({
         return JSON.parse(sessionStorage.getItem(key) || '{}')[pharmacy];
     }, stock.pharmacy)).toBeUndefined();
 });
+
+for (const mobile of [true, false]) {
+    test.describe('Prescription reader ' + (mobile ? 'phone' : 'desktop'), () => {
+        test.use({ isMobile: mobile, hasTouch: mobile, viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 } });
+        for (const lang of ['ar', 'en']) for (const theme of ['light', 'dark']) {
+            test(lang + ' ' + theme + ' rejects invalid photos and requires fresh consent after AI failure', async ({ page }) => {
+                const ar = lang === 'ar';
+                await page.goto('/read-prescription?lang=en');
+                await signIn(page, 'customer');
+                await page.locator('.prescription-upload').waitFor();
+                await page.evaluate(settings => localStorage.setItem('mawjood.portal.preferences.v1', JSON.stringify(settings)), { language: lang, theme });
+                await page.goto('/read-prescription?lang=' + lang);
+                await expect(page.locator('html')).toHaveAttribute('data-customer-theme', theme);
+
+                let reads = 0;
+                await page.route('**/prescriptions/read', route => {
+                    reads++;
+                    return route.fulfill(reads === 1 ? { status: 503, json: { message: 'Unavailable' } }
+                        : { json: { data: [{ name: 'Demo' }] } });
+                });
+                const form = page.locator('.prescription-upload');
+                const upload = form.locator('input[type=file]');
+                const consent = form.getByRole('checkbox');
+                const scan = form.getByRole('button', { name: ar ? 'مسح' : 'Scan', exact: true });
+                const choose = buffer => upload.setInputFiles({ name: 'test.png', mimeType: 'image/png', buffer });
+                await choose(photo);
+                await consent.check();
+                await choose(Buffer.from('invalid'));
+                await expect(page.getByText(/تعذّر قراءة الصورة|Could not read that image/).first()).toBeVisible();
+                await expect(scan).toHaveCount(0);
+                await choose(Buffer.alloc(5 * 1024 * 1024 + 1));
+                await expect(page.getByText(/٥ ميغابايت|5 MB/).first()).toBeVisible();
+                await expect(consent).toHaveCount(0);
+                expect(reads).toBe(0);
+
+                await choose(photo);
+                await expect(scan).toBeDisabled();
+                await consent.check();
+                await scan.click();
+                await form.getByRole('button', { name: /Ollama/ }).click();
+                await expect(consent).not.toBeChecked();
+                await expect(scan).toBeDisabled();
+                await consent.check();
+                await scan.click();
+                await expect(page.locator('.prescription-confirm')).toBeVisible();
+                expect(reads).toBe(2);
+            });
+        }
+    });
+}
