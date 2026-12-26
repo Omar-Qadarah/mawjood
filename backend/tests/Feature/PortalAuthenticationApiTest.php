@@ -96,6 +96,24 @@ class PortalAuthenticationApiTest extends TestCase
         }
     }
 
+    public function test_deactivation_ends_an_existing_browser_session_even_after_reactivation(): void
+    {
+        config(['sanctum.stateful' => ['localhost']]);
+        $this->withHeader('Origin', 'http://localhost');
+        $customer = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
+        $this->postJson(self::LOGIN, ['email' => $customer->email, 'password' => 'password'])->assertOk();
+        $this->getJson(self::ME)->assertOk();
+
+        $customer->forceFill(['is_active' => false])->save();
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/v1/live-updates')->assertUnauthorized();
+        $this->assertGuest('web');
+
+        $customer->forceFill(['is_active' => true])->save();
+        $this->app['auth']->forgetGuards();
+        $this->getJson(self::ME)->assertUnauthorized();
+    }
+
     public function test_login_without_a_stateful_session_fails_before_authenticating(): void
     {
         $user = User::factory()->create(['is_active' => true]);
