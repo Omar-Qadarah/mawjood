@@ -21,6 +21,16 @@ class OwnerReviewRequestResource extends JsonResource
             }
         }
 
+        $canResubmit = $this->status === ReviewRequest::REJECTED && $this->revision === null;
+        // Preserve the historical snapshot, but only reapply fields the owner actually requested.
+        $revisionFields = null;
+        if ($canResubmit && $this->type === ReviewRequest::UPDATE) {
+            $revisionFields = array_map(
+                static fn (string $field) => str_replace('_photo_path', '_photo_url', $field),
+                array_keys($this->resource->changes()),
+            );
+        }
+
         return [
             'id' => $this->id,
             'pharmacy_id' => $this->pharmacy_id,
@@ -31,7 +41,8 @@ class OwnerReviewRequestResource extends JsonResource
             'rejection_reason' => $this->rejection_reason,
             'revision_of_id' => $this->revision_of_id,
             'next_revision_id' => $this->revision?->id,
-            'can_resubmit' => $this->status === ReviewRequest::REJECTED && $this->revision === null,
+            'can_resubmit' => $canResubmit,
+            'revision_fields' => $this->when($revisionFields !== null, $revisionFields),
             'insurance_company_id' => $this->insurance_company_id,
             'proposed_data' => $proposed,
         ];

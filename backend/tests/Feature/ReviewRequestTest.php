@@ -236,6 +236,10 @@ class ReviewRequestTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('license_no');
 
         $pharmacy->update(['name_en' => 'New Approved Name']);
+        $this->getJson($queue.'/'.$id)->assertOk()
+            ->assertJsonCount(2, 'data.revision_fields')
+            ->assertJsonFragment(['revision_fields' => ['phone', 'address']])
+            ->assertJsonPath('data.proposed_data.name_en', 'Mawjood Pharmacy');
         $revision = $this->postJson($queue.'/'.$id.'/resubmit', ['address' => 'Corrected address'])
             ->assertCreated()->assertJsonPath('data.revision_of_id', $id)->assertJsonPath('data.status', 'pending')
             ->assertJsonPath('data.proposed_data.phone', '+962792223456')->json('data.id');

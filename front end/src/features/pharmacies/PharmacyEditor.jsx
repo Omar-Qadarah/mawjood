@@ -14,7 +14,9 @@ export default function PharmacyEditor({ language, theme, site, review, companie
     const index = language === 'ar' ? 0 : 1;
     const t = (ar,en) => index ? en : ar;
     const proposed = review?.can_resubmit ? review.proposed_data : null;
-    const source = { ...site, ...proposed };
+    const source = { ...site, ...(proposed && review.revision_fields
+        ? Object.fromEntries(review.revision_fields.map(key => [key, proposed[key]]))
+        : proposed) };
     const keepEmail = isPlaceholderEmail(source.email);
     const [form, setForm] = useState(() => keepEmail ? { ...source, email: '' } : source);
     const [schedule, setSchedule] = useState(() => readSchedule(weeklySlots(source.opening_hours)));
