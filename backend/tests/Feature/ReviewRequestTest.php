@@ -344,23 +344,23 @@ class ReviewRequestTest extends TestCase
 
         $first = $this->actingAs($owner, 'sanctum')->patchJson($details, ['address' => 'شارع الياسمين'])
             ->assertCreated()->json('data.id');
-        $this->get($public)->assertOk()->assertViewHas('profile.address', $oldAddress);
+        $this->actingAsGuest('web')->get($public)->assertOk()->assertViewHas('profile.address', $oldAddress);
         $this->actingAs($admin, 'sanctum')->postJson(self::ADMIN.'/'.$first.'/reject', ['reason' => 'يرجى إضافة رقم المبنى.'])
             ->assertOk();
-        $this->get($public)->assertOk()->assertViewHas('profile.address', $oldAddress);
+        $this->actingAsGuest('web')->get($public)->assertOk()->assertViewHas('profile.address', $oldAddress);
         $revision = $this->actingAs($owner, 'sanctum')->postJson($queue.'/'.$first.'/resubmit', [
             'address' => $newAddress,
             'opening_hours' => [['day' => 'sunday', 'opens_at' => '10:00', 'closes_at' => '18:00']],
         ])->assertCreated()->assertJsonPath('data.status', 'pending')->json('data.id');
 
-        $this->get($public)->assertOk()->assertViewHas('profile.address', $oldAddress)
+        $this->actingAsGuest('web')->get($public)->assertOk()->assertViewHas('profile.address', $oldAddress)
             ->assertViewHas('profile.openingHours.0.opens_at', '09:00');
 
         $this->actingAs($admin, 'sanctum')->postJson(self::ADMIN.'/'.$revision.'/approve')->assertOk()
             ->assertJsonPath('data.status', 'approved')
             ->assertJsonPath('data.current_approved_data.address', $newAddress);
 
-        $this->get($public)->assertOk()->assertViewHas('profile.address', $newAddress)
+        $this->actingAsGuest('web')->get($public)->assertOk()->assertViewHas('profile.address', $newAddress)
             ->assertViewHas('profile.openingHours.0.opens_at', '10:00');
         $this->actingAs($owner, 'sanctum')->getJson($queue.'/'.$revision)->assertOk()
             ->assertJsonPath('data.status', 'approved');
@@ -401,17 +401,17 @@ class ReviewRequestTest extends TestCase
         $insurer = InsuranceCompany::query()->where('name', $name)->sole();
         $this->actingAs($owner, 'sanctum')->getJson($catalog)->assertOk()
             ->assertJsonFragment(['id' => $insurer->id, 'name' => $name]);
-        $this->get($public)->assertOk()->assertViewHas('profile.insurers', fn ($names) => ! $names->contains($name));
+        $this->actingAsGuest('web')->get($public)->assertOk()->assertViewHas('profile.insurers', fn ($names) => ! $names->contains($name));
 
         $wrongInsurer = InsuranceCompany::create(['name' => 'شركة المسار للتأمين', 'is_active' => true]);
-        $link = $this->patchJson($details, ['insurer_ids' => [$wrongInsurer->id]])->assertCreated()->json('data.id');
+        $link = $this->actingAs($owner, 'sanctum')->patchJson($details, ['insurer_ids' => [$wrongInsurer->id]])->assertCreated()->json('data.id');
         $this->getJson($details.'/insurance')->assertExactJson(['data' => []]);
         $linkReason = 'اختر شركة الأمان للتأمين المذكورة في عقد الصيدلية.';
         $this->actingAs($admin, 'sanctum')->postJson(self::ADMIN.'/'.$link.'/reject', ['reason' => '  '])
             ->assertUnprocessable()->assertJsonValidationErrors('reason');
         $this->postJson(self::ADMIN.'/'.$link.'/reject', ['reason' => $linkReason])->assertOk()
             ->assertJsonPath('data.status', 'rejected');
-        $this->get($public)->assertOk()->assertViewHas('profile.insurers', fn ($names) => $names->isEmpty());
+        $this->actingAsGuest('web')->get($public)->assertOk()->assertViewHas('profile.insurers', fn ($names) => $names->isEmpty());
 
         $this->actingAs($owner, 'sanctum')->getJson($queue.'/'.$link)->assertOk()
             ->assertJsonPath('data.rejection_reason', $linkReason)
@@ -421,11 +421,11 @@ class ReviewRequestTest extends TestCase
             ->assertCreated()->assertJsonPath('data.revision_of_id', $link)->assertJsonPath('data.status', 'pending');
         $correctedId = $correctedLink->json('data.id');
         $this->getJson($details.'/insurance')->assertExactJson(['data' => []]);
-        $this->get($public)->assertOk()->assertViewHas('profile.insurers', fn ($names) => $names->isEmpty());
+        $this->actingAsGuest('web')->get($public)->assertOk()->assertViewHas('profile.insurers', fn ($names) => $names->isEmpty());
 
         $this->actingAs($admin, 'sanctum')->postJson(self::ADMIN.'/'.$correctedId.'/approve')->assertOk()
             ->assertJsonPath('data.status', 'approved');
-        $this->get($public)->assertOk()->assertViewHas('profile.insurers', fn ($names) => $names->all() === [$name]);
+        $this->actingAsGuest('web')->get($public)->assertOk()->assertViewHas('profile.insurers', fn ($names) => $names->all() === [$name]);
         $this->actingAs($owner, 'sanctum')->getJson($details.'/insurance')->assertExactJson(['data' => [$insurer->id]]);
     }
 
@@ -446,10 +446,10 @@ class ReviewRequestTest extends TestCase
 
         $first = $this->actingAs($owner, 'sanctum')->patchJson($details, ['insurer_ids' => []])
             ->assertCreated()->assertJsonPath('data.status', 'pending')->json('data.id');
-        $this->get($public)->assertOk()->assertViewHas('profile.insurers', $bothVisible);
+        $this->actingAsGuest('web')->get($public)->assertOk()->assertViewHas('profile.insurers', $bothVisible);
         $this->actingAs($admin, 'sanctum')->postJson(self::ADMIN.'/'.$first.'/reject', ['reason' => 'أبقِ شركة المسار ضمن التأمين المقبول.'])
             ->assertOk()->assertJsonPath('data.status', 'rejected');
-        $this->get($public)->assertOk()->assertViewHas('profile.insurers', $bothVisible);
+        $this->actingAsGuest('web')->get($public)->assertOk()->assertViewHas('profile.insurers', $bothVisible);
 
         $this->actingAs($owner, 'sanctum')->getJson($queue.'/'.$first)->assertOk()
             ->assertJsonPath('data.can_resubmit', true)
@@ -457,11 +457,11 @@ class ReviewRequestTest extends TestCase
         $revision = $this->postJson($queue.'/'.$first.'/resubmit', ['insurer_ids' => [$keep->id]])
             ->assertCreated()->assertJsonPath('data.revision_of_id', $first)
             ->assertJsonPath('data.status', 'pending')->json('data.id');
-        $this->get($public)->assertOk()->assertViewHas('profile.insurers', $bothVisible);
+        $this->actingAsGuest('web')->get($public)->assertOk()->assertViewHas('profile.insurers', $bothVisible);
 
         $this->actingAs($admin, 'sanctum')->postJson(self::ADMIN.'/'.$revision.'/approve')->assertOk()
             ->assertJsonPath('data.status', 'approved');
-        $this->get($public)->assertOk()->assertViewHas('profile.insurers', fn ($names) => $names->all() === [$keep->name]);
+        $this->actingAsGuest('web')->get($public)->assertOk()->assertViewHas('profile.insurers', fn ($names) => $names->all() === [$keep->name]);
         $this->assertDatabaseHas('insurance_companies', ['id' => $remove->id, 'is_active' => true]);
     }
 
@@ -485,11 +485,11 @@ class ReviewRequestTest extends TestCase
         $this->getJson($details.'/review-requests/'.$replacement)->assertOk()
             ->assertJsonPath('data.proposed_data.insurer_ids', [$new->id]);
         $this->getJson($details.'/insurance')->assertExactJson(['data' => [$old->id]]);
-        $this->get($public)->assertOk()->assertViewHas('profile.insurers', fn ($names) => $names->all() === [$old->name]);
+        $this->actingAsGuest('web')->get($public)->assertOk()->assertViewHas('profile.insurers', fn ($names) => $names->all() === [$old->name]);
 
         $this->actingAs($admin, 'sanctum')->postJson(self::ADMIN.'/'.$replacement.'/approve')->assertOk()
             ->assertJsonPath('data.status', 'approved');
-        $this->get($public)->assertOk()->assertViewHas('profile.insurers', fn ($names) => $names->all() === [$new->name]);
+        $this->actingAsGuest('web')->get($public)->assertOk()->assertViewHas('profile.insurers', fn ($names) => $names->all() === [$new->name]);
         $this->actingAs($owner, 'sanctum')->getJson($details.'/insurance')->assertExactJson(['data' => [$new->id]]);
     }
 

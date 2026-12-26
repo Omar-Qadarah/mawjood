@@ -166,7 +166,7 @@ class PublicMedicineSearchTest extends TestCase
             ->assertJsonCount(1, 'data')->assertJsonCount(1, 'map_points')
             ->assertJsonPath('data.0.insurance_companies.0.name', 'Demo Insurance')
             ->assertJsonPath('map_points.0.id', $included->pharmacy_id);
-        $this->withoutVite()->get('/pharmacies/'.$included->pharmacy_id)->assertOk()
+        $this->withoutVite()->actingAsGuest('web')->get('/pharmacies/'.$included->pharmacy_id)->assertOk()
             ->assertViewHas('profile.insurers.0', 'Demo Insurance');
 
         $noInsurance = self::ENDPOINT.'?group_by=pharmacy&include_map=1&no_insurance=1';
@@ -183,7 +183,7 @@ class PublicMedicineSearchTest extends TestCase
         $this->getJson($public)->assertOk()->assertJsonCount(0, 'data');
         $this->getJson($search)->assertUnprocessable()->assertJsonValidationErrors('insurer_id');
         $this->getJson($grouped)->assertUnprocessable()->assertJsonValidationErrors('insurer_id');
-        $this->get('/pharmacies/'.$included->pharmacy_id)->assertOk()->assertViewHas('profile.insurers', collect());
+        $this->actingAsGuest('web')->get('/pharmacies/'.$included->pharmacy_id)->assertOk()->assertViewHas('profile.insurers', collect());
     }
 
     public function test_catalog_can_include_unstocked_packages_while_the_map_only_shows_matching_pharmacies(): void

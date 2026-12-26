@@ -183,13 +183,11 @@ From the project root, run the following commands. Install Chromium once per Pla
 ```powershell
 cd "front end"
 npx playwright install chromium
-$tests = Get-ChildItem tests -Filter *.test.mjs | ForEach-Object { $_.FullName }
-node --test $tests
 cd ..
 php backend/tests/run-all.php
 ```
 
-The PHP runner builds the frontend, runs PHPUnit, and starts a temporary server on port 8892 for Playwright. To use an installed Chrome browser instead of Chromium, set `$env:MAWJOOD_E2E_BROWSER_CHANNEL = "chrome"` before running it.
+The PHP runner builds the frontend, runs the Node.js tests and PHPUnit, and starts a temporary server on port 8892 for Playwright. To use an installed Chrome browser instead of Chromium, set `$env:MAWJOOD_E2E_BROWSER_CHANNEL = "chrome"` before running it.
 
 #### Dashboard demo data
 

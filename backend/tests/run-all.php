@@ -43,6 +43,7 @@ fwrite(STDOUT, 'Test database: '.TestDatabaseLock::DATABASE.PHP_EOL);
 
 $steps = [
     'Frontend build' => [['node', 'node_modules/vite/bin/vite.js', 'build'], $frontend],
+    'Frontend tests' => [['node', '--test', ...glob($frontend.'/tests/*.test.mjs')], $frontend],
     'PHPUnit' => [[PHP_BINARY, 'vendor/bin/phpunit', '--configuration', 'phpunit.xml', '--do-not-cache-result'], $backend],
     'Playwright' => [['node', 'node_modules/playwright/cli.js', 'test'], $frontend],
 ];

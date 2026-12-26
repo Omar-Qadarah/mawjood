@@ -17,6 +17,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 
@@ -35,6 +36,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Browser tests must use the built assets even while a local dev server is running.
+        if ($this->app->environment('testing')) {
+            Vite::useHotFile(storage_path('framework/testing/vite.hot'));
+        }
+
         Medicine::observe(DirectoryImageObserver::class);
         Pharmacy::observe(DirectoryImageObserver::class);
         Reservation::observe(ReservationNotificationObserver::class);
