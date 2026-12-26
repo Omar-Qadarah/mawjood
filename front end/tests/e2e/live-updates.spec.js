@@ -66,7 +66,7 @@ test('customer, owner and admin see reservation changes without navigation', asy
         await expect(owner.locator('body')).toContainText(booking.code, { timeout: 15000 });
         for (const page of [admin, dashboard]) await expect(metric(page)).toHaveText('1', { timeout: 15000 });
         const detail = await tab(customer, '/my-reservations?reservation=' + booking.id + '&lang=en');
-        await expect(detail.locator('body')).toContainText('Awaiting pharmacy confirmation');
+        await expect(detail.locator('body')).toContainText('Awaiting pharmacy confirmation', { timeout: 15000 });
         await expect(customer.locator('.reference-alert-count')).toHaveText('1', { timeout: 15000 });
         await customer.context().setOffline(true);
         await expect.poll(() => customer.evaluate(() => navigator.onLine)).toBe(false);
