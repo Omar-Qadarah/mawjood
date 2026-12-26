@@ -36,13 +36,21 @@ final class DashboardDemoSeeder extends Seeder
             $owner = User::where('email', 'playwright-owner@example.test')->sole();
             $pharmacy = Pharmacy::where('license_no', 'MAWJOOD-DEMO-STOCK')->sole();
             // The complete scenario commits atomically. Never replenish already sold batches.
-            if (Pharmacy::where('license_no', 'TEST-DASH-4')->exists()) {
+            $branches = Pharmacy::whereIn('license_no', ['TEST-DASH-1', 'TEST-DASH-2', 'TEST-DASH-3', 'TEST-DASH-4'])->get();
+            if ($branches->isNotEmpty()) {
+                if ($branches->count() !== 4 || $branches->contains(fn (Pharmacy $branch) =>
+                    ! $branch->memberships()->activeOwners()->where('users.email', 'demo.owner.20261206@mawjood.example.test')->exists()
+                    || ! $branch->inventoryItems()->exists() || ! $branch->reservations()->exists()
+                )) {
+                    throw new RuntimeException('Incomplete dashboard fixtures. Rebuild the isolated test database.');
+                }
+
                 return;
             }
             // Record costs before the CRUD fixtures complete their first pickup.
             $this->history($pharmacy, $admin);
             $this->call(AdminCrudDemoSeeder::class);
-            $this->directory($owner);
+            $this->directory();
             $this->branches($pharmacy, $owner, $admin);
         });
     }
@@ -79,15 +87,17 @@ final class DashboardDemoSeeder extends Seeder
         }
     }
 
-    private function directory(User $owner): void
+    private function directory(): void
     {
         foreach (range(1, 14) as $i) {
             $name = "Demo Health Insurance $i";
             InsuranceCompany::firstOrCreate(['name' => $name], ['name_en' => $name, 'name_ar' => "شركة التأمين الصحي التجريبية $i", 'is_active' => $i % 4 !== 0]);
         }
         foreach (Pharmacy::where('status', 'active')->orderBy('id')->limit(12)->get() as $i => $site) {
+            DemoPharmacyOwner::ensure($site);
+            $ownerId = $site->memberships()->activeOwners()->orderBy('memberships.id')->value('memberships.user_id');
             ReviewRequest::forceCreate([
-                'pharmacy_id' => $site->id, 'submitted_by' => $owner->id, 'status' => ReviewRequest::PENDING,
+                'pharmacy_id' => $site->id, 'submitted_by' => $ownerId, 'status' => ReviewRequest::PENDING,
                 'type' => ReviewRequest::UPDATE, 'submitted_at' => now()->subHours($i * 9),
                 'search_text' => $site->name_en, 'approved_data' => ['address' => $site->address],
                 'proposed_data' => ['address' => 'New Street '.($i + 1)],

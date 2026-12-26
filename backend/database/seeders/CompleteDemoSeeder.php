@@ -14,6 +14,7 @@ use App\Enums\InventoryBatchStatus;
 use App\Enums\MembershipRole;
 use App\Enums\PharmacyStatus;
 use App\Enums\PlatformRole;
+use App\Enums\ReservationDeclineReason;
 use App\Enums\ReservationStatus;
 use App\Models\InventoryItem;
 use App\Models\Medicine;
@@ -141,10 +142,18 @@ class CompleteDemoSeeder extends Seeder
         $now = now();
 
         foreach ($pharmacies as $index => [$pharmacy, $owner]) {
+            // These sample bookings have no pickup ID. Keep prescription items in the inventory only.
+            $offset = $index * 3 % $medicines->count();
+            $rotated = $medicines->slice($offset)->concat($medicines->take($offset));
+            $bookable = $rotated->where('dispensing_class', 'otc')->take(2);
+            if ($bookable->count() < 2) {
+                throw new RuntimeException('Demo reservations need at least two OTC medicines.');
+            }
+            $stock = $bookable->concat($rotated->whereNotIn('id', $bookable->pluck('id')))->values();
             $items = [];
-            Date::withTestNow($pharmacy->created_at, function () use ($index, $pharmacy, $owner, $medicines, $movements, $now, &$items): void {
+            Date::withTestNow($pharmacy->created_at, function () use ($index, $pharmacy, $owner, $stock, $movements, $now, &$items): void {
                 foreach (range(0, 3) as $position) {
-                    $medicine = $medicines[($index * 3 + $position) % $medicines->count()];
+                    $medicine = $stock[$position];
                     $item = $pharmacy->inventoryItems()->create([
                         'medicine_id' => $medicine->id, 'is_listed' => $position < 3 || $index % 3 !== 0,
                         'selling_price' => number_format(1.25 + (($index + $position * 3) % 24) * 0.25, 3, '.', ''),
@@ -220,7 +229,7 @@ class CompleteDemoSeeder extends Seeder
                     app(CompleteReservationAction::class)->execute($reservation, $owner, $code);
                 }
             } elseif ($status === ReservationStatus::Rejected) {
-                $review->execute($reservation, $owner, $status, 'Unable to fulfill this demo reservation');
+                $review->execute($reservation, $owner, $status, ReservationDeclineReason::UnableToFulfill);
             } elseif ($status === ReservationStatus::Cancelled) {
                 app(CancelReservationAction::class)->execute($reservation, $owner);
             }
