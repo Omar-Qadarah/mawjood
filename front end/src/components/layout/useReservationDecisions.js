@@ -43,6 +43,13 @@ export default function useReservationDecisions({ live, setSelectedDocuments, se
                 if (next === 'completed' && (error.message === 'The pickup code is incorrect.' || error.message === 'The pickup code attempt limit has been reached.')) {
                     reloadSelectedDetails();
                 }
+                if (!error.status) {
+                    setApiActionError(t(
+                        'تعذّر تأكيد العملية. تحقّق من اتصالك وحالة الحجز قبل المحاولة مجددًا.',
+                        'Could not confirm the change. Check your connection and reservation status before retrying.',
+                    ));
+                    return false;
+                }
                 const messages = {
                     'The pickup code is incorrect.': 'رمز الاستلام غير صحيح.',
                     'The pickup code attempt limit has been reached.': 'بلغت الحد الأقصى لمحاولات إدخال رمز الاستلام.',
