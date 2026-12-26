@@ -5,7 +5,7 @@ import FilePicker from '../../components/fields/FilePicker.jsx';
 import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import ReservationDateFilter from '../../components/fields/ReservationDateFilter.jsx';
-import { useOwnerCatalog } from '../../api/ownerApi.js';
+import { ammanDate, useOwnerCatalog } from '../../api/ownerApi.js';
 import { inventoryCatalog, stockMovements } from '../../data/ownerInventoryData.js';
 import { archivePharmacies } from '../../data/ownerReservationData.js';
 
@@ -113,6 +113,10 @@ export default function InventoryEditor({ live, pharmacies, edit, items, photos,
                 setError(t('اختر تاريخ الصلاحية.', 'Choose an expiry date.'));
                 return;
             }
+            if (live && !batch && expiry < ammanDate(Date.now())) {
+                setError(t('لا يمكن إضافة دفعة منتهية الصلاحية.', 'Cannot add an expired batch.'));
+                return;
+            }
             const code = live && batch ? batch.code : String(data.get('code')).trim();
             if (!code || next.batches.some(row => row !== batch && row.code.toLowerCase() === code.toLowerCase())) {
                 setError(t('أدخل رقم دفعة مختلف.', 'Enter a unique batch number.'));
@@ -151,6 +155,14 @@ export default function InventoryEditor({ live, pharmacies, edit, items, photos,
                 movement.current.uncertain = true;
                 remember();
                 setError(t('لم يصل التأكيد. أعد إرسال نفس القيم أو راجع سجل الحركات.', 'No confirmation. Retry with the same values or check movement history.'));
+                return;
+            }
+            if (batch && failure.status === 409) {
+                setError(t('تعذّر تطبيق التعديل. حدّث المخزون وراجع كمية الدفعة قبل المحاولة مجددًا.', 'Could not apply the change. Reload inventory and check the batch quantity before retrying.'));
+                return;
+            }
+            if (batch && failure.validationErrors?.quantity) {
+                setError(t('راجع حدود الكمية والعبوات المحجوزة قبل الحفظ.', 'Check the quantity limits and reserved packs before saving.'));
                 return;
             }
             setError(failure.message || t('تعذّر حفظ التعديل.', 'Could not save this change.'));
@@ -220,7 +232,7 @@ export default function InventoryEditor({ live, pharmacies, edit, items, photos,
                 <label>{t('الكمية', 'Quantity')}<input name="quantity" type="number" min={batch?.held || (isNew || live && !batch ? 1 : 0)} step="1" defaultValue={draft?.quantity ?? batch?.onHand} required /></label>
                 <label>{t('تكلفة شراء العبوة', 'Purchase cost per pack')}<input name="cost" type="number" min="0" step="0.001" defaultValue={batch?.purchaseCost ?? draft?.cost} readOnly={Boolean(live && batch)} required={!(live && batch)} /></label>
                 <div className="owner-stock-expiry"><span>{t('تاريخ الصلاحية', 'Expiry date')}</span>
-                    <div>{!(live && batch) && <ReservationDateFilter language={language} from={expiry} to="" single onChange={range => { setExpiry(range.from); remember({ expiry: range.from }); }} />}
+                    <div>{!(live && batch) && <ReservationDateFilter language={language} anchorDate={live ? ammanDate(Date.now()) : undefined} from={expiry} to="" single onChange={range => { setExpiry(range.from); remember({ expiry: range.from }); }} />}
                         <span>{expiry ? date(expiry) : t('اختر تاريخًا', 'Select date')}</span></div>
                 </div>
             </div>}

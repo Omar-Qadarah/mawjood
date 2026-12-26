@@ -79,7 +79,7 @@ export default function InventoryDetails({ item, pharmacy, photo, language, expa
                     const alert = batchAlert(batch, today);
                     const blocked = alert && !['today', 'soon'].includes(alert);
                     const count = batch.available ?? (blocked ? 0 : Math.max(0, batch.onHand - batch.held));
-                    return <li key={batch.code}>
+                    return <li key={batch.id ?? batch.code}>
                         <div><strong><bdi>{batch.code}</bdi></strong>
                             {batchLabels[alert] ? <span className="portal-notice" data-tone={blocked ? 'danger' : 'warning'}>
                                 {batchLabels[alert][language]}
