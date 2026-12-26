@@ -39,6 +39,9 @@ class AppServiceProvider extends ServiceProvider
         // Browser tests must use the built assets even while a local dev server is running.
         if ($this->app->environment('testing')) {
             Vite::useHotFile(storage_path('framework/testing/vite.hot'));
+            if (PHP_SAPI === 'cli-server') {
+                config(['filesystems.disks.local.root' => storage_path('framework/testing/browser/private')]);
+            }
         } elseif (PHP_SAPI === 'cli-server' && getenv('MAWJOOD_BUILT_ASSETS') === '1') {
             Vite::useHotFile(storage_path('framework/demo/vite.hot'));
         }
