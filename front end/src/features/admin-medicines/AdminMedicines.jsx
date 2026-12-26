@@ -1,3 +1,4 @@
+import { pageSizePreference } from '../../components/pageSizePreference.js';
 import TableState from '../../components/table/TableState';
 import AdminSearchField from '../../components/fields/AdminSearchField';
 import ManagementFilters from '../../components/fields/ManagementFilters';
@@ -22,13 +23,15 @@ function positiveInt(raw, fallback) {
     return Number.isSafeInteger(value) && value > 0 ? value : fallback;
 }
 
+const preference = pageSizePreference('admin.medicines');
+
 export default function AdminMedicines({ pending, language, header, filters, updateFilters }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
     const savedSearch = (filters.search ?? '').slice(0, 150);
     const catalog = Object.hasOwn(catalogVisibilities, filters.catalog_visibility) ? filters.catalog_visibility : '';
     const form = Object.hasOwn(formGroups, filters.form_group) ? filters.form_group : '';
     const page = positiveInt(filters.page, 1);
-    const size = [10, 20, 50, 100].includes(Number(filters.per_page)) ? Number(filters.per_page) : 10;
+    const size = preference.read(filters.per_page);
     const sort = sorts.includes(filters.sort) ? filters.sort : '';
     const direction = sort ? filters.direction === 'desc' ? 'desc' : 'asc' : '';
     const id = positiveInt(filters.id, 0);
@@ -181,7 +184,7 @@ export default function AdminMedicines({ pending, language, header, filters, upd
                 busy={list.loading} resultsLabel={t('نتائج الأدوية', 'Medicine results')}
                 onChange={values => change({
                     page: values.page > 1 ? values.page : '',
-                    ...(values.size ? { per_page: values.size === 10 ? '' : values.size } : {}),
+                    ...(values.size ? { per_page: preference.save(values.size) } : {}),
                     ...(values.sort ? { sort: values.order ? values.sort : '', direction: values.order > 0 ? 'asc' : values.order < 0 ? 'desc' : '' } : {}),
                 })}
                 renderRow={renderRow}

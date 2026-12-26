@@ -1,3 +1,4 @@
+import { pageSizePreference } from '../../components/pageSizePreference.js';
 import AdminSearchField from '../../components/fields/AdminSearchField';
 import ManagementFilters from '../../components/fields/ManagementFilters';
 import TableState from '../../components/table/TableState';
@@ -28,6 +29,8 @@ function positiveInt(value, fallback = 0) {
     return Number.isSafeInteger(number) && number > 0 ? number : fallback;
 }
 
+const preference = pageSizePreference('admin.pharmacies');
+
 export default function AdminPharmacies({ language, theme, header, filters, updateFilters }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
     const labels = { active: t('نشطة', 'Active'), pending: t('بانتظار الموافقة', 'Pending'), suspended: t('موقوفة', 'Suspended'), rejected: t('مرفوضة', 'Rejected') };
@@ -39,7 +42,7 @@ export default function AdminPharmacies({ language, theme, header, filters, upda
     const to = validDate(filters.to);
     const id = positiveInt(filters.id);
     const page = positiveInt(filters.page, 1);
-    const size = [10, 20, 50, 100].includes(Number(filters.per_page)) ? Number(filters.per_page) : 10;
+    const size = preference.read(filters.per_page);
     const sort = sorts.includes(filters.sort) ? filters.sort : '';
     const order = sort && filters.direction === 'desc' ? -1 : sort ? 1 : 0;
     const savedSearch = (filters.search ?? '').slice(0, 100);
@@ -194,7 +197,7 @@ export default function AdminPharmacies({ language, theme, header, filters, upda
                 busy={list.loading} resultsLabel={label}
                 onChange={values => change({
                     page: values.page > 1 ? values.page : '',
-                    ...(values.size ? { per_page: values.size } : {}),
+                    ...(values.size ? { per_page: preference.save(values.size) } : {}),
                     ...(values.sort ? { sort: values.order ? values.sort : '', direction: values.order > 0 ? 'asc' : values.order < 0 ? 'desc' : '' } : {}),
                 })}
                 renderRow={row => <button type="button" className="admin-review-row admin-pharmacy-row" key={row.id}

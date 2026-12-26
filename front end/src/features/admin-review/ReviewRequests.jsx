@@ -1,3 +1,4 @@
+import { pageSizePreference } from '../../components/pageSizePreference.js';
 import AdminSearchField from '../../components/fields/AdminSearchField';
 import ManagementFilters from '../../components/fields/ManagementFilters';
 import { ReviewAge } from '../../components/PortalNotices.jsx';
@@ -12,7 +13,8 @@ import { decideReview, loadReview, loadReviews } from './reviewApi.js';
 import { reviewCopy, reviewPharmacy, reviewTypes } from './reviewCopy.js';
 import './reviewRequests.css';
 
-const initialFilters = { status: 'pending', type: '', search: '', page: 1, per_page: 10 };
+const preference = pageSizePreference('admin.review');
+const initialFilters = { status: 'pending', type: '', search: '', page: 1 };
 const statuses = ['pending', 'decided'];
 
 function useReviewData(key, load) {
@@ -35,7 +37,7 @@ export default function ReviewRequests({ language, header, governorate, onClearG
     const locale = language === 'ar' ? 'ar-JO' : 'en-JO';
     const digits = value => new Intl.NumberFormat(locale, { useGrouping: false }).format(value);
     const date = value => value ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'Asia/Amman' }).format(new Date(value)) : '—';
-    const [filters, setFilters] = useState(() => ({ ...initialFilters, status: initialStatus === 'decided' ? 'decided' : 'pending' }));
+    const [filters, setFilters] = useState(() => ({ ...initialFilters, per_page: preference.read(), status: initialStatus === 'decided' ? 'decided' : 'pending' }));
     const [search, setSearch] = useState('');
     const [selected, setSelected] = useState(() => /^[1-9]\d*$/.test(initialId ?? '') ? { id: Number(initialId) } : null);
     const [expanded, setExpanded] = useState(false);
@@ -193,7 +195,7 @@ export default function ReviewRequests({ language, header, governorate, onClearG
                 </div>
                 {pageMeta && <TablePagination language={language} label={labels.pages} disabled={busy}
                     page={filters.page} pages={pageMeta.last_page} size={filters.per_page}
-                    onChange={({ size, page }) => changeFilters(size ? { per_page: size } : { page })} />}
+                    onChange={({ size, page }) => changeFilters(size ? { per_page: preference.save(size) } : { page })} />}
             </main>
             {selected && <ReviewRequestDetails key={selectedId} row={selected} detail={detail} expanded={expanded} labels={labels} language={language}
                 date={date} digits={digits} busy={busy} loading={!request && !detail} error={request?.error && loadError(request.error, 'detailError')}

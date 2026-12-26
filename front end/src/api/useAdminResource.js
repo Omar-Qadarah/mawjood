@@ -1,10 +1,11 @@
+import { pageSizePreference } from '../components/pageSizePreference.js';
 import useLiveRead from '../hooks/useLiveRead.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { request } from '../services/laravel.js';
 
 const firstPages = new Map([
-    ['medicines', ['/admin/medicines', { view: 'table', page: 1, per_page: 10 }]],
-    ['audit', ['/admin/activity-log', { page: 1, per_page: 10 }]],
+    ['medicines', ['/admin/medicines', { view: 'table', page: 1 }]],
+    ['audit', ['/admin/activity-log', { page: 1 }]],
 ]);
 
 // Start only on navigation. The matching table takes ownership of this one request.
@@ -17,7 +18,9 @@ export function useAdminTableNavigation() {
         pending.current = null;
         const page = firstPages.get(section);
         if (!page) return;
-        const [path, query] = page;
+        const [path, defaults] = page;
+        const list = section === 'audit' ? 'admin.activity' : 'admin.medicines';
+        const query = { ...defaults, per_page: pageSizePreference(list).read() };
         const controller = new AbortController();
         const key = JSON.stringify([path, query, 0]);
         const response = request(path, { query, signal: controller.signal });

@@ -1,3 +1,4 @@
+import { pageSizePreference } from '../../components/pageSizePreference.js';
 import TableState from '../../components/table/TableState';
 import AdminSearchField from '../../components/fields/AdminSearchField';
 import ManagementFilters from '../../components/fields/ManagementFilters';
@@ -20,13 +21,15 @@ const positiveInt = (raw, fallback) => {
     return Number.isSafeInteger(value) && value > 0 ? value : fallback;
 };
 
+const preference = pageSizePreference('admin.customers');
+
 export default function AdminCustomers({ language, header, filters, updateFilters }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
     const status = Object.hasOwn(customerStatuses, filters.status) ? filters.status : '';
     const sort = ['name', 'email', 'joined', 'status'].includes(filters.sort) ? filters.sort : '';
     const direction = sort ? filters.direction === 'desc' ? 'desc' : 'asc' : '';
     const page = positiveInt(filters.page, 1);
-    const size = [10, 20, 50, 100].includes(Number(filters.per_page)) ? Number(filters.per_page) : 10;
+    const size = preference.read(filters.per_page);
     const id = positiveInt(filters.id, 0);
     const savedSearch = (filters.search ?? '').slice(0, 100);
     const [search, setSearch] = useState(savedSearch);
@@ -153,7 +156,7 @@ export default function AdminCustomers({ language, header, filters, updateFilter
                 busy={list.loading} resultsLabel={t('نتائج العملاء', 'Customer results')}
                 onChange={values => change({
                     page: values.page > 1 ? values.page : '',
-                    ...(values.size ? { per_page: values.size === 10 ? '' : values.size } : {}),
+                    ...(values.size ? { per_page: preference.save(values.size) } : {}),
                     ...(values.sort ? { sort: values.order ? values.sort : '', direction: values.order > 0 ? 'asc' : values.order < 0 ? 'desc' : '' } : {}),
                 })}
                 renderRow={row => <button type="button" className="admin-review-row admin-customer-row" key={row.id} aria-pressed={id === row.id}

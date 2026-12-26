@@ -1,3 +1,4 @@
+import { pageSizePreference } from '../../components/pageSizePreference.js';
 import TableState from '../../components/table/TableState';
 import AdminSearchField from '../../components/fields/AdminSearchField';
 import ManagementFilters from '../../components/fields/ManagementFilters';
@@ -22,6 +23,8 @@ import './adminReservations.css';
 const endpoint = '/admin/reservations';
 const narrowScreen = () => window.matchMedia('(max-width: 1024px)').matches;
 
+const preference = pageSizePreference('admin.reservations');
+
 export default function AdminReservations({ language, header, filters, updateFilters, navigate, today = false }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
     const bookers = !today && filters.view === 'bookers';
@@ -43,7 +46,7 @@ export default function AdminReservations({ language, header, filters, updateFil
     const sort = (!today || filters.sort !== 'payment') && sortFields.includes(filters.sort) ? filters.sort : '';
     const direction = sort ? filters.direction === 'desc' ? 'desc' : 'asc' : '';
     const page = reservationId(filters.page) || 1;
-    const size = [10, 20, 50, 100].includes(Number(filters.per_page)) ? Number(filters.per_page) : 10;
+    const size = preference.read(filters.per_page);
     const id = reservationId(filters.id);
     const savedSearch = (filters.search ?? '').slice(0, 150);
     const [search, setSearch] = useState(savedSearch);
@@ -223,7 +226,7 @@ export default function AdminReservations({ language, header, filters, updateFil
                 busy={list.loading} resultsLabel={t('نتائج الحجوزات', 'Reservation results')}
                 onChange={values => change({
                     page: values.page > 1 ? values.page : '',
-                    ...(values.size ? { per_page: values.size === 10 ? '' : values.size } : {}),
+                    ...(values.size ? { per_page: preference.save(values.size) } : {}),
                     ...(values.sort ? { sort: values.order ? values.sort : '', direction: values.order > 0 ? 'asc' : values.order < 0 ? 'desc' : '' } : {}),
                 })}
                 renderRow={item => <button type="button" className="admin-review-row admin-reservation-row" key={item.id} aria-pressed={id === item.id}
