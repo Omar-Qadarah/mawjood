@@ -1,3 +1,4 @@
+import { pageSizePreference } from '../components/pageSizePreference.js';
 import Pagination from './Pagination.jsx';
 import DirectoryMotion from './DirectoryMotion.jsx';
 import { useDirectoryLayout } from './DirectoryLayout';
@@ -19,6 +20,8 @@ import './medicine-directory.css';
 
 const defaults = { form: '', dispensing: '', in_stock: false, sort: '' };
 
+const preference = pageSizePreference('customer.medicines', [12, 24, 48, 96], null);
+
 export default function MedicineDirectory({ language, prescriptionUrl, onOpenMedicine }) {
     const ar = language === 'ar';
     const t = (arabic, english) => ar ? arabic : english;
@@ -35,7 +38,7 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
     const [response, setResponse] = useState(null);
     const [suggestion, setSuggestion] = useState('');
     const [page, setPage] = useState(1);
-    const [size, setSize] = useState();
+    const [size, setSize] = useState(() => preference.read());
     const [retry, setRetry] = useState(0);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
@@ -162,7 +165,7 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
             {response && <Pagination simple={!mobile} key={currentPage} busy={loading} t={t}
                 number={number} current={currentPage} last={lastPage} size={size ?? response.meta.per_page}
                 sizes={response.meta.per_page_options} onPage={changePage}
-                onSize={value => { setSize(value); setPage(1); }} />}
+                onSize={value => { setSize(preference.save(value)); setPage(1); }} />}
         </section>
         <CustomerHomeFooter language={language} searchTarget={'/search?lang=' + language + '#medicine-query'} />
     </>;

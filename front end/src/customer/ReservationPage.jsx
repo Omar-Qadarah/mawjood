@@ -1,3 +1,4 @@
+import { pageSizePreference } from '../components/pageSizePreference.js';
 import { getCustomerAddress } from '../services/customerAddress';
 import DraftStatus from '../components/DraftStatus.jsx';
 import { forgetReview } from './useReviewPosition';
@@ -167,7 +168,7 @@ function ReservationPage({ prescriptionPage }) {
             const response = await searchPrescriptionPharmacies({
                 items, page, language, exclude_pharmacy_ids: usedPharmacyIds,
                 sort: options.sort ?? matchPage?.sort ?? 'availability',
-                per_page: options.perPage ?? matchPage?.per_page ?? 9,
+                per_page: options.perPage ? preference.save(options.perPage) : matchPage?.per_page ?? preference.read(),
             });
             setConfirmedSearch(items);
             setPrescriptionMatches(response.data);
@@ -397,6 +398,8 @@ function ReservationApp({ mode, csrf, logout }) {
     }
     return <ReservationPage prescriptionPage={mode === 'customer-prescription-page'} />;
 }
+
+const preference = pageSizePreference('customer.prescription', [3, 6, 9, 12, 18, 24], 9);
 
 export default function Reservation({ mode, csrf, logout }) {
     if (mode === 'customer-booking-shell' || mode === 'customer-prescription-page') {

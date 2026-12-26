@@ -1,3 +1,4 @@
+import { pageSizePreference } from '../components/pageSizePreference.js';
 import DirectoryInput from './DirectoryInput';
 import { loadRecent, storeRecent, withSearch, pharmacyKey } from './recentSearches';
 import DirectoryMotion from './DirectoryMotion.jsx';
@@ -32,6 +33,8 @@ function preparePharmacy(item, language) {
     };
 }
 
+const preference = pageSizePreference('customer.pharmacies', [12, 24, 48, 96], null);
+
 export default function PharmacyDirectory({ language, governorate }) {
     const [initialTheme] = useState(() => {
         if (constrainedConnection()) {
@@ -41,7 +44,7 @@ export default function PharmacyDirectory({ language, governorate }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
     const number = new Intl.NumberFormat(t('ar-JO', 'en-JO'), { maximumFractionDigits: 1 });
     const initial = new URLSearchParams(location.search);
-    const [filters, setFilters] = useState({ ...defaults, governorate });
+    const [filters, setFilters] = useState(() => ({ ...defaults, governorate, per_page: preference.read() ?? undefined }));
     const [input, setInput] = useState('');
     const [response, setResponse] = useState(null);
     const [pin, setPin] = useState(null);
@@ -171,7 +174,7 @@ export default function PharmacyDirectory({ language, governorate }) {
             {pharmacies && <Pagination key={pharmacies.current_page} {...{ busy, number, t }}
                 current={pharmacies.current_page} last={pharmacies.last_page} size={filters.per_page ?? pharmacies.per_page}
                 sizes={response.per_page_options}
-                onSize={per_page => update({ per_page })} onPage={changePage} />}
+                onSize={size => update({ per_page: preference.save(size) })} onPage={changePage} />}
         </main>
         <CustomerHomeFooter language={language} searchTarget={'/search?lang=' + language + '#medicine-query'} />
     </>;

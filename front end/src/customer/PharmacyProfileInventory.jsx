@@ -1,3 +1,4 @@
+import { pageSizePreference } from '../components/pageSizePreference.js';
 import Pagination from './Pagination.jsx';
 import DirectoryFilters from './DirectoryFilters.jsx';
 import useMobileLayout from './useMobileLayout';
@@ -13,6 +14,8 @@ import ReservationDraftFeedback, { useReservationDraft } from './ReservationDraf
 const defaults = { search: '', page: 1, per_page: 10, in_stock: 0, dispensing: '', sort: 'asc' };
 const pageSizes = [10, 20, 50, 100];
 
+const preference = pageSizePreference('customer.inventory', pageSizes);
+
 export default function PharmacyProfileInventory({ profile, language, medicineUrl, searchUrl, mobileMap, selectedId }) {
     const ar = language === 'ar';
     const t = (arabic, english) => ar ? arabic : english;
@@ -21,7 +24,7 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
     const draft = useReservationDraft();
     const reviewUrl = draft.reviewUrlFor(profile.id);
     const [input, setInput] = useState('');
-    const [filters, setFilters] = useState(defaults);
+    const [filters, setFilters] = useState(() => ({ ...defaults, per_page: preference.read() }));
     const [corrected, setCorrected] = useState('');
     const [result, setResult] = useState(null);
     const [busy, setBusy] = useState(true);
@@ -102,7 +105,7 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
                 <option value="desc">{t('الاسم تنازليًا', 'Name Z–A')}</option>
             </select></label>
             <button type="button" className="pharmacy-profile-secondary" onClick={() => {
-                setInput(''); setCorrected(''); setFilters(defaults);
+                setInput(''); setCorrected(''); setFilters(current => ({ ...defaults, per_page: current.per_page }));
             }}>{t('مسح الفلاتر', 'Clear filters')}</button>
         </>;
 
@@ -145,6 +148,6 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
         {!error && Boolean(result?.meta.total) && <Pagination
             key={filters.page} className="pharmacy-inventory-pager" buttonClass="pharmacy-profile-secondary" {...{ busy, number, t }}
             current={filters.page} last={lastPage} size={filters.per_page} sizes={pageSizes}
-            onPage={move} onSize={per_page => filter({ per_page })} />}
+            onPage={move} onSize={size => filter({ per_page: preference.save(size) })} />}
     </section>;
 }

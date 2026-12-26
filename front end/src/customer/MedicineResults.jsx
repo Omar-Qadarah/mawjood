@@ -1,3 +1,4 @@
+import { pageSizePreference } from '../components/pageSizePreference.js';
 import Pagination from './Pagination.jsx';
 import { RecentViews } from './ProfileActions';
 import QuickSearchOptions from './QuickSearchOptions';
@@ -45,6 +46,8 @@ function SearchMapSkeleton({ label }) {
         <span className="reference-search-map-skeleton-map" aria-hidden="true"><i /><i /><i /></span>
     </div>;
 }
+
+const preference = pageSizePreference('customer.search', pageSizes, null);
 
 export default function MedicineResults({ startingSearch, busy, quantityFor, onAdd, continuation }) {
     const defaultPageSize = mobileLayout.matches ? 6 : 12;
@@ -97,7 +100,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     const [perPage, setPerPage] = useState(() => {
         const size = Number(params.get('per_page'));
         if (size === 9) return 12; // Older search links used nine cards per page.
-        return pageSizes.includes(size) ? size : defaultPageSize;
+        return preference.read(size) ?? defaultPageSize;
     });
     const [results, setResults] = useState(null);
     const [resultsKey, setResultsKey] = useState(null);
@@ -219,7 +222,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
 
     function changePageSize(size) {
         setPage(1);
-        setPerPage(size);
+        setPerPage(preference.save(size));
     }
 
     function submitSearch(event, query = input) {
@@ -265,7 +268,6 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
 
     function resetFilters() {
         updateFilters({ ...defaultFilters, inStock: !continuation && !browseMode });
-        changePageSize(defaultPageSize);
         if (dedicatedSearch) rememberPin(null);
         setSearchPin(null);
         setIgnoreSavedLocation(true);
@@ -462,7 +464,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                             onHighlight={id => { if (desktop && matchMedia('(hover: hover)').matches) setHighlight(id); }} />)}
                     </div>
                 </>}
-                {!refreshing && results?.meta.total > perPage && (compactGrid
+                {!refreshing && results?.meta.total > Math.min(defaultPageSize, perPage) && (compactGrid
                     ? <Pagination key={results.meta.current_page} busy={loading}
                         number={pageNumber} t={(ar, en) => arabic ? ar : en}
                         current={results.meta.current_page} last={results.meta.last_page} size={perPage}

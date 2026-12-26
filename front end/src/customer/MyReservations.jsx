@@ -1,3 +1,4 @@
+import { pageSizePreference } from '../components/pageSizePreference.js';
 import PageSizeField from '../components/fields/PageSizeField';
 import PageControls from '../components/PageControls';
 import Toast from '../components/Toast.jsx';
@@ -49,7 +50,7 @@ function ReservationList({ checkoutReturn }) {
     const sort = Object.hasOwn(options, query.get('sort')) ? query.get('sort') : 'newest';
     const legacyReturn = Boolean(checkoutReturn && !query.has('sort'));
     const size = Number(query.get('per_page'));
-    const perPage = legacyReturn ? 10 : pageSizes.includes(size) ? size : 9;
+    const perPage = legacyReturn ? 10 : preference.read(size);
     const requested = Number(query.get('page'));
     const page = Number.isSafeInteger(requested) && requested > 0 && requested <= 2147483647 ? requested : 1;
     function showPage(next, order = sort, limit = legacyReturn ? 9 : perPage) {
@@ -132,7 +133,7 @@ function ReservationList({ checkoutReturn }) {
         <div className="booking-tools">
             <span aria-live="polite">{!busy && result && t('عدد الحجوزات', 'Reservations') + ' · ' + number.format(result.total)}</span>
             <PageSizeField label={t('الحجوزات في الصفحة', 'Reservations per page')} name="per_page" value={perPage} sizes={pageSizes} format={number.format}
-                onChange={size => showPage(1, sort, size)}>
+                onChange={size => showPage(1, sort, preference.save(size))}>
                 {legacyReturn && <option value={10} disabled>{number.format(10)}</option>}
             </PageSizeField>
             <label>{t('ترتيب حسب', 'Sort by')}
@@ -210,6 +211,8 @@ function ReservationList({ checkoutReturn }) {
         </section>}
     </main>;
 }
+
+const preference = pageSizePreference('customer.reservations', pageSizes, 9);
 
 export default function MyReservations() {
     const [route] = useState(() => {
