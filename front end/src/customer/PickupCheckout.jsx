@@ -135,9 +135,14 @@ export default function PickupCheckout({ reservation, page, sort, perPage, onUpd
             setChecking(true);
             setFeedback('checking');
             refreshCheckout(reservation.id).then(({ data }) => {
+                if (previousPaid.current) return;
                 setFeedback(data?.paid ? 'pending' : 'closed');
                 if (!data?.paid) setInterrupted(true);
-            }).catch(() => setVerification('unknown')).finally(() => {
+            }).catch(() => {
+                setVerification('unknown');
+                // The booking refresh may not have returned can_refresh yet.
+                if (!previousPaid.current) setFeedback('unknown');
+            }).finally(() => {
                 setChecking(false);
                 onUpdated();
             });
