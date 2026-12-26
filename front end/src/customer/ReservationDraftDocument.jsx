@@ -1,10 +1,10 @@
+import { formats, validateDocumentImage } from './validateDocumentImage.js';
 import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { language } from './reservationLocale';
 
 const Viewer = lazy(() => import('../features/reservations/ReservationDocumentViewer.jsx'));
-const formats = ['image/jpeg', 'image/png', 'image/webp'];
 const ar = language === 'ar';
 const t = (arText, enText) => ar ? arText : enText;
 
@@ -31,21 +31,10 @@ export default function ReservationDraftDocument({ kind, label, file, onChange, 
         const version = ++request.current;
         onChange(null);
         setError('');
-        if (!formats.includes(next.type) || next.size > 5 * 1024 * 1024) {
-            setError(t('اختر صورة JPEG أو PNG أو WebP بحجم لا يزيد على ٥ ميغابايت.', 'Choose a JPEG, PNG, or WebP image up to 5 MB.'));
-            return;
-        }
-        const url = URL.createObjectURL(next);
-        try {
-            const image = new Image();
-            image.src = url;
-            await image.decode();
-            if (version === request.current) onChange(next);
-        } catch {
-            if (version === request.current) setError(t('تعذّر قراءة الصورة. اختر صورة أخرى.', 'Could not read that image. Choose another one.'));
-        } finally {
-            URL.revokeObjectURL(url);
-        }
+        const message = await validateDocumentImage(next, ar);
+        if (version !== request.current) return;
+        if (message) setError(message);
+        else onChange(next);
     }
 
     return <div className="draft-document" role="group" aria-label={label}>

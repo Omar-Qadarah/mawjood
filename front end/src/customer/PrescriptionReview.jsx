@@ -1,3 +1,4 @@
+import { formats, validateDocumentImage } from './validateDocumentImage.js';
 import FilePicker from '../components/fields/FilePicker.jsx';
 import { laravelSettings } from '../services/laravel.js';
 import SmartMedicineButton from './SmartMedicineButton.jsx';
@@ -96,6 +97,19 @@ export default function PrescriptionReview({ busy, hasResults, canEdit, initialM
     const validSelection = !busy && selectedMedicines.length > 0 && !tooManySelected && selectedMedicines.every(isReadyForSearch);
     const canSearch = validSelection && (!needsStrengthCheck || strengthsChecked);
 
+    async function selectPhoto(event) {
+        const input = event.target;
+        const file = input.files[0];
+        setConsent(false);
+        setImage(null);
+        setError('');
+        if (!file) return;
+        const message = await validateDocumentImage(file, arabic);
+        if (!input.isConnected || input.files[0] !== file) return;
+        if (message) setError(message);
+        else setImage(file);
+    }
+
     async function read(event) {
         event.preventDefault();
         if (!image || !consent || reading) return;
@@ -176,8 +190,8 @@ export default function PrescriptionReview({ busy, hasResults, canEdit, initialM
                 <p>{words.uploadHelp}</p>
                 <form className="prescription-upload" onSubmit={read}>
                     <Field label={words.photo}>
-                        <FilePicker arabic={arabic} accept="image/jpeg,image/png,image/webp" required disabled={reading}
-                            onChange={event => { setImage(event.target.files[0] ?? null); setConsent(false); setError(''); }} />
+                        <FilePicker arabic={arabic} accept={formats.join(',')} required disabled={reading}
+                            onChange={selectPhoto} />
                     </Field>
                     {image && <>
                         <Field label={words.reader}>
