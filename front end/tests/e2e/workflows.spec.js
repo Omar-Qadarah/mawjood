@@ -550,3 +550,44 @@ for (const mobile of [true, false]) {
         }
     });
 }
+
+test('closing checkout during a status outage reports uncertainty without starting a second payment', async ({ page, baseURL }) => {
+    await page.goto('/my-reservations?lang=en');
+    await signIn(page, 'customer');
+    await expect(page.locator('.customer-bookings')).toBeVisible();
+    const endpoint = '**/api/v1/reservations/900002';
+    const now = new Date().toISOString();
+    const booking = {
+        id: 900002, code: 'OFFLINE', status: 'confirmed', items: [], created_at: now, confirmed_at: now,
+        status_changed_at: now, pickup_deadline: new Date(Date.now() + 3600000).toISOString(),
+        pricing: { currency: 'JOD', total: '2.100' }, pickup_code_state: 'choose',
+        stripe_sandbox: { can_start: true, can_refresh: false, paid: false, amount_usd: '3.33' },
+    };
+    let starts = 0;
+    await page.route(endpoint, route => route.fulfill({ json: { data: booking } }));
+    await page.route(endpoint + '/stripe-sandbox', route => {
+        starts++;
+        return route.fulfill({ json: { data: { url: baseURL + '/up' } } });
+    });
+    // The temporary checking message may disappear before a slow network fails.
+    let disconnect;
+    const outage = new Promise(resolve => { disconnect = resolve; });
+    await page.route(endpoint + '/stripe-sandbox/status', async route => {
+        await outage;
+        await route.abort('internetdisconnected');
+    });
+    await page.goto('/my-reservations?reservation=900002&lang=en');
+    const pay = page.locator('.booking-pay .stripe-payment-button');
+    const opened = page.waitForEvent('popup');
+    await pay.click();
+    const tab = await opened;
+    await tab.waitForURL(baseURL + '/up');
+    await pay.evaluate(button => { button.click(); button.click(); });
+    await tab.close();
+    const feedback = page.locator('.payment-feedback');
+    await expect(feedback).toHaveAttribute('data-state', 'checking');
+    await expect(feedback).toBeHidden({ timeout: 8000 });
+    disconnect();
+    await expect(feedback).toHaveAttribute('data-state', 'unknown');
+    expect(starts).toBe(1);
+});
