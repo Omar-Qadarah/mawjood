@@ -15,16 +15,40 @@ class ServeLocal extends ServeCommand
     protected function getOptions()
     {
         return [...parent::getOptions(), [
+            'demo', null, InputOption::VALUE_NONE, 'Run built assets with OPcache, private Tailscale and Stripe test payments',
+        ], [
             'without-payments', null, InputOption::VALUE_NONE, 'Skip automatic Stripe forwarding and reservation jobs',
         ]];
     }
 
+    protected function serverCommand()
+    {
+        $command = parent::serverCommand();
+        if ($this->option('demo')) {
+            array_splice($command, 1, 0, [
+                ...(! extension_loaded('Zend OPcache') ? ['-d', 'zend_extension=opcache'] : []),
+                '-d', 'opcache.enable_cli=1', '-d', 'opcache.validate_timestamps=1',
+                '-d', 'opcache.revalidate_freq=0', '-d', 'display_errors=0',
+            ]);
+        }
+
+        return $command;
+    }
+
     public function handle()
     {
+        $demo = $this->option('demo');
+        $portNumber = $demo ? 8010 : 8000;
         $key = (string) config('services.stripe_reservations.secret');
         if (! app()->environment('local') || $this->option('without-payments')
-            || $this->host() !== '127.0.0.1' || $this->port() !== 8000
+            || $this->host() !== '127.0.0.1' || $this->port() !== $portNumber
             || config('services.stripe_reservations.enabled') !== true || ! str_starts_with($key, 'sk_test_')) {
+            if ($demo) {
+                $this->error('Demo requires local mode, 127.0.0.1:8010 and enabled Stripe test credentials.');
+
+                return self::FAILURE;
+            }
+
             return parent::handle();
         }
 
@@ -32,13 +56,13 @@ class ServeLocal extends ServeCommand
         if (! $cli || app()->configurationIsCached()) {
             $this->warn('Automatic payments unavailable. Install Stripe CLI and run php artisan config:clear.');
 
-            return parent::handle();
+            return $demo ? self::FAILURE : parent::handle();
         }
 
         // Do not forward events to another application already listening on this port.
-        $port = @stream_socket_server('tcp://127.0.0.1:8000');
+        $port = @stream_socket_server('tcp://127.0.0.1:'.$portNumber);
         if (! $port) {
-            $this->error('Port 8000 is busy. Stop the existing server first.');
+            $this->error("Port $portNumber is busy. Stop the existing server first.");
 
             return self::FAILURE;
         }
@@ -46,10 +70,12 @@ class ServeLocal extends ServeCommand
         // Close before spawning Stripe CLI. Windows children can inherit an open socket.
         fclose($port);
 
+        $tunnel = $demo ? new DemoTunnel($portNumber) : null;
+        $environment = $tunnel?->environment() ?? [];
         $listener = new Process([
             $cli, 'listen', '--events',
             'checkout.session.completed,checkout.session.async_payment_succeeded,payment_intent.payment_failed,refund.created,refund.updated',
-            '--forward-to', 'http://127.0.0.1:8000/api/v1/stripe/reservation-webhook',
+            '--forward-to', "http://127.0.0.1:$portNumber/api/v1/stripe/reservation-webhook",
         ], base_path(), ['STRIPE_API_KEY' => $key], null, null);
 
         $stopping = false;
@@ -69,20 +95,22 @@ class ServeLocal extends ServeCommand
 
             // Keep the signing secret in memory for this server and its reservation commands only.
             config(['services.stripe_reservations.webhook_secret' => $secret]);
-            $previous = $_ENV['STRIPE_RESERVATION_TEST_WEBHOOK_SECRET'] ?? null;
+            $previous = $_ENV;
+            $_ENV = $environment + $_ENV;
             $_ENV['STRIPE_RESERVATION_TEST_WEBHOOK_SECRET'] = $secret;
             try {
                 $server = $this->startProcess(false);
             } finally {
-                if ($previous === null) {
-                    unset($_ENV['STRIPE_RESERVATION_TEST_WEBHOOK_SECRET']);
-                } else {
-                    $_ENV['STRIPE_RESERVATION_TEST_WEBHOOK_SECRET'] = $previous;
-                }
+                $_ENV = $previous;
             }
 
             $next = 0;
             while (! $stopping && $server->isRunning()) {
+                if ($next && $tunnel && ! $tunnel->running()) {
+                    $this->error('Tailscale stopped. Restart the demo.');
+
+                    return self::FAILURE;
+                }
                 if (! $listener->isRunning()) {
                     $this->error('Stripe listener stopped. Restart php artisan serve.');
 
@@ -90,6 +118,10 @@ class ServeLocal extends ServeCommand
                 }
                 if ($this->serverRunningHasBeenDisplayed && time() >= $next) {
                     if ($next === 0) {
+                        if ($tunnel) {
+                            $tunnel->start();
+                            $this->info('Open on both devices: '.$environment['APP_URL']);
+                        }
                         $this->info('Stripe test webhook ready. Checking expiry and refunds every minute.');
                     }
                     $this->checkReservations();
@@ -100,6 +132,7 @@ class ServeLocal extends ServeCommand
 
             return $stopping ? self::SUCCESS : $server->getExitCode();
         } finally {
+            $tunnel?->stop();
             if (isset($server)) {
                 $server->stop();
             }
@@ -133,6 +166,14 @@ class ServeLocal extends ServeCommand
 
     private function checkReservations(): void
     {
+        if ($this->option('demo')) {
+            try {
+                app(\App\Actions\Reservation\RecordPickupReminders::class)->execute();
+            } catch (Throwable $exception) {
+                report($exception);
+                $this->warn('Pickup reminders failed. Retrying in one minute.');
+            }
+        }
         foreach (['reservations:expire', 'reservations:refund-expired'] as $command) {
             try {
                 if ($this->callSilent($command) === self::SUCCESS) {

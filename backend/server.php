@@ -1,5 +1,12 @@
 <?php
 
+// Only the private demo proxy terminates TLS for this exact host.
+if (getenv('MAWJOOD_DEMO_HOST') && ($_SERVER['REMOTE_ADDR'] ?? '') === '127.0.0.1'
+    && ($_SERVER['HTTP_HOST'] ?? '') === getenv('MAWJOOD_DEMO_HOST')
+    && ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') {
+    $_SERVER['HTTPS'] = 'on';
+}
+
 $uri = rawurldecode(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '');
 
 if (in_array($_SERVER['REQUEST_METHOD'], ['GET', 'HEAD'], true)
