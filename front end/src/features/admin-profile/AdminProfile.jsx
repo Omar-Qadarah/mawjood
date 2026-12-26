@@ -10,9 +10,9 @@ import './adminProfile.css';
 const ProfileEditor = lazy(() => import('../profile/OwnerProfileEditor.jsx'));
 const PasswordEditor = lazy(() => import('../profile/OwnerPasswordEditor.jsx'));
 
-export default function AdminProfile({ language, header, onProfileSaved }) {
+export default function AdminProfile({ language, header, onProfileSaved, editing, setEditing }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
-    const [editing, setEditing] = useState(null);
+
     const [feedback, setFeedback] = useState(null);
     const [savedUser, setSavedUser] = useState(null);
     const [failedAvatar, setFailedAvatar] = useState(null);
@@ -60,19 +60,19 @@ export default function AdminProfile({ language, header, onProfileSaved }) {
                         <dt>{t('البريد الإلكتروني لتسجيل الدخول', 'Sign-in email')}</dt>
                         <dd><bdi>{displayEmail(user.email)}</bdi></dd>
                     </dl>
-                    <button type="button" className="admin-outline" aria-haspopup="dialog" data-profile-action="edit" onClick={() => open('profile')}>
+                    <button type="button" className="admin-outline" aria-haspopup="dialog" onClick={() => open('profile')}>
                         <AdminIcon name="pencil" />{t('تعديل الملف', 'Edit profile')}
                     </button>
                 </section>
                 <section className="admin-profile-card">
                     <h2>{t('كلمة السر', 'Password')}</h2>
                     <p className="admin-profile-password-mask" aria-hidden="true">••••••••</p>
-                    <button type="button" className="admin-outline" aria-haspopup="dialog" data-profile-action="password" onClick={() => open('password')}>
+                    <button type="button" className="admin-outline" aria-haspopup="dialog" onClick={() => open('password')}>
                         <AdminIcon name="lock" />{t('تغيير كلمة السر', 'Change password')}
                     </button>
                 </section>
             </div>}
-            {feedback && <Toast>{feedback === 'profile'
+            {!editing && feedback && <Toast>{feedback === 'profile'
                 ? t('تم حفظ الملف الشخصي.', 'Profile saved.') : t('تم تغيير كلمة السر.', 'Password changed.')}</Toast>}
         </div>
         {editing && user && <Suspense fallback={<p className="admin-profile-feedback" role="status">

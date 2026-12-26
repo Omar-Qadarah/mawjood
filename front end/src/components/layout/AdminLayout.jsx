@@ -30,8 +30,6 @@ const shortcuts = {
     addInsurer: '.admin-insurance-add',
     addCustomer: '.admin-customer-add',
     date: '.owner-reservation-date-trigger',
-    profile: '[data-profile-action="edit"]',
-    password: '[data-profile-action="password"]',
 };
 
 function readLocation(search) {
@@ -49,10 +47,15 @@ export default function AdminLayout({ accountName, accountAvatar, loginUrl, logo
     });
     const menuId = useId();
     const [updatedAccount, setUpdatedAccount] = useState(null);
+    const [profileEditor, setProfileEditor] = useState(null);
     const go = useNavigate();
     const { pending, start } = useAdminTableNavigation();
     const { search } = useLocation();
     const { section, filters } = useMemo(() => readLocation(search), [search]);
+
+    useEffect(() => {
+        if (section !== 'profile') setProfileEditor(null);
+    }, [section]);
 
     function navigate(next, values = {}, replace = false) {
         const url = new URL(window.location.href);
@@ -102,6 +105,10 @@ export default function AdminLayout({ accountName, accountAvatar, loginUrl, logo
     );
 
     function runShortcut(action) {
+        if (section === 'profile' && ['profile', 'password'].includes(action)) {
+            setProfileEditor(action);
+            return;
+        }
         const control = document.querySelector('main.admin-panel ' + shortcuts[action]);
         if (!control?.getClientRects().length) return;
         control.click();
@@ -145,7 +152,7 @@ export default function AdminLayout({ accountName, accountAvatar, loginUrl, logo
                         <Activity pending={pending} header={header()} language={language} filters={filters}
                                 updateFilters={(values, replace) => navigate('audit', values, replace)} navigate={navigate} />
                     ) : section === 'profile' ? (
-                        <Profile header={header()} language={language} onProfileSaved={setUpdatedAccount} />
+                        <Profile editing={profileEditor} setEditing={setProfileEditor} header={header()} language={language} onProfileSaved={setUpdatedAccount} />
                     ) : section === 'requests' ? (
                         <ReviewRequests key={JSON.stringify(filters)} language={language} header={header()} governorate={filters.governorate}
                                 onClearGovernorate={status => navigate('requests', { status }, true)}
