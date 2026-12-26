@@ -64,7 +64,7 @@ for (const mobile of [true, false]) {
         });
 
         for (const role of ['customer', 'owner', 'admin']) {
-            test(role + ' password errors, retry and session renewal', async ({ page, baseURL }) => {
+            test(role + ' password errors, retry and session renewal', async ({ page, baseURL, browser }) => {
                 test.setTimeout(150000);
                 await page.route('**/*', route => route.request().url().startsWith(baseURL + '/') ? route.continue() : route.abort());
                 await signIn(page, role, initial);
@@ -111,8 +111,15 @@ for (const mobile of [true, false]) {
                     else await expect(form).toHaveCount(0);
                     password = next;
                 }
-                await page.context().clearCookies();
-                await signIn(page, role, initial);
+                // A late live response can restore cookies cleared on the open page.
+                const fresh = await browser.newContext({ baseURL, isMobile: mobile, hasTouch: mobile,
+                    viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 } });
+                try {
+                    await fresh.route('**/*', route => route.request().url().startsWith(baseURL + '/') ? route.continue() : route.abort());
+                    await signIn(await fresh.newPage(), role, initial);
+                } finally {
+                    await fresh.close();
+                }
             });
         }
     });
