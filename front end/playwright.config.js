@@ -12,8 +12,9 @@ export default defineConfig({
         trace: 'retain-on-failure',
     },
     webServer: {
-        command: 'php tests/e2e/serve.php',
+        command: 'php tests/e2e/serve.php' + (process.env.MAWJOOD_DASHBOARD_FIXTURES === '1' ? ' --dashboard' : ''),
         url: baseURL + '/up',
         reuseExistingServer: false,
+        timeout: process.env.MAWJOOD_DASHBOARD_FIXTURES === '1' ? 600000 : 60000,
     },
 });
