@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { smoothPath } from './smoothPath.js';
+import { useId, useEffect, useRef, useState } from 'react';
 import { chartScale } from './chartScale.js';
 
 export default function DashboardChart({ rows, series, slices, type, language, monetary, activity, monthly = false, dashboardPalette = false }) {
@@ -6,6 +7,8 @@ export default function DashboardChart({ rows, series, slices, type, language, m
     const [pinned, setPinned] = useState(false);
     const [width, setWidth] = useState(320);
     const chart = useRef(null);
+    const chartId = useId();
+    const curved = type === 'line' || type === 'area';
     const styledBars = dashboardPalette && type === 'bar';
     const rtl = language === 'ar';
     const t = (ar, en) => rtl ? ar : en;
@@ -15,9 +18,11 @@ export default function DashboardChart({ rows, series, slices, type, language, m
     const values = rows.flatMap(row => series.map(item => row[item.key])).filter(value => value != null);
     const { min, max, step } = chartScale(values, monetary);
     const y = value => 100 - (value - min) * 100 / (max - min);
+    const activeIndex = active ? rows.findIndex(row => row.date === active.key) : -1;
     const reversePlot = rtl && !styledBars;
     const x = index => (reversePlot ? 100 : 0) + (reversePlot ? -1 : 1) * (index + .5) * 100 / Math.max(1, rows.length);
     function swatch(index) {
+        if (curved) return index ? 'var(--curve-secondary)' : 'var(--curve-primary)';
         const singleAmount = dashboardPalette && monetary && series.length === 1;
         if (styledBars) return index === 0 && !singleAmount ? 'var(--text)' : 'var(--bar-green)';
         if (dashboardPalette && series.length === 2) {
@@ -97,7 +102,7 @@ export default function DashboardChart({ rows, series, slices, type, language, m
                 {active && <div className="overview-tooltip" role="tooltip"><strong>{active.content[0]}</strong>{active.content.slice(1).map(value => <span key={value}>{value}</span>)}</div>}
             </div> : <div className="overview-chart" data-styled-bars={styledBars || undefined} ref={chart}>
                 <div className="overview-plot">
-                    <svg data-plot={type} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    <svg key={type} data-plot={type} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
                         {Array.from({ length: 5 }, (_, index) => index * 25).map(at => <line key={at} x1="0" x2="100" y1={at} y2={at} stroke="var(--line)" strokeDasharray="3 4" />)}
                         {!styledBars && series.map((item, column) => {
                             const coords = rows.map((row, index) => row[item.key] == null ? null : [x(index), y(row[item.key])]);
@@ -112,10 +117,20 @@ export default function DashboardChart({ rows, series, slices, type, language, m
                                 else if (section.length) { sections.push(section); section = []; }
                             }
                             return sections.map((group, index) => {
-                                const path = group.map((point, index) => `${index ? 'L' : 'M'}${point.join(' ')}`).join(' ');
+                                const path = smoothPath(group);
+                                const gradient = chartId + '-' + column + '-' + index;
                                 return <g key={item.key + index}>
-                                    {type === 'area' && <path d={`${path} L${group.at(-1)[0]} ${y(0)} L${group[0][0]} ${y(0)} Z`} fill={swatch(column)} opacity=".19" />}
-                                    <path d={path} fill="none" stroke={swatch(column)} strokeWidth="2" />
+                                    {type === 'area' && <>
+                                        <defs>
+                                            <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
+                                                <stop stopColor={swatch(column)} stopOpacity={column ? .23 : .34} />
+                                                <stop offset="1" stopColor={swatch(column)} stopOpacity="0" />
+                                            </linearGradient>
+                                        </defs>
+                                        <path d={path + ' L' + group.at(-1)[0] + ' ' + y(0) + ' L' + group[0][0] + ' ' + y(0) + ' Z'} fill={'url(#' + gradient + ')'} />
+                                        <path d={path} fill="none" stroke={swatch(column)} strokeWidth="8" opacity=".065" />
+                                    </>}
+                                    <path d={path} fill="none" stroke={swatch(column)} strokeLinecap="round" strokeWidth={column ? 2 : 2.8} />
                                 </g>;
                             });
                         })}
@@ -125,7 +140,7 @@ export default function DashboardChart({ rows, series, slices, type, language, m
                         const values = series.map(item => `${item.label} ${row[item.key] == null ? '—' : number.format(row[item.key])}`);
                         return <div key={row.date}>
                             {(index % labelSpacing === 0 || (week && index % 3 === 0)) && <span className="overview-x-label" data-label-visible={index % labelSpacing === 0 || undefined} data-week-tick={index % 3 === 0 || undefined} style={{ left: x(index) + '%', transform: `translateX(${x(index) < 9 ? '0' : x(index) > 91 ? '-100%' : '-50%'})` }}>{day(row.date)}</span>}
-                            <button type="button" className="overview-point" style={{ left: x(index) + '%', width: 100 / rows.length + '%' }}
+                            <button type="button" className="overview-point" data-curve={curved || undefined} data-current={curved && active?.key === row.date || undefined} style={{ left: x(index) + '%', width: 100 / rows.length + '%' }}
                                 {...pointProps(row.date, [day(row.date), ...values].join(', '), [day(row.date), ...values])}>
                                 {styledBars && <span className="overview-styled-bars" aria-hidden="true"
                                     data-single={series.length === 1 || undefined} data-active={active?.key === row.date || undefined}>
@@ -139,11 +154,26 @@ export default function DashboardChart({ rows, series, slices, type, language, m
                                         }} />}</span>;
                                     })}
                                 </span>}
-                                {type !== 'bar' && series.map((item, column) => row[item.key] != null && <i className="overview-point-mark" key={item.key} style={{ top: y(row[item.key]) + '%', '--marker-color': dashboardPalette ? (column ? 'var(--mobile-secondary-line, var(--dashboard-pickup-marker))' : 'var(--mobile-sales-line, var(--perch-green))') : swatch(column) }} />)}
+                                {type !== 'bar' && series.map((item, column) => row[item.key] != null &&
+                                    (active?.key === row.date || (type === 'area' && !active && index === rows.length - 1) ||
+                                        (rows[index - 1]?.[item.key] == null && rows[index + 1]?.[item.key] == null)) &&
+                                    <i className="overview-point-mark" key={item.key} style={{ top: y(row[item.key]) + '%', '--marker-color': swatch(column) }} />)}
                             </button>
                         </div>;
                     })}
-                    {active && <div className="overview-tooltip" role="tooltip" dir={rtl ? 'rtl' : 'ltr'} style={{ left: `clamp(0px, calc(${x(Math.max(0, rows.findIndex(row => row.date === active.key)))}% - 64px), calc(100% - 124px))` }}>
+                    {curved && activeIndex >= 0 && <div className="overview-tooltip curve-tooltip" role="tooltip"
+                        dir={rtl ? 'rtl' : 'ltr'} style={x(activeIndex) < 50 ? { right: 0 } : { left: 0 }}>
+                        <strong>{active.content[0]}</strong>
+                        {series.map((item, column) => {
+                            const value = rows[activeIndex][item.key];
+                            return <span key={item.key}>
+                                <i style={{ background: swatch(column) }} />
+                                {item.label}
+                                <bdi>{value == null ? '—' : number.format(value)}</bdi>
+                            </span>;
+                        })}
+                    </div>}
+                    {!curved && active && <div className="overview-tooltip" role="tooltip" dir={rtl ? 'rtl' : 'ltr'} style={{ left: `clamp(0px, calc(${x(Math.max(0, rows.findIndex(row => row.date === active.key)))}% - 64px), calc(100% - 124px))` }}>
                         <strong>{active.content[0]}</strong>{active.content.slice(1).map(value => <span key={value}>{value}</span>)}
                     </div>}
                 </div>

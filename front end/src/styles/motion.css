@@ -53,9 +53,13 @@
     }
     @keyframes mw-amount { from { opacity: .65; translate: 0 2px; } }
     .overview-plot > svg:not([data-plot=bar]) {
-        animation: mw-plot .38s ease-out;
+        animation: mw-plot 650ms cubic-bezier(.22,.61,.36,1);
     }
     .overview-plot:dir(rtl) > svg:not([data-plot=bar]) { animation-name: mw-plot-rtl; }
+    .overview-point[data-curve]:not([data-current]) .overview-point-mark {
+        animation: mw-dot-in 100ms 550ms backwards;
+    }
+    @keyframes mw-dot-in { from { opacity:0; } }
     @keyframes mw-plot { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
     @keyframes mw-plot-rtl { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0); } }
     .overview-plot > svg[data-plot=bar] rect {
