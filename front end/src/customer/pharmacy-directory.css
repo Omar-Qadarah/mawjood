@@ -103,15 +103,15 @@
     font-weight: 700;
 }
 .pharmacy-storefront .directory-action:hover { filter: brightness(1.12); }
+:root[data-customer-theme=dark] .pharmacy-storefront .directory-hero-search .directory-action {
+    background: linear-gradient(#006f30,#00551e) #00551e;
+}
 @media (max-width: 960px) {
     .pharmacy-storefront { aspect-ratio: auto; height: clamp(212px, 32vw, 310px); }
     .pharmacy-storefront::before, .pharmacy-storefront::after { background-size: max(100%, min(645px, 208%)) 103%; }
     .storefront-sign { width: max(47%, 303px); max-width: 100%; }
     .pharmacy-storefront h1 { font-size: max(4.5cqw, 28px); }
 }
-.pharmacy-directory-page .directory-toolbar { scroll-margin-block-start: 80px; }
-.pharmacy-directory-page .directory-toolbar :is(select, .directory-secondary, .directory-check) { font-size: 14px; }
-.pharmacy-directory-page .directory-check { white-space: nowrap; }
 .pharmacy-directory-location { margin-block: -8px 18px; }
 .filter-panel .pharmacy-directory-location { margin: 0; }
 .filter-panel .pharmacy-directory-location .medicine-address {
@@ -124,6 +124,10 @@
     background: var(--reference-page); color: var(--reference-text); border-color: var(--reference-edge);
 }
 .pharmacy-directory-location .medicine-address > .button.secondary:hover { background: var(--reference-accent); }
+:root[data-customer-theme=dark] .pharmacy-directory-card .pharmacy-directory-distance {
+    background: var(--reference-accent);
+    color: #f5f5f5;
+}
 .pharmacy-directory-page .pharmacy-directory-card {
     display: grid; grid-template: auto 1fr / minmax(0, 1fr); align-content: start;
     padding: 6px; min-height: 0; aspect-ratio: auto; border-radius: 16px;

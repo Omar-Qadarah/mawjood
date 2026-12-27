@@ -59,7 +59,33 @@
 .directory-page select { width: 100%; font-size: 14px; }
 .directory-toolbar .directory-check { display: flex; align-items: center; gap: 6px; }
 .directory-check input { accent-color: var(--reference-green); margin: 0; }
-.directory-toolbar > button { margin-inline-start: auto; }
+.directory-page .directory-toolbar { scroll-margin-block-start: 80px; }
+.directory-page .directory-toolbar :is(select, .directory-secondary, .directory-check) { font-size: 14px; }
+.directory-page .directory-check { white-space: nowrap; }
+@media (min-width: 731px) {
+    .directory-page > .directory-toolbar {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto auto auto; gap: 12px;
+    }
+    .pharmacy-directory-page > .directory-toolbar {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto;
+    }
+    .directory-page > .directory-toolbar > label { min-width: 0; }
+    .directory-page > .directory-toolbar :is(.directory-check, .directory-secondary) {
+        margin: 0; padding-inline: clamp(8px, 1vw, 14px); justify-content: center; cursor: pointer;
+    }
+    .directory-page > .directory-toolbar :is(select, .directory-check, .directory-secondary) {
+        box-sizing: border-box; height: 44px; color: var(--reference-text);
+    }
+}
+:root[data-customer-theme=dark] #app .directory-page :is(.directory-filter-toggle, .filter-panel .directory-toolbar > button) {
+    background: var(--reference-page); color: var(--reference-text); border: 1px solid var(--reference-edge);
+    text-decoration: none;
+}
+:root[data-customer-theme=dark] .directory-page .directory-toolbar :is(select, .directory-check, .directory-secondary):hover {
+    border-color: #aaa;
+}
+.directory-page .directory-check:has(:checked) { border-color: #19b566; }
+.directory-page .directory-check input { accent-color: #087746; }
 .directory-action {
     display: inline-flex; min-height: 44px; justify-content: center; align-items: center; padding: 6px 14px;
     background: var(--reference-text); color: var(--reference-page); border: 0; border-radius: 8px; text-decoration: none; font: inherit;

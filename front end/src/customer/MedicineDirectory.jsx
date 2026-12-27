@@ -113,6 +113,11 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
                 <option value="">{t('جميع الأشكال', 'All forms')}</option>
                 {response?.meta.forms.map(form => <option key={form} value={form}>{medicineForm(form, language)}</option>)}
             </select></label>
+            <label>{t('الترتيب', 'Sort')}<select value={filters.sort} onChange={e => filter('sort', e.target.value)}>
+                <option value="">{t('الترتيب الافتراضي', 'Default order')}</option>
+                <option value="asc">{t('الاسم تصاعديًا', 'Name ascending')}</option>
+                <option value="desc">{t('الاسم تنازليًا', 'Name descending')}</option>
+            </select></label>
             <label className="directory-check"><input type="checkbox" checked={filters.dispensing === 'prescription'}
                 onChange={e => filter('dispensing', e.target.checked ? 'prescription' : '')} />
                 {t('يتطلب وصفة', 'Prescription only')}
@@ -120,11 +125,6 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
             <label className="directory-check"><input type="checkbox" checked={filters.in_stock} onChange={e => filter('in_stock', e.target.checked)} />
                 {t('المتوفر فقط', 'In stock only')}
             </label>
-            <label>{t('الترتيب', 'Sort')}<select value={filters.sort} onChange={e => filter('sort', e.target.value)}>
-                <option value="">{t('الترتيب الافتراضي', 'Default order')}</option>
-                <option value="asc">{t('الاسم تصاعديًا', 'Name ascending')}</option>
-                <option value="desc">{t('الاسم تنازليًا', 'Name descending')}</option>
-            </select></label>
             {clearFilters}
     </>;
 

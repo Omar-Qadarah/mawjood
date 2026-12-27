@@ -119,8 +119,6 @@ export default function PharmacyDirectory({ language, governorate }) {
                     {response?.cities.map(city => <option key={city} value={city}>{cityLabel(city, language)}</option>)}
                 </select>
             </label>
-            <label className="directory-check"><input type="checkbox" checked={filters.open_now}
-                onChange={event => update({ open_now: event.target.checked })} />{t('المفتوحة الآن', 'Open now')}</label>
             <label>{t('الترتيب', 'Sort')}
                 <select value={filters.sort || defaultSort} onChange={event => update({ sort: event.target.value })}>
                     <option value="open">{t('المفتوحة أولًا', 'Open first')}</option>
@@ -130,6 +128,8 @@ export default function PharmacyDirectory({ language, governorate }) {
                     <option value="desc">{t('الاسم تنازليًا', 'Name descending')}</option>
                 </select>
             </label>
+            <label className="directory-check"><input type="checkbox" checked={filters.open_now}
+                onChange={event => update({ open_now: event.target.checked })} />{t('المفتوحة الآن', 'Open now')}</label>
             {clearFilters}
     </>;
 
