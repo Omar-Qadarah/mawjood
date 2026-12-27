@@ -6,6 +6,7 @@ use App\Support\DemoMedicinePhotos;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Medicine extends Model
 {
@@ -125,6 +126,11 @@ class Medicine extends Model
             $this->only([...$this->getFillable(), 'package_photo_path', 'package_photo_removed']),
             $components,
         ], JSON_THROW_ON_ERROR));
+    }
+
+    public function guide(): HasOne
+    {
+        return $this->hasOne(MedicineGuide::class);
     }
 
     public function ingredients(): HasMany

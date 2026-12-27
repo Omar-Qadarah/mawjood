@@ -22,7 +22,7 @@ class PublicMedicineDetailsController extends Controller
             ->where('name_en', $item->name_en)
             ->where('name_ar', $item->name_ar)
             ->where('dosage_form', $item->dosage_form)
-            ->with('ingredients.activeIngredient')
+            ->with(['ingredients.activeIngredient', 'guide'])
             ->withExists(['inventoryItems as available' => fn (Builder $items) => $items->publicStock($date)])
             ->orderBy('strength_text')->orderBy('pack_size')->orderBy('id')->get()
             ->filter(fn (Medicine $pack) => $ingredientIds($pack) === $ingredients)->values();
@@ -33,8 +33,10 @@ class PublicMedicineDetailsController extends Controller
             'name_en' => $item->name_en,
             'photo_url' => $item->publicPackagePhotoUrl(),
             'ingredients' => $ingredientDetails($item),
-            'packs' => $packs->map(fn (Medicine $pack) => $pack->only(['id', 'strength_text', 'pack_size', 'pack_unit', 'dispensing_class', 'available'])
-                + ['photo_url' => $pack->publicPackagePhotoUrl(), 'ingredients' => $ingredientDetails($pack)]),
+            'packs' => $packs->map(fn (Medicine $pack) => $pack->only(['id', 'strength_text', 'pack_size', 'pack_unit', 'dispensing_class', 'available',
+                'generic_name_ar', 'generic_name_en', 'manufacturer_name', 'dosage_form', 'route', 'official_price', 'currency', 'official_price_effective_date',
+            ])
+                + ['guide' => $pack->guide?->forPackage($pack), 'photo_url' => $pack->publicPackagePhotoUrl(), 'ingredients' => $ingredientDetails($pack)]),
         ]])->header('Cache-Control', 'no-store');
     }
 }
