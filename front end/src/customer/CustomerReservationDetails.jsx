@@ -1,5 +1,7 @@
 import RepeatReservation from './RepeatReservation';
 import Toast from '../components/Toast.jsx';
+import { useAuth } from '../context/AuthContext';
+import { createdReservation } from './createdReservation.js';
 import { useLocation, useNavigationType } from 'react-router';
 import Skeleton from '../components/Skeleton.jsx';
 import useLiveRead from '../hooks/useLiveRead.js';
@@ -29,7 +31,9 @@ export default function CustomerReservationDetails({ id, checkoutOutcome }) {
     const [notice, setNotice] = useState(() => navigationType !== 'POP' && location.state?.draftSaveFailed ? 'draftWarning'
         : navigationType !== 'POP' && location.state?.reservationSent ? 'sent' : '');
 
-    const [reservation, setReservation] = useState(null);
+    const { user } = useAuth();
+    const [reservation, setReservation] = useState(() => navigationType === 'REPLACE' && !checkoutOutcome
+        ? createdReservation(location.state, user?.id, id) : null);
     const [revision, setRevision] = useState(0);
     const [clock, setClock] = useState(Date.now);
     const [loading, setLoading] = useState(true);

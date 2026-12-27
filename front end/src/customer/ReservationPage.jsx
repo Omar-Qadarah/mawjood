@@ -1,3 +1,4 @@
+import { rememberCreatedReservation } from './createdReservation.js';
 import { pageSizePreference } from '../components/pageSizePreference.js';
 import { getCustomerAddress } from '../services/customerAddress';
 import DraftStatus from '../components/DraftStatus.jsx';
@@ -26,7 +27,16 @@ import ReservationItems from './ReservationItems.jsx';
 import BookingSummary from './BookingSummary.jsx';
 import ReservationExtras from './ReservationExtras.jsx';
 
-const MyReservations = lazy(() => import('./MyReservations'));
+const LazyHistory = lazy(() => import('./MyReservations'));
+let preparedHistory;
+
+async function prepareHistory() {
+    if (preparedHistory) return;
+    try {
+        const [history, details] = await Promise.all([import('./MyReservations'), import('./CustomerReservationDetails.jsx')]);
+        preparedHistory = { History: history.default, Details: details.default };
+    } catch { /* Fall back to the normal lazy route if preloading failed. */ }
+}
 const CustomerProfile = lazy(() => import('./CustomerProfile'));
 const PrescriptionReview = lazy(() => import('./PrescriptionReview'));
 const ReservationDraftDialog = lazy(() => import('./ReservationDraftDialog'));
@@ -226,7 +236,8 @@ function ReservationPage({ prescriptionPage }) {
         };
     }
 
-    function showReservation({ id, status }) {
+    function showReservation(reservation) {
+        const { id, status } = reservation;
         const reservationSent = status === 'pending' && !alreadyAnnounced({ reservation_id: id, event: 'pending' });
         rememberReservationFeedback(id, 'pending');
         let draftSaveFailed = false;
@@ -237,7 +248,9 @@ function ReservationPage({ prescriptionPage }) {
             }
             catch { draftSaveFailed = true; }
         }
-        return navigate(reservationDetailsUrl(id), { replace: true, state: { reservationSent, draftSaveFailed } });
+        const state = { reservationSent, draftSaveFailed };
+        rememberCreatedReservation(state, user?.id, reservation);
+        return navigate(reservationDetailsUrl(id), { replace: true, state });
     }
 
     const pharmacy = cart[0]?.listing.pharmacy;
@@ -347,6 +360,8 @@ function ReservationPage({ prescriptionPage }) {
                                 updateCart(cart);
                             }
                             run(async () => setReview((await quoteReservation(payload())).data));
+                            // Warm the two lazy chunks while the customer reviews the total.
+                            void prepareHistory();
                         }
                     }}>
                         <ReservationItems {...{ review, cart, prescriptionPage, busy, updateCart, tr, reusePickupDocuments,
@@ -388,9 +403,10 @@ function ReservationApp({ mode, csrf, logout }) {
                 onAddressSaved={data => { setAddress(data); setAddressError(false); }} />}
     </main>;
 
+    const { History = LazyHistory, Details } = preparedHistory ?? {};
     if (historyPage) return <div className="customer-reservations-root">
         {user === undefined ? <Skeleton variant="detail" label={arabic ? 'جارٍ تحميل الحجوزات…' : 'Loading reservations…'} />
-            : user?.portal === 'customer' && <MyReservations />}
+            : user?.portal === 'customer' && <History Details={Details} />}
     </div>;
 
     if (mode !== 'customer-search-shell' && user?.portal !== 'customer') {

@@ -19,7 +19,7 @@ import { arabic, customerReservationStatuses, language, medicineName, pharmacyNa
     reservationDateTime, reservationDetailsUrl, reservationPrice } from './reservationLocale';
 import './customer-reservations.css';
 
-const Details = lazy(() => import('./CustomerReservationDetails.jsx'));
+const LazyDetails = lazy(() => import('./CustomerReservationDetails.jsx'));
 const t = (ar, en) => arabic ? ar : en;
 const number = new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO');
 const title = t('حجوزاتي', 'My reservations');
@@ -214,7 +214,7 @@ function ReservationList({ checkoutReturn }) {
 
 const preference = pageSizePreference('customer.reservations', pageSizes, 9);
 
-export default function MyReservations() {
+export default function MyReservations({ Details = LazyDetails }) {
     const [route] = useState(() => {
         const query = new URLSearchParams(location.search);
         const id = query.get('reservation');
