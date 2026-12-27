@@ -346,7 +346,24 @@ test('partial prescription keeps the remainder and excludes the first pharmacy a
     await searchButton.click();
     await page.getByRole('button', { name: 'Add available medicines to reservation' }).first().click();
     await page.getByRole('button', { name: 'Review total' }).click();
-    const order = await confirmAndOpenDetails(page, page.getByRole('button', { name: 'Confirm reservation' }));
+    // A slow background refresh must not block the confirmed order or its remainder.
+    const detail = /\/api\/v1\/reservations\/\d+$/;
+    const refresh = page.waitForResponse(detail);
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    await page.route(detail, async route => {
+        await gate;
+        await route.continue();
+    }, { times: 1 });
+    let order;
+    try {
+        order = await confirmAndOpenDetails(page, page.getByRole('button', { name: 'Confirm reservation' }));
+        await expect(page.locator('.customer-booking-details')).toContainText('Demo Missing Pack');
+        expect(await page.evaluate(() => JSON.stringify(history.state))).not.toContain('Demo Missing Pack');
+    } finally {
+        release();
+    }
+    expect((await refresh).ok()).toBeTruthy();
     await page.reload();
     await expect(page.locator('.customer-booking-details')).toContainText('Demo Missing Pack');
     const search = page.waitForRequest('**/prescriptions/pharmacies');
