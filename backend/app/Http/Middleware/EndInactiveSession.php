@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\FileSessionRevocation;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,7 +15,8 @@ final class EndInactiveSession
         if ($request->hasSession() && ! $request->routeIs('customer.pharmacies.photo', 'demo.medicines.photo')) {
             $guard = Auth::guard('web');
             $user = $guard->user();
-            if ($user && (! $user->is_active || $user->anonymized_at !== null)) {
+            if ($user && (! $user->is_active || $user->anonymized_at !== null
+                || FileSessionRevocation::revoked($request->session(), $user))) {
                 $guard->logoutCurrentDevice();
                 $request->session()->invalidate();
                 $request->session()->regenerateToken();

@@ -47,6 +47,7 @@ foreach ($environment as $key => $value) {
 }
 
 TestDatabaseLock::acquireSuite();
+(new Illuminate\Filesystem\Filesystem)->ensureDirectoryExists('storage/framework/testing/browser/sessions');
 
 $app = require 'bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();

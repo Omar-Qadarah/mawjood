@@ -4,6 +4,7 @@ namespace App\Actions\Customer;
 
 use App\Models\PushSubscription;
 use App\Models\User;
+use App\Support\FileSessionRevocation;
 use Illuminate\Support\Facades\DB;
 
 final class RevokeCustomerAccess
@@ -20,7 +21,9 @@ final class RevokeCustomerAccess
         DB::table('personal_access_tokens')->where('tokenable_type', $customer->getMorphClass())
             ->where('tokenable_id', $customer->id)->delete();
 
-        if (config('session.driver') === 'database') {
+        if (config('session.driver') === 'file') {
+            DB::afterCommit(static fn () => FileSessionRevocation::revoke($customer));
+        } elseif (config('session.driver') === 'database') {
             DB::connection(config('session.connection'))->table(config('session.table'))
                 ->where('user_id', $customer->id)->delete();
         }

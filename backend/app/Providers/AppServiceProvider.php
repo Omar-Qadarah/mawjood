@@ -8,6 +8,8 @@ use App\Models\ReviewRequest;
 use App\Models\PushSubscription;
 use App\Models\ReservationNotification;
 use App\Support\PushKeys;
+use App\Support\FileSessionRevocation;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Support\Facades\Event;
 use App\Models\Medicine;
@@ -59,7 +61,10 @@ class AppServiceProvider extends ServiceProvider
         if ($this->app->environment('testing')) {
             Vite::useHotFile(storage_path('framework/testing/vite.hot'));
             if (PHP_SAPI === 'cli-server') {
-                config(['filesystems.disks.local.root' => storage_path('framework/testing/browser/private')]);
+                config([
+                    'filesystems.disks.local.root' => storage_path('framework/testing/browser/private'),
+                    'session.files' => storage_path('framework/testing/browser/sessions'),
+                ]);
             }
         } elseif (PHP_SAPI === 'cli-server' && getenv('MAWJOOD_BUILT_ASSETS') === '1') {
             Vite::useHotFile(storage_path('framework/demo/vite.hot'));
@@ -75,6 +80,11 @@ class AppServiceProvider extends ServiceProvider
         });
         ReservationNotification::created(static fn (ReservationNotification $notice) =>
             self::queuePush(new SendReservationPush($notice->id)));
+        Event::listen(Login::class, static function (Login $event) {
+            if ($event->guard === 'web' && request()->hasSession()) {
+                FileSessionRevocation::signedIn(request()->session(), $event->user);
+            }
+        });
         Event::listen(Logout::class, static function (Logout $event) {
             if ($event->user && request()->hasSession() && request()->session()->pull('device_push')) {
                 PushSubscription::where('user_id', $event->user->getAuthIdentifier())
