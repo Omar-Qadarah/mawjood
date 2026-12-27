@@ -1,3 +1,4 @@
+import { clearClosedAccount } from './clearClosedAccount.js';
 import { useState } from 'react';
 import { Field, Icon, Modal, Notice } from '../admin/ui';
 import { request } from '../services/laravel';
@@ -16,6 +17,7 @@ export default function CustomerAccountSettings({ arabic }) {
         connection: 'تعذّر تأكيد العملية. تحقّق من اتصالك وحالة الحساب قبل المحاولة مجددًا.',
         expired: 'انتهت الجلسة. سجّل الدخول مجددًا.',
         limited: 'محاولات كثيرة. انتظر قليلًا ثم حاول مجددًا.',
+        payment: 'انتظر حتى تكتمل عملية الدفع أو الاسترداد قبل حذف الحساب.',
         active: 'أكمل حجوزاتك النشطة أو ألغِها قبل حذف حسابك.',
         invalid: 'تتطلب كلمة المرور ٨ أحرف على الأقل، وحروفًا كبيرة وصغيرة، ورقمًا، ورمزًا.',
     } : {
@@ -31,6 +33,7 @@ export default function CustomerAccountSettings({ arabic }) {
         connection: 'Could not confirm the change. Check your connection and account before retrying.',
         expired: 'Your session expired. Sign in again.',
         limited: 'Too many attempts. Wait a moment and try again.',
+        payment: 'Wait for the payment or refund to finish before deleting your account.',
         active: 'Finish or cancel your active reservations before deleting your account.',
         invalid: 'Use at least eight characters with uppercase and lowercase letters, a number, and a symbol.',
     };
@@ -54,6 +57,7 @@ export default function CustomerAccountSettings({ arabic }) {
         try {
             if (deleting) {
                 await request('/customer/profile', { method: 'DELETE', body });
+                clearClosedAccount(window.mawjood.settings.accountId);
                 window.location.replace(arabic ? '/?lang=ar' : '/?lang=en');
             } else {
                 await request('/customer/profile/password', { method: 'PATCH', body });
@@ -66,6 +70,7 @@ export default function CustomerAccountSettings({ arabic }) {
             else if ([401, 419].includes(error.status)) text = copy.expired;
             else if (error.status === 429) text = copy.limited;
             else if (error.validationErrors?.current_password) text = copy.currentError;
+            else if (deleting && error.status === 409 && error.message.includes('payment or refund')) text = copy.payment;
             else if (deleting && error.status === 409 && error.message.includes('active reservations')) text = copy.active;
             else if (!deleting && error.validationErrors?.password) text = copy.invalid;
             setFeedback({ error: true, text });
