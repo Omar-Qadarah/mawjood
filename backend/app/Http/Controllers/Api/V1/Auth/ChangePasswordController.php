@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\PushSubscription;
 use App\Models\User;
 use App\Rules\AccountPassword;
 use Illuminate\Http\Request;
@@ -37,7 +38,13 @@ class ChangePasswordController extends Controller
 
         if ($request->hasSession()) {
             $request->user()->setRawAttributes($user->getAttributes(), true);
+            $previous = hash('sha256', $request->session()->getId());
             $request->session()->regenerate(true);
+            $devices = PushSubscription::where('user_id', $user->id);
+            (clone $devices)->where('session_hash', '!=', $previous)->delete();
+            $devices->where('session_hash', $previous)->update([
+                'session_hash' => hash('sha256', $request->session()->getId()),
+            ]);
         }
 
         return response()->noContent();

@@ -3,6 +3,7 @@
 namespace App\Actions\Auth;
 
 use App\Enums\PlatformRole;
+use App\Models\PushSubscription;
 use App\Models\User;
 use App\Notifications\AdminPasswordReset;
 use App\Notifications\CustomerPasswordReset;
@@ -61,6 +62,7 @@ class AccountPasswordRecovery
                 $user->password = $password;
                 $user->setRememberToken(null);
                 $user->save();
+                PushSubscription::where('user_id', $user->id)->delete();
 
                 if (config('session.driver') === 'database') {
                     DB::connection(config('session.connection'))->table(config('session.table'))->where('user_id', $user->id)->delete();

@@ -25,11 +25,17 @@ class PushSubscriptionController
         $session = hash('sha256', $request->session()->getId());
         $owned = PushSubscription::where('user_id', $user->id)->where('endpoint_hash', $hash);
         if ($request->isMethod('delete')) {
-            $owned->delete();
+            $owned->where('session_hash', $session)->delete();
             return response()->noContent();
         }
         if ($request->isMethod('post')) {
-            return response()->json(['active' => $owned->where('session_hash', $session)->exists()]);
+            $device = $owned->where('session_hash', $session)->first(['id', 'language']);
+            $language = $request->input('language');
+            if ($device && in_array($language, ['ar', 'en'], true) && $device->language !== $language) {
+                $owned->update(['language' => $language]);
+            }
+
+            return response()->json(['active' => $device !== null]);
         }
 
         abort_unless(PushKeys::read(), 503);

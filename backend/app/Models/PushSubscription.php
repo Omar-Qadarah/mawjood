@@ -10,6 +10,16 @@ class PushSubscription extends Model
 
     protected $hidden = ['subscription', 'endpoint_hash', 'session_hash'];
 
+    protected static function booted(): void
+    {
+        static::updating(static function (self $device) {
+            // Queued notices from before this device changed accounts must not be replayed.
+            if ($device->isDirty(['user_id', 'session_hash'])) {
+                $device->created_at = now();
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return ['subscription' => 'encrypted:array'];
