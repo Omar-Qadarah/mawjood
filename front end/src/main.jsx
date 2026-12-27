@@ -1,3 +1,4 @@
+import './css/customer-fonts.css';
 import './pwa/client';
 import { createRoot } from 'react-dom/client';
 import './components/fields/filePicker.css';
