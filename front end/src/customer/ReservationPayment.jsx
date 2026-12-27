@@ -107,16 +107,21 @@ export default function ReservationPayment({ reservation, status, onUpdated, che
             <p role="status">{description}</p>
             <Refund reservation={reservation} />
             {confirmed && !paid && method === 'choose' &&
-                <button type="button" className="customer-booking-button" disabled={cashBusy || cardBusy} onClick={chooseCash}>
+                <button type="button" className="customer-booking-button booking-cash" disabled={cashBusy || cardBusy} onClick={chooseCash}>
+                    <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                        <rect x="2" y="5" width="20" height="14" rx="2" />
+                        <circle cx="12" cy="12" r="3" />
+                        <path d="M5 12h1.5m11 0H19" />
+                    </svg>
                     {cashBusy ? t('جارٍ التأكيد…', 'Confirming…') : t('اختيار الدفع نقدًا عند الاستلام', 'Choose cash at pickup')}
                 </button>}
             {cashError && <Toast error>{t('تعذّر اختيار الدفع نقدًا.', 'Could not choose cash at pickup.')}</Toast>}
-            {confirmed && !paid && card?.can_start && <small>{t('بطاقة Stripe تجريبية، لن يُخصم مبلغ حقيقي.', 'Stripe test mode. No real charge.')}</small>}
             {confirmed && !paid && !card?.can_start && method !== 'awaiting_payment' &&
                 <small>{t('الدفع بالبطاقة غير متاح لهذا الحجز.', 'Card payment is unavailable for this reservation.')}</small>}
             {confirmed && <PickupCheckout reservation={reservation} details onUpdated={onUpdated}
                 disabled={cashBusy} onBusy={setCardBusy}
                 checkoutReturn={checkoutOutcome ? { id: String(id), outcome: checkoutOutcome, error: checkoutError } : undefined} />}
+            {confirmed && !paid && card?.can_start && <small>{t('بطاقة Stripe تجريبية، لن يُخصم مبلغ حقيقي.', 'Stripe test mode. No real charge.')}</small>}
         </div>
     </section>;
 }

@@ -511,6 +511,8 @@ test('submitting a saved draft opens its details and clears the draft', async ({
         sessionStorage.setItem(key, JSON.stringify({ [pharmacy]: { name: 'Demo', items: [{ id: listing, quantity: 1 }] } }));
     }, stock);
     await page.goto('/reserve?' + new URLSearchParams({ ...stock, draft: 1, lang: 'en' }));
+    await expect(page.locator('.draft-dialog')).toBeVisible();
+    await expect(page.locator('[name="payment-display"]')).toHaveCount(0);
     await confirmAndOpenDetails(page, page.getByRole('button', { name: 'Send reservation request' }));
     expect(await page.evaluate(pharmacy => {
         const key = 'mawjood.reservation-drafts.' + window.mawjood.settings.accountId;

@@ -50,12 +50,6 @@
 .draft-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
 .draft-add label { min-width: 0; display: grid; gap: 5px; }
 .draft-add select { width: 100%; }
-.draft-payment { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
-.draft-payment legend { margin-block-end: 6px; padding: 0; font-weight: 600; }
-.draft-payment label { display: flex; align-items: center; gap: 7px; min-height: 42px; padding: 6px 12px; border: 1px solid var(--reference-edge); border-radius: 9px; }
-.draft-payment label:has(:checked) { border-color: #19b566; background: var(--reference-accent); }
-.draft-payment label:has(:disabled) { color: var(--reference-muted); }
-.draft-payment input { margin: 0; accent-color: var(--reference-green); }
 .draft-help { color: var(--reference-muted); font-size: 13px; }
 .draft-dialog .draft-error { color: light-dark(#a43129, #ffaca6); }
 .draft-unavailable { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-block: 6px; }

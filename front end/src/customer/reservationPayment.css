@@ -27,6 +27,16 @@
 .booking-pay-title :is(h2,strong) { font-size: 17px; }
 .booking-progress time, .booking-pay small, .booking-progress [data-state=future] { color: var(--reference-muted); font-size: 13px; }
 .booking-pay button { min-height: 44px; width: 100%; white-space: normal; }
+.booking-pay .customer-booking-button.booking-cash {
+    display:flex; align-items:center; justify-content:center; gap:8px; padding:10px;
+    background:#087443; color:white; border:1px solid #087443; font-weight:650; border-radius:11px;
+}
+.booking-pay .booking-cash svg { flex:none; }
+.booking-pay .customer-booking-button.booking-cash:hover:enabled { background:#055933; color:white; }
+:root[data-customer-theme=dark] .booking-pay .booking-cash:enabled {
+    background:#143e30; color:#a0f5ce; border-color:#58cb97;
+}
+:root[data-customer-theme=dark] .booking-pay .booking-cash:enabled:hover { background:#20563f; }
 .booking-pay .stripe-payment-button { display: flex; align-items: center; justify-content: center; padding: 10px; gap: 8px; background: var(--reference-text); color: var(--reference-page); border: none; border-radius: 11px; }
 .booking-pay .stripe-payment-button:enabled:hover { background: #087c45; color: white; }
 @media(max-width: 700px) {

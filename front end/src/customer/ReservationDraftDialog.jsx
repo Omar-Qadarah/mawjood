@@ -286,12 +286,6 @@ export default function ReservationDraftDialog({ submitReservation, pharmacyId, 
                                 }} />)}
                         </div>
                     </section>}
-                    <fieldset className="draft-payment">
-                        <legend>{t('طريقة الدفع', 'Payment method')}</legend>
-                        <label><input type="radio" name="payment-display" checked readOnly />{t('نقدًا عند الاستلام', 'Cash at pickup')}</label>
-                        <label><input type="radio" name="payment-display" disabled aria-describedby="draft-card-note" />{t('بطاقة أونلاين', 'Online card')}</label>
-                    </fieldset>
-                    <p id="draft-card-note" className="draft-help">{t('يظهر خيار البطاقة بعد الموافقة للحجوزات المؤهلة.', 'Card checkout appears after approval for eligible reservations.')}</p>
                     {Boolean(error && !selectionUnavailable) && <Toast error>{error}</Toast>}
                     {notice && !limitReached && <Toast error>{notice}</Toast>}
                     {limitReached && <div className="draft-error" role="alert">
