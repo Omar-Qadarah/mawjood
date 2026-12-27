@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Enums\ReservationStatus;
 use App\Jobs\SendReservationPush;
+use App\Jobs\SendPharmacyReviewPush;
+use App\Models\ReviewRequest;
 use App\Models\Pharmacy;
 use App\Models\PushSubscription;
 use App\Models\Reservation;
@@ -57,6 +59,7 @@ class PushSubscriptionTest extends TestCase
             $this->actingAs($owner, 'web');
             $this->putJson(self::PATH, $this->device())->assertNoContent();
             $this->putJson(self::PATH, $this->device())->assertNoContent();
+            $this->withCredentials()->withCookie(config('session.cookie'), session()->getId());
             $this->assertDatabaseCount('push_subscriptions', 1);
             $this->assertStringNotContainsString('fictional-device', DB::table('push_subscriptions')->value('subscription'));
             $this->assertSame($owner->id, PushSubscription::sole()->user_id);
@@ -70,6 +73,102 @@ class PushSubscriptionTest extends TestCase
             $this->assertDatabaseCount('push_subscriptions', 0);
         } finally {
             unlink($key);
+        }
+    }
+
+    public function test_reassigning_a_device_starts_a_new_notification_window(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'push');
+        file_put_contents($file, json_encode(['publicKey' => 'test', 'privateKey' => 'test']));
+        config(['push.key_path' => $file]);
+        try {
+            $this->withHeader('Origin', config('app.url'));
+            $first = User::factory()->create(['is_active' => true]);
+            $second = User::factory()->create(['is_active' => true]);
+            $this->actingAs($first, 'web')->putJson(self::PATH, $this->device())->assertNoContent();
+            $previous = PushSubscription::sole()->created_at;
+            $this->travel(1)->minute();
+            $this->app['auth']->forgetGuards();
+            $this->actingAs($second, 'web')->putJson(self::PATH, $this->device())->assertNoContent();
+            $device = PushSubscription::sole();
+            $this->assertSame($second->id, $device->user_id);
+            $this->assertTrue($device->created_at->gt($previous));
+            $this->app['auth']->forgetGuards();
+            $this->actingAs($first, 'web')->deleteJson(self::PATH, $this->device())->assertNoContent();
+            $this->assertSame($second->id, PushSubscription::sole()->user_id);
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function test_password_change_keeps_only_this_device_until_logout(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'push');
+        file_put_contents($file, json_encode(['publicKey' => 'test', 'privateKey' => 'test']));
+        config(['push.key_path' => $file]);
+        try {
+            $this->withHeader('Origin', config('app.url'));
+            $customer = User::factory()->create(['platform_role' => 'customer', 'is_active' => true, 'password' => 'Local-old1!']);
+            $this->actingAs($customer, 'web')->putJson(self::PATH, $this->device())->assertNoContent();
+            $other = PushSubscription::sole()->replicate();
+            $other->session_hash = hash('sha256', 'second');
+            $other->endpoint_hash = hash('sha256', 'other');
+            $other->save();
+            $this->withCredentials()->withCookie(config('session.cookie'), session()->getId());
+            $this->patchJson('/api/v1/customer/profile/password', [
+                'current_password' => 'Local-old1!', 'password' => 'Local-new2!', 'password_confirmation' => 'Local-new2!',
+            ])->assertNoContent();
+            $this->withCredentials()->withCookie(config('session.cookie'), session()->getId());
+            $this->postJson(self::PATH, ['language' => 'en'] + $this->device())->assertJsonPath('active', true);
+            $this->assertSame('en', PushSubscription::sole()->language);
+            $this->postJson('/api/v1/auth/logout')->assertSuccessful();
+            $this->assertDatabaseCount('push_subscriptions', 0);
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function test_only_active_admin_devices_receive_new_pending_pharmacy_reviews(): void
+    {
+        Queue::fake();
+        $file = tempnam(sys_get_temp_dir(), 'push');
+        file_put_contents($file, json_encode(VAPID::createVapidKeys()));
+        config(['push.key_path' => $file, 'push.subject' => 'https://example.test']);
+        try {
+            $owner = User::factory()->create(['is_active' => true, 'platform_role' => 'customer']);
+            $admin = User::factory()->create(['is_active' => true, 'platform_role' => 'admin']);
+            $inactive = User::factory()->create(['is_active' => false, 'platform_role' => 'admin']);
+            foreach ([$owner, $admin, $inactive] as $user) {
+                $device = $this->device();
+                $device['endpoint'] .= $user->id;
+                $device['keys']['p256dh'] = VAPID::createVapidKeys()['publicKey'];
+                PushSubscription::create([
+                    'endpoint_hash' => hash('sha256', $device['endpoint']), 'user_id' => $user->id,
+                    'session_hash' => hash('sha256', 'test'), 'subscription' => $device, 'language' => 'ar',
+                ]);
+            }
+            $id = $this->actingAs($owner, 'sanctum')->postJson('/api/v1/pharmacies', [
+                'name_ar' => 'صيدلية موجود', 'name_en' => 'Mawjood Pharmacy', 'license_no' => 'TEST-PUSH',
+                'address' => 'Existing address', 'city' => 'Amman', 'latitude' => 31.95, 'longitude' => 35.93,
+            ])->assertCreated()->json('review_request.id');
+            Queue::assertPushed(SendPharmacyReviewPush::class, fn ($job) => $job->reviewId === $id && $job->queue === 'push');
+            $history = [];
+            $stack = HandlerStack::create(new MockHandler([new Response(201), new Response(201), new Response(201)]));
+            $stack->push(Middleware::history($history));
+            $client = new Client(['handler' => $stack]);
+            $job = new SendPharmacyReviewPush($id);
+            $job->send($client);
+            $this->assertCount(1, $history);
+            $this->assertSame($this->device()['endpoint'].$admin->id, (string) $history[0]['request']->getUri());
+            $this->assertSame('aes128gcm', $history[0]['request']->getHeaderLine('Content-Encoding'));
+            $review = ReviewRequest::findOrFail($id);
+            $review->forceFill(['type' => ReviewRequest::INSURANCE])->save();
+            $job->send($client);
+            $review->forceFill(['type' => ReviewRequest::UPDATE, 'status' => ReviewRequest::REJECTED])->save();
+            $job->send($client);
+            $this->assertCount(1, $history);
+        } finally {
+            unlink($file);
         }
     }
 
