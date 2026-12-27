@@ -95,6 +95,13 @@ DB::transaction(function (): void {
 
     $owner = User::where('email', 'playwright-owner@example.test')->sole();
     $pharmacy = Pharmacy::where('license_no', 'MAWJOOD-DEMO-STOCK')->sole();
+    // Keep activity search and drill-down independent of other browser tests.
+    App\Models\AuditLog::forceCreate([
+        'actor_id' => User::where('email', 'playwright-admin@example.test')->sole()->id,
+        'action' => 'pharmacy.updated', 'subject_type' => Pharmacy::class, 'subject_id' => $pharmacy->id,
+        'old_values' => ['address' => 'Previous address'], 'new_values' => ['address' => $pharmacy->address],
+        'created_at' => now(),
+    ]);
     $owner->pharmacies()->syncWithoutDetaching([$pharmacy->id => ['role' => 'owner', 'is_active' => true]]);
 });
 
