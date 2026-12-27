@@ -1,0 +1,2077 @@
+[
+  {
+    "match": {
+      "name_en": "Panadol Extra Tablet",
+      "generic_name_en": "Paracetamol and Caffeine",
+      "strength_text": "500 mg, 65 mg",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "Haleon Ireland Dungarvan Limited",
+      "pack_size": "24.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "تخفيف الألم الخفيف إلى المتوسط مثل الصداع وألم الأسنان.",
+        "en": "Relief of mild to moderate pain such as headache or toothache."
+      },
+      "source": "https://www.panadol.com/en-me/adult-products/panadol-extra-optizorb/",
+      "accessed": "2026-12-27",
+      "reference": "https://www.medicines.org.uk/emc/product/4504/smpc",
+      "age": {
+        "ar": "المرجع البريطاني لهذه التركيبة لا يوصي بها لمن هم دون ١٢ سنة. تأكّد من نشرة عبوتك.",
+        "en": "The UK reference for this combination advises against use under 12. Check your local leaflet."
+      },
+      "warning": {
+        "ar": "لا تجمعه مع أي منتج آخر يحتوي على باراسيتامول. اطلب المساعدة الطبية فورًا عند تجاوز الجرعة.",
+        "en": "Avoid other paracetamol products. Get urgent medical help after an overdose."
+      },
+      "interactions": {
+        "ar": "قد يزيد الاستعمال المنتظم المطوّل تأثير الوارفارين. راجع الطبيب إذا كنت تستخدم الليثيوم.",
+        "en": "Regular prolonged use can increase warfarin's effect. Check with your doctor if you take lithium."
+      },
+      "pregnancy": {
+        "ar": "لا تُنصح تركيبة الباراسيتامول والكافيين أثناء الحمل. قد يؤثر الكافيين في الرضيع أثناء الرضاعة.",
+        "en": "This combination is not recommended in pregnancy. Caffeine in breast milk may affect infants."
+      },
+      "effects": {
+        "ar": "قد يحدث طفح جلدي. اطلب مساعدة طارئة عند تورّم اللسان أو صعوبة التنفس.",
+        "en": "A rash can occur. Tongue swelling or breathing difficulty needs emergency help."
+      },
+      "directions": {
+        "ar": "يُؤخذ بالفم وفق النشرة. قلّل الكافيين من القهوة والشاي أثناء الاستخدام.",
+        "en": "Take by mouth as labelled. Limit caffeine from coffee and tea during use."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Panadol Tablet",
+      "generic_name_en": "Paracetamol",
+      "strength_text": "500 mg",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "GlaxoSmithKline Dungarvan Ltd",
+      "pack_size": "24.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "تخفيف الألم وخفض الحرارة.",
+        "en": "Pain and fever relief."
+      },
+      "source": "https://www.nhs.uk/medicines/paracetamol-for-adults/",
+      "accessed": "2026-12-27",
+      "warning": {
+        "ar": "لا تجمعه مع أي منتج آخر يحتوي على باراسيتامول. اطلب المساعدة الطبية فورًا عند تجاوز الجرعة.",
+        "en": "Avoid other paracetamol products. Get urgent medical help after an overdose."
+      },
+      "age": {
+        "ar": "المرجع المرفق للبالغين من عمر ١٨ سنة. راجع الصيدلي لعبوات الأطفال.",
+        "en": "The linked guidance covers adults aged 18 and over. Check paediatric products with a pharmacist."
+      },
+      "directions": {
+        "ar": "يُؤخذ القرص عن طريق الفم. راجع النشرة لتوقيت تناوله بالنسبة للطعام وتعليمات البلع.",
+        "en": "Oral tablet. Check the pack leaflet for swallowing instructions and meal timing."
+      },
+      "effects": {
+        "ar": "تفاعل الحساسية الشديد نادر ويحتاج إسعافًا فوريًا عند صعوبة التنفس أو تورّم اللسان.",
+        "en": "Severe allergy is rare. Breathing difficulties or a swollen tongue require emergency help."
+      },
+      "interactions": {
+        "ar": "أخبر الطبيب أو الصيدلي إذا كنت تتناول الوارفارين قبل استعمال هذا الدواء.",
+        "en": "Tell your doctor or pharmacist if you take warfarin before using this medicine."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Brufen Tablet",
+      "generic_name_en": "Ibuprofen",
+      "strength_text": "400 mg",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "FAMAR S.A ANTHOUSSA/GREECE",
+      "pack_size": "30.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "تخفيف الألم والالتهاب.",
+        "en": "Relief of pain and inflammation."
+      },
+      "source": "https://www.nhs.uk/medicines/ibuprofen-for-adults/",
+      "accessed": "2026-12-27",
+      "age": {
+        "ar": "المرجع المرفق للبالغين من عمر ١٨ سنة. راجع الصيدلي لعبوات الأطفال.",
+        "en": "The linked guidance covers adults aged 18 and over. Check paediatric products with a pharmacist."
+      },
+      "directions": {
+        "ar": "ابتلع القرص بالماء ويفضّل مع الطعام أو بعده.",
+        "en": "Swallow with water, preferably with or after food."
+      },
+      "effects": {
+        "ar": "من الأعراض الممكنة الصداع.",
+        "en": "Headache is possible."
+      },
+      "interactions": {
+        "ar": "أخبر الطبيب أو الصيدلي إذا كنت تتناول الوارفارين قبل استعمال هذا الدواء.",
+        "en": "Tell your doctor or pharmacist if you take warfarin before using this medicine."
+      },
+      "pregnancy": {
+        "ar": "تجنّبي هذا الدواء أثناء الحمل إلا بتوجيه طبي. راجعي الطبيب بشأن الرضاعة.",
+        "en": "Avoid during pregnancy unless medically advised. Check with your clinician about breastfeeding."
+      },
+      "warning": {
+        "ar": "أخبر الطبيب عن أي مرض كبدي أو كلوي قبل الاستخدام، فقد تحتاج إلى مراجعة العلاج.",
+        "en": "Report liver or kidney disease to your prescriber before use as treatment may need review."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Aspirin Protect Tablet",
+      "generic_name_en": "Acetylsalicylic Acid",
+      "strength_text": "100 mg",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "BAYER PHARMA AG (LEVERKUSEN) /GERMANY",
+      "pack_size": "30.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "يُستخدم الأسبرين منخفض الجرعة للحد من خطر الجلطات عند أشخاص يحددهم الطبيب.",
+        "en": "Low-dose aspirin reduces the risk of blood clots in selected patients."
+      },
+      "source": "https://www.nhs.uk/medicines/low-dose-aspirin/",
+      "accessed": "2026-12-27",
+      "directions": {
+        "ar": "اتبع تعليمات الطبيب للجرعة الوقائية. ابتلع القرص المغلّف مع الماء.",
+        "en": "Follow your prescribed preventive regimen. Swallow the coated tablet with water."
+      },
+      "age": {
+        "ar": "يذكر المرجع عمر ١٦ سنة فأكثر. لا يُعطى الأصغر سنًا إلا بوصفة خاصة.",
+        "en": "NHS guidance covers ages 16 and over. Younger children require a specific prescription."
+      },
+      "effects": {
+        "ar": "قد يحدث عسر هضم أو تزداد قابلية النزف.",
+        "en": "Indigestion or easier bleeding may occur."
+      },
+      "interactions": {
+        "ar": "قد يزيد الكحول مشاكل المعدة أثناء استعمال الأسبرين. استشر الصيدلي بشأن الأدوية الأخرى.",
+        "en": "Alcohol can increase stomach problems with aspirin. Check other medicines with your pharmacist."
+      },
+      "warning": {
+        "ar": "أخبر الطبيب عن أي مرض كبدي أو كلوي قبل الاستخدام، فقد تحتاج إلى مراجعة العلاج.",
+        "en": "Report liver or kidney disease to your prescriber before use as treatment may need review."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Zyrtec Tablet",
+      "generic_name_en": "Cetirizine",
+      "strength_text": "10 mg",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "UCB FARCHIM/SWITZ",
+      "pack_size": "10.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "تخفيف أعراض الحساسية.",
+        "en": "Relief of allergy symptoms."
+      },
+      "source": "https://www.nhs.uk/medicines/cetirizine/",
+      "accessed": "2026-12-27",
+      "age": {
+        "ar": "يذكر المرجع أقراص ١٠ ملغ من عمر ٦ سنوات. تختلف الجرعة حسب العمر.",
+        "en": "The reference covers 10 mg tablets from age 6. Dosing varies by age."
+      },
+      "directions": {
+        "ar": "يُؤخذ القرص عن طريق الفم. راجع النشرة لتوقيت تناوله بالنسبة للطعام وتعليمات البلع.",
+        "en": "Oral tablet. Check the pack leaflet for swallowing instructions and meal timing."
+      },
+      "effects": {
+        "ar": "قد يحدث نعاس أو صداع.",
+        "en": "Sleepiness or headache may occur."
+      },
+      "interactions": {
+        "ar": "قد يزيد الكحول النعاس المصاحب للسيتريزين.",
+        "en": "Alcohol may increase cetirizine-related drowsiness."
+      },
+      "warning": {
+        "ar": "استشر الطبيب عند وجود قصور كلوي شديد أو صرع.",
+        "en": "Check with a clinician about severe kidney problems or epilepsy."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Claritine Tablet",
+      "generic_name_en": "Loratadine",
+      "strength_text": "10 mg",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "Bayer Bitterfeld GmbH",
+      "pack_size": "30.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "تخفيف أعراض الحساسية وتفاعلات لدغات الحشرات.",
+        "en": "Relief of allergies and reactions to insect bites."
+      },
+      "source": "https://www.nhs.uk/medicines/loratadine/",
+      "accessed": "2026-12-27",
+      "reference": "https://www.medicines.org.uk/emc/files/pil.3506.pdf",
+      "age": {
+        "ar": "يحدّد مرجع كلاريتين ١٠ ملغ عمر ٦ سنوات فأكثر ووزنًا يتجاوز ٣٠ كغ.",
+        "en": "The cited 10 mg tablet leaflet specifies age 6 or above and weight over 30 kg."
+      },
+      "directions": {
+        "ar": "يُؤخذ القرص عن طريق الفم. راجع النشرة لتوقيت تناوله بالنسبة للطعام وتعليمات البلع.",
+        "en": "Oral tablet. Check the pack leaflet for swallowing instructions and meal timing."
+      },
+      "effects": {
+        "ar": "قد يحدث نعاس أو صداع.",
+        "en": "Sleepiness or headache may occur."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Gasec Capsule",
+      "generic_name_en": "Omeprazole",
+      "strength_text": "20 mg",
+      "dosage_form": "capsule",
+      "route": "oral",
+      "manufacturer_name": "Acino Pharma AG",
+      "pack_size": "14.000",
+      "pack_unit": "capsule"
+    },
+    "content": {
+      "uses": {
+        "ar": "تقليل إفراز حمض المعدة وتخفيف الحرقة.",
+        "en": "Reduces stomach acid and relieves heartburn."
+      },
+      "source": "https://www.nhs.uk/medicines/omeprazole/",
+      "accessed": "2026-12-27",
+      "effects": {
+        "ar": "من الأعراض الممكنة الصداع.",
+        "en": "Headache is possible."
+      },
+      "directions": {
+        "ar": "يمكن تناول الكبسولة مع الطعام أو بدونه. راجع النشرة قبل فتح الكبسولة.",
+        "en": "Take with or without food. Check the leaflet before opening capsules."
+      },
+      "age": {
+        "ar": "يُذكر استعمال المادة لدى البالغين والأطفال. يحدّد الطبيب الشكل والتركيز الملائمين للطفل، وقد لا تناسبه هذه العبوة.",
+        "en": "The reference describes adult and paediatric use. The prescriber must choose the child's formulation and strength. This pack may not be suitable."
+      },
+      "interactions": {
+        "ar": "أخبر الطبيب أو الصيدلي إذا كنت تتناول الوارفارين قبل استعمال هذا الدواء.",
+        "en": "Tell your doctor or pharmacist if you take warfarin before using this medicine."
+      },
+      "pregnancy": {
+        "ar": "يمكن النظر في استعمال المادة أثناء الحمل والرضاعة بعد مراجعة الطبيب لتأكيد الحاجة والشكل المناسب.",
+        "en": "Use may be possible during pregnancy and breastfeeding after clinical review of need and formulation."
+      },
+      "warning": {
+        "ar": "أخبر الطبيب عن أي مرض كبدي أو كلوي قبل الاستخدام، فقد تحتاج إلى مراجعة العلاج.",
+        "en": "Report liver or kidney disease to your prescriber before use as treatment may need review."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Controloc Tablet",
+      "generic_name_en": "Pantoprazole",
+      "strength_text": "40 mg",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "Nycomed GmbH",
+      "pack_size": "14.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "علاج الارتجاع الحمضي وقرحة المعدة.",
+        "en": "Treatment of acid reflux and stomach ulcers."
+      },
+      "source": "https://www.nhs.uk/medicines/pantoprazole/",
+      "accessed": "2026-12-27",
+      "age": {
+        "ar": "يذكر المرجع إمكانية وصفه من عمر ١٢ سنة تحت إشراف الطبيب.",
+        "en": "The NHS describes prescription use from age 12 under medical supervision."
+      },
+      "directions": {
+        "ar": "يُؤخذ القرص عن طريق الفم. راجع النشرة لتوقيت تناوله بالنسبة للطعام وتعليمات البلع.",
+        "en": "Oral tablet. Check the pack leaflet for swallowing instructions and meal timing."
+      },
+      "effects": {
+        "ar": "قد يحدث صداع، وهو غير شائع.",
+        "en": "Headache is an uncommon side effect."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Glucophage Tablet",
+      "generic_name_en": "Metformin",
+      "strength_text": "500 mg",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "MERCK SANTE S.A.S(SEMOY)/FRANCE",
+      "pack_size": "50.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "المساعدة في ضبط سكر الدم في السكري من النوع الثاني.",
+        "en": "Helps control blood glucose in type 2 diabetes."
+      },
+      "source": "https://www.nhs.uk/medicines/metformin/",
+      "accessed": "2026-12-27",
+      "directions": {
+        "ar": "ابتلع القرص كاملًا مع الماء دون مضغ أو سحق.",
+        "en": "Swallow whole with water without chewing or crushing."
+      },
+      "age": {
+        "ar": "يذكر المرجع إمكانية استعمال الميتفورمين من عمر ١٠ سنوات بوصفة الطبيب.",
+        "en": "The NHS describes prescribed metformin use from age 10."
+      },
+      "effects": {
+        "ar": "قد يحدث غثيان أو إسهال.",
+        "en": "Nausea or diarrhoea can occur."
+      },
+      "interactions": {
+        "ar": "قد يزيد الإفراط في الكحول خطر الآثار الخطيرة للميتفورمين.",
+        "en": "Excess alcohol can increase the risk of serious metformin side effects."
+      },
+      "warning": {
+        "ar": "أبلغ الطبيب عند وجود عدوى شديدة أو قصور في القلب لتقييم ملاءمة الميتفورمين.",
+        "en": "Tell your doctor about severe infection or heart failure so metformin suitability can be reviewed."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Amoxil Capsule",
+      "generic_name_en": "Amoxicillin",
+      "strength_text": "500 mg",
+      "dosage_form": "capsule",
+      "route": "oral",
+      "manufacturer_name": "سميث كلاين بيجم",
+      "pack_size": "20.000",
+      "pack_unit": "capsule"
+    },
+    "content": {
+      "uses": {
+        "ar": "مضاد حيوي لعلاج أنواع محددة من العدوى البكتيرية.",
+        "en": "An antibiotic for susceptible bacterial infections."
+      },
+      "source": "https://www.nhs.uk/medicines/amoxicillin/",
+      "accessed": "2026-12-27",
+      "directions": {
+        "ar": "ابتلع الكبسولة كاملة مع الماء مع الطعام أو بدونه، وأكمل المدة الموصوفة.",
+        "en": "Swallow whole with water with or without food. Complete the prescribed course."
+      },
+      "effects": {
+        "ar": "قد يحدث إسهال أو غثيان.",
+        "en": "Diarrhoea or nausea may occur."
+      },
+      "warning": {
+        "ar": "أخبر الطبيب قبل الاستخدام إذا سبق حدوث حساسية للبنسلين.",
+        "en": "Tell your prescriber about any penicillin allergy before use."
+      },
+      "age": {
+        "ar": "يُذكر استعمال المادة لدى البالغين والأطفال. يحدّد الطبيب الشكل والتركيز الملائمين للطفل، وقد لا تناسبه هذه العبوة.",
+        "en": "The reference describes adult and paediatric use. The prescriber must choose the child's formulation and strength. This pack may not be suitable."
+      },
+      "interactions": {
+        "ar": "أخبر الطبيب أو الصيدلي إذا كنت تتناول الوارفارين قبل استعمال هذا الدواء.",
+        "en": "Tell your doctor or pharmacist if you take warfarin before using this medicine."
+      },
+      "pregnancy": {
+        "ar": "يمكن النظر في استعمال المادة أثناء الحمل والرضاعة بعد مراجعة الطبيب لتأكيد الحاجة والشكل المناسب.",
+        "en": "Use may be possible during pregnancy and breastfeeding after clinical review of need and formulation."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Augmentin Tablet",
+      "generic_name_en": "Amoxicillin and Clavulanic Acid",
+      "strength_text": "875 mg/1 tab, 125 mg/1 tab",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "SmithKline Beecham  LTD/UK (Trading as SmithKline Beecham Pharmaceutical /UK)",
+      "pack_size": "14.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "علاج بعض الالتهابات البكتيرية بمضاد حيوي من عائلة البنسلين مع مثبّط لإنزيمات بكتيرية.",
+        "en": "A penicillin combination used for certain bacterial infections."
+      },
+      "source": "https://www.nhs.uk/medicines/co-amoxiclav/",
+      "accessed": "2026-12-27",
+      "effects": {
+        "ar": "قد يحدث إسهال أو غثيان.",
+        "en": "Diarrhoea or nausea may occur."
+      },
+      "warning": {
+        "ar": "أخبر الطبيب قبل الاستخدام إذا سبق حدوث حساسية للبنسلين.",
+        "en": "Tell your prescriber about any penicillin allergy before use."
+      },
+      "directions": {
+        "ar": "ابتلع القرص مع الماء أثناء الوجبة وفق الوصفة.",
+        "en": "Swallow with water at mealtime as prescribed."
+      },
+      "age": {
+        "ar": "يُذكر استعمال المادة لدى البالغين والأطفال. يحدّد الطبيب الشكل والتركيز الملائمين للطفل، وقد لا تناسبه هذه العبوة.",
+        "en": "The reference describes adult and paediatric use. The prescriber must choose the child's formulation and strength. This pack may not be suitable."
+      },
+      "interactions": {
+        "ar": "أخبر الطبيب أو الصيدلي إذا كنت تتناول الوارفارين قبل استعمال هذا الدواء.",
+        "en": "Tell your doctor or pharmacist if you take warfarin before using this medicine."
+      },
+      "pregnancy": {
+        "ar": "يمكن النظر في استعمال المادة أثناء الحمل والرضاعة بعد مراجعة الطبيب لتأكيد الحاجة والشكل المناسب.",
+        "en": "Use may be possible during pregnancy and breastfeeding after clinical review of need and formulation."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Zomax Tablet",
+      "generic_name_en": "Azithromycin",
+      "strength_text": "500 mg",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "HIKMA PHARMACEUTICALS.IND/JORDAN",
+      "pack_size": "3.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "مضاد حيوي لعلاج أنواع من العدوى البكتيرية.",
+        "en": "An antibiotic for selected bacterial infections."
+      },
+      "source": "https://www.nhs.uk/medicines/azithromycin/",
+      "accessed": "2026-12-27",
+      "directions": {
+        "ar": "يُؤخذ القرص عن طريق الفم. راجع النشرة لتوقيت تناوله بالنسبة للطعام وتعليمات البلع.",
+        "en": "Oral tablet. Check the pack leaflet for swallowing instructions and meal timing."
+      },
+      "age": {
+        "ar": "يُذكر استعمال المادة لدى البالغين والأطفال. يحدّد الطبيب الشكل والتركيز الملائمين للطفل، وقد لا تناسبه هذه العبوة.",
+        "en": "The reference describes adult and paediatric use. The prescriber must choose the child's formulation and strength. This pack may not be suitable."
+      },
+      "effects": {
+        "ar": "قد يحدث غثيان أو إسهال.",
+        "en": "Nausea or diarrhoea can occur."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Lacine Tablet",
+      "generic_name_en": "Losartan Potassium",
+      "strength_text": "50 mg",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "JORDANIAN.PHARM.MANUFACTURING CO.(JPM)./JORDAN",
+      "pack_size": "30.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "علاج ارتفاع ضغط الدم وبعض حالات قصور القلب.",
+        "en": "Treatment of high blood pressure and certain cases of heart failure."
+      },
+      "source": "https://www.nhs.uk/medicines/losartan/",
+      "accessed": "2026-12-27",
+      "directions": {
+        "ar": "يُؤخذ مع الماء، مع الطعام أو بدونه.",
+        "en": "Take with water, with or without food."
+      },
+      "effects": {
+        "ar": "قد يحدث دوار.",
+        "en": "Dizziness is possible."
+      },
+      "age": {
+        "ar": "للبالغين، وقد يصف الطبيب اللوسارتان لأعمار ٦ إلى ١٧ سنة بتركيز مناسب.",
+        "en": "For adults. Losartan may be prescribed at an appropriate strength for ages 6–17."
+      },
+      "interactions": {
+        "ar": "راجع الطبيب قبل استعمال مكمّلات البوتاسيوم أو بدائل الملح المحتوية عليه.",
+        "en": "Check with your prescriber before using potassium supplements or potassium-containing salt substitutes."
+      },
+      "pregnancy": {
+        "ar": "لا يُستعمل اللوسارتان عادة في الحمل أو الرضاعة. أبلغي الطبيب فورًا عند حدوث حمل لمراجعة العلاج.",
+        "en": "Losartan is generally avoided in pregnancy and breastfeeding. Contact your prescriber promptly if pregnant."
+      },
+      "warning": {
+        "ar": "تجنّب القيادة أو تشغيل الآلات إذا شعرت بدوار.",
+        "en": "Avoid driving and operating machinery if dizzy."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Norvasc Capsule",
+      "generic_name_en": "Amlodipine",
+      "strength_text": "5 mg",
+      "dosage_form": "capsule",
+      "route": "oral",
+      "manufacturer_name": "FAREVA AMBOISE/FRANCE",
+      "pack_size": "30.000",
+      "pack_unit": "capsule"
+    },
+    "content": {
+      "uses": {
+        "ar": "علاج ارتفاع ضغط الدم والذبحة الصدرية.",
+        "en": "Treatment of high blood pressure and angina."
+      },
+      "source": "https://www.nhs.uk/medicines/amlodipine/",
+      "accessed": "2026-12-27",
+      "effects": {
+        "ar": "من الأعراض الممكنة الصداع.",
+        "en": "Headache is possible."
+      },
+      "interactions": {
+        "ar": "تجنّب الجريب فروت وعصيره لتفادي زيادة احتمال الأعراض الجانبية.",
+        "en": "Avoid grapefruit and grapefruit juice as they can increase side effects."
+      },
+      "directions": {
+        "ar": "كبسولة عن طريق الفم. اتبع توقيت الوصفة.",
+        "en": "Take this oral capsule according to your prescription schedule."
+      },
+      "age": {
+        "ar": "يذكر المرجع استعمال الأملوديبين للبالغين والأطفال فوق ٦ سنوات حسب الوصفة. تأكّد من الشكل والتركيز.",
+        "en": "NHS guidance covers adults and children over 6 on prescription. Confirm the form and strength."
+      },
+      "pregnancy": {
+        "ar": "لا يُنصح بالأملوديبين عادة خلال الحمل. أبلغي الطبيب بالحمل لمراجعة البدائل.",
+        "en": "Amlodipine is not usually recommended in pregnancy. Tell your doctor to review alternatives."
+      },
+      "warning": {
+        "ar": "تجنّب القيادة أو تشغيل الآلات إذا شعرت بدوار.",
+        "en": "Avoid driving and operating machinery if dizzy."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Lipitor Tablet",
+      "generic_name_en": "Atorvastatin",
+      "strength_text": "10 mg",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "viatris Pharmaceuticals LLC",
+      "pack_size": "30.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "خفض الكوليسترول والحد من مخاطر أمراض القلب والأوعية لدى المرضى المناسبين.",
+        "en": "Lowers cholesterol and cardiovascular risk in selected patients."
+      },
+      "source": "https://www.nhs.uk/medicines/atorvastatin/",
+      "accessed": "2026-12-27",
+      "effects": {
+        "ar": "من الأعراض الممكنة الصداع.",
+        "en": "Headache is possible."
+      },
+      "interactions": {
+        "ar": "تجنّب الكميات الكبيرة من عصير الجريب فروت.",
+        "en": "Avoid large amounts of grapefruit juice."
+      },
+      "directions": {
+        "ar": "يُؤخذ القرص عن طريق الفم. راجع النشرة لتوقيت تناوله بالنسبة للطعام وتعليمات البلع.",
+        "en": "Oral tablet. Check the pack leaflet for swallowing instructions and meal timing."
+      },
+      "age": {
+        "ar": "للبالغين، وقد يصفه الطبيب لبعض الأطفال من عمر ١٠ سنوات.",
+        "en": "For adults and sometimes prescribed from age 10."
+      },
+      "pregnancy": {
+        "ar": "لا يُنصح بهذا الدواء أثناء الحمل. أبلغي الطبيب عند التخطيط للحمل أو حدوثه.",
+        "en": "Not recommended during pregnancy. Tell your prescriber if pregnant or planning pregnancy."
+      },
+      "warning": {
+        "ar": "أخبر الطبيب عن أي مرض كبدي أو كلوي قبل الاستخدام، فقد تحتاج إلى مراجعة العلاج.",
+        "en": "Report liver or kidney disease to your prescriber before use as treatment may need review."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Ventolin Evohaler",
+      "generic_name_en": "Salbutamol",
+      "strength_text": "100 mcg/dose",
+      "dosage_form": "inhaler",
+      "route": "inhalation",
+      "manufacturer_name": "GLAXO WELLCOME PRODUCTION/FRANCE",
+      "pack_size": "200.000",
+      "pack_unit": "dose"
+    },
+    "content": {
+      "uses": {
+        "ar": "تخفيف أعراض ضيق الشعب الهوائية مثل الأزيز وضيق التنفس.",
+        "en": "Relieves symptoms of airway narrowing such as wheeze and breathlessness."
+      },
+      "source": "https://www.medicines.org.uk/emc/files/pil.850.pdf",
+      "accessed": "2026-12-27",
+      "directions": {
+        "ar": "للاستنشاق. اطلب من الصيدلي عرض طريقة استخدام البخاخ وتحقّق من إتقانها.",
+        "en": "For inhalation. Ask a pharmacist to demonstrate and check your inhaler technique."
+      },
+      "age": {
+        "ar": "يشمل مرجع البخاخ البالغين والمراهقين والأطفال من ٤ سنوات. يحتاج الأصغر سنًا لتقييم الطبيب لطريقة الاستنشاق.",
+        "en": "The inhaler reference covers adults, adolescents and children from 4. Younger children need clinical assessment of inhaler technique."
+      },
+      "reference": "https://www.medicines.org.uk/emc/product/850/smpc",
+      "effects": {
+        "ar": "قد يسبّب رجفة أو صداعًا.",
+        "en": "Tremor or headache may occur."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Salinose Nasal Spray",
+      "generic_name_en": "Sodium Chloride",
+      "strength_text": "0.9 %w/v",
+      "dosage_form": "spray",
+      "route": "nasal",
+      "manufacturer_name": "شركة الشرق الاوسط للصناعات الدوائية المحدودة",
+      "pack_size": "30.000",
+      "pack_unit": "ml"
+    },
+    "content": {
+      "uses": {
+        "ar": "ترطيب بطانة الأنف الجافة.",
+        "en": "Moisturises dry nasal passages."
+      },
+      "source": "https://www.avalonpharmaceutical.com/products/e7c5300e3533392a40000294/salinose-sprayer-30ml",
+      "accessed": "2026-12-27",
+      "directions": {
+        "ar": "بخاخ للأنف. اتبع تعليمات تحضير المضخة والاستعمال في النشرة.",
+        "en": "Nasal spray. Follow the pack instructions for priming and using the pump."
+      },
+      "age": {
+        "ar": "يذكر مرجع بخاخ ٣٠ مل البالغين والأطفال من ٦ سنوات. راجع عبوتك لاختلاف المنتجات.",
+        "en": "The 30 ml spray reference describes adults and children from 6. Check your own product."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Remedol Suspension",
+      "generic_name_en": "Paracetamol",
+      "strength_text": "120 mg/5ml",
+      "dosage_form": "suspension",
+      "route": "oral",
+      "manufacturer_name": "ريميديكا",
+      "pack_size": "100.000",
+      "pack_unit": "ml"
+    },
+    "content": {
+      "uses": {
+        "ar": "تخفيف الألم وخفض الحرارة.",
+        "en": "Pain and fever relief."
+      },
+      "source": "https://www.nhs.uk/medicines/paracetamol-for-children/",
+      "accessed": "2026-12-27",
+      "warning": {
+        "ar": "لا تجمعه مع أي منتج آخر يحتوي على باراسيتامول. اطلب المساعدة الطبية فورًا عند تجاوز الجرعة.",
+        "en": "Avoid other paracetamol products. Get urgent medical help after an overdose."
+      },
+      "directions": {
+        "ar": "رجّ المعلّق وقِس المقدار المحدد بأداة القياس المرفقة، وتحقّق من التركيز أولًا.",
+        "en": "Check the strength, shake the suspension and measure the directed amount using the supplied device."
+      },
+      "age": {
+        "ar": "يصف المرجع تركيز ١٢٠ ملغ لكل ٥ مل للأطفال حتى ٥ سنوات. استشر طبيب الأطفال للرضّع، خصوصًا دون ٣ أشهر.",
+        "en": "The NHS describes the 120 mg per 5 ml suspension for children up to 5. Consult a clinician for infants, especially under 3 months."
+      },
+      "effects": {
+        "ar": "تفاعل الحساسية الشديد نادر ويحتاج إسعافًا فوريًا عند صعوبة التنفس أو تورّم اللسان.",
+        "en": "Severe allergy is rare. Breathing difficulties or a swollen tongue require emergency help."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Canesten Cream",
+      "generic_name_en": "Clotrimazole",
+      "strength_text": "1 %",
+      "dosage_form": "cream",
+      "route": "topical",
+      "manufacturer_name": "G.P GRENZACH PRODUCTION GMBH Previuos (Roche)/GERMANY",
+      "pack_size": "20.000",
+      "pack_unit": "g"
+    },
+    "content": {
+      "uses": {
+        "ar": "علاج عدوى الجلد الفطرية الحساسة للكلوتريمازول.",
+        "en": "Treats susceptible fungal skin infections."
+      },
+      "source": "https://www.medicines.org.uk/emc/product/1282/smpc",
+      "accessed": "2026-12-27",
+      "pregnancy": {
+        "ar": "يُستخدم أثناء الحمل بإشراف طبي.",
+        "en": "Use during pregnancy requires clinical supervision."
+      },
+      "directions": {
+        "ar": "للاستعمال الموضعي على الجلد. التزم بالمساحة والمدة المحددتين في النشرة أو الوصفة.",
+        "en": "Apply to the skin only. Follow the labelled or prescribed area and duration."
+      },
+      "age": {
+        "ar": "يذكر المرجع استعمال المستحضر للبالغين والأطفال. استشر الطبيب قبل استعماله للطفل، خصوصًا الرضيع.",
+        "en": "The reference covers adult and paediatric use. Consult a clinician before treating children, especially infants."
+      },
+      "effects": {
+        "ar": "قد يحدث تهيّج أو حرقة في موضع الاستعمال.",
+        "en": "Irritation or burning can occur at the application site."
+      },
+      "interactions": {
+        "ar": "قد يؤثر الكريم على وسائل منع الحمل المصنوعة من اللاتكس. راجع النشرة واسأل الصيدلي عن الاحتياطات البديلة.",
+        "en": "The cream can impair latex contraceptives. Check the leaflet and ask about alternative precautions."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Alfacort Cream",
+      "generic_name_en": "Hydrocortisone",
+      "strength_text": "1 %",
+      "dosage_form": "cream",
+      "route": "topical",
+      "manufacturer_name": "Gulf Pharmaceutical Industries- Julphar/UAE",
+      "pack_size": "15.000",
+      "pack_unit": "g"
+    },
+    "content": {
+      "uses": {
+        "ar": "تخفيف التهاب الجلد والحكة في حالات مثل الإكزيما.",
+        "en": "Reduces skin inflammation and itching in conditions such as eczema."
+      },
+      "source": "https://www.nhs.uk/medicines/hydrocortisone-for-skin/",
+      "accessed": "2026-12-27",
+      "age": {
+        "ar": "استشر الطبيب أو الصيدلي قبل الاستخدام لمن هم دون ١٠ سنوات.",
+        "en": "Under age 10, use only on a doctor's or pharmacist's advice."
+      },
+      "directions": {
+        "ar": "للاستعمال الموضعي على الجلد. التزم بالمساحة والمدة المحددتين في النشرة أو الوصفة.",
+        "en": "Apply to the skin only. Follow the labelled or prescribed area and duration."
+      },
+      "effects": {
+        "ar": "قد يظهر طفح أو حكة موضعية.",
+        "en": "A rash or local itching may occur."
+      },
+      "pregnancy": {
+        "ar": "عند استعمال الكريم على الثدي بتوجيه طبي، اغسليه قبل إرضاع الطفل.",
+        "en": "If advised to use this cream on the breast, wash it off before nursing."
+      },
+      "warning": {
+        "ar": "راجع الطبيب قبل الاستخدام في حالة الإصابة بجدري الماء.",
+        "en": "Consult a clinician before use in chickenpox."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Brufen Suspension",
+      "generic_name_en": "Ibuprofen",
+      "strength_text": "100 mg/5ml",
+      "dosage_form": "suspension",
+      "route": "oral",
+      "manufacturer_name": "Abbott S.r.l",
+      "pack_size": "100.000",
+      "pack_unit": "ml"
+    },
+    "content": {
+      "uses": {
+        "ar": "تخفيف الألم والالتهاب.",
+        "en": "Relief of pain and inflammation."
+      },
+      "source": "https://www.nhs.uk/medicines/ibuprofen-for-children/",
+      "accessed": "2026-12-27",
+      "directions": {
+        "ar": "رجّ المعلّق وقِس المقدار المحدد بأداة القياس المرفقة، وتحقّق من التركيز أولًا.",
+        "en": "Check the strength, shake the suspension and measure the directed amount using the supplied device."
+      },
+      "age": {
+        "ar": "يذكر المرجع المعلّق لمن تجاوزوا ٣ أشهر، ويشترط وزنًا فوق ٥ كغ لعمر ٣ إلى ٦ أشهر. تحقّق مع طبيب الأطفال قبل الاستخدام للرضيع.",
+        "en": "NHS guidance covers children over 3 months and requires weight above 5 kg at 3–6 months. Check with a clinician before infant use."
+      },
+      "effects": {
+        "ar": "قد يحدث ألم في المعدة.",
+        "en": "Stomach pain is possible."
+      },
+      "interactions": {
+        "ar": "تحقّق من عدم تكرار الإيبوبروفين في أدوية أخرى للطفل. اسأل الصيدلي قبل الجمع مع مضاد التهاب آخر.",
+        "en": "Check the child's other products for ibuprofen. Ask a pharmacist before combining with any other anti-inflammatory."
+      },
+      "warning": {
+        "ar": "راجع الطبيب قبل الاستخدام في حالة الإصابة بجدري الماء.",
+        "en": "Consult a clinician before use in chickenpox."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Glucophage XR Tablet",
+      "generic_name_en": "Metformin",
+      "strength_text": "500 mg",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "MERCK SANTE S.A.S(SEMOY)/FRANCE",
+      "pack_size": "30.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "المساعدة في ضبط سكر الدم في السكري من النوع الثاني.",
+        "en": "Helps control blood glucose in type 2 diabetes."
+      },
+      "source": "https://www.nhs.uk/medicines/metformin/",
+      "accessed": "2026-12-27",
+      "directions": {
+        "ar": "ابتلع القرص كاملًا مع الماء دون مضغ أو سحق.",
+        "en": "Swallow whole with water without chewing or crushing."
+      },
+      "age": {
+        "ar": "مرجع الميتفورمين العام لا يحدّد العمر المناسب لهذه العبوة ممتدة المفعول. تحقّق من الطبيب قبل إعطائها لطفل.",
+        "en": "The general metformin reference does not establish an age for this extended-release pack. Ask the prescriber before paediatric use."
+      },
+      "effects": {
+        "ar": "قد يحدث غثيان أو إسهال.",
+        "en": "Nausea or diarrhoea can occur."
+      },
+      "interactions": {
+        "ar": "قد يزيد الإفراط في الكحول خطر الآثار الخطيرة للميتفورمين.",
+        "en": "Excess alcohol can increase the risk of serious metformin side effects."
+      },
+      "warning": {
+        "ar": "أبلغ الطبيب عند وجود عدوى شديدة أو قصور في القلب لتقييم ملاءمة الميتفورمين.",
+        "en": "Tell your doctor about severe infection or heart failure so metformin suitability can be reviewed."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Amoxil Forte Suspension",
+      "generic_name_en": "Amoxicillin",
+      "strength_text": "250 mg/5ml",
+      "dosage_form": "suspension",
+      "route": "oral",
+      "manufacturer_name": "سميث كلاين بيجم",
+      "pack_size": "100.000",
+      "pack_unit": "ml"
+    },
+    "content": {
+      "uses": {
+        "ar": "مضاد حيوي لعلاج أنواع محددة من العدوى البكتيرية.",
+        "en": "An antibiotic for susceptible bacterial infections."
+      },
+      "source": "https://www.nhs.uk/medicines/amoxicillin/",
+      "accessed": "2026-12-27",
+      "effects": {
+        "ar": "قد يحدث إسهال أو غثيان.",
+        "en": "Diarrhoea or nausea may occur."
+      },
+      "warning": {
+        "ar": "أخبر الطبيب قبل الاستخدام إذا سبق حدوث حساسية للبنسلين.",
+        "en": "Tell your prescriber about any penicillin allergy before use."
+      },
+      "directions": {
+        "ar": "رجّ المعلّق وقِس المقدار المحدد بأداة القياس المرفقة، وتحقّق من التركيز أولًا.",
+        "en": "Check the strength, shake the suspension and measure the directed amount using the supplied device."
+      },
+      "age": {
+        "ar": "يُذكر استعمال المادة لدى البالغين والأطفال. يحدّد الطبيب الشكل والتركيز الملائمين للطفل، وقد لا تناسبه هذه العبوة.",
+        "en": "The reference describes adult and paediatric use. The prescriber must choose the child's formulation and strength. This pack may not be suitable."
+      },
+      "interactions": {
+        "ar": "أخبر الطبيب أو الصيدلي إذا كنت تتناول الوارفارين قبل استعمال هذا الدواء.",
+        "en": "Tell your doctor or pharmacist if you take warfarin before using this medicine."
+      },
+      "pregnancy": {
+        "ar": "يمكن النظر في استعمال المادة أثناء الحمل والرضاعة بعد مراجعة الطبيب لتأكيد الحاجة والشكل المناسب.",
+        "en": "Use may be possible during pregnancy and breastfeeding after clinical review of need and formulation."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Augmentin Suspension",
+      "generic_name_en": "Amoxicillin and Clavulanic Acid",
+      "strength_text": "400 mg/5ml, 57 mg/5ml",
+      "dosage_form": "suspension",
+      "route": "oral",
+      "manufacturer_name": "Glaxo Wellcome Production (Mayenne)/France",
+      "pack_size": "70.000",
+      "pack_unit": "ml"
+    },
+    "content": {
+      "uses": {
+        "ar": "علاج بعض الالتهابات البكتيرية بمضاد حيوي من عائلة البنسلين مع مثبّط لإنزيمات بكتيرية.",
+        "en": "A penicillin combination used for certain bacterial infections."
+      },
+      "source": "https://www.nhs.uk/medicines/co-amoxiclav/",
+      "accessed": "2026-12-27",
+      "effects": {
+        "ar": "قد يحدث إسهال أو غثيان.",
+        "en": "Diarrhoea or nausea may occur."
+      },
+      "warning": {
+        "ar": "أخبر الطبيب قبل الاستخدام إذا سبق حدوث حساسية للبنسلين.",
+        "en": "Tell your prescriber about any penicillin allergy before use."
+      },
+      "directions": {
+        "ar": "استخدم أداة القياس المرفقة وأعطِ الدواء مع وجبة حسب الوصفة.",
+        "en": "Use the supplied measure and give with food as prescribed."
+      },
+      "age": {
+        "ar": "يُذكر استعمال المادة لدى البالغين والأطفال. يحدّد الطبيب الشكل والتركيز الملائمين للطفل، وقد لا تناسبه هذه العبوة.",
+        "en": "The reference describes adult and paediatric use. The prescriber must choose the child's formulation and strength. This pack may not be suitable."
+      },
+      "interactions": {
+        "ar": "أخبر الطبيب أو الصيدلي إذا كنت تتناول الوارفارين قبل استعمال هذا الدواء.",
+        "en": "Tell your doctor or pharmacist if you take warfarin before using this medicine."
+      },
+      "pregnancy": {
+        "ar": "يمكن النظر في استعمال المادة أثناء الحمل والرضاعة بعد مراجعة الطبيب لتأكيد الحاجة والشكل المناسب.",
+        "en": "Use may be possible during pregnancy and breastfeeding after clinical review of need and formulation."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Crestor Tablet",
+      "generic_name_en": "Rosuvastatin",
+      "strength_text": "10 mg",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "اي بي ار فارماسيوتيكلز",
+      "pack_size": "28.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "خفض الكوليسترول والحد من مخاطر أمراض القلب والأوعية لدى المرضى المناسبين.",
+        "en": "Lowers cholesterol and cardiovascular risk in selected patients."
+      },
+      "source": "https://www.nhs.uk/medicines/rosuvastatin/",
+      "accessed": "2026-12-27",
+      "effects": {
+        "ar": "من الأعراض الممكنة الصداع.",
+        "en": "Headache is possible."
+      },
+      "directions": {
+        "ar": "تُبلع الأقراص العادية بالماء، مع الطعام أو بدونه.",
+        "en": "Swallow standard tablets with water, with or without food."
+      },
+      "age": {
+        "ar": "للبالغين، وقد يصف الطبيب الروسوفاستاتين لبعض الأطفال من عمر ٦ سنوات.",
+        "en": "For adults. Rosuvastatin is sometimes prescribed from age 6."
+      },
+      "interactions": {
+        "ar": "أخبر الطبيب أو الصيدلي إذا كنت تتناول الوارفارين قبل استعمال هذا الدواء.",
+        "en": "Tell your doctor or pharmacist if you take warfarin before using this medicine."
+      },
+      "pregnancy": {
+        "ar": "لا يُنصح بهذا الدواء أثناء الحمل. أبلغي الطبيب عند التخطيط للحمل أو حدوثه.",
+        "en": "Not recommended during pregnancy. Tell your prescriber if pregnant or planning pregnancy."
+      },
+      "warning": {
+        "ar": "أخبر الطبيب عن أي مرض كبدي أو كلوي قبل الاستخدام، فقد تحتاج إلى مراجعة العلاج.",
+        "en": "Report liver or kidney disease to your prescriber before use as treatment may need review."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Nexium Tablet",
+      "generic_name_en": "Esomeprazole",
+      "strength_text": "20 mg",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "AstraZeneca AB/sweden",
+      "pack_size": "28.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "تقليل حمض المعدة لتخفيف الحرقة وعسر الهضم المرتبط بالحموضة.",
+        "en": "Reduces stomach acid to relieve heartburn and acid-related indigestion."
+      },
+      "source": "https://www.nhs.uk/medicines/esomeprazole/",
+      "accessed": "2026-12-27",
+      "directions": {
+        "ar": "يُؤخذ القرص عن طريق الفم. راجع النشرة لتوقيت تناوله بالنسبة للطعام وتعليمات البلع.",
+        "en": "Oral tablet. Check the pack leaflet for swallowing instructions and meal timing."
+      },
+      "age": {
+        "ar": "يذكر مرجع الأقراص عمر ١٢ سنة فأكثر، ويحيل للأشكال الأخرى للأصغر سنًا.",
+        "en": "The tablet reference covers age 12 and over and refers to other formulations for younger children."
+      },
+      "reference": "https://www.medicines.org.uk/emc/product/4657/smpc",
+      "effects": {
+        "ar": "قد يحدث صداع أو ألم في المعدة.",
+        "en": "Headache or stomach pain may occur."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Aerius Tablet",
+      "generic_name_en": "Desloratadine",
+      "strength_text": "5 mg",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "Organon Heist bv",
+      "pack_size": "30.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "تخفيف أعراض التهاب الأنف التحسسي والشرى.",
+        "en": "Relief of allergic rhinitis and hives."
+      },
+      "source": "https://www.ema.europa.eu/en/documents/product-information/aerius-epar-product-information_en.pdf",
+      "accessed": "2026-12-27",
+      "age": {
+        "ar": "يخصّص المرجع هذا التركيز للبالغين والمراهقين من عمر ١٢ سنة.",
+        "en": "The cited strength is intended for adults and adolescents aged 12 and above."
+      },
+      "directions": {
+        "ar": "يُؤخذ القرص عن طريق الفم. راجع النشرة لتوقيت تناوله بالنسبة للطعام وتعليمات البلع.",
+        "en": "Oral tablet. Check the pack leaflet for swallowing instructions and meal timing."
+      },
+      "effects": {
+        "ar": "قد يشعر البالغون والمراهقون بتعب أو جفاف الفم أو صداع.",
+        "en": "Adults and adolescents may experience fatigue, dry mouth or headache."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Telfast Tablet",
+      "generic_name_en": "Fexofenadine",
+      "strength_text": "180 mg",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "Sanofi Winthrop Industrie",
+      "pack_size": "15.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "تخفيف أعراض الشرى مثل الحكة والطفح المرتفع.",
+        "en": "Relief of hives and associated itching."
+      },
+      "source": "https://www.nhs.uk/medicines/fexofenadine/",
+      "accessed": "2026-12-27",
+      "reference": "https://www.medicines.org.uk/emc/product/6431/pil",
+      "age": {
+        "ar": "يخصّص المرجع هذا التركيز للبالغين والمراهقين من عمر ١٢ سنة.",
+        "en": "The cited strength is intended for adults and adolescents aged 12 and above."
+      },
+      "directions": {
+        "ar": "ابتلع القرص بالماء قبل الوجبة.",
+        "en": "Swallow with water before a meal."
+      },
+      "effects": {
+        "ar": "قد يحدث نعاس أو صداع.",
+        "en": "Sleepiness or headache may occur."
+      },
+      "interactions": {
+        "ar": "قد تقلّل بعض مضادات الحموضة مفعوله. اسأل الصيدلي عن الفصل بينهما.",
+        "en": "Some antacids may reduce its effect. Ask a pharmacist about timing."
+      },
+      "pregnancy": {
+        "ar": "قد يفضّل الطبيب مضاد حساسية آخر أثناء الرضاعة. راجعيه قبل الاستخدام.",
+        "en": "Your clinician may prefer a different antihistamine during breastfeeding. Ask before use."
+      },
+      "warning": {
+        "ar": "أخبر الطبيب عن أي مرض كبدي أو كلوي قبل الاستخدام، فقد تحتاج إلى مراجعة العلاج.",
+        "en": "Report liver or kidney disease to your prescriber before use as treatment may need review."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Voltaren Emulgel",
+      "generic_name_en": "Diclofenac Diethylamine",
+      "strength_text": "1.16 %",
+      "dosage_form": "gel",
+      "route": "topical",
+      "manufacturer_name": "Haleon CH SARL, Nyon/ Switzerland",
+      "pack_size": "50.000",
+      "pack_unit": "g"
+    },
+    "content": {
+      "uses": {
+        "ar": "تخفيف موضعي للألم والالتهاب العضلي.",
+        "en": "Local relief of muscle pain and inflammation."
+      },
+      "source": "https://www.medicines.org.uk/emc/files/pil.8773.pdf",
+      "accessed": "2026-12-27",
+      "warning": {
+        "ar": "استشر الطبيب إن سبق حدوث حساسية للديكلوفيناك أو الأسبرين.",
+        "en": "Check with a doctor about any prior diclofenac or aspirin allergy."
+      },
+      "directions": {
+        "ar": "للاستعمال الموضعي على الجلد. التزم بالمساحة والمدة المحددتين في النشرة أو الوصفة.",
+        "en": "Apply to the skin only. Follow the labelled or prescribed area and duration."
+      },
+      "age": {
+        "ar": "يذكر مرجع جل الديكلوفيناك ١٫١٦٪ عمر ١٤ سنة فأكثر. تأكّد من نشرة منتجك.",
+        "en": "The cited 1.16% diclofenac gel formulation is for ages 14 and over. Check your own leaflet."
+      },
+      "effects": {
+        "ar": "قد يظهر طفح أو حكة موضعية.",
+        "en": "A rash or local itching may occur."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Fucidin Cream",
+      "generic_name_en": "Fusidic Acid",
+      "strength_text": "2 %",
+      "dosage_form": "cream",
+      "route": "topical",
+      "manufacturer_name": "Leo Laboratories Ltd",
+      "pack_size": "15.000",
+      "pack_unit": "g"
+    },
+    "content": {
+      "uses": {
+        "ar": "مضاد حيوي موضعي لبعض الالتهابات البكتيرية الجلدية.",
+        "en": "A topical antibiotic for certain bacterial skin infections."
+      },
+      "source": "https://www.nhs.uk/medicines/fusidic-acid/",
+      "accessed": "2026-12-27",
+      "directions": {
+        "ar": "للاستعمال الموضعي على الجلد. التزم بالمساحة والمدة المحددتين في النشرة أو الوصفة.",
+        "en": "Apply to the skin only. Follow the labelled or prescribed area and duration."
+      },
+      "age": {
+        "ar": "يذكر المرجع استعمال المستحضر للبالغين والأطفال. استشر الطبيب قبل استعماله للطفل، خصوصًا الرضيع.",
+        "en": "The reference covers adult and paediatric use. Consult a clinician before treating children, especially infants."
+      },
+      "reference": "https://www.medicines.org.uk/emc/product/5510/smpc",
+      "effects": {
+        "ar": "قد يحدث تهيّج أو حرقة في موضع الاستعمال.",
+        "en": "Irritation or burning can occur at the application site."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Adol Suspension",
+      "generic_name_en": "Paracetamol",
+      "strength_text": "250 mg/5ml",
+      "dosage_form": "suspension",
+      "route": "oral",
+      "manufacturer_name": "Gulf Pharmaceutical Industries- Julphar/UAE",
+      "pack_size": "100.000",
+      "pack_unit": "ml"
+    },
+    "content": {
+      "uses": {
+        "ar": "تخفيف الألم وخفض الحرارة.",
+        "en": "Pain and fever relief."
+      },
+      "source": "https://www.nhs.uk/medicines/paracetamol-for-children/",
+      "accessed": "2026-12-27",
+      "warning": {
+        "ar": "لا تجمعه مع أي منتج آخر يحتوي على باراسيتامول. اطلب المساعدة الطبية فورًا عند تجاوز الجرعة.",
+        "en": "Avoid other paracetamol products. Get urgent medical help after an overdose."
+      },
+      "directions": {
+        "ar": "رجّ المعلّق وقِس المقدار المحدد بأداة القياس المرفقة، وتحقّق من التركيز أولًا.",
+        "en": "Check the strength, shake the suspension and measure the directed amount using the supplied device."
+      },
+      "age": {
+        "ar": "يخصّص المرجع تركيز ٢٥٠ ملغ لكل ٥ مل للأطفال من عمر ٦ سنوات.",
+        "en": "The NHS describes the 250 mg per 5 ml suspension for ages 6 and up."
+      },
+      "effects": {
+        "ar": "تفاعل الحساسية الشديد نادر ويحتاج إسعافًا فوريًا عند صعوبة التنفس أو تورّم اللسان.",
+        "en": "Severe allergy is rare. Breathing difficulties or a swollen tongue require emergency help."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Buscopan Tablet",
+      "generic_name_en": "Hyoscine Butylbromide",
+      "strength_text": "10 mg per tablet",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "Delpharm Reims S.A.S.",
+      "pack_size": "20.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "تخفيف تقلصات البطن مثل المصاحبة للقولون العصبي.",
+        "en": "Relief of abdominal cramps including those associated with irritable bowel syndrome."
+      },
+      "source": "https://www.medicines.org.uk/emc/product/1775/smpc",
+      "accessed": "2026-12-27",
+      "directions": {
+        "ar": "يُؤخذ القرص عن طريق الفم. راجع النشرة لتوقيت تناوله بالنسبة للطعام وتعليمات البلع.",
+        "en": "Oral tablet. Check the pack leaflet for swallowing instructions and meal timing."
+      },
+      "age": {
+        "ar": "يذكر المرجع البالغين والأطفال من ٦ سنوات. تختلف القيود حسب سبب الاستخدام.",
+        "en": "The reference includes adults and children from 6. Restrictions depend on the indication."
+      },
+      "effects": {
+        "ar": "قد يحدث جفاف الفم.",
+        "en": "Dry mouth is possible."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Dulcolax Tablet",
+      "generic_name_en": "Bisacodyl",
+      "strength_text": "5 mg per tablet",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "Delpharm Reims S.A.S.",
+      "pack_size": "40.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "تخفيف الإمساك.",
+        "en": "Relief of constipation."
+      },
+      "source": "https://www.nhs.uk/medicines/bisacodyl/",
+      "accessed": "2026-12-27",
+      "interactions": {
+        "ar": "افصل الحليب ومضادات الحموضة عن القرص بساعة على الأقل قبل تناوله وبعده.",
+        "en": "Keep milk and antacids at least one hour away on either side of the tablet."
+      },
+      "effects": {
+        "ar": "قد يسبّب الإسهال.",
+        "en": "Diarrhoea may occur."
+      },
+      "directions": {
+        "ar": "يُؤخذ القرص عن طريق الفم. راجع النشرة لتوقيت تناوله بالنسبة للطعام وتعليمات البلع.",
+        "en": "Oral tablet. Check the pack leaflet for swallowing instructions and meal timing."
+      },
+      "age": {
+        "ar": "للبالغين. لعمر ١٢ إلى ١٧ سنة استشر الصيدلي، وللأصغر راجع الطبيب.",
+        "en": "For adults. Consult a pharmacist for ages 12–17 and a clinician for younger children."
+      },
+      "warning": {
+        "ar": "راجع الطبيب قبل الاستخدام في حال وجود جفاف شديد.",
+        "en": "Seek medical advice before use if severely dehydrated."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Zinnat Tablet",
+      "generic_name_en": "Cefuroxime",
+      "strength_text": "500 mg per tablet",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "Glaxo Wellcome Operations, Barnard Castle",
+      "pack_size": "10.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "مضاد حيوي لعلاج بعض أنواع العدوى البكتيرية.",
+        "en": "An antibiotic for certain bacterial infections."
+      },
+      "source": "https://www.ema.europa.eu/en/medicines/human/referrals/zinnat",
+      "accessed": "2026-12-27",
+      "directions": {
+        "ar": "يُؤخذ القرص عن طريق الفم. راجع النشرة لتوقيت تناوله بالنسبة للطعام وتعليمات البلع.",
+        "en": "Oral tablet. Check the pack leaflet for swallowing instructions and meal timing."
+      },
+      "age": {
+        "ar": "يُذكر استعمال المادة لدى البالغين والأطفال. يحدّد الطبيب الشكل والتركيز الملائمين للطفل، وقد لا تناسبه هذه العبوة.",
+        "en": "The reference describes adult and paediatric use. The prescriber must choose the child's formulation and strength. This pack may not be suitable."
+      },
+      "effects": {
+        "ar": "من الآثار المحتملة للسيفوروكسيم الغثيان والإسهال.",
+        "en": "Cefuroxime may cause nausea and diarrhoea."
+      },
+      "reference": "https://www.medicines.org.uk/emc/medicine/2609/spc"
+    }
+  },
+  {
+    "match": {
+      "name_en": "Cataflam Tablet",
+      "generic_name_en": "Diclofenac Potassium",
+      "strength_text": "50 mg per tablet",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "Novartis",
+      "pack_size": "20.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "تخفيف الألم والالتهاب.",
+        "en": "Relief of pain and inflammation."
+      },
+      "source": "https://www.nhs.uk/medicines/diclofenac/",
+      "accessed": "2026-12-27",
+      "effects": {
+        "ar": "من الأعراض الممكنة الصداع.",
+        "en": "Headache is possible."
+      },
+      "directions": {
+        "ar": "ابتلع القرص كاملًا بالماء.",
+        "en": "Swallow the tablet whole with water."
+      },
+      "age": {
+        "ar": "لا يوصي المرجع البريطاني لأقراص ديكلوفيناك البوتاسيوم ٥٠ ملغ بها دون عمر ١٤ سنة. راجع نشرة كاتافلام المحلية.",
+        "en": "The UK comparator for 50 mg diclofenac potassium tablets advises against use under 14. Check the local Cataflam leaflet."
+      },
+      "reference": "https://www.medicines.org.uk/emc/medicine/32433/spc",
+      "interactions": {
+        "ar": "أخبر الطبيب أو الصيدلي إذا كنت تتناول الوارفارين قبل استعمال هذا الدواء.",
+        "en": "Tell your doctor or pharmacist if you take warfarin before using this medicine."
+      },
+      "pregnancy": {
+        "ar": "تجنّبي هذا الدواء أثناء الحمل إلا بتوجيه طبي. راجعي الطبيب بشأن الرضاعة.",
+        "en": "Avoid during pregnancy unless medically advised. Check with your clinician about breastfeeding."
+      },
+      "warning": {
+        "ar": "أخبر الطبيب عن أي مرض كبدي أو كلوي قبل الاستخدام، فقد تحتاج إلى مراجعة العلاج.",
+        "en": "Report liver or kidney disease to your prescriber before use as treatment may need review."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Bepanthen Cream",
+      "generic_name_en": "Dexpanthenol",
+      "strength_text": "50 mg per g",
+      "dosage_form": "cream",
+      "route": "topical",
+      "manufacturer_name": "GP Grenzach Produktions GmbH",
+      "pack_size": "30.000",
+      "pack_unit": "g"
+    },
+    "content": {
+      "uses": {
+        "ar": "ترطيب البشرة الجافة ودعم حاجز الجلد.",
+        "en": "Moisturises dry skin and supports the skin barrier."
+      },
+      "source": "https://www.bepanthen.me/en/bepanthens-range/dry-and-sensitive-skin/bepanthen-cream",
+      "accessed": "2026-12-27",
+      "directions": {
+        "ar": "للاستعمال الموضعي على الجلد. التزم بالمساحة والمدة المحددتين في النشرة أو الوصفة.",
+        "en": "Apply to the skin only. Follow the labelled or prescribed area and duration."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Fucidin H Cream",
+      "generic_name_en": "Fusidic Acid and Hydrocortisone Acetate",
+      "strength_text": "20 mg per g / 10 mg per g",
+      "dosage_form": "cream",
+      "route": "topical",
+      "manufacturer_name": "LEO Laboratories Ltd",
+      "pack_size": "15.000",
+      "pack_unit": "g"
+    },
+    "content": {
+      "uses": {
+        "ar": "علاج بعض حالات التهاب الجلد المصحوبة بعدوى بكتيرية حساسة.",
+        "en": "Treatment of certain inflammatory skin conditions with susceptible bacterial infection."
+      },
+      "source": "https://www.medicines.org.uk/emc/files/pil.5511.pdf?view=pil",
+      "accessed": "2026-12-27",
+      "directions": {
+        "ar": "للاستعمال الموضعي على الجلد. التزم بالمساحة والمدة المحددتين في النشرة أو الوصفة.",
+        "en": "Apply to the skin only. Follow the labelled or prescribed area and duration."
+      },
+      "age": {
+        "ar": "يذكر المرجع استعمال المستحضر للبالغين والأطفال. استشر الطبيب قبل استعماله للطفل، خصوصًا الرضيع.",
+        "en": "The reference covers adult and paediatric use. Consult a clinician before treating children, especially infants."
+      },
+      "reference": "https://www.medicines.org.uk/emc/product/5511/smpc",
+      "effects": {
+        "ar": "قد يحدث تهيّج أو حرقة في موضع الاستعمال.",
+        "en": "Irritation or burning can occur at the application site."
+      },
+      "warning": {
+        "ar": "يحتاج الأطفال لعناية خاصة عند استعمال الكورتيزون الموضعي. التزم بالمدة والمساحة الموصوفتين.",
+        "en": "Children are more susceptible to topical steroid effects. Follow the prescribed duration and treatment area."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Bepanthen Ointment",
+      "generic_name_en": "Dexpanthenol",
+      "strength_text": "50 mg per g",
+      "dosage_form": "ointment",
+      "route": "topical",
+      "manufacturer_name": "GP Grenzach Produktions GmbH",
+      "pack_size": "30.000",
+      "pack_unit": "g"
+    },
+    "content": {
+      "uses": {
+        "ar": "حماية البشرة من التهيج المرتبط بالحفاض.",
+        "en": "Helps protect skin from nappy rash."
+      },
+      "source": "https://www.bepanthen.me/en/bepanthens-range/baby-and-mother/bepanthen-ointment",
+      "accessed": "2026-12-27",
+      "directions": {
+        "ar": "يوضع على بشرة نظيفة وجافة بعد تغيير الحفاض.",
+        "en": "Apply to clean, dry skin after a nappy change."
+      },
+      "age": {
+        "ar": "يذكر مرجع المرهم استعماله للعناية ببشرة الرضّع عند تغيير الحفاض.",
+        "en": "The ointment reference describes infant skin care during nappy changes."
+      },
+      "effects": {
+        "ar": "قد يحدث تفاعل تحسّسي في حالات نادرة جدًا.",
+        "en": "Allergic reactions are very rare."
+      },
+      "reference": "https://release.ace.bayer.com/sites/default/files/Bepanthen%20Ointment%20Professional%20Information.pdf"
+    }
+  },
+  {
+    "match": {
+      "name_en": "Otrivin Metered Dose Nasal Spray",
+      "generic_name_en": "Xylometazoline Hydrochloride",
+      "strength_text": "1 mg per ml",
+      "dosage_form": "nasal spray",
+      "route": "nasal",
+      "manufacturer_name": "Haleon CH SARL",
+      "pack_size": "10.000",
+      "pack_unit": "ml"
+    },
+    "content": {
+      "uses": {
+        "ar": "تخفيف احتقان الأنف.",
+        "en": "Relief of nasal congestion."
+      },
+      "source": "https://www.medicines.org.uk/emc/files/pil.3008.pdf",
+      "accessed": "2026-12-27",
+      "interactions": {
+        "ar": "تجنّب الجمع مع مزيلات احتقان مشابهة.",
+        "en": "Avoid combining with similar decongestants."
+      },
+      "directions": {
+        "ar": "بخاخ للأنف. اتبع تعليمات تحضير المضخة والاستعمال في النشرة.",
+        "en": "Nasal spray. Follow the pack instructions for priming and using the pump."
+      },
+      "age": {
+        "ar": "بخاخ ٠٫١٪ في المرجع مخصّص لعمر ١٢ سنة فأكثر.",
+        "en": "The referenced 0.1% spray is for ages 12 and over."
+      },
+      "reference": "https://www.medicines.org.uk/emc/product/3008/smpc",
+      "effects": {
+        "ar": "قد تشعر بحرقة في الأنف.",
+        "en": "Nasal burning is possible."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Euthyrox Tablet",
+      "generic_name_en": "Levothyroxine Sodium",
+      "strength_text": "50 mcg per tablet",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "Merck Healthcare KGaA",
+      "pack_size": "100.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "تعويض نقص هرمون الغدة الدرقية في حالات القصور.",
+        "en": "Thyroid hormone replacement in hypothyroidism."
+      },
+      "source": "https://www.nhs.uk/medicines/levothyroxine/",
+      "accessed": "2026-12-27",
+      "directions": {
+        "ar": "يُؤخذ بالماء على معدة فارغة قبل الإفطار أو مشروبات الكافيين بنصف ساعة إلى ساعة.",
+        "en": "Take with water on an empty stomach 30–60 minutes before breakfast or caffeine."
+      },
+      "age": {
+        "ar": "يُذكر استعمال المادة لدى البالغين والأطفال. يحدّد الطبيب الشكل والتركيز الملائمين للطفل، وقد لا تناسبه هذه العبوة.",
+        "en": "The reference describes adult and paediatric use. The prescriber must choose the child's formulation and strength. This pack may not be suitable."
+      },
+      "effects": {
+        "ar": "قد يحدث صداع، خصوصًا إذا كانت الجرعة أعلى من المطلوب. راجع الطبيب لضبطها.",
+        "en": "Headache may occur, particularly if the dose is too high. Consult your prescriber for review."
+      },
+      "interactions": {
+        "ar": "قد تؤثر مكمّلات الحديد والكالسيوم على امتصاص الدواء. اسأل الصيدلي عن توقيتها.",
+        "en": "Iron and calcium supplements may affect absorption. Check timing with a pharmacist."
+      },
+      "pregnancy": {
+        "ar": "أبلغي الطبيب عند الحمل لمراجعة جرعة ليفوثيروكسين. يمكن غالبًا مواصلة العلاج أثناء الرضاعة بإشراف الطبيب.",
+        "en": "Tell your doctor about pregnancy for a dose review. Treatment can usually continue while breastfeeding under clinical supervision."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Bactroban Ointment",
+      "generic_name_en": "Mupirocin",
+      "strength_text": "20 mg per g",
+      "dosage_form": "ointment",
+      "route": "topical",
+      "manufacturer_name": "Glaxo (United Kingdom)",
+      "pack_size": "15.000",
+      "pack_unit": "g"
+    },
+    "content": {
+      "uses": {
+        "ar": "علاج عدوى جلدية بكتيرية محددة.",
+        "en": "Treatment of selected bacterial skin infections."
+      },
+      "source": "https://www.medicines.org.uk/emc/files/pil.1156.pdf?view=pil",
+      "accessed": "2026-12-27",
+      "directions": {
+        "ar": "للاستعمال الموضعي على الجلد. التزم بالمساحة والمدة المحددتين في النشرة أو الوصفة.",
+        "en": "Apply to the skin only. Follow the labelled or prescribed area and duration."
+      },
+      "age": {
+        "ar": "يذكر المرجع استعمال المستحضر للبالغين والأطفال. استشر الطبيب قبل استعماله للطفل، خصوصًا الرضيع.",
+        "en": "The reference covers adult and paediatric use. Consult a clinician before treating children, especially infants."
+      },
+      "reference": "https://www.medicines.org.uk/emc/product/1156/smpc",
+      "effects": {
+        "ar": "قد يحدث تهيّج أو حرقة في موضع الاستعمال.",
+        "en": "Irritation or burning can occur at the application site."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Betadine Antiseptic Solution",
+      "generic_name_en": "Povidone-Iodine",
+      "strength_text": "100 mg per ml",
+      "dosage_form": "solution",
+      "route": "topical",
+      "manufacturer_name": "Mundipharma Pharmaceuticals Ltd. (Cyprus)",
+      "pack_size": "120.000",
+      "pack_unit": "ml"
+    },
+    "content": {
+      "uses": {
+        "ar": "مطهّر موضعي لتقليل البكتيريا على الجلد.",
+        "en": "A topical antiseptic that reduces bacteria on skin."
+      },
+      "source": "https://betadine.com/medical-professionals/betadine-solution/",
+      "accessed": "2026-12-27",
+      "directions": {
+        "ar": "ضع المحلول على الجلد واتركه يجف.",
+        "en": "Apply to skin and allow to dry."
+      },
+      "effects": {
+        "ar": "قد يسبّب التعرّض المطوّل للمحلول الرطب تهيّج الجلد.",
+        "en": "Prolonged contact with the wet solution may irritate the skin."
+      },
+      "pregnancy": {
+        "ar": "لا يوصي المرجع الأسترالي للمحلول الموضعي باستعماله خلال الحمل أو الرضاعة. استشيري الطبيب.",
+        "en": "The Australian topical solution reference advises against use while pregnant or breastfeeding. Consult your doctor."
+      },
+      "reference": "https://betadine.com.au/product/betadine-antiseptic-topical-solution/"
+    }
+  },
+  {
+    "match": {
+      "name_en": "Bisolvon Tablets",
+      "generic_name_en": "Bromhexine Hydrochloride",
+      "strength_text": "8 mg per tablet",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "Delpharm Reims S.A.S. (France)",
+      "pack_size": "20.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "يساعد على تفكيك البلغم وتسهيل إخراجه.",
+        "en": "Helps loosen and clear mucus in a chesty cough."
+      },
+      "source": "https://www.medsafe.govt.nz/profs/datasheet/b/BisolvonTabSol.pdf",
+      "accessed": "2026-12-27",
+      "age": {
+        "ar": "لا يُستخدم دون عمر ٦ سنوات حسب المرجع النيوزيلندي. استشر الطبيب للأطفال.",
+        "en": "The New Zealand reference excludes children under 6. Consult a clinician for children."
+      },
+      "directions": {
+        "ar": "يُؤخذ القرص عن طريق الفم. راجع النشرة لتوقيت تناوله بالنسبة للطعام وتعليمات البلع.",
+        "en": "Oral tablet. Check the pack leaflet for swallowing instructions and meal timing."
+      },
+      "effects": {
+        "ar": "قد تحدث حساسية شديدة. اطلب الإسعاف عند صعوبة التنفس.",
+        "en": "Serious allergy can occur. Seek emergency help for breathing difficulties."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Diflucan Capsules",
+      "generic_name_en": "Fluconazole",
+      "strength_text": "150 mg per capsule",
+      "dosage_form": "capsule",
+      "route": "oral",
+      "manufacturer_name": "Fareva Amboise (France)",
+      "pack_size": "1.000",
+      "pack_unit": "capsule"
+    },
+    "content": {
+      "uses": {
+        "ar": "علاج أنواع محددة من العدوى الفطرية.",
+        "en": "Treatment of selected fungal infections."
+      },
+      "source": "https://www.nhs.uk/medicines/fluconazole/",
+      "accessed": "2026-12-27",
+      "effects": {
+        "ar": "قد يسبّب الإسهال.",
+        "en": "Diarrhoea may occur."
+      },
+      "directions": {
+        "ar": "ابتلع الكبسولة كاملة بالماء مع الطعام أو بدونه.",
+        "en": "Swallow the capsule with water with or without food."
+      },
+      "pregnancy": {
+        "ar": "لا يُنصح به عادة أثناء الحمل. راجعي الطبيب قبل الاستخدام.",
+        "en": "Generally not recommended during pregnancy. Check with your doctor first."
+      },
+      "age": {
+        "ar": "يُذكر استعمال المادة لدى البالغين والأطفال. يحدّد الطبيب الشكل والتركيز الملائمين للطفل، وقد لا تناسبه هذه العبوة.",
+        "en": "The reference describes adult and paediatric use. The prescriber must choose the child's formulation and strength. This pack may not be suitable."
+      },
+      "interactions": {
+        "ar": "أخبر الطبيب أو الصيدلي إذا كنت تتناول الوارفارين قبل استعمال هذا الدواء.",
+        "en": "Tell your doctor or pharmacist if you take warfarin before using this medicine."
+      },
+      "warning": {
+        "ar": "أخبر الطبيب عن أي مرض كبدي أو كلوي قبل الاستخدام، فقد تحتاج إلى مراجعة العلاج.",
+        "en": "Report liver or kidney disease to your prescriber before use as treatment may need review."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Fenistil Gel",
+      "generic_name_en": "Dimetindene Maleate",
+      "strength_text": "1 mg per g",
+      "dosage_form": "gel",
+      "route": "topical",
+      "manufacturer_name": "Haleon CH SARL (Switzerland)",
+      "pack_size": "30.000",
+      "pack_unit": "g"
+    },
+    "content": {
+      "uses": {
+        "ar": "تخفيف الحكة الجلدية مثل الحكة الناتجة عن لدغات الحشرات.",
+        "en": "Relief of itchy skin, including from insect bites."
+      },
+      "source": "https://www.fenistil.com/content/cf-consumer-healthcare/fenistil-new/master/home/products/fenistil-gel.html",
+      "accessed": "2026-12-27",
+      "warning": {
+        "ar": "تجنّب الاستخدام عند وجود حساسية للديميتيندين أو أي مكوّن للجل.",
+        "en": "Avoid if allergic to dimetindene or any gel ingredient."
+      },
+      "directions": {
+        "ar": "للاستعمال الموضعي على الجلد. التزم بالمساحة والمدة المحددتين في النشرة أو الوصفة.",
+        "en": "Apply to the skin only. Follow the labelled or prescribed area and duration."
+      },
+      "age": {
+        "ar": "للأطفال والبالغين. لا تضعه على مساحات واسعة للرضّع وصغار الأطفال، خصوصًا على الجلد الملتهب أو المتضرّر.",
+        "en": "For adults and children. Avoid extensive application in infants and young children, particularly on damaged or inflamed skin."
+      },
+      "effects": {
+        "ar": "قد يحدث جفاف الجلد.",
+        "en": "Dry skin may occur."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Nizoral Shampoo",
+      "generic_name_en": "Ketoconazole",
+      "strength_text": "20 mg per g",
+      "dosage_form": "shampoo",
+      "route": "topical",
+      "manufacturer_name": "Janssen Pharmaceutica N.V. (Belgium)",
+      "pack_size": "100.000",
+      "pack_unit": "ml"
+    },
+    "content": {
+      "uses": {
+        "ar": "علاج القشرة وبعض حالات الجلد المرتبطة بالفطريات.",
+        "en": "Treatment of dandruff and certain fungal skin conditions."
+      },
+      "source": "https://www.nhs.uk/medicines/ketoconazole/",
+      "accessed": "2026-12-27",
+      "age": {
+        "ar": "يذكر المرجع استعمال الشامبو من عمر ١٢ سنة.",
+        "en": "The NHS describes shampoo use from age 12."
+      },
+      "directions": {
+        "ar": "للاستعمال الخارجي كشامبو. راجع النشرة للمدة المطلوبة قبل الشطف.",
+        "en": "For external use as a shampoo. Check the leaflet for contact time before rinsing."
+      },
+      "effects": {
+        "ar": "قد يسبّب حكة أو تهيّجًا موضعيًا.",
+        "en": "Itching or local irritation may occur."
+      },
+      "pregnancy": {
+        "ar": "يمكن عادة استعمال الشامبو خلال الحمل بعد التأكد من الصيدلي أو الطبيب.",
+        "en": "This shampoo can generally be used in pregnancy after checking with a pharmacist or doctor."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Strepsils Honey and Lemon Lozenges",
+      "generic_name_en": "Amylmetacresol / 2,4-Dichlorobenzyl Alcohol",
+      "strength_text": "0.6 mg per lozenge / 1.2 mg per lozenge",
+      "dosage_form": "lozenge",
+      "route": "oromucosal",
+      "manufacturer_name": "Reckitt Benckiser Healthcare (UK) Ltd.",
+      "pack_size": "24.000",
+      "pack_unit": "lozenge"
+    },
+    "content": {
+      "uses": {
+        "ar": "تخفيف أعراض التهابات الفم والحلق.",
+        "en": "Symptomatic relief of mouth and throat infections."
+      },
+      "source": "https://www.medicines.org.uk/emc/product/5606/smpc",
+      "accessed": "2026-12-27",
+      "pregnancy": {
+        "ar": "استشيري الطبيب قبل الاستخدام أثناء الحمل.",
+        "en": "Seek medical advice before use during pregnancy."
+      },
+      "directions": {
+        "ar": "قرص مصّ يذوب ببطء في الفم.",
+        "en": "Let the lozenge dissolve slowly in the mouth."
+      },
+      "age": {
+        "ar": "غير مناسب لمن هم دون ٦ سنوات حسب مرجع أقراص المصّ.",
+        "en": "The cited lozenges are unsuitable for children under 6."
+      },
+      "effects": {
+        "ar": "قد يظهر طفح ضمن تفاعل تحسّسي.",
+        "en": "A rash may occur as part of an allergic reaction."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Zovirax Cream",
+      "generic_name_en": "Aciclovir",
+      "strength_text": "50 mg per g",
+      "dosage_form": "cream",
+      "route": "topical",
+      "manufacturer_name": "Glaxo Wellcome Operations, Barnard Castle (United Kingdom)",
+      "pack_size": "10.000",
+      "pack_unit": "g"
+    },
+    "content": {
+      "uses": {
+        "ar": "علاج عدوى الهربس البسيط الجلدية مثل قرح البرد.",
+        "en": "Treats herpes simplex skin infections such as cold sores."
+      },
+      "source": "https://www.medicines.org.uk/emc/product/5468/smpc",
+      "accessed": "2026-12-27",
+      "warning": {
+        "ar": "تجنّب استعمال الكريم في العين.",
+        "en": "Do not use the cream in the eyes."
+      },
+      "directions": {
+        "ar": "للاستعمال الموضعي على الجلد. التزم بالمساحة والمدة المحددتين في النشرة أو الوصفة.",
+        "en": "Apply to the skin only. Follow the labelled or prescribed area and duration."
+      },
+      "age": {
+        "ar": "يذكر المرجع استعمال المستحضر للبالغين والأطفال. استشر الطبيب قبل استعماله للطفل، خصوصًا الرضيع.",
+        "en": "The reference covers adult and paediatric use. Consult a clinician before treating children, especially infants."
+      },
+      "effects": {
+        "ar": "قد تحدث لسعة أو حرقة عابرة بعد وضع الكريم.",
+        "en": "Brief stinging or burning may follow application."
+      },
+      "pregnancy": {
+        "ar": "يمكن النظر في استعمال المادة أثناء الحمل والرضاعة بعد مراجعة الطبيب لتأكيد الحاجة والشكل المناسب.",
+        "en": "Use may be possible during pregnancy and breastfeeding after clinical review of need and formulation."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Diplow Tablets",
+      "generic_name_en": "Amlodipine",
+      "strength_text": "5 mg per tablet",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "Jordan Sweden Medical & Sterilization Co. (JOSWE)",
+      "pack_size": "30.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "علاج ارتفاع ضغط الدم والذبحة الصدرية.",
+        "en": "Treatment of high blood pressure and angina."
+      },
+      "source": "https://www.nhs.uk/medicines/amlodipine/",
+      "accessed": "2026-12-27",
+      "effects": {
+        "ar": "من الأعراض الممكنة الصداع.",
+        "en": "Headache is possible."
+      },
+      "interactions": {
+        "ar": "تجنّب الجريب فروت وعصيره لتفادي زيادة احتمال الأعراض الجانبية.",
+        "en": "Avoid grapefruit and grapefruit juice as they can increase side effects."
+      },
+      "directions": {
+        "ar": "يُؤخذ القرص عن طريق الفم. راجع النشرة لتوقيت تناوله بالنسبة للطعام وتعليمات البلع.",
+        "en": "Oral tablet. Check the pack leaflet for swallowing instructions and meal timing."
+      },
+      "age": {
+        "ar": "يذكر المرجع استعمال الأملوديبين للبالغين والأطفال فوق ٦ سنوات حسب الوصفة. تأكّد من الشكل والتركيز.",
+        "en": "NHS guidance covers adults and children over 6 on prescription. Confirm the form and strength."
+      },
+      "pregnancy": {
+        "ar": "لا يُنصح بالأملوديبين عادة خلال الحمل. أبلغي الطبيب بالحمل لمراجعة البدائل.",
+        "en": "Amlodipine is not usually recommended in pregnancy. Tell your doctor to review alternatives."
+      },
+      "warning": {
+        "ar": "تجنّب القيادة أو تشغيل الآلات إذا شعرت بدوار.",
+        "en": "Avoid driving and operating machinery if dizzy."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Azarten Tablets",
+      "generic_name_en": "Losartan",
+      "strength_text": "50 mg per tablet",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "Hayat Pharmaceutical Industries Co. PLC (Jordan)",
+      "pack_size": "28.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "علاج ارتفاع ضغط الدم وبعض حالات قصور القلب.",
+        "en": "Treatment of high blood pressure and certain cases of heart failure."
+      },
+      "source": "https://www.nhs.uk/medicines/losartan/",
+      "accessed": "2026-12-27",
+      "directions": {
+        "ar": "يُؤخذ مع الماء، مع الطعام أو بدونه.",
+        "en": "Take with water, with or without food."
+      },
+      "effects": {
+        "ar": "قد يحدث دوار.",
+        "en": "Dizziness is possible."
+      },
+      "age": {
+        "ar": "للبالغين، وقد يصف الطبيب اللوسارتان لأعمار ٦ إلى ١٧ سنة بتركيز مناسب.",
+        "en": "For adults. Losartan may be prescribed at an appropriate strength for ages 6–17."
+      },
+      "interactions": {
+        "ar": "راجع الطبيب قبل استعمال مكمّلات البوتاسيوم أو بدائل الملح المحتوية عليه.",
+        "en": "Check with your prescriber before using potassium supplements or potassium-containing salt substitutes."
+      },
+      "pregnancy": {
+        "ar": "لا يُستعمل اللوسارتان عادة في الحمل أو الرضاعة. أبلغي الطبيب فورًا عند حدوث حمل لمراجعة العلاج.",
+        "en": "Losartan is generally avoided in pregnancy and breastfeeding. Contact your prescriber promptly if pregnant."
+      },
+      "warning": {
+        "ar": "تجنّب القيادة أو تشغيل الآلات إذا شعرت بدوار.",
+        "en": "Avoid driving and operating machinery if dizzy."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Singulair Chewable Tablets",
+      "generic_name_en": "Montelukast",
+      "strength_text": "5 mg per tablet",
+      "dosage_form": "chewable tablet",
+      "route": "oral",
+      "manufacturer_name": "Organon Pharma (UK) Limited",
+      "pack_size": "28.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "الوقاية من أعراض الربو ضمن خطة العلاج.",
+        "en": "Prevention of asthma symptoms as part of a treatment plan."
+      },
+      "source": "https://www.nhs.uk/medicines/montelukast/",
+      "accessed": "2026-12-27",
+      "reference": "https://www.medicines.org.uk/emc/product/197/smpc",
+      "effects": {
+        "ar": "قد يسبّب الإسهال.",
+        "en": "Diarrhoea may occur."
+      },
+      "age": {
+        "ar": "أقراص المضغ بتركيز ٥ ملغ مخصّصة في المرجع للأعمار من ٦ إلى ١٤ سنة.",
+        "en": "The referenced 5 mg chewable formulation is for ages 6 to 14."
+      },
+      "directions": {
+        "ar": "يُمضغ القرص قبل الطعام بساعة أو بعده بساعتين.",
+        "en": "Chew the tablet one hour before or two hours after food."
+      },
+      "warning": {
+        "ar": "غير مخصّص لإسعاف نوبة ربو حادّة.",
+        "en": "Not a rescue treatment for an acute asthma attack."
+      },
+      "interactions": {
+        "ar": "أخبر الطبيب إذا كان المريض يتناول ريفامبيسين.",
+        "en": "Tell the prescriber if the patient takes rifampicin."
+      },
+      "pregnancy": {
+        "ar": "يمكن النظر في استعمال المادة أثناء الحمل والرضاعة بعد مراجعة الطبيب لتأكيد الحاجة والشكل المناسب.",
+        "en": "Use may be possible during pregnancy and breastfeeding after clinical review of need and formulation."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Amoxil Capsule",
+      "generic_name_en": "Amoxicillin",
+      "strength_text": "250 mg",
+      "dosage_form": "capsule",
+      "route": "oral",
+      "manufacturer_name": "سميث كلاين بيجم",
+      "pack_size": "20.000",
+      "pack_unit": "capsule"
+    },
+    "content": {
+      "uses": {
+        "ar": "مضاد حيوي لعلاج أنواع محددة من العدوى البكتيرية.",
+        "en": "An antibiotic for susceptible bacterial infections."
+      },
+      "source": "https://www.nhs.uk/medicines/amoxicillin/",
+      "accessed": "2026-12-27",
+      "directions": {
+        "ar": "ابتلع الكبسولة كاملة مع الماء مع الطعام أو بدونه، وأكمل المدة الموصوفة.",
+        "en": "Swallow whole with water with or without food. Complete the prescribed course."
+      },
+      "effects": {
+        "ar": "قد يحدث إسهال أو غثيان.",
+        "en": "Diarrhoea or nausea may occur."
+      },
+      "warning": {
+        "ar": "أخبر الطبيب قبل الاستخدام إذا سبق حدوث حساسية للبنسلين.",
+        "en": "Tell your prescriber about any penicillin allergy before use."
+      },
+      "age": {
+        "ar": "يُذكر استعمال المادة لدى البالغين والأطفال. يحدّد الطبيب الشكل والتركيز الملائمين للطفل، وقد لا تناسبه هذه العبوة.",
+        "en": "The reference describes adult and paediatric use. The prescriber must choose the child's formulation and strength. This pack may not be suitable."
+      },
+      "interactions": {
+        "ar": "أخبر الطبيب أو الصيدلي إذا كنت تتناول الوارفارين قبل استعمال هذا الدواء.",
+        "en": "Tell your doctor or pharmacist if you take warfarin before using this medicine."
+      },
+      "pregnancy": {
+        "ar": "يمكن النظر في استعمال المادة أثناء الحمل والرضاعة بعد مراجعة الطبيب لتأكيد الحاجة والشكل المناسب.",
+        "en": "Use may be possible during pregnancy and breastfeeding after clinical review of need and formulation."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Augmentin Tablet",
+      "generic_name_en": "Amoxicillin and Clavulanic Acid",
+      "strength_text": "500 mg, 125 mg",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "SmithKline Beecham  LTD/UK (Trading as SmithKline Beecham Pharmaceutical /UK)",
+      "pack_size": "20.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "علاج بعض الالتهابات البكتيرية بمضاد حيوي من عائلة البنسلين مع مثبّط لإنزيمات بكتيرية.",
+        "en": "A penicillin combination used for certain bacterial infections."
+      },
+      "source": "https://www.nhs.uk/medicines/co-amoxiclav/",
+      "accessed": "2026-12-27",
+      "effects": {
+        "ar": "قد يحدث إسهال أو غثيان.",
+        "en": "Diarrhoea or nausea may occur."
+      },
+      "warning": {
+        "ar": "أخبر الطبيب قبل الاستخدام إذا سبق حدوث حساسية للبنسلين.",
+        "en": "Tell your prescriber about any penicillin allergy before use."
+      },
+      "directions": {
+        "ar": "ابتلع القرص مع الماء أثناء الوجبة وفق الوصفة.",
+        "en": "Swallow with water at mealtime as prescribed."
+      },
+      "age": {
+        "ar": "يُذكر استعمال المادة لدى البالغين والأطفال. يحدّد الطبيب الشكل والتركيز الملائمين للطفل، وقد لا تناسبه هذه العبوة.",
+        "en": "The reference describes adult and paediatric use. The prescriber must choose the child's formulation and strength. This pack may not be suitable."
+      },
+      "interactions": {
+        "ar": "أخبر الطبيب أو الصيدلي إذا كنت تتناول الوارفارين قبل استعمال هذا الدواء.",
+        "en": "Tell your doctor or pharmacist if you take warfarin before using this medicine."
+      },
+      "pregnancy": {
+        "ar": "يمكن النظر في استعمال المادة أثناء الحمل والرضاعة بعد مراجعة الطبيب لتأكيد الحاجة والشكل المناسب.",
+        "en": "Use may be possible during pregnancy and breastfeeding after clinical review of need and formulation."
+      }
+    }
+  },
+  {
+    "match": {
+      "name_en": "Enzoflam Tablet",
+      "generic_name_en": "Paracetamol + Diclofenac Sodium + Serratiopeptidase",
+      "strength_text": "325 mg / 50 mg / 15 mg",
+      "dosage_form": "tablet",
+      "route": "oral",
+      "manufacturer_name": "Alkem Health Science (Alkem Laboratories Ltd.)",
+      "pack_size": "10.000",
+      "pack_unit": "tablet"
+    },
+    "content": {
+      "uses": {
+        "ar": "تخفيف الألم الحاد والالتهاب والتورّم.",
+        "en": "Relief of acute pain, inflammation and swelling."
+      },
+      "source": "https://alkemlabs.com/our-offerings/rx-products",
+      "accessed": "2026-12-27",
+      "directions": {
+        "ar": "يُؤخذ القرص عن طريق الفم. راجع النشرة لتوقيت تناوله بالنسبة للطعام وتعليمات البلع.",
+        "en": "Oral tablet. Check the pack leaflet for swallowing instructions and meal timing."
+      },
+      "warning": {
+        "ar": "يحتوي على باراسيتامول. لا تجمعه مع منتج آخر يحتوي على باراسيتامول.",
+        "en": "Contains paracetamol. Do not combine with other paracetamol products."
+      },
+      "reference": "https://www.nhs.uk/medicines/paracetamol-for-adults/"
+    }
+  }
+]
