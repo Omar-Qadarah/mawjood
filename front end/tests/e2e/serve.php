@@ -36,6 +36,9 @@ $environment = [
     'DB_QUEUE_CONNECTION' => 'mysql',
     'WEB_PUSH_KEY_PATH' => __DIR__.'/push-fixture.json',
     'STRIPE_RESERVATION_SANDBOX' => 'false',
+    // The browser intercepts the OAuth prompt and returns a cancellation.
+    'GOOGLE_CLIENT_ID' => 'browser-test-client',
+    'GOOGLE_CLIENT_SECRET' => 'browser-test-fixture',
     'GEMINI_API_KEY' => '(null)',
     'OPENAI_API_KEY' => '(null)',
     'PHOTON_SEARCH_URL' => 'http://127.0.0.1:1/api/',
