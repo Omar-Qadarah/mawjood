@@ -93,6 +93,27 @@ class AdminInventoryTest extends TestCase
         $this->getJson(self::ENDPOINT.'/999999')->assertNotFound();
     }
 
+    public function test_todays_remaining_pickups_ignore_chart_dates_and_stop_at_amman_midnight(): void
+    {
+        $this->actingAs($this->seedInventory(), 'web');
+        $this->travelTo(now('Asia/Amman')->setTime(21, 0)->utc());
+        $midnight = today('Asia/Amman')->addDay()->utc();
+        foreach ([now(), $midnight->copy()->subSecond(), $midnight] as $index => $deadline) {
+            Reservation::forceCreate([
+                'pharmacy_id' => $this->pharmacyId, 'user_id' => auth('web')->id(),
+                'code' => 'PICKUP'.$index, 'idempotency_key' => 'today-'.$index,
+                'status' => 'confirmed', 'pickup_deadline' => $deadline,
+            ]);
+        }
+
+        $url = '/api/v1/pharmacy-operations/overview?dashboard=1&pharmacy_id='.$this->pharmacyId;
+        foreach ([-7, 0, 7] as $offset) {
+            $day = today('Asia/Amman')->addDays($offset)->toDateString();
+            $this->getJson($url."&from=$day&to=$day")->assertOk()
+                ->assertJsonPath('dashboard.counts.pickups', 1);
+        }
+    }
+
     public function test_owner_overview_matches_the_selected_pharmacys_filtered_lists(): void
     {
         $owner = $this->seedInventory();

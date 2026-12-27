@@ -60,6 +60,7 @@ class OwnerOverviewController extends Controller
         $end = AmmanDates::start($trend[array_key_last($trend)]['date']);
         $end = ($period === 'all' ? CarbonImmutable::today(AmmanDates::ZONE)->addDay() : $end->addDay())->utc();
         $now = now();
+        $tomorrow = CarbonImmutable::instance($now)->setTimezone(AmmanDates::ZONE)->startOfDay()->addDay()->utc();
         $reservations = Reservation::query()->where('pharmacy_id', $pharmacyId);
         $pickups = (clone $reservations)->where('status', ReservationStatus::Confirmed->value);
         $pickedUp = (clone $reservations)->where('status', ReservationStatus::Completed->value);
@@ -92,7 +93,7 @@ class OwnerOverviewController extends Controller
         return [
             'counts' => [
                 'pending' => (clone $reservations)->awaitingResponse()->count(),
-                'pickups' => $pickups->where('pickup_deadline', '>', $now)->where('pickup_deadline', '<', $end)->count(),
+                'pickups' => $pickups->where('pickup_deadline', '>', $now)->where('pickup_deadline', '<', $tomorrow)->count(),
                 'pickedUp' => (clone $pickedUp)->count(),
                 'stock' => (clone $reservations)->blockedByStock()->count(),
                 'bookings' => $reservations->count(),
