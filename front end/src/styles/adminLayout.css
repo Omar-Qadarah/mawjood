@@ -1,4 +1,3 @@
-@import '../css/customer-fonts.css';
 
 .admin-root {
     container: admin-shell / inline-size;
@@ -16,7 +15,7 @@
     --marker: -2px;
     color: var(--text);
     background: var(--surface);
-    font: 14px/1.45 "Geist", "IBM Plex Sans Arabic", sans-serif;
+    font: 14px/1.45 var(--mw-font);
     min-block-size: 100dvh;
 }
 

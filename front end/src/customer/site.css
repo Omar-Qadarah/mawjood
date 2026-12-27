@@ -6,7 +6,7 @@
     background: #fff;
     border-bottom: 1px solid #d5e6e2;
     color: #122f35;
-    font: 15px/1.5 system-ui, sans-serif;
+    font: 15px/1.5 var(--mw-font);
 }
 .customer-header-inner {
     width: min(calc(100% - 2rem), 74rem);

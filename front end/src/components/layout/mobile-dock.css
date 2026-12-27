@@ -7,7 +7,7 @@
         display: grid;
         background: var(--dock-bg);
         border-top: 1px solid var(--dock-edge);
-        font-family: Geist, "IBM Plex Sans Arabic", system-ui, sans-serif;
+        font-family: var(--mw-font);
     }
     .mobile-dock > :is(a,button) { position: relative; z-index: 1; }
     .mobile-dock .dock-indicator {

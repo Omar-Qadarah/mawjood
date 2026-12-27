@@ -24,7 +24,7 @@
     background: var(--rail-white);
     color: var(--rail-text);
     color-scheme: light;
-    font: 14px/1.45 Geist, "IBM Plex Sans Arabic", sans-serif;
+    font: 14px/1.45 var(--mw-font);
 }
 .owner-sidebar[dir=rtl] { --rail-selection: -2px; }
 .owner-sidebar[data-theme=dark] {

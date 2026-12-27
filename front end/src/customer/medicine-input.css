@@ -10,7 +10,7 @@
     background: var(--reference-page);
     color: var(--reference-text);
     box-shadow: 0 12px 32px #0002;
-    font: 500 15px/1.45 Geist, "IBM Plex Sans Arabic", system-ui, sans-serif;
+    font: 500 15px/1.45 var(--mw-font);
     text-align: start;
 }
 .medicine-hints > div:first-child, .medicine-hints small {

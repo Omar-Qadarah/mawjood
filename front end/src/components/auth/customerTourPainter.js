@@ -106,6 +106,7 @@ function loadDistrict(city) {
 
 export async function createTourPainter(scene, canvas, camera, getLanguage, isActive = () => true) {
   const ctx = canvas.getContext('2d');
+  const mapFont = getComputedStyle(scene).fontFamily;
   const overview = await loadTourGeometry();
   const districts = new Map();
   const pending = new Set();
@@ -168,7 +169,7 @@ export async function createTourPainter(scene, canvas, camera, getLanguage, isAc
     }
     ctx.restore();
     function label(x,y,text,px){
-      ctx.font='600 '+px+'px Geist,"IBM Plex Sans Arabic",system-ui,sans-serif';ctx.textAlign='center';
+      ctx.font='600 '+px+'px '+mapFont;ctx.textAlign='center';
       ctx.lineJoin='round';ctx.lineWidth=3;ctx.strokeStyle=palette.map;ctx.fillStyle=palette.soft;
       ctx.strokeText(text,x,y);ctx.fillText(text,x,y);
     }

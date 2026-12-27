@@ -279,7 +279,7 @@ article.medicine-pharmacy .medicine-pharmacy-header { background:#f5fafa; }
 }
 .medicine-map-canvas .medicine-map-cluster {
     box-sizing:border-box; border:2px solid #fff; border-radius:50%;
-    background:#0c6c62; color:#fff; font:700 .83rem/1 system-ui, sans-serif;
+    background:#0c6c62; color:#fff; font:700 .83rem/1 var(--mw-font);
     font-variant-numeric:tabular-nums;
     box-shadow:0 0 0 1px #0c6c6240, 0 2px 5px #14385a40;
 }

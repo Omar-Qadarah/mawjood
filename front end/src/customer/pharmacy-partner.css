@@ -1,5 +1,5 @@
 .customer-partner {
-    font: 15px/1.5 Geist, "IBM Plex Sans Arabic", system-ui, sans-serif;
+    font: 15px/1.5 var(--mw-font);
 }
 .customer-partner #partner-content { container-type: inline-size; }
 :root:not([data-customer-theme=dark]) .customer-partner { background: var(--reference-tray); }

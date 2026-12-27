@@ -11,7 +11,7 @@
     --search-muted: var(--reference-muted);
     --search-line: var(--reference-edge);
     --search-action: var(--reference-green);
-    display: block; gap: 0; min-width: 0; font: 14px/1.5 Geist,"IBM Plex Sans Arabic",system-ui,sans-serif; background: var(--reference-tray);
+    display: block; gap: 0; min-width: 0; font: 14px/1.5 var(--mw-font); background: var(--reference-tray);
 }
 #reservation-content .medicine-results.reference-search-results {
     --search-ink: var(--reference-text);
@@ -46,7 +46,7 @@
 .reference-explore-options :is(button,.reference-search-check,.reference-search-sort), .reference-mobile-map-toggle {
     box-sizing: border-box; display: inline-flex; gap: 6px; align-items: center; min-block-size: 40px; padding: 5px 10px;
     border: 1px solid var(--reference-edge); border-radius: 10px; background: var(--reference-page);
-    color: var(--reference-text); font: 500 13px/1.35 Geist,"IBM Plex Sans Arabic",system-ui,sans-serif; white-space: nowrap;
+    color: var(--reference-text); font: 500 13px/1.35 var(--mw-font); white-space: nowrap;
 }
 .reference-explore-options .medicine-address > button:first-child,
 .reference-explore-options .reference-search-check:has(input:checked) { background: var(--reference-accent); border-color: #19b566; }

@@ -23,7 +23,7 @@
     box-sizing: border-box; width: min(1060px, 100%); min-height: 360px; margin-inline: auto;
     padding: var(--customer-content-gap) clamp(14px, 4vw, 44px) 44px; color: var(--reference-text);
     background: radial-gradient(ellipse at 90% 2%, color-mix(in srgb, #19b566 9%, transparent), transparent 66%);
-    font: 14px/1.5 Geist, "IBM Plex Sans Arabic", system-ui, sans-serif;
+    font: 14px/1.5 var(--mw-font);
 }
 .customer-bookings :is(h1, h2, h3, p, dl, dd) { margin: 0; }
 .customer-bookings .customer-bookings-heading {

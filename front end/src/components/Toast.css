@@ -32,7 +32,7 @@
     border: 1px solid #dce6df;
     border-radius: 18px;
     box-shadow: 0 8px 30px #061f181f, 0 2px 5px #061f180d;
-    font: 14px/1.45 Geist, "IBM Plex Sans Arabic", system-ui, sans-serif;
+    font: 14px/1.45 var(--mw-font);
     text-align: start;
 }
 .mw-toast[data-mode=dark] {

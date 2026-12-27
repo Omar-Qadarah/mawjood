@@ -142,7 +142,7 @@ const layoutStyles = `
     margin-inline: auto;
     color: var(--owner-layout-text);
     color-scheme: light;
-    font: 14px/1.45 Geist, "IBM Plex Sans Arabic", sans-serif;
+    font: 14px/1.45 var(--mw-font);
 }
 .owner-layout[data-theme=dark] {
     --owner-layout-surface: #101615;

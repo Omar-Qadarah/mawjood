@@ -6,7 +6,7 @@
     max-height: calc(100dvh - 24px); padding: 0; overflow: hidden;
     color: var(--reference-text); background: var(--reference-page); border: 1px solid var(--reference-edge);
     border-radius: 20px; box-shadow: 0 20px 80px #0004;
-    font: 14px/1.5 Geist, "IBM Plex Sans Arabic", system-ui, sans-serif;
+    font: 14px/1.5 var(--mw-font);
 }
 .draft-dialog::backdrop, .draft-viewer-shell .owner-today-document::backdrop { background: #0007; backdrop-filter: blur(6px); }
 .draft-dialog :is(h2, h3, p), .draft-viewer-shell :is(h2, p) { margin: 0; }

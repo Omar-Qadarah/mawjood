@@ -4,14 +4,14 @@
 .reference-medicine-profile {
     box-sizing: border-box; width: min(100%,1100px); margin-inline: auto;
     padding: var(--customer-content-gap) clamp(14px,4vw,44px) 38px; color: var(--reference-text);
-    font: 14px/1.5 Geist,"IBM Plex Sans Arabic",system-ui,sans-serif;
+    font: 14px/1.5 var(--mw-font);
 }
 .medicine-profile-page { background: var(--reference-tray); }
 .reference-medicine-profile :is(h1,h2,h3,p) { margin: 0; }
 .reference-medicine-profile .medicine-profile-control {
     box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-block-size: 42px;
     padding: 8px 12px; border: 1px solid var(--reference-edge); border-radius: 9px; background: var(--reference-page);
-    color: var(--reference-text); font: 600 13px/1.4 Geist,"IBM Plex Sans Arabic",system-ui,sans-serif;
+    color: var(--reference-text); font: 600 13px/1.4 var(--mw-font);
     text-decoration: none; cursor: pointer;
 }
 .reference-medicine-profile .medicine-profile-control:hover { background: var(--reference-tray); }

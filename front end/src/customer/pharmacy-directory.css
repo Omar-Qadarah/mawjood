@@ -1,6 +1,6 @@
 .pharmacy-directory-shell:has(#directory-content) {
     background: var(--reference-tray); color: var(--reference-text);
-    font-family: Geist, "IBM Plex Sans Arabic", system-ui, sans-serif;
+    font-family: var(--mw-font);
 }
 .pharmacy-storefront {
     position: relative;

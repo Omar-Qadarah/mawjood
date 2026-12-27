@@ -1,4 +1,3 @@
-@import '../css/customer-fonts.css';
 
 body:has(#reservation-content) {
     --ink:#0f1211;
@@ -9,7 +8,7 @@ body:has(#reservation-content) {
     --accent-soft:#e8f4ec;
     background:#f4f5f2;
     color:var(--ink);
-    font-family:Geist,"IBM Plex Sans Arabic",system-ui,sans-serif;
+    font-family:var(--mw-font);
     scroll-padding-block-start:74px;
 }
 body:has(#reservation-content) .customer-header {

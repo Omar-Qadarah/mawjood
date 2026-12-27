@@ -1,4 +1,3 @@
-@import '../css/customer-fonts.css';
 
 body:has(#pharmacy-content) { background: var(--reference-tray); }
 #pharmacy-content { background: var(--reference-tray); }
@@ -8,7 +7,7 @@ body:has(#pharmacy-content) { background: var(--reference-tray); }
     margin-inline: auto;
     padding: var(--customer-content-gap) clamp(16px, 4vw, 48px) 48px;
     color: var(--reference-text);
-    font: 14px/1.5 Geist, "IBM Plex Sans Arabic", system-ui, sans-serif;
+    font: 14px/1.5 var(--mw-font);
 }
 .pharmacy-profile :is(h1, h2, h3, p) { margin: 0; }
 .pharmacy-profile a { color: inherit; }

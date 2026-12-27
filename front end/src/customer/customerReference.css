@@ -31,7 +31,7 @@ body:has([data-reference-customer-header]) :is(.medicine-results,.reservation-pa
     --search-line: var(--reference-edge);
     --search-surface: var(--reference-page);
     --search-accent: var(--reference-green);
-    font-family: Geist,"IBM Plex Sans Arabic",system-ui,sans-serif;
+    font-family: var(--mw-font);
 }
 .reference-result-area { grid-area: results; min-inline-size: 0; }
 .reference-result-split {
@@ -46,7 +46,7 @@ body:has([data-reference-customer-header]) :is(.medicine-results,.reservation-pa
     align-items: center; gap: clamp(8px,1.6vw,22px); min-block-size: 64px;
     padding-inline: clamp(12px,3vw,44px); border-block-end: 1px solid var(--reference-edge);
     color: var(--reference-text);
-    font: 14px/1.5 Geist,"IBM Plex Sans Arabic",system-ui,sans-serif;
+    font: 14px/1.5 var(--mw-font);
     isolation: isolate;
     background: transparent;
     border-block-end-color: color-mix(in srgb,var(--reference-edge) 78%,transparent);

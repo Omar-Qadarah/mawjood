@@ -1,4 +1,4 @@
-.reference-home-footer { font: 14px/1.5 Geist,"IBM Plex Sans Arabic",system-ui,sans-serif; --footer-surface: #0f1211; background: var(--footer-surface); color: #f4f5f2; padding: clamp(32px,5.3vw,76px) clamp(16px,4.2vw,68px) 18px; }
+.reference-home-footer { font: 14px/1.5 var(--mw-font); --footer-surface: #0f1211; background: var(--footer-surface); color: #f4f5f2; padding: clamp(32px,5.3vw,76px) clamp(16px,4.2vw,68px) 18px; }
 :root[data-customer-theme=dark] .reference-home-footer { --footer-surface: #0b0d0c; }
 .reference-foot-inner,.reference-foot-end { max-width: 1440px; margin-inline: auto; }
 .reference-foot-inner { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr); gap: clamp(26px,8vw,108px); align-items: start; }

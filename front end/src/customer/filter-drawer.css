@@ -16,7 +16,7 @@
     .directory-filter-toggle:has(strong) { background:var(--reference-accent); border-color:#15965e; }
     .directory-filter-toggle strong {
         position:absolute; inset-block-start:-6px; inset-inline-end:-5px; padding:2px 4px;
-        border-radius:12px; background:#087746; color:white; font:600 11px/1.35 system-ui;
+        border-radius:12px; background:#087746; color:white; font:600 11px/1.35 var(--mw-font);
     }
     .filter-panel .directory-toolbar {
         display:grid; grid-template-columns:minmax(0,1fr); gap:14px; margin:0;

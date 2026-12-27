@@ -8,7 +8,7 @@
     #app button.management-filter-toggle svg { width:22px; height:22px; }
     .management-filter-toggle strong {
         position:absolute; inset-block-start:-5px; inset-inline-end:-4px;
-        padding:2px 5px; border-radius:12px; background:#087746; color:white; font:600 11px/1.35 system-ui;
+        padding:2px 5px; border-radius:12px; background:#087746; color:white; font:600 11px/1.35 var(--mw-font);
     }
     #app .filter-panel:has(.management-fields) {
         --reference-text:light-dark(#0f1211,#fff);

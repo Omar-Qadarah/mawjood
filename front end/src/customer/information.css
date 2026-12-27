@@ -5,7 +5,7 @@ body:has(.information-wrap) { background: var(--reference-tray); }
     max-width: 1440px;
     margin-inline: auto;
     padding: var(--customer-content-gap) clamp(14px, 3.2vw, 44px) 36px;
-    font: 16px/1.55 Geist, "IBM Plex Sans Arabic", system-ui, sans-serif;
+    font: 16px/1.55 var(--mw-font);
     color: var(--reference-text);
 }
 .information-wrap :is(h1,h2,h3,p) { margin: 0; }

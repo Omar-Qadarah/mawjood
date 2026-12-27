@@ -1,4 +1,4 @@
-.customer-reference-home { margin: 0; background: var(--reference-tray); color: var(--reference-text); font: 14px/1.5 Geist,"IBM Plex Sans Arabic",system-ui,sans-serif; }
+.customer-reference-home { margin: 0; background: var(--reference-tray); color: var(--reference-text); font: 14px/1.5 var(--mw-font); }
 .customer-reference-home .reference-mark::before { background: #19b566; }
 .customer-reference-home .reference-mark::after { border-color: #0f1211; background: linear-gradient(90deg,#0f1211 50%,transparent 50%); box-shadow: none; }
 .reference-home-hero {
@@ -56,7 +56,7 @@
 .reference-hero-index::before { content: ''; inline-size: 7px; block-size: 7px; border-radius: 50%; background: #19b566; }
 .reference-hero-intro { margin-block: auto; }
 .reference-hero-copy h1 { margin: 0; text-wrap: balance; font-size: clamp(40px,4vw,56px); line-height: 1.02; font-weight: 700; letter-spacing: -.035em; }
-.reference-hero-copy h1:lang(ar) { letter-spacing: 0; line-height: 1.14; }
+.reference-hero-copy h1:lang(ar) { letter-spacing: 0; line-height: 1.25; font-weight: 750; }
 .reference-hero-copy p { margin: 12px 0 0; max-inline-size: 39ch; font-size: 17px; color: var(--reference-muted); line-height: 1.6; }
 .reference-map-tour {
     position: absolute; inset-inline-end: 32px; inset-block-end: 42px; box-sizing: border-box; inline-size: min(344px,38%);
@@ -215,7 +215,7 @@ button.reference-tour-pharmacy:focus-visible { outline: 2px solid var(--referenc
 @media(max-width:809px) {
     .reference-home-hero { display: block; padding: 84px 16px 235px; }
     .reference-hero-copy { inline-size: 100%; gap: 10px; padding: 18px 22px; border-radius: 22px; }
-    .reference-hero-copy h1,.reference-hero-copy h1:lang(ar) { font-size: 38px; line-height: 1.08; }
+    .reference-hero-copy h1,.reference-hero-copy h1:lang(ar) { font-size: 36px; line-height: 1.18; }
     .reference-hero-copy p { margin-block-start: 6px; font-size: 14px; }
     .reference-hero-index { font-size: 11px; padding: 3px 8px; }
     .reference-map-tour { inset-inline: 16px; inset-block-end: 20px; inline-size: auto; padding: 8px 12px; border-radius: 14px; grid-template-columns: auto minmax(0,1fr) auto; column-gap: 8px; row-gap: 4px; align-items: center; }
