@@ -41,7 +41,8 @@ test('customer, owner and admin see reservation changes without navigation', asy
     }
     let releaseBooking;
     try {
-        const customer = await session('customer', '/my-reservations');
+        // Other scenarios may already have bookings and unread alerts on the shared customer.
+        const customer = await session('live', '/my-reservations');
         const owner = await session('owner', '/owner');
         const admin = await session('admin', '/admin');
         const inventory = await tab(owner, '/owner?view=inventory&lang=en');
@@ -53,7 +54,9 @@ test('customer, owner and admin see reservation changes without navigation', asy
         const pages = [owner, admin, dashboard, customer, inventory];
         for (const page of pages) await page.evaluate(() => { window.stillHere = true; });
         const metric = page => page.locator(page === admin ? '[data-card="bookingCustomers"] strong .metric-label' : '[data-card="pending"] strong .metric-label');
-        for (const page of [admin, dashboard]) await expect(metric(page)).toHaveText('0', { timeout: 12000 });
+        await expect(metric(admin)).toHaveText(/^\d+$/, { timeout: 12000 });
+        const bookers = Number(await metric(admin).innerText());
+        await expect(metric(dashboard)).toHaveText('0', { timeout: 12000 });
         const { data: booking } = await api(customer, '/reservations', 'POST', {
             pharmacy_id: item.pharmacy.id, idempotency_key: randomUUID(), items: [{ inventory_item_id: item.id, quantity: 1 }],
         });
@@ -64,7 +67,8 @@ test('customer, owner and admin see reservation changes without navigation', asy
         const entry = customer.locator('#pickup-' + booking.id);
         await expect(entry).toContainText('Awaiting pharmacy confirmation', { timeout: 15000 });
         await expect(owner.locator('body')).toContainText(booking.code, { timeout: 15000 });
-        for (const page of [admin, dashboard]) await expect(metric(page)).toHaveText('1', { timeout: 15000 });
+        await expect(metric(admin)).toHaveText(String(bookers + 1), { timeout: 15000 });
+        await expect(metric(dashboard)).toHaveText('1', { timeout: 15000 });
         const detail = await tab(customer, '/my-reservations?reservation=' + booking.id + '&lang=en');
         await expect(detail.locator('body')).toContainText('Awaiting pharmacy confirmation', { timeout: 15000 });
         await expect(customer.locator('.reference-alert-count')).toHaveText('1', { timeout: 15000 });
@@ -82,7 +86,7 @@ test('customer, owner and admin see reservation changes without navigation', asy
         await expect(customer.locator('.reference-alert-list')).toContainText('Your reservation was confirmed');
         await expect(inventory.getByText(String(item.available_quantity - 1), { exact: true }).first()).toBeVisible({ timeout: 15000 });
         await expect(metric(dashboard)).toHaveText('0', { timeout: 15000 });
-        await expect(metric(admin)).toHaveText('1');
+        await expect(metric(admin)).toHaveText(String(bookers + 1));
         await expect(customer.locator('.reference-alert-row')).toHaveCount(2);
         await expect(customer.locator('.reference-alert-row').filter({ hasText: 'Your reservation was confirmed' })).toHaveCount(1);
         const category = customer.getByLabel('Notification type');

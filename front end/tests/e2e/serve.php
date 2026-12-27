@@ -67,7 +67,7 @@ if (Artisan::call('migrate:fresh', ['--force' => true], $output) !== 0) {
 }
 
 DB::transaction(function (): void {
-    foreach (['admin', 'owner', 'customer'] as $role) {
+    foreach (['admin', 'owner', 'customer', 'live'] as $role) {
         $user = User::firstOrNew(['email' => "playwright-$role@example.test"]);
         $user->forceFill([
             'name' => 'Playwright '.ucfirst($role),
