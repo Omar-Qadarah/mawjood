@@ -11,12 +11,15 @@
 }
 .owner-layout[data-theme="dark"] {
     --portal-muted:#d0d0d0;
-    --portal-selection:#202a27;
+    --portal-selection:#171717;
     --portal-glass:255 255 255;
-    --owner-layout-divider:#495953;
+    --owner-layout-divider:#505c72;
 }
-:is(.owner-layout,.admin-root)[data-theme=dark] :is(.today-outline,.admin-outline):not(:hover):not([aria-pressed=true]):not([aria-expanded=true]) {
-    background-color:#27332f; border-color:#768d84;
+.owner-layout[data-theme=dark] :is(.owner-today-search-row,.table-search,.smart-medicine-query) input::placeholder {
+    color: #c9d2e2; opacity: 1;
+}
+.owner-layout[data-theme=dark] .today-outline:not(:hover):not([aria-pressed=true]):not([aria-expanded=true]) {
+    background-color:#303a4d; border-color:#8292ab;
 }
 .owner-layout .owner-today {
     --today-inset:var(--portal-inset);

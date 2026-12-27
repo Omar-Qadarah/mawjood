@@ -22,13 +22,20 @@
 .admin-root[dir="ltr"] { --marker: 2px; }
 .admin-root[data-theme="dark"] {
     color-scheme: dark;
-    --surface: #101615;
+    --surface: #121823;
     --text: #fff;
     --muted: #d0d0d0;
-    --selection: #202a27;
-    --line: #495953;
+    --selection: #171717;
+    --line: #505c72;
     --edge: #656565;
     --glass: 255 255 255;
+}
+
+.admin-root[data-theme=dark] :is(.admin-review-search,.table-search,.smart-medicine-query) input::placeholder {
+    color: #c9d2e2; opacity: 1;
+}
+.admin-root[data-theme=dark] .admin-outline:not(:hover):not([aria-pressed=true]):not([aria-expanded=true]) {
+    background-color:#303a4d; border-color:#8292ab;
 }
 
 .admin-root *, .admin-root *::before, .admin-root *::after { box-sizing: border-box; }

@@ -34,7 +34,7 @@
 }
 .owner-layout[dir=ltr] .owner-today { --today-edge:2px; }
 .owner-layout[data-theme=dark] .owner-today {
-    --today-soft:#fff; --today-glass:255 255 255; --today-tray:#191919; --today-warning:#ffc26b; --today-search-outline:#626262; --today-canvas:#101615;
+    --today-soft:#fff; --today-glass:255 255 255; --today-tray:#191919; --today-warning:#ffc26b; --today-search-outline:#626262; --today-canvas:#121823;
 }
 .owner-today :is(h1,h2,h3,p,dl,dd) { margin:0; }
 .owner-today small { display:block; color:var(--today-soft); font-size:var(--today-small); }
