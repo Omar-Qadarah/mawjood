@@ -7,6 +7,7 @@ use App\Enums\PlatformRole;
 use App\Enums\ReservationStatus;
 use App\Models\AccountDraft;
 use App\Models\AuditLog;
+use App\Models\Reservation;
 use App\Models\User;
 use App\Support\AuditActivity;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +37,17 @@ class AnonymizeCustomerAction
                     ->whereIn('status', [ReservationStatus::Pending->value, ReservationStatus::Confirmed->value])->exists(),
                     409, 'Finish or cancel your active reservations before deleting your account.');
             }
+
+            $unsettled = Reservation::where('user_id', $customer->id)
+                ->whereHas('sandboxPayment', fn ($payment) => $payment->where(function ($query) {
+                    $query->where(fn ($checkout) => $checkout->whereNull('paid_at')->where('expires_at', '>', now()))
+                        ->orWhereIn('expiry_refund_status', ['pending', 'requires_action'])
+                        ->orWhere(fn ($paid) => $paid->whereNotNull('paid_at')
+                            ->where(fn ($refund) => $refund->whereNull('expiry_refund_status')
+                                ->orWhere('expiry_refund_status', '!=', 'succeeded'))
+                            ->where('reservations.status', '!=', ReservationStatus::Completed->value));
+                }))->exists();
+            abort_if($unsettled, 409, 'A payment or refund is still outstanding.');
 
             RequirePharmacyOwner::beforeDeactivating($customer);
             app(RevokeCustomerAccess::class)->execute($customer);

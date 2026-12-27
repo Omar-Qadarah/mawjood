@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Api\V1\Admin;
 
 use App\Enums\PlatformRole;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
@@ -36,7 +37,13 @@ class SaveCustomerRequest extends FormRequest
         return [
             'name' => [...$required, 'string', 'max:150'],
             'email' => [...$required, 'email', 'max:190', $email],
-            'password' => [...$required, 'string', Password::min(10)->letters()->numbers()],
+            'password' => [...$required, 'string', Password::min(10)->letters()->numbers(),
+                static function (string $attribute, mixed $value, Closure $fail): void {
+                    if (is_string($value) && strlen($value) > 72) {
+                        $fail('The password must not exceed 72 bytes.');
+                    }
+                },
+            ],
             'is_active' => ['sometimes', 'boolean'],
         ];
     }

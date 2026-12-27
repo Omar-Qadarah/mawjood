@@ -19,6 +19,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class CustomerController extends Controller
@@ -119,10 +120,17 @@ class CustomerController extends Controller
             abort_if($customer->anonymized_at !== null, 409, 'An anonymized account cannot be edited.');
 
             $previous = AuditActivity::snapshot($customer);
+            $emailChanged = $request->has('email') && $request->input('email') !== $customer->email;
+            if ($emailChanged) {
+                $customer->email_verified_at = null;
+                $customer->google_id = null;
+            }
+            if ($emailChanged || $request->has('password') || ($request->has('is_active') && ! $request->boolean('is_active'))) {
+                app(RevokeCustomerAccess::class)->execute($customer);
+            }
             if ($request->has('is_active')) {
                 if (! $request->boolean('is_active')) {
                     RequirePharmacyOwner::beforeDeactivating($customer);
-                    app(RevokeCustomerAccess::class)->execute($customer);
                 }
                 $customer->is_active = $request->boolean('is_active');
             }
@@ -144,9 +152,14 @@ class CustomerController extends Controller
                 $this->ensureCustomer($customer);
                 abort_if($customer->anonymized_at !== null, 409, 'An anonymized account must be kept for its history.');
                 abort_if($customer->memberships()->exists(), 409, 'This customer has pharmacy memberships. Anonymize the account to preserve them.');
-                $previous = AuditActivity::snapshot($customer);
+                app(RevokeCustomerAccess::class)->execute($customer);
+                $photos = array_values(array_unique(array_filter([$customer->avatar_path, $customer->avatar_original_path])));
                 $customer->delete();
-                AuditActivity::record($request->user(), $customer, 'customer.deleted', $previous, null);
+                AuditActivity::forgetCustomerIdentity($customer);
+                AuditActivity::record($request->user(), $customer, 'customer.deleted', ['is_active' => $customer->is_active], null);
+                if ($photos !== []) {
+                    abort_unless(Storage::disk('local')->delete($photos), 503, 'Could not remove the customer’s profile photos. Try again.');
+                }
             });
         } catch (QueryException $exception) {
             if (($exception->errorInfo[1] ?? null) !== 1451) {
