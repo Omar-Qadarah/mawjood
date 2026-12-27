@@ -13,6 +13,9 @@
         border-radius:0 20px 20px 0; overscroll-behavior:contain;
         box-shadow:0 0 22px #0004; font:inherit; font-size:16px;
     }
+    :root[data-customer-theme=dark] dialog.mw-drawer:not(.management-more) {
+        background:var(--reference-tray); border-inline-end-color:var(--reference-edge);
+    }
     dialog.mw-drawer:dir(rtl) { --slide:100%; left:auto; right:0; border-radius:20px 0 0 20px; }
     .mw-drawer::backdrop { background:light-dark(#101a1659,#0009); opacity:var(--progress); }
     .mw-drawer > div { box-sizing:border-box; min-height:100%; padding:calc(12px + env(safe-area-inset-top)) 18px calc(12px + env(safe-area-inset-bottom)); }

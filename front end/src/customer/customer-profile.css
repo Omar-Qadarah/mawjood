@@ -115,7 +115,7 @@
 :root[data-customer-theme=dark] body.customer-profile-shell:has(#reservation-content) {
     --ink: var(--reference-text);
     --muted: var(--reference-muted);
-    --surface: var(--reference-tray);
+    --surface: var(--reference-page);
     --line: var(--reference-edge);
     --accent: #69dfab;
     --accent-soft: #103328;
@@ -124,7 +124,7 @@
     --search-muted: var(--muted);
     --search-line: var(--line);
     --search-action: var(--accent);
-    background: var(--reference-page);
+    background: var(--reference-tray);
     color: var(--ink);
 }
 
@@ -187,7 +187,7 @@
     .customer-profile-heading { margin-bottom:1rem; }
     .customer-profile-grid .customer-profile-card {
         border-radius:17px; padding:clamp(12px,4vw,20px);
-        border-color:var(--reference-edge); background:light-dark(#fff,#191d1b);
+        border-color:var(--reference-edge); background:var(--reference-page);
     }
     .customer-profile-card #customer-profile-details { display:none; }
     .profile-mobile-title { display:block; font-weight:700; font-size:1.05rem; }

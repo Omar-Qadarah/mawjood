@@ -6,7 +6,7 @@ body:has(#reservation-content) {
     --line:#dddfda;
     --accent:#087c45;
     --accent-soft:#e8f4ec;
-    background:#f4f5f2;
+    background:var(--reference-tray, #f4f5f2);
     color:var(--ink);
     font-family:var(--mw-font);
     scroll-padding-block-start:74px;
@@ -55,13 +55,13 @@ body:has(#reservation-content) .reservation-history-header p { color:#545d57; }
 [data-customer-theme=dark] body.customer-booking-shell:has(#reservation-content) {
     --ink: var(--reference-text);
     --muted: var(--reference-muted);
-    --surface: var(--reference-tray);
+    --surface: var(--reference-page);
     --line: var(--reference-edge);
     --accent: #67df9f;
     --accent-soft: #103328;
     --danger-text: #ffaca6;
     --danger-border: #ae514b;
-    background: var(--reference-page);
+    background: var(--reference-tray);
     color: var(--ink);
 }
 [data-customer-theme=dark] .customer-booking-shell #reservation-content {

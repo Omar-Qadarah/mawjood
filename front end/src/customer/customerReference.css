@@ -11,17 +11,21 @@
 }
 :root[data-customer-theme=dark] {
     color-scheme: dark;
-    --reference-page: #101615;
+    --reference-page: #252525;
     --reference-text: #fff;
-    --reference-muted: #c3c3c3;
-    --reference-tray: #202a27;
-    --reference-edge: #53635e;
+    --reference-muted: #d1d1d1;
+    --reference-tray: #171717;
+    --reference-edge: #555;
     --reference-green: #f1f1f1;
-    --reference-accent: #284238;
+    --reference-accent: #383838;
 }
 :root[data-customer-theme=dark] :is(.draft-secondary, .customer-booking-button, .directory-filter-toggle):not(:hover):not(.booking-cash):not([aria-pressed=true]) {
-    border-color:#768d84; background-color:#27332f; color:#f5faf8;
+    border-color: var(--reference-edge); background-color: var(--reference-page); color: var(--reference-text);
 }
+:root[data-customer-theme=dark] #app :is(.pharmacy-directory-rating,.reference-offer-rating):has(bdi) {
+    color: #ffda85; background-color: #403422;
+}
+:root[data-customer-theme=dark] body:has([data-reference-customer-header]) { background-color: var(--reference-tray); }
 body:has(.customer-reference-home),body:has([data-reference-customer-header]) {
     margin: 0; color: var(--reference-text); background: var(--reference-page);
 }
@@ -53,8 +57,14 @@ body:has([data-reference-customer-header]) :is(.medicine-results,.reservation-pa
 }
 .reference-header::before {
     content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-    background: color-mix(in srgb,var(--reference-page) 67%,transparent);
+    background: color-mix(in srgb,var(--header-background, var(--reference-page)) 67%,transparent);
     backdrop-filter: blur(20px) saturate(1.24);
+}
+:root[data-customer-theme=dark] .reference-header {
+    --header-background: #000;
+    --reference-edge: #373737;
+    --reference-accent: #272727;
+    --reference-muted: #c3c3c3;
 }
 .reference-header a { color: inherit; text-decoration: none; }
 .reference-header button { cursor: pointer; }

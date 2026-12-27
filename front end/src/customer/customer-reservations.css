@@ -1,8 +1,8 @@
 .customer-reservation-history-shell:has(#reservation-content) {
     background: var(--reference-tray); color: var(--reference-text);
 }
-[data-customer-theme=dark] .customer-reservation-history-shell:has(#reservation-content) {
-    background: var(--reference-page);
+[data-customer-theme=dark] .customer-bookings {
+    --booking-glass: var(--reference-page);
 }
 .customer-reservation-history-shell #reservation-content, .customer-reservations-root { display: flex; flex-direction: column; }
 .customer-reservation-history-shell #reservation-content { min-block-size: calc(100dvh - 64px); }

@@ -24,6 +24,12 @@ body:has(.account-shell) { margin:0; }
     --account-tray:#171717;
     --account-accent:#76dda3;
 }
+.account-shell[data-theme=dark]:not(.admin-auth) {
+    --account-page:var(--reference-page);
+    --account-soft:var(--reference-muted);
+    --account-edge:var(--reference-edge);
+    --account-tray:var(--reference-tray);
+}
 .account-shell *, .account-shell *::before, .account-shell *::after { box-sizing:border-box; }
 .account-shell :is(h1,h2,h3,p,ul) { margin:0; }
 .account-shell :is(input,select,button) { font:inherit; color:inherit; }
