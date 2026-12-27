@@ -24,6 +24,11 @@
     </script>
     @viteReactRefresh
     @vite('src/main.jsx')
+    @if (request()->is('medicine-directory') && !Vite::isRunningHot())
+        @foreach (['inter-latin', 'cairo-arabic'] as $font)
+            <link rel="preload" as="font" media="(max-width: 730px)" type="font/woff2" crossorigin href="{{ Vite::asset('src/css/fonts/'.$font.'.woff2') }}">
+        @endforeach
+    @endif
     @foreach ($preloads as $file => $rel)
         <link rel="{{ $rel }}" href="{{ asset('build/'.$file) }}" crossorigin @if ($rel === 'preload') as="style" @endif>
     @endforeach
@@ -44,9 +49,9 @@
         </script>
     @endif
     @if ($data['mode'] === 'home' && !Vite::isRunningHot())
-        {{-- Geist Latin and the Arabic weights used in the first viewport. --}}
-        @foreach ($data['language'] === 'ar' ? ['1dd08264e91c', 'bf43e79904fc', '41f1e64ff8db', '50d246d60cbe'] : ['1dd08264e91c'] as $font)
-            <link rel="preload" as="font" fetchpriority="low" type="font/woff2" crossorigin href="{{ Vite::asset('src/css/fonts/customer-'.$font.'.woff2') }}">
+        {{-- Preload only the primary variable fonts for the initial language. --}}
+        @foreach ($data['language'] === 'ar' ? ['inter-latin', 'cairo-arabic'] : ['inter-latin'] as $font)
+            <link rel="preload" as="font" fetchpriority="low" type="font/woff2" crossorigin href="{{ Vite::asset('src/css/fonts/'.$font.'.woff2') }}">
         @endforeach
     @endif
     <script type="application/json" id="portal-settings">{!! Js::encode($settings, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
