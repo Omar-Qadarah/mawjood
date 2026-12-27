@@ -145,7 +145,7 @@ final class GroupedPharmacySearch
             /** @var Pharmacy $pharmacy */
             $points->push($this->pharmacyIdentity($pharmacy) + [
                 'open_now' => $pharmacy->isOpenAt($now),
-                'medicines' => $pharmacy->inventoryItems->map(fn (InventoryItem $item) => $item->medicine->only(['name_ar', 'name_en'])),
+                'medicines' => $pharmacy->inventoryItems->map(fn (InventoryItem $item) => $item->medicine->only(['id', 'name_ar', 'name_en'])),
             ]);
         }
 

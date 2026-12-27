@@ -94,6 +94,14 @@ class PublicPharmacyProfileTest extends TestCase
         $site->inventoryItems()->create(['medicine_id' => $otherMedicine->id, 'selling_price' => '2.000', 'is_listed' => false]);
         $other->inventoryItems()->create(['medicine_id' => $otherMedicine->id, 'selling_price' => '2.000', 'is_listed' => true]);
 
+        $this->withoutVite();
+        $profile = '/pharmacies/'.$site->id.'?medicine_id=';
+        $selected = $this->get($profile.$medicine->id)->assertOk()->viewData('profile')['selectedMedicine'];
+        $this->assertSame($medicine->id, $selected['id']);
+        $this->assertSame(2, $selected['available_quantity']);
+        $this->assertNull($this->get($profile.$otherMedicine->id)->assertOk()->viewData('profile')['selectedMedicine']);
+        $this->assertNull($this->get($profile.$template->id)->assertOk()->viewData('profile')['selectedMedicine']['listing_id']);
+
         $url = '/api/v1/pharmacies/'.$site->id.'/medicines';
         $this->getJson($url)->assertOk()->assertJsonCount(12, 'data')
             ->assertJsonPath('meta.total', 13)->assertJsonPath('meta.last_page', 2)

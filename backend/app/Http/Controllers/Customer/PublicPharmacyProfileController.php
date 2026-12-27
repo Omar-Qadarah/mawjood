@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Customer;
 
+use App\Actions\Pharmacy\PublicPharmacyCatalog;
 use App\Enums\PharmacyStatus;
 use App\Http\Controllers\BrowserPageController;
 use App\Http\Controllers\Controller;
@@ -48,10 +49,19 @@ class PublicPharmacyProfileController extends Controller
                 'reviewedAt' => $review->pharmacy_reviewed_at?->toISOString(),
             ]);
 
+        $medicineId = $request->query('medicine_id');
+        $selected = null;
+        if (is_string($medicineId) && preg_match('/^[1-9][0-9]{0,18}$/D', $medicineId)) {
+            $date = today('Asia/Amman')->toDateString();
+            $catalog = new PublicPharmacyCatalog($pharmacy);
+            $selected = $catalog->cards($catalog->query(false, $date)->whereKey($medicineId)->get(), $date)->first();
+        }
+
         return $page($request, [
             'language' => $language,
             'photoCredit' => $photoCredit,
             'profile' => [
+                'selectedMedicine' => $selected,
                 'id' => $pharmacy->id,
                 'name' => $language === 'ar' ? ($pharmacy->name_ar ?: $pharmacy->name_en) : $pharmacy->name_en,
                 'address' => $pharmacy->address,

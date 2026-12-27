@@ -2,10 +2,10 @@
 
 namespace App\Http\Controllers\Api\V1\Pharmacy;
 
+use App\Actions\Pharmacy\PublicPharmacyCatalog;
 use App\Enums\PharmacyStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Medicine\MedicineSearchResource;
-use App\Models\Medicine;
 use App\Models\Pharmacy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -41,38 +41,26 @@ class PublicPharmacyStockController extends Controller
                 $medicine->where('dispensing_class', $dispensing === 'prescription' ? '=' : '!=', 'prescription');
             }
         };
-        $stock = $pharmacy->inventoryItems()->publicStock($date);
 
         if ($request->boolean('catalog')) {
-            $listed = fn (Builder $items) => $items->where('pharmacy_id', $pharmacy->id)->where('is_listed', true);
-            $catalog = Medicine::query()->publicCatalog()->whereHas('inventoryItems', $listed)
-                ->withMin(['inventoryItems as pharmacy_selling_price' => $listed], 'selling_price');
+            $source = new PublicPharmacyCatalog($pharmacy);
+            $catalog = $source->query($request->boolean('in_stock'), $date);
             if (isset($filters['medicine_id'])) {
                 $catalog->whereKey($filters['medicine_id']);
-            }
-            if ($request->boolean('in_stock')) {
-                $catalog->whereHas('inventoryItems', fn (Builder $items) => $listed($items)->publicStock($date));
             }
             $filterMedicines($catalog);
             $sort = $filters['sort'] ?? 'asc';
             $nameColumn = ($filters['lang'] ?? 'en') === 'ar' ? 'name_ar' : 'name_en';
             $page = $catalog->orderBy($nameColumn, $sort === 'desc' ? 'desc' : 'asc')
                 ->orderBy('id')->paginate($filters['per_page'] ?? 12)->withQueryString();
-            $listings = $stock->without(['medicine', 'pharmacy'])->whereIn('medicine_id', $page->pluck('id'))
-                ->get()->keyBy('medicine_id');
 
             return response()->json([
-                'data' => $page->getCollection()->map(fn (Medicine $medicine) => [
-                    ...$medicine->only(['id', 'name_en', 'name_ar', 'strength_text', 'dosage_form', 'pack_size', 'pack_unit', 'currency', 'dispensing_class']),
-                    'photo_url' => $medicine->publicPackagePhotoUrl(),
-                    'listing_id' => $listings->get($medicine->id)?->id,
-                    'available_quantity' => (int) $listings->get($medicine->id)?->available_quantity,
-                    'selling_price' => $medicine->pharmacy_selling_price,
-                ]),
+                'data' => $source->cards($page->getCollection(), $date),
                 'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()],
             ])->header('Cache-Control', 'no-store');
         }
 
+        $stock = $pharmacy->inventoryItems()->publicStock($date);
         if (isset($filters['listing_ids'])) {
             return MedicineSearchResource::collection($stock->whereKey($filters['listing_ids'])->get())
                 ->response()->header('Cache-Control', 'no-store');
