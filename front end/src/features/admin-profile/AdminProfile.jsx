@@ -1,3 +1,4 @@
+import AppActions from '../../pwa/AppActions.jsx';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { displayEmail } from '../../displayEmail.js';
@@ -60,6 +61,7 @@ export default function AdminProfile({ language, header, onProfileSaved, editing
                         <dt>{t('البريد الإلكتروني لتسجيل الدخول', 'Sign-in email')}</dt>
                         <dd><bdi>{displayEmail(user.email)}</bdi></dd>
                     </dl>
+                    <AppActions language={language} notifications />
                     <button type="button" className="admin-outline" aria-haspopup="dialog" onClick={() => open('profile')}>
                         <AdminIcon name="pencil" />{t('تعديل الملف', 'Edit profile')}
                     </button>
