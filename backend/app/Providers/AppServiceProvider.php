@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Jobs\SendPharmacyReviewPush;
 use App\Jobs\SendReservationPush;
+use App\Models\ReviewRequest;
 use App\Models\PushSubscription;
 use App\Models\ReservationNotification;
 use App\Support\PushKeys;
@@ -31,6 +33,23 @@ class AppServiceProvider extends ServiceProvider
         //
     }
 
+    private static function queuePush(SendReservationPush|SendPharmacyReviewPush $job): void
+    {
+        if (! PushKeys::read()) {
+            return;
+        }
+
+        DB::afterCommit(static function () use ($job) {
+            try {
+                if (PushSubscription::query()->exists()) {
+                    dispatch($job)->onQueue('push');
+                }
+            } catch (\Throwable $error) {
+                logger()->warning('Could not schedule push.', ['job' => $job::class, 'type' => $error::class]);
+            }
+        });
+    }
+
     /**
      * Bootstrap any application services.
      */
@@ -49,20 +68,13 @@ class AppServiceProvider extends ServiceProvider
         Medicine::observe(DirectoryImageObserver::class);
         Pharmacy::observe(DirectoryImageObserver::class);
         Reservation::observe(ReservationNotificationObserver::class);
-        ReservationNotification::created(function (ReservationNotification $notice) {
-            if (! PushKeys::read()) {
-                return;
+        ReviewRequest::created(static function (ReviewRequest $review) {
+            if ($review->isPendingPharmacyReview()) {
+                self::queuePush(new SendPharmacyReviewPush($review->id));
             }
-            DB::afterCommit(static function () use ($notice) {
-                try {
-                    if (PushSubscription::query()->exists()) {
-                        SendReservationPush::dispatch($notice->id)->onQueue('push');
-                    }
-                } catch (\Throwable $error) {
-                    logger()->warning('Could not schedule reservation push.', ['type' => $error::class]);
-                }
-            });
         });
+        ReservationNotification::created(static fn (ReservationNotification $notice) =>
+            self::queuePush(new SendReservationPush($notice->id)));
         Event::listen(Logout::class, static function (Logout $event) {
             if ($event->user && request()->hasSession() && request()->session()->pull('device_push')) {
                 PushSubscription::where('user_id', $event->user->getAuthIdentifier())

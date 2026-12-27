@@ -30,6 +30,11 @@ class ReviewRequest extends Model
         ];
     }
 
+    public function isPendingPharmacyReview(): bool
+    {
+        return $this->status === self::PENDING && in_array($this->type, [self::REGISTRATION, self::UPDATE], true);
+    }
+
     public function pharmacy(): BelongsTo
     {
         return $this->belongsTo(Pharmacy::class);

@@ -58,15 +58,18 @@ self.addEventListener('fetch', event => {
 self.addEventListener('push', event => {
     let data = {};
     try { data = event.data.json(); } catch {}
+    if (!data || typeof data !== 'object') return;
     const ar = data.language !== 'en';
     const id = Number.isSafeInteger(data.id) && data.id > 0 ? data.id : null;
-    const path = data.owner === true ? '/owner?view=reservations' :
-        '/my-reservations' + (id ? '?reservation=' + id : '');
+    const review = data.type === 'pharmacy-review';
+    const path = review ? '/admin?section=requests' : data.owner === true ? '/owner?view=reservations' : '/my-reservations';
     const target = new URL(path, self.location.origin);
+    if (id) target.searchParams.set(review ? 'id' : 'reservation', id);
     target.searchParams.set('lang', ar ? 'ar' : 'en');
     event.waitUntil(self.registration.showNotification(ar ? 'موجود' : 'Mawjood', {
-        body: ar ? 'لديك تحديث في الحجوزات' : 'You have a reservation update',
-        icon, tag:'booking-' + (id || 'updates'), data:target.href, dir:ar ? 'rtl' : 'ltr',
+        body: review ? (ar ? 'طلب مراجعة صيدلية جديد' : 'New pharmacy review request')
+            : (ar ? 'لديك تحديث في الحجوزات' : 'You have a reservation update'),
+        icon, tag:(review ? 'review-' : 'booking-') + (id || 'updates'), data:target.href, dir:ar ? 'rtl' : 'ltr',
     }));
 });
 
