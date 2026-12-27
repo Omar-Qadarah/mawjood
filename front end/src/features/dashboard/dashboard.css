@@ -367,6 +367,15 @@
     #app .overview-board:not([data-editing]) .overview-card-shell > .overview-metric {
         align-content:center; padding:6px 9px; gap:2px 4px; border-radius:12px;
     }
+    /* Keep the value and date below the handles even on short metric cards. */
+    #app .overview-board[data-editing] .overview-card-shell > .overview-metric {
+        min-height:0; padding:3px 8px; gap:1px; grid-template-columns:minmax(0,1fr); align-content:center;
+    }
+    #app .overview-board[data-editing] .overview-metric > svg { display:none; }
+    #app .overview-board[data-editing] .overview-metric > span {
+        min-height:30px; padding-inline-end:62px; display:flex; align-items:center;
+    }
+    #app .overview-board[data-editing] .overview-metric small { margin:0; }
     #app .overview-board .overview-metric > span { font-size:11px; line-height:1.2; }
     #app .overview-board .overview-metric strong { font-size:18px; line-height:1.15; }
     #app .overview-board .overview-metric small { font-size:10px; line-height:1.15; }
