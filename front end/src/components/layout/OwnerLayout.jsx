@@ -145,7 +145,7 @@ const layoutStyles = `
     font: 14px/1.45 Geist, "IBM Plex Sans Arabic", sans-serif;
 }
 .owner-layout[data-theme=dark] {
-    --owner-layout-surface: #000;
+    --owner-layout-surface: #101615;
     --owner-layout-divider: #333;
     --owner-layout-text: #fff;
     --owner-layout-shadow: #000d;

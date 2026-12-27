@@ -11,9 +11,12 @@
 }
 .owner-layout[data-theme="dark"] {
     --portal-muted:#d0d0d0;
-    --portal-selection:#171717;
+    --portal-selection:#202a27;
     --portal-glass:255 255 255;
-    --owner-layout-divider:#303030;
+    --owner-layout-divider:#495953;
+}
+:is(.owner-layout,.admin-root)[data-theme=dark] :is(.today-outline,.admin-outline):not(:hover):not([aria-pressed=true]):not([aria-expanded=true]) {
+    background-color:#27332f; border-color:#768d84;
 }
 .owner-layout .owner-today {
     --today-inset:var(--portal-inset);

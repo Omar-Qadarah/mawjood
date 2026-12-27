@@ -11,13 +11,16 @@
 }
 :root[data-customer-theme=dark] {
     color-scheme: dark;
-    --reference-page: #000;
+    --reference-page: #101615;
     --reference-text: #fff;
     --reference-muted: #c3c3c3;
-    --reference-tray: #171717;
-    --reference-edge: #373737;
+    --reference-tray: #202a27;
+    --reference-edge: #53635e;
     --reference-green: #f1f1f1;
-    --reference-accent: #272727;
+    --reference-accent: #284238;
+}
+:root[data-customer-theme=dark] :is(.draft-secondary, .customer-booking-button, .directory-filter-toggle):not(:hover):not(.booking-cash):not([aria-pressed=true]) {
+    border-color:#768d84; background-color:#27332f; color:#f5faf8;
 }
 body:has(.customer-reference-home),body:has([data-reference-customer-header]) {
     margin: 0; color: var(--reference-text); background: var(--reference-page);

@@ -23,11 +23,11 @@
 .admin-root[dir="ltr"] { --marker: 2px; }
 .admin-root[data-theme="dark"] {
     color-scheme: dark;
-    --surface: #000;
+    --surface: #101615;
     --text: #fff;
     --muted: #d0d0d0;
-    --selection: #171717;
-    --line: #303030;
+    --selection: #202a27;
+    --line: #495953;
     --edge: #656565;
     --glass: 255 255 255;
 }
