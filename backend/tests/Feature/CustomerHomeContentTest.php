@@ -183,6 +183,18 @@ class CustomerHomeContentTest extends TestCase
         $this->getJson($search.$first->id)->assertOk()->assertJsonPath('meta.total', 0);
         $this->getJson($search.$second->id)->assertOk()->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.id', $pharmacy->id)->assertJsonPath('data.0.listings.0.medicine.id', $second->id);
+        $url = '/api/v1/medicines/related/'.$first->id;
+        $this->getJson($url)->assertOk()->assertJsonCount(0, 'data');
+        $second->update(['name_en' => 'Another brand']);
+        $this->getJson($url)->assertOk()->assertJsonPath('data.0.id', $second->id);
+        $second->ingredients()->update(['per_value' => 1, 'per_unit' => 'tablet']);
+        $this->getJson($url)->assertOk()->assertJsonPath('data.0.id', $second->id);
+        $second->ingredients()->update(['per_value' => 2]);
+        $this->getJson($url)->assertOk()->assertJsonCount(0, 'data');
+        $second->ingredients()->update(['per_value' => 1, 'strength_value' => 999]);
+        $this->getJson($url)->assertOk()->assertJsonCount(0, 'data');
+        $first->update(['catalog_status' => 'hidden']);
+        $this->getJson($url)->assertNotFound();
     }
 
     public function test_verified_pickup_ratings_choose_active_pharmacies_by_score_then_count(): void
@@ -301,4 +313,3 @@ class CustomerHomeContentTest extends TestCase
         $this->assertSame([['score' => 3, 'comment' => null, 'reviewedAt' => null]], $secondPage['reviews']->all());
     }
 }
-
