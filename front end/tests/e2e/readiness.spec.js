@@ -29,6 +29,44 @@ for (const mobile of [true, false]) for (const language of ['ar', 'en']) for (co
                 { language, theme });
         });
 
+        test('open the selected medicine at its pharmacy purchase card', async ({ page }) => {
+            const { pharmacy } = await demoListing(page);
+            await page.goto('/search?search=Demo+Paracetamol+Tablets&lang=' + language);
+            await click(page.locator('.medicine-profile-link[href*="/pharmacies/' + pharmacy + '?"]').first());
+            await expect(page.locator('[data-featured]')).toBeInViewport({ ratio: 0.8 });
+            const reserve = page.locator('[data-featured] .pharmacy-profile-primary');
+            await expect(reserve).toBeEnabled();
+            const card = page.locator('[data-featured]');
+            const highlight = () => card.evaluate(el => getComputedStyle(el, '::after').animationName);
+            expect(await highlight()).toBe('purchase-card-highlight');
+            await expect(page.locator('[data-inventory-results]')).toHaveAttribute('aria-busy', 'false');
+            await expect(reserve).toBeInViewport({ ratio: 1 });
+            await expect.poll(async () => {
+                const box = await page.locator('[data-featured]').boundingBox();
+                return box.y >= 65 && box.y < 240;
+            }).toBe(true);
+            await reserve.click({ trial: true });
+            await page.emulateMedia({ reducedMotion: 'reduce' });
+            await expect.poll(highlight).toBe('none');
+        });
+
+        if (!mobile) test('multiple pharmacy packs open at the purchase buttons on a short desktop', async ({ page }) => {
+            await page.setViewportSize({ width: 1366, height: 600 });
+            const { pharmacy } = await demoListing(page);
+            await page.goto('/search?search=Demo+Paracetamol&lang=' + language);
+            const link = page.locator('.medicine-profile-link[href*="/pharmacies/' + pharmacy + '?"]').first();
+            await expect(link).toHaveAttribute('href', /pack_search=/);
+            await click(link);
+            const cards = page.locator('.pharmacy-inventory-grid .pharmacy-inventory-card');
+            await expect(cards.nth(1)).toBeVisible();
+            const reserve = cards.first().locator('.pharmacy-profile-primary');
+            await expect(reserve).toBeInViewport({ ratio: 1 });
+            await page.evaluate(() => document.fonts.ready);
+            const box = await reserve.boundingBox();
+            expect(box.y + box.height).toBeLessThanOrEqual(580);
+            expect((await cards.first().boundingBox()).y).toBeLessThan(135);
+        });
+
         test('cancel Google sign-in and request recovery without disclosing account eligibility', async ({ page }) => {
             await page.goto('/login?lang=' + language);
             await click(page.locator('.account-google'));

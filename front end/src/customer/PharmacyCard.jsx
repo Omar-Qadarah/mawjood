@@ -9,14 +9,15 @@ import { directoryImage } from './directoryImage';
 import { pharmacyDirectionsUrl } from './medicine-map-location';
 import { arabic, localizedName, words } from './medicineSearchLocale.js';
 
-export function pharmacyProfileUrl(value, medicineId) {
+export function pharmacyProfileUrl(value, medicineId, search) {
     const url = new URL(value, window.location.origin);
     url.searchParams.set('lang', arabic ? 'ar' : 'en');
     if (medicineId) url.searchParams.set('medicine_id', medicineId);
-    return url.pathname + url.search;
+    else if (search) url.searchParams.set('pack_search', search);
+    return url.pathname + url.search + '#pharmacy-medicines';
 }
 
-export default function PharmacyCard({ compact, dedicatedSearch, pharmacy, busy, quantityFor, onAdd, onHighlight, showProfileAction, renderPackages }) {
+export default function PharmacyCard({ compact, search, dedicatedSearch, pharmacy, busy, quantityFor, onAdd, onHighlight, showProfileAction, renderPackages }) {
     const [details, setDetails] = useState(null);
     const dialog = useRef(null);
     const [opened, setOpened] = useState(false);
@@ -29,7 +30,7 @@ export default function PharmacyCard({ compact, dedicatedSearch, pharmacy, busy,
     const name = localizedName(pharmacy);
     const from = pharmacy.listings.reduce((lowest, item) => !lowest || Number(item.selling_price) < Number(lowest.selling_price) ? item : lowest, null);
     const multiplePacks = dedicatedSearch && pharmacy.listings.length > 1;
-    const profileUrl = pharmacyProfileUrl(pharmacy.profile_url, multiplePacks ? null : from?.medicine.id);
+    const profileUrl = pharmacyProfileUrl(pharmacy.profile_url, multiplePacks ? null : from?.medicine.id, search);
     const number = new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO', { maximumFractionDigits: 1 });
     const actions = <div className="medicine-actions">
         {showProfileAction && <a className="medicine-icon" href={profileUrl} title={words.pharmacyProfile} aria-label={words.pharmacyProfile}><Icon name="pharmacies" /></a>}

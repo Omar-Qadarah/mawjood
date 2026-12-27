@@ -138,8 +138,8 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     const shouldIncludeMap = useEffectEvent(() => mapVisible && !currentMap);
     const mapPoints = noMapMatches ? undefined : currentMap?.points;
     const pins = useMemo(() => (mapPoints ?? []).filter(hasMapCoordinates).map(pharmacy => ({
-        ...pharmacy, profile_url: pharmacyProfileUrl(pharmacy.profile_url, medicineId),
-    })), [mapPoints, medicineId]);
+        ...pharmacy, profile_url: pharmacyProfileUrl(pharmacy.profile_url, medicineId || (pharmacy.medicines?.length === 1 ? pharmacy.medicines[0].id : null), search),
+    })), [mapPoints, medicineId, search]);
     const missingPins = (mapPoints?.length ?? 0) - pins.length;
     const mapUnavailable = useCallback(() => setMapDrawFailed(true), []);
     const emptyStockSearch = !profile && !loading && filters.inStock && medicineId && results?.meta.total === 0;
@@ -359,7 +359,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     if (profile) return <Suspense fallback={<Skeleton variant="detail" label={words.loading} />}>
         <div className="medicine-profile-page">
             <MedicineProfilePanel imageOrigin={imageOrigin} key={profile} id={profile} language={arabic ? 'ar' : 'en'} choosePack={chooseAnotherPack}
-                pharmacyUrl={profilePharmacy ? `/pharmacies/${profilePharmacy}?lang=${arabic ? 'ar' : 'en'}` : null}
+                pharmacyUrl={profilePharmacy ? pharmacyProfileUrl(`/pharmacies/${profilePharmacy}`, profile) : null}
                 onBack={() => {
                     showProfile(null);
                     if (browseMode && !browsePharmacies) {
@@ -458,7 +458,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                             showSearch, updateFilters, browsePharmacies, corrected }}
                         inStock={filters.inStock} onChoosePack={() => showProfile(medicineId, returnProfile?.pharmacy, true)} />}
                     <div className="reference-pharmacy-grid" ref={gridRef}>
-                        {visiblePharmacies.map(pharmacy => <PharmacyCard compact={compactGrid} dedicatedSearch={dedicatedSearch} key={pharmacy.id} pharmacy={pharmacy} busy={busy}
+                        {visiblePharmacies.map(pharmacy => <PharmacyCard compact={compactGrid} search={search} dedicatedSearch={dedicatedSearch} key={pharmacy.id} pharmacy={pharmacy} busy={busy}
                             {...reservationActions(pharmacy)}
                             showProfileAction={!desktop}
                             onHighlight={id => { if (desktop && matchMedia('(hover: hover)').matches) setHighlight(id); }} />)}

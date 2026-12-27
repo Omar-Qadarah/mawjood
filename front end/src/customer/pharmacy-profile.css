@@ -92,7 +92,8 @@ body:has(#pharmacy-content) { background: var(--reference-tray); }
 .pharmacy-profile .pharmacy-profile-info-grid section > p { color: var(--reference-muted); }
 .pharmacy-profile-insurance p { padding-block-start: 7px; font-size: 13px; color: var(--reference-muted); }
 .pharmacy-profile-content { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(235px,1fr); align-items: start; gap: 16px; margin-block-start: 24px; }
-.pharmacy-profile-catalog { min-width: 0; scroll-margin-block-start: 76px; }
+.pharmacy-profile-catalog { min-width: 0; }
+.pharmacy-profile-catalog, #pharmacy-medicines, .pharmacy-inventory-card { scroll-margin-block-start: 88px; }
 .pharmacy-profile-catalog h2,.pharmacy-profile-reviews h2 { font-size: 20px; font-weight: 550; }
 .pharmacy-inventory-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .pharmacy-inventory-heading a { color: var(--reference-green); text-underline-offset: 3px; }
@@ -150,7 +151,7 @@ body:has(#pharmacy-content) { background: var(--reference-tray); }
 .pharmacy-profile .pharmacy-inventory-count { margin-block: 5px 8px; font-size: 12px; color: var(--reference-muted); }
 .pharmacy-inventory-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; }
 .pharmacy-inventory-card {
-    display: flex; flex-direction: column; min-width: 0; padding: 6px;
+    position: relative; display: flex; flex-direction: column; min-width: 0; padding: 6px;
     border: 1px solid var(--reference-edge); border-radius: 16px; background: var(--reference-page);
 }
 .pharmacy-inventory-media {
@@ -162,7 +163,22 @@ body:has(#pharmacy-content) { background: var(--reference-tray); }
 .pharmacy-inventory-card-body h3 { font-size: 16px; }
 .pharmacy-inventory-card-body p { font-size: 12px; color: var(--reference-muted); }
 .pharmacy-inventory-card-body > strong { font-size: 17px; }
-.pharmacy-inventory-card[data-featured] { margin-block-start: 6px; padding: 16px; border-radius: 18px; }
+.pharmacy-inventory-card[data-featured] {
+    margin-block-start: 6px; padding: 16px; border-radius: 18px;
+    border-color: color-mix(in srgb, #19b566 60%, var(--reference-edge));
+}
+@media (prefers-reduced-motion: no-preference) {
+    .pharmacy-inventory-card[data-featured]::after,
+    .pharmacy-profile-catalog:has(#pharmacy-medicines:target):not(:has([data-featured])) .pharmacy-inventory-grid > .pharmacy-inventory-card:nth-child(-n+2)::after {
+        content: ""; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+        box-shadow: inset 0 0 0 2px #19b566, 0 0 0 4px #19b56630, 0 0 22px #19b56642;
+        opacity: 0; animation: purchase-card-highlight 1.7s ease-out 120ms;
+    }
+}
+@keyframes purchase-card-highlight {
+    0%, 100% { opacity: 0; }
+    16%, 42% { opacity: 1; }
+}
 .pharmacy-inventory-card[data-featured] :is(h3,strong) { font-size: 24px; }
 .pharmacy-inventory-card[data-featured] a { text-decoration: none; }
 .pharmacy-inventory-card[data-featured] small { color: var(--reference-muted); }

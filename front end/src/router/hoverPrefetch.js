@@ -1,7 +1,7 @@
 // Fetch immutable build files only. Laravel still checks the session on navigation.
 export function listenForIntent(resolve) {
     const hints = window.mawjood.settings.navigationAssets;
-    if (!hints?.files || !window.matchMedia('(any-hover: hover)').matches) return;
+    if (!hints?.files) return;
     const seen = new Set();
     let pending, timer, spentAt;
 
@@ -56,13 +56,21 @@ export function listenForIntent(resolve) {
         if (pending && !pending.contains(event.relatedTarget)) cancel();
     }
 
+    function press(event) {
+        cancel();
+        if (event.pointerType !== 'touch' || blocked()) return;
+        const link = event.target.closest('a[href]');
+        if (resolve(link) !== '/pharmacies/:pharmacy') return;
+        hints.routes['/pharmacies/:pharmacy']?.slice(0, 4).forEach(warm);
+    }
+
     document.addEventListener('pointerover', enter);
     document.addEventListener('pointerout', leave);
-    document.addEventListener('pointerdown', cancel, true);
+    document.addEventListener('pointerdown', press, true);
     return () => {
         cancel();
         document.removeEventListener('pointerover', enter);
         document.removeEventListener('pointerout', leave);
-        document.removeEventListener('pointerdown', cancel, true);
+        document.removeEventListener('pointerdown', press, true);
     };
 }

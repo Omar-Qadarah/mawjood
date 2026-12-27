@@ -23,22 +23,36 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
     const mobile = useMobileLayout();
     const draft = useReservationDraft();
     const reviewUrl = draft.reviewUrlFor(profile.id);
-    const [input, setInput] = useState('');
-    const [filters, setFilters] = useState(() => ({ ...defaults, per_page: preference.read() }));
+    const [input, setInput] = useState(() => selectedId ? '' :
+        (new URLSearchParams(window.location.search).get('pack_search') || '').trim().slice(0, 150));
+    const [filters, setFilters] = useState(() => ({ ...defaults, search: input, per_page: preference.read() }));
     const [corrected, setCorrected] = useState('');
     const [result, setResult] = useState(null);
     const [busy, setBusy] = useState(true);
     const [error, setError] = useState(false);
-    const [selected, setSelected] = useState(null);
+    const catalog = useRef(null);
+    const [selected, setSelected] = useState(profile.selectedMedicine ?? null);
 
+    const positioned = useRef(false);
+    const cardsReady = Boolean(selected || result || error);
     useEffect(() => {
-        if (!selectedId) return;
-        const controller = new AbortController();
-        listPharmacyMedicines(medicineUrl, { catalog: 1, medicine_id: selectedId }, controller.signal)
-            .then(response => { if (!controller.signal.aborted) setSelected(response.data[0] ?? null); })
-            .catch(() => { /* The main inventory is requested independently. */ });
-        return () => controller.abort();
-    }, [medicineUrl, selectedId]);
+        if (positioned.current || !cardsReady) return;
+        if (!selectedId && window.location.hash !== '#pharmacy-medicines') return;
+        const frame = requestAnimationFrame(() => {
+            const card = catalog.current?.querySelector('.pharmacy-inventory-card');
+            const target = card || catalog.current;
+            if (!target) return;
+            positioned.current = true;
+            target.scrollIntoView({ block: 'start', behavior: 'instant' });
+            const button = card?.querySelector('.pharmacy-profile-primary');
+            if (button) {
+                const bottom = button.getBoundingClientRect().bottom;
+                const limit = window.innerHeight - (mobile ? 106 : 24);
+                if (bottom > limit) window.scrollBy({ top: bottom - limit, behavior: 'instant' });
+            }
+        });
+        return () => cancelAnimationFrame(frame);
+    }, [selectedId, cardsReady, mobile]);
 
     useEffect(() => {
         const query = input.trim();
@@ -109,7 +123,7 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
             }}>{t('مسح الفلاتر', 'Clear filters')}</button>
         </>;
 
-    return <section className="pharmacy-profile-catalog" aria-labelledby="pharmacy-medicines">
+    return <section ref={catalog} className="pharmacy-profile-catalog" aria-labelledby="pharmacy-medicines">
         <div className="pharmacy-inventory-heading">
             <h2 id="pharmacy-medicines">{t('أدوية الصيدلية', 'Medicines at this pharmacy')}</h2>
             {mobileMap}
