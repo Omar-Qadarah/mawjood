@@ -286,6 +286,7 @@ export default function OwnerWorkspace({
     });
 
     function changePharmacy(id) {
+        setTodayRegion('');
         setPriorityPage(0);
         setActivePharmacy(id);
         if (movements) {

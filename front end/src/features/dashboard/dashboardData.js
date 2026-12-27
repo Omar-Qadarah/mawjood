@@ -75,7 +75,7 @@ export function financialSummary(series) {
         excluded += missing;
         return { ...row, profits: known };
     });
-    return { salesTotal: sales / 1000, grossProfit: pickups && excluded === pickups ? null : profit / 1000, excluded, points };
+    return { pickups, salesTotal: sales / 1000, grossProfit: pickups && excluded === pickups ? null : profit / 1000, excluded, points };
 }
 
 export function dashboardTotals(rows) {

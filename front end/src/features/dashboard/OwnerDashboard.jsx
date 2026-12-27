@@ -26,6 +26,7 @@ export default function OwnerDashboard({
     const number = new Intl.NumberFormat(rtl ? 'ar-JO' : 'en');
     const [editing, setEditing] = useState(false);
     const [region, setRegion] = useState('');
+    useEffect(() => setRegion(''), [activePharmacy]);
     const [range, setRange] = useState({ period: '7' });
     const { period, from, to } = range;
     const monthly = period === 'all';
@@ -52,7 +53,8 @@ export default function OwnerDashboard({
     const data = dashboardTotals(rows.filter(row => sitesInRegion.some(site => String(site.id) === String(row.id))));
     const board = useDashboardLayout(editing, rtl, undefined, data.queue.length);
     const { layout } = board;
-    const finance = financialSummary(groupDashboardRows(monthly || from ? data.series : data.series.slice(-Number(period)), range.group));
+    const inPeriod = series => monthly || from ? series : series.slice(-Number(period));
+    const finance = financialSummary(groupDashboardRows(inPeriod(data.series), range.group));
     const periodLabel = from ? from + ' – ' + to : monthly ? t('جميع الأوقات', 'All time') : period === '7' ? t('آخر ٧ أيام', 'Last 7 days') : t('آخر ١٤ يومًا', 'Last 14 days');
     const periodControl = <DashboardPeriod language={language} value={range} onChange={setRange} preset="14" />;
     const counts = {};
@@ -61,11 +63,13 @@ export default function OwnerDashboard({
         const key = regionKey(site.region || String(site.id).split('-')[0]);
         if (!key) continue;
         siteRegions[key] = (siteRegions[key] || 0) + 1;
-        const siteCounts = rows.find(row => row.id === site.id)?.dashboard.counts;
-        if (!siteCounts) continue;
+        const series = rows.find(row => String(row.id) === String(site.id))?.dashboard.series;
+        if (!series) continue;
         counts[key] ||= { bookings: 0, pickedUp: 0 };
-        counts[key].bookings += siteCounts.bookings;
-        counts[key].pickedUp += siteCounts.pickedUp;
+        for (const point of inPeriod(series)) {
+            counts[key].bookings += Number(point.bookings);
+            counts[key].pickedUp += Number(point.pickups);
+        }
     }
     const dateTime = new Intl.DateTimeFormat(rtl ? 'ar-JO' : 'en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Amman' });
     const activitySeries = [{ key: 'bookings', label: t('الحجوزات', 'Reservations') }, { key: 'pickups', label: t('تم الاستلام', 'Picked up') }];
@@ -94,7 +98,7 @@ export default function OwnerDashboard({
             const Tag = tab ? 'button' : 'div';
             return <Tag className="overview-metric" data-card={key} type={tab ? 'button' : undefined}
                 onClick={tab ? () => onToday(tab, undefined, region) : undefined} disabled={tab ? editing : undefined}>
-                <DashboardIcon name={key} /><span>{title}</span><strong>{loading ? <Skeleton variant="compact" label={loadingLabel} /> : error ? '—' : <MetricCount value={data.counts[key]} format={number.format} />}</strong>
+                <DashboardIcon name={key} /><span>{title}</span><strong>{loading ? <Skeleton variant="compact" label={loadingLabel} /> : error ? '—' : <MetricCount value={key === 'pickedUp' ? finance.pickups : data.counts[key]} format={number.format} />}</strong>
             </Tag>;
         }
         if (key === 'jordanMap') return <section className="overview-panel overview-map" data-card={key} ref={map} aria-label={title}>
