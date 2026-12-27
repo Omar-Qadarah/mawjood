@@ -31,7 +31,10 @@ $environment = [
     'SESSION_SECURE_COOKIE' => 'false',
     'CACHE_STORE' => 'array',
     'MAIL_MAILER' => 'array',
-    'QUEUE_CONNECTION' => 'sync',
+    // Isolate push jobs from the live worker and never read the site's signing key.
+    'QUEUE_CONNECTION' => 'database',
+    'DB_QUEUE_CONNECTION' => 'mysql',
+    'WEB_PUSH_KEY_PATH' => __DIR__.'/push-fixture.json',
     'STRIPE_RESERVATION_SANDBOX' => 'false',
     'GEMINI_API_KEY' => '(null)',
     'OPENAI_API_KEY' => '(null)',
