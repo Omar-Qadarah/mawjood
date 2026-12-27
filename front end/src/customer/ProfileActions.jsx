@@ -5,7 +5,7 @@ const historyKey = 'mawjood.viewed.' + (window.mawjood.settings.accountId ?? 'gu
 const valid = row => ['medicine', 'pharmacy'].includes(row?.type) &&
     /^[1-9]\d{0,18}$/.test(row.id) && typeof row.name === 'string';
 
-function readViews() {
+export function readViews() {
     try {
         return JSON.parse(sessionStorage.getItem(historyKey) || '[]').filter(valid).slice(0, 6);
     } catch { return []; }
@@ -16,7 +16,7 @@ function path(type, id, language) {
         : '/pharmacies/' + id + '?lang=' + language;
 }
 
-export function ShareProfile({ type, id, name, language, iconsOnly = false }) {
+export function ShareProfile({ type, id, name, language, pack, iconsOnly = false }) {
     const [feedback, setFeedback] = useState(null);
     const ar = language === 'ar';
     const shareLabel = ar ? 'مشاركة' : 'Share';
@@ -25,10 +25,14 @@ export function ShareProfile({ type, id, name, language, iconsOnly = false }) {
     useEffect(() => {
         const row = { type, id: String(id), name };
         if (!valid(row) || !name) return;
+        if (pack) {
+            const { photo_url, generic_name_ar, generic_name_en, pack_size, pack_unit } = pack;
+            row.pack = { photo_url, generic_name_ar, generic_name_en, pack_size, pack_unit };
+        }
         const previous = readViews().filter(x => x.type !== type || String(x.id) !== row.id);
         try { sessionStorage.setItem(historyKey, JSON.stringify([row, ...previous].slice(0, 6))); }
         catch { /* Private browsing may disable storage. */ }
-    }, [type, id, name]);
+    }, [type, id, name, pack]);
 
     async function share(native) {
         if (native && navigator.share) {
@@ -42,7 +46,7 @@ export function ShareProfile({ type, id, name, language, iconsOnly = false }) {
     }
 
     return <>
-        {navigator.share && <button type="button" className="mw-context-action" aria-label={shareLabel} title={iconsOnly ? shareLabel : undefined} onClick={() => share(true)}>
+        {(navigator.share || (iconsOnly && type === "medicine")) && <button type="button" className="mw-context-action" aria-label={shareLabel} title={iconsOnly ? shareLabel : undefined} onClick={() => share(true)}>
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                 <path d="M12 15V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2" />
             </svg>{!iconsOnly && shareLabel}

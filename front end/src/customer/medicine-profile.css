@@ -2,8 +2,8 @@
     width: 100%; max-width: none; margin: 0; padding: 0;
 }
 .reference-medicine-profile {
-    box-sizing: border-box; width: min(100%,1100px); margin-inline: auto;
-    padding: var(--customer-content-gap) clamp(14px,4vw,44px) 38px; color: var(--reference-text);
+    box-sizing: border-box; width: min(100%,1188px); margin-inline: auto;
+    padding: 20px clamp(14px,4vw,44px) 48px; color: var(--reference-text);
     font: 14px/1.5 var(--mw-font);
 }
 .medicine-profile-page { background: var(--reference-tray); }
@@ -15,42 +15,64 @@
     text-decoration: none; cursor: pointer;
 }
 .reference-medicine-profile .medicine-profile-control:hover { background: var(--reference-tray); }
-.reference-medicine-profile .medicine-profile-primary {
-    padding-inline: 18px; background: var(--reference-text); border-color: var(--reference-text); color: var(--reference-page);
-}
-.reference-medicine-profile .medicine-profile-primary:hover { background: color-mix(in srgb,var(--reference-text) 85%,var(--reference-page)); }
+
+.reference-medicine-profile { --pack-color: #087644; --pack-bg: #e8f6ee; overflow-wrap: anywhere; }
+:root[data-customer-theme=dark] .reference-medicine-profile { --pack-color: #80ebba; --pack-bg: #11352a; }
 .medicine-profile-hero {
-    display: grid; grid-template-columns: minmax(180px,1fr) minmax(0,1.1fr); gap: 16px; align-items: center;
-    padding: 8px; margin-block: 14px 20px; background: var(--reference-page); border: 1px solid var(--reference-edge); border-radius: 17px;
+    display: grid; grid-template-columns: 33% minmax(0,1fr); gap: clamp(12px,2vw,26px); align-items: center;
 }
-.medicine-profile-media {
-    min-width: 0; overflow: hidden; border-radius: 11px;
-    background: color-mix(in srgb,var(--reference-accent) 70%,var(--reference-edge));
-}
-.medicine-profile-actions { padding: 10px 10px 6px; }
 .medicine-profile-art {
-    position: relative; display: grid; place-items: center; height: clamp(165px,24vw,280px); min-width: 0; overflow: hidden;
+    position: relative; display: grid; place-items: center; aspect-ratio: .86;
+    overflow: hidden; border-radius: 15px; background: white;
 }
-.medicine-profile-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-.medicine-profile-art .reference-searched-carton { width: min(72%,220px); min-height: 76px; padding: 9px 12px 18px; }
-.medicine-profile-art .reference-searched-carton strong { font-size: 20px; }
-.medicine-profile-summary { min-width: 0; padding: 8px; }
-.reference-medicine-profile h1 { font-size: clamp(28px,5vw,50px); line-height: 1.1; overflow-wrap: anywhere; }
+.medicine-profile-art img { position: absolute; width: 100%; height: 100%; object-fit: contain; }
+.medicine-profile-art .reference-searched-carton {
+    box-sizing: border-box; width: 84%; padding: 6px 4px 12px; min-height: 0;
+    background: linear-gradient(to top,#28755b 6px,#fafaf5 6px); font-size: clamp(10px,1.2vw,16px);
+}
+.medicine-profile-art .reference-searched-carton > * {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+}
+.reference-medicine-profile h1 { font-size: clamp(20px,2.35vw,32px); line-height: 1.35; }
 .reference-medicine-profile h1:focus { outline: none; }
-.medicine-profile-summary dl {
-    display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,95px),1fr)); gap: 8px; margin: 14px 0 0;
+.medicine-profile-summary p { margin-top: 6px; font-size: .9em; color: var(--reference-muted); }
+.medicine-profile-summary .profile-icon-actions { justify-content: flex-start; margin-top: 10px; }
+.medicine-profile-info dl {
+    display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); margin: 20px 0 0;
+    padding-block: 18px; border-block: 1px solid var(--reference-edge);
 }
-.medicine-profile-summary dl > div { min-width: 0; padding: 7px; border-radius: 7px; background: var(--reference-tray); overflow-wrap: anywhere; }
-.medicine-profile-summary dt,.medicine-profile-pack-row p { color: var(--reference-muted); font-size: 12px; }
-.medicine-profile-summary dd { margin: 4px 0 0; font-weight: 600; }
-.medicine-profile-packs { display: grid; gap: 8px; }
-.medicine-profile-packs h2 { font-size: 21px; line-height: 1.25; font-weight: 550; scroll-margin-block-start: 76px; }
+.medicine-profile-info dl > div:first-child { padding-inline-end: 12px; }
+.medicine-profile-info dl > div + div { border-inline-start: 1px solid var(--reference-edge); padding-inline-start: 20px; }
+.medicine-profile-info dt { display: flex; align-items: center; gap: 8px; color: var(--reference-muted); }
+.medicine-profile-info dt svg { color: var(--pack-color); }
+.medicine-profile-info dd { margin: 5px 0 0; font-size: 1.17em; font-weight: 700; }
+.medicine-profile-packs { display: grid; gap: 12px; margin-top: 22px; }
+.medicine-profile-packs h2 { font-size: 1.4em; scroll-margin-top: 90px; }
 .medicine-profile-pack-row {
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
-    padding: 10px; border: 1px solid var(--reference-edge); border-radius: 11px; background: var(--reference-page);
+    display: grid; grid-template-columns: auto minmax(0,1fr) fit-content(45%); align-items: center; gap: 12px;
+    padding: 12px 14px; border: 1px solid var(--reference-edge); border-radius: 13px; background: var(--reference-page); cursor: pointer;
 }
-.medicine-profile-pack-row[data-selected] { border-color: #19b566; }
-.medicine-profile-pack-row h3 { font-size: 16px; }
-@media (max-width:610px) {
-    .medicine-profile-hero { grid-template-columns: minmax(0,1fr); }
+.medicine-profile-pack-row input { margin: 0; width: 19px; height: 19px; accent-color: var(--pack-color); cursor: pointer; }
+.medicine-profile-pack-row:has(:checked) { border-color: #19b566; background: var(--pack-bg); color: var(--pack-color); }
+.medicine-profile-pack-row:hover { border-color: var(--pack-color); }
+.medicine-profile-pack-row strong { font-size: 1.12em; }
+.medicine-profile-pack-row small { display: block; font-size: 13px; }
+.medicine-profile-pack-row > bdi, .medicine-profile-pack-row small { color: var(--reference-muted); }
+.reference-medicine-profile .medicine-profile-primary {
+    gap: 9px; min-height: 52px; margin-top: 14px; border: none; border-radius: 12px;
+    background: #19ba70; color: #051e14; font-size: 17px; font-weight: 750;
+}
+.reference-medicine-profile .medicine-profile-primary:hover { background: #33cf89; }
+@media (min-width: 840px) {
+    .reference-medicine-profile:has(.medicine-profile-info) {
+        display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); align-items: center;
+        gap: clamp(30px,4.5vw,65px); padding-block: clamp(45px,6vw,82px); font-size: 16px;
+    }
+    .medicine-profile-hero { grid-template-columns: 36% minmax(0,1fr); }
+    .medicine-profile-info dl { margin-top: 32px; padding-block: 24px; }
+    .medicine-profile-packs {
+        margin: 0; padding: clamp(18px,2.1vw,30px); border: 1px solid var(--reference-edge); border-radius: 22px;
+        background: color-mix(in srgb,var(--reference-page) 62%,var(--reference-tray));
+    }
+    .medicine-profile-pack-row { padding: 15px 18px; }
 }

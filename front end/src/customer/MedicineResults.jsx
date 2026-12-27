@@ -3,7 +3,7 @@ import Pagination from './Pagination.jsx';
 import { RecentViews } from './ProfileActions';
 import QuickSearchOptions from './QuickSearchOptions';
 import { lastPin, rememberPin } from './searchPin';
-import { useLocation } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import Skeleton from '../components/Skeleton.jsx';
 import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Notice } from '../admin/ui';
@@ -53,6 +53,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     const defaultPageSize = mobileLayout.matches ? 6 : 12;
     const params = new URLSearchParams(window.location.search);
     const { pathname } = useLocation();
+    const navigate = useNavigate();
     const dedicatedSearch = pathname === '/search' || Boolean(continuation);
     if (continuation) {
         for (const key of ['search', 'medicine_id', 'catalog_item', 'from_pharmacy']) params.delete(key);
@@ -73,12 +74,11 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     const [retry, setRetry] = useState(0);
     const [search, setSearch] = useState(startingSearch);
     const [corrected, setCorrected] = useState(() => Boolean(startingSearch) && params.get('smart_correction') === '1');
-    const [profile, setProfile] = useState(() => /^[1-9]\d{0,18}$/.test(params.get('catalog_item') ?? '') ? params.get('catalog_item') : null);
-    const [profilePharmacy, setProfilePharmacy] = useState(() => /^[1-9]\d{0,18}$/.test(params.get('from_pharmacy') ?? '') ? params.get('from_pharmacy') : null);
+    const profile = /^[1-9]\d{0,18}$/.test(params.get('catalog_item') ?? '') ? params.get('catalog_item') : null;
+    const profilePharmacy = /^[1-9]\d{0,18}$/.test(params.get('from_pharmacy') ?? '') ? params.get('from_pharmacy') : null;
     const [returnProfile, setReturnProfile] = useState(null);
-    const [chooseAnotherPack, setChooseAnotherPack] = useState(false);
+    const [profileOptions, setProfileOptions] = useState({ choosePack: false });
     const imageOrigin = useRef(null);
-    const profileScroll = useRef(0);
     const [medicineId, setMedicineId] = useState(() => {
         const id = params.get('medicine_id');
         return /^[1-9]\d{0,18}$/.test(id ?? '') ? id : null;
@@ -300,15 +300,13 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     function showProfile(id, pharmacyId = null, choosePack = false) {
         const url = new URL(location.href);
         if (id) {
-            profileScroll.current = window.scrollY;
             url.searchParams.set('catalog_item', id);
         } else url.searchParams.delete('catalog_item');
         if (pharmacyId) url.searchParams.set('from_pharmacy', pharmacyId);
         else url.searchParams.delete('from_pharmacy');
-        history.replaceState(history.state, '', url);
-        setProfile(id);
-        setProfilePharmacy(pharmacyId);
-        setChooseAnotherPack(choosePack);
+        if (id && directory) navigate(url.pathname + url.search + url.hash);
+        else history.replaceState(history.state, '', url);
+        setProfileOptions({ choosePack });
     }
 
     function showPackAvailability(pack, term) {
@@ -358,18 +356,8 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     }
     if (profile) return <Suspense fallback={<Skeleton variant="detail" label={words.loading} />}>
         <div className="medicine-profile-page">
-            <MedicineProfilePanel imageOrigin={imageOrigin} key={profile} id={profile} language={arabic ? 'ar' : 'en'} choosePack={chooseAnotherPack}
-                pharmacyUrl={profilePharmacy ? pharmacyProfileUrl(`/pharmacies/${profilePharmacy}`, profile) : null}
-                onBack={() => {
-                    showProfile(null);
-                    if (browseMode && !browsePharmacies) {
-                        requestAnimationFrame(() => window.scrollTo({ top: profileScroll.current, behavior: 'instant' }));
-                        return;
-                    }
-                    setFilters(defaultFilters);
-                    setResults(null);
-                    showSearch('');
-                }} onSelect={showPackAvailability} />
+            <MedicineProfilePanel imageOrigin={imageOrigin} key={profile} id={profile} language={arabic ? 'ar' : 'en'} choosePack={profileOptions.choosePack}
+                onSelect={showPackAvailability} />
         </div>
         <CustomerHomeFooter language={arabic ? 'ar' : 'en'} searchTarget={'/search?lang=' + (arabic ? 'ar' : 'en') + '#medicine-query'} />
     </Suspense>;
