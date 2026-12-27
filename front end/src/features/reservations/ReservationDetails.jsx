@@ -179,6 +179,14 @@ export default function ReservationDetails({
                 {onRefreshDocuments && missing.length > 0 && activeHold && canView &&
                     <button type="button" className="today-outline owner-document-refresh" onClick={onRefreshDocuments}>{t('التحقق من وصول المستندات', 'Check for uploaded documents')}</button>}
             </section>}
+            {item.customer && <section>
+                <h3>{t('بيانات الزبون', 'Customer details')}</h3>
+                <dl className="owner-reservation-meta owner-contact">
+                    <div><dt>{t('الاسم', 'Name')}</dt><dd dir="auto">{item.customer.name}</dd></div>
+                    {item.customer.email && <div><dt>{t('البريد الإلكتروني', 'Email')}</dt><dd><bdi dir="ltr">{item.customer.email}</bdi></dd></div>}
+                    {item.customer.phone && <div><dt>{t('رقم الهاتف', 'Phone')}</dt><dd><bdi dir="ltr">{item.customer.phone}</bdi></dd></div>}
+                </dl>
+            </section>}
             {item.note && <section><h3>{t('ملاحظة العميل', 'Customer note')}</h3><p>{item.note[language]}</p></section>}
             {pharmacy && item.history && <>
                 <dl className="owner-reservation-meta">

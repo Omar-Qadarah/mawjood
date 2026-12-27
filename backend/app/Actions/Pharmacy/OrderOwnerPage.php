@@ -30,6 +30,11 @@ final class OrderOwnerPage
         $column = $options['column'] ?? '';
         $direction = $request->boolean('descending') ? 'desc' : 'asc';
         $name = ($options['locale'] ?? 'en') === 'ar' ? 'COALESCE(NULLIF(name_ar, \'\'), name_en)' : 'name_en';
+        if (!$inventory && $column === '') {
+            $rows->reorder()->latest('created_at')->latest('id');
+
+            return;
+        }
         if ($column !== 'payment') {
             $rows->reorder();
         }

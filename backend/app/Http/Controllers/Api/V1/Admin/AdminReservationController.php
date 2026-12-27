@@ -300,6 +300,10 @@ class AdminReservationController extends Controller
 
     public function show(Reservation $reservation, Request $request): ReservationResource
     {
+        if ($request->routeIs('api.v1.pharmacy-operations.reservations.show')) {
+            $reservation->load('user:id,name,email,phone,anonymized_at');
+        }
+
         $reservation->load([
             $request->routeIs('api.v1.admin.reservations.show') ? 'pharmacy:id,name_en,name_ar,governorate' : 'pharmacy:id,name_en,status',
             'items' => fn ($query) => $query->orderBy('id'),

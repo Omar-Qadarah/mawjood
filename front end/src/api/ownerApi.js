@@ -43,6 +43,7 @@ function reservation(row) {
         region: row.governorate, dateKey: ammanDate(row.created_at), pickupDate: ammanDate(row.pickup_deadline),
         paymentStatus: row.payment_status, refundStatus: row.refund_status, cardCents: row.card_amount_cents,
         total: Number(row.pricing?.total ?? raw.reduce((sum, value) => sum + value.quantity * Number(value.unit_price), 0)).toFixed(3),
+        customer: row.customer,
         placedAt: row.created_at, history: row.status_history || [], note: row.customer_note ? localized(row.customer_note, row.customer_note) : null,
         documentUrls, documents, stockBlocked: Boolean(row.stock_blocked || row.attention_reason),
         medicines: raw.map((value, index) => {
@@ -65,7 +66,7 @@ function archiveRow(row) {
     const total = row.total ?? row.packages.reduce((sum, item) => sum + item.quantity * Number(item.unit_price), 0);
     return {
         id: row.id, code: row.code, pharmacyId: row.pharmacy_id, state: row.status,
-        region: row.governorate, dateKey: ammanDate(row.created_at), total: Number(total).toFixed(3),
+        region: row.governorate, dateKey: ammanDate(row.created_at), arrived: Date.parse(row.created_at), total: Number(total).toFixed(3),
         paymentStatus: row.payment_status, refundStatus: row.refund_status,
         medicines: row.packages.map(item => ({ name: label(item) })),
     };
@@ -92,12 +93,17 @@ async function readOwnerChanges(path, query, ids, previous, signal) {
         rows.push(...result.data.map(transform));
     }
 
-    const groups = new Map(ids.map(id => [id, []]));
     const replaced = new Set(removed);
     for (const row of rows) {
         if (replaced.has(row.id)) throw new Error('Duplicate table row');
         replaced.add(row.id);
     }
+    if (!inventory) {
+        const items = delta ? previous.items.filter(row => !replaced.has(row.id)).concat(rows) : rows;
+        items.sort((a, b) => b.arrived - a.arrived || b.id - a.id);
+        return { items, cursor, more };
+    }
+    const groups = new Map(ids.map(id => [id, []]));
     if (delta) {
         for (const row of previous.items) {
             if (!replaced.has(row.id)) groups.get(row.pharmacyId).push(row);
@@ -109,7 +115,7 @@ async function readOwnerChanges(path, query, ids, previous, signal) {
             group.push(row);
             continue;
         }
-        const index = group.findIndex(item => inventory ? item.id > row.id : item.id < row.id);
+        const index = group.findIndex(item => item.id > row.id);
         group.splice(index < 0 ? group.length : index, 0, row);
     }
     return { items: ids.flatMap(id => groups.get(id)), cursor, more };

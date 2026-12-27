@@ -25,6 +25,8 @@ class ReservationResource extends JsonResource
             ],
             $this->mergeWhen($this->relationLoaded('user'), fn () => [
                 'customer' => ['name' => $this->user->name,
+                    ...($request->routeIs('api.v1.pharmacy-operations.reservations.show') && ! $this->user->anonymized_at
+                        ? ['email' => $this->user->email, 'phone' => $this->user->phone] : []),
                     ...($admin ? ['id' => $this->user->id, 'anonymized' => $this->user->anonymized_at !== null] : [])],
                 'created_at' => $this->created_at,
                 'customer_note' => $this->customer_note,

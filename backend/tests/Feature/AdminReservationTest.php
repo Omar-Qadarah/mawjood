@@ -44,9 +44,14 @@ class AdminReservationTest extends TestCase
         $this->getJson($base.'reservations?all_owned=1')->assertOk()
             ->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.id', $reservation->id);
         $this->getJson($base.'reservations?all_owned=1&today=1')->assertOk()->assertJsonPath('meta.total', 1);
+        $this->getJson($base.'reservations/'.$foreignReservation->id)->assertForbidden();
+        $this->getJson($base.'reservations/'.$reservation->id)->assertOk()
+            ->assertJsonPath('data.customer.name', $reservation->user->name)
+            ->assertJsonPath('data.customer.email', $reservation->user->email)
+            ->assertJsonPath('data.customer.phone', $reservation->user->phone);
         $compact = $this->getJson($base.'reservations?all_owned=1&view=table')->assertOk()
             ->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $reservation->id)
-            ->assertJsonMissingPath('data.0.customer_note')->assertJsonMissingPath('data.0.user_id')
+            ->assertJsonMissingPath('data.0.customer')->assertJsonMissingPath('data.0.customer_note')->assertJsonMissingPath('data.0.user_id')
             ->assertJsonPath('data.0.total', $reservation->pricing()['total'])->json('data.0');
         $this->assertSame($reservation->items()->count(), count($compact['packages']));
         $this->getJson($base.'reservations?all_owned=1&view=table&status=cancelled')
@@ -89,6 +94,13 @@ class AdminReservationTest extends TestCase
         foreach (['reservations', 'inventory-items', 'stock-movements', 'overview'] as $endpoint) {
             $this->getJson($base.$endpoint.'?all_owned=1&dashboard=1&pharmacy_id='.$other->id)->assertForbidden();
         }
+
+        $owner->pharmacies()->updateExistingPivot($other->id, ['is_active' => true]);
+        $other->update(['name_en' => 'AAA Pharmacy']);
+        $foreignReservation->forceFill(['created_at' => now()->subDay()])->save();
+        $this->getJson($base.'reservations?all_owned=1&view=window')->assertOk()
+            ->assertJsonCount(2, 'data')->assertJsonPath('data.0.id', $reservation->id)
+            ->assertJsonMissingPath('data.0.customer');
     }
 
     public function test_week_uses_amman_event_dates_and_scoped_alerts_independent_of_pagination(): void

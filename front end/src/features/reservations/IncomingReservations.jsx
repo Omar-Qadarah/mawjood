@@ -2,7 +2,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 import Toast from '../../components/Toast.jsx';
 import { usePendingReservations } from '../../api/ownerApi.js';
 
-function IncomingReservations({ records, useList, activePharmacy, language }) {
+function IncomingReservations({ records, useList, activePharmacy, language, onOpen }) {
     const pending = usePendingReservations(!useList, activePharmacy);
     const rows = useList ? records : pending.data;
     const seen = useRef(null);
@@ -22,8 +22,12 @@ function IncomingReservations({ records, useList, activePharmacy, language }) {
     }, [rows, queue]);
 
     const first = queue[0];
-    return first && <Toast key={first.id} tone="info" onDismiss={() => setQueue(previous => previous.filter(row => row.id !== first.id))}>
-        {language === 'ar' ? 'طلب حجز جديد' : 'New reservation request'} · <bdi>{first.code}</bdi>
+    if (!first) return null;
+    const dismiss = () => setQueue(previous => previous.filter(row => row.id !== first.id));
+    return <Toast key={first.id} tone="info" onDismiss={dismiss}>
+        <button type="button" className="incoming-reservation-link" onClick={() => { dismiss(); onOpen(first.id); }}>
+            {language === 'ar' ? 'طلب حجز جديد' : 'New reservation request'} · <bdi>{first.code}</bdi>
+        </button>
     </Toast>;
 }
 

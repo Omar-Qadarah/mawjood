@@ -46,6 +46,7 @@ test('customer, owner and admin see reservation changes without navigation', asy
         const owner = await session('owner', '/owner');
         const admin = await session('admin', '/admin');
         const inventory = await tab(owner, '/owner?view=inventory&lang=en');
+        const alerts = await tab(owner, '/owner?view=my-pharmacies&lang=en');
         const dashboard = await tab(owner, '/owner?view=dashboard&lang=en');
         const { data } = await api(owner, '/pharmacy-operations/inventory-items?all_owned=1');
         const item = data.find(row => row.medicine.name_en === 'Demo Paracetamol Tablets');
@@ -64,6 +65,9 @@ test('customer, owner and admin see reservation changes without navigation', asy
             await customer.context().setOffline(false);
             await api(customer, '/reservations/' + booking.id + '/cancel', 'POST', { reason: 'ordered_by_mistake' });
         };
+        await alerts.locator('.incoming-reservation-link').filter({ hasText: booking.code }).click({ timeout: 15000 });
+        await expect(alerts.locator('.owner-contact')).toContainText('playwright-live@example.test');
+        await alerts.close();
         const entry = customer.locator('#pickup-' + booking.id);
         await expect(entry).toContainText('Awaiting pharmacy confirmation', { timeout: 15000 });
         await expect(owner.locator('body')).toContainText(booking.code, { timeout: 15000 });

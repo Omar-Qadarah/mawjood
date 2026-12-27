@@ -485,7 +485,10 @@ export default function OwnerWorkspace({
                 updateList({ query: '#' + item.id, page: 1 });
                 select(item.id);
             }}>
-            {live && pharmacyOptions.length > 0 && <IncomingReservations key={activePharmacy || 'all'} activePharmacy={activePharmacy}
+            {live && pharmacyOptions.length > 0 && <IncomingReservations onOpen={id => {
+                onNavigate?.('reservations', { reservationId: id });
+                select(id);
+            }} key={activePharmacy || 'all'} activePharmacy={activePharmacy}
                 language={language} records={screen === 'today' && !priorityList ? records.data : null} useList={screen === 'today' && !priorityList} />}
             {accountProfile ? <Suspense fallback={<Skeleton variant="detail" />}><OwnerProfile
                 language={language} theme={theme} shortcut={profileShortcut} session={account ?? (live ? null : { error: true })}

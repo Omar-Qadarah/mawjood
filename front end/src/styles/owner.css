@@ -275,6 +275,8 @@
 .owner-today .owner-reservation-clear-dates { margin-block-start:7px; border-radius:999px; }
 .owner-reservation-meta { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 16px; padding:10px 12px; border:1px solid var(--owner-layout-divider); border-radius:9px; }
 .owner-reservation-meta div:last-child { margin-inline-start:auto; text-align:end; white-space:nowrap; }
+.owner-reservation-meta.owner-contact div { min-width:0; white-space:normal; overflow-wrap:anywhere; text-align:start; margin:0; }
+.incoming-reservation-link { display:block; width:100%; padding:8px 0; background:none; color:inherit; font:inherit; cursor:pointer; border:0; text-align:start; text-decoration:underline; text-underline-offset:4px; }
 .owner-reservation-meta dt,.owner-reservation-history time { color:var(--today-soft); font-size:var(--today-small); }
 .owner-today .owner-reservation-meta dd { margin-block-start:2px; font-weight:600; }
 .owner-today[data-record-layout=detail] .owner-reservation-meta div { display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 8px; }
