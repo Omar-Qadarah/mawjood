@@ -59,6 +59,7 @@ export default function CustomerSearchAddress({ onSaved, manage = false, compact
     const resultsId = useId();
     const trigger = useRef(null);
     const locationRequest = useRef(0);
+    const retryPosition = useRef(false);
     const addressForm = useRef(null);
     const revision = useRef(null);
     const autoFields = useRef({});
@@ -268,7 +269,9 @@ export default function CustomerSearchAddress({ onSaved, manage = false, compact
             if (requestId !== locationRequest.current) return;
             const { latitude, longitude } = coords;
             setLocating(false);
-            if (latitude < 29 || latitude > 33.5 || longitude < 34.9 || longitude > 39.4) {
+            // Do not reuse an out-of-area fix on the next explicit location request.
+            retryPosition.current = latitude < 29 || latitude > 33.5 || longitude < 34.9 || longitude > 39.4;
+            if (retryPosition.current) {
                 setError(copy.locationUnavailable);
                 return;
             }
@@ -282,7 +285,7 @@ export default function CustomerSearchAddress({ onSaved, manage = false, compact
             if (requestId !== locationRequest.current) return;
             setLocating(false);
             setError(copy.locationUnavailable);
-        }, { maximumAge: 60000, timeout: 10000 });
+        }, { maximumAge: retryPosition.current ? 0 : 60000, timeout: 10000 });
     }
 
     const searchLocation = Boolean(onUseSaved);

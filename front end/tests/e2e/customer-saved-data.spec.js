@@ -179,6 +179,10 @@ for (const { mobile, lang, theme } of variants) {
                 await edit();
                 await expect(input('building')).toHaveValue('18');
                 await user.context().grantPermissions(['geolocation']);
+                await user.context().setGeolocation({ latitude: 51, longitude: 1 });
+                await click(device);
+                await expect(user.getByText(/تعذّر استخدام موقع الجهاز|Device location is unavailable/).first()).toBeVisible();
+                // Retry immediately, while Chrome can still reuse the rejected coordinates.
                 await user.context().setGeolocation({ latitude: 31.95, longitude: 35.91 });
                 await click(device);
                 await expect(save).toBeEnabled();
