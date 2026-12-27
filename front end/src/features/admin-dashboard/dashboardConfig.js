@@ -1,3 +1,4 @@
+import { readLayout, writeLayout } from '../dashboard/layoutStorage.js';
 import { defaultBoard, financialCards, regions as mapRegions } from '../dashboard/dashboardData.js';
 
 export const regionIds = {
@@ -49,7 +50,7 @@ export const adminBoard = {
     container: '.admin-root', compactWidth: 690,
     read() {
         try {
-            const saved = JSON.parse(localStorage.getItem(key));
+            const saved = readLayout(key);
             if (!Array.isArray(saved?.order) || !Array.isArray(saved?.hidden)) return defaults;
             return {
                 order: [...new Set([...saved.order.filter(card => Object.hasOwn(cards, card)), ...defaults.order])],
@@ -61,7 +62,7 @@ export const adminBoard = {
         } catch { return defaults; }
     },
     save(value) {
-        try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Storage is optional. */ }
+        writeLayout(key, value);
     },
     dimensions(key, compact, columns) {
         if (this.metricKeys.includes(key)) return { span: 1, height: compact ? 116 : 114, minimumHeight: 105 };

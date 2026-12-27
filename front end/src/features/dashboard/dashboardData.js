@@ -1,3 +1,5 @@
+import { readLayout, writeLayout } from './layoutStorage.js';
+
 export const regions = {
     'JO.AM': ['عمّان', 'Amman'], 'JO.IR': ['إربد', 'Irbid'], 'JO.AQ': ['العقبة', 'Aqaba'],
     'JO.AZ': ['الزرقاء', 'Zarqa'], 'JO.MA': ['المفرق', 'Mafraq'], 'JO.AJ': ['عجلون', 'Ajloun'],
@@ -43,7 +45,7 @@ const storageKey = 'mawjood.owner.dashboard.v2';
 
 export function readDashboard() {
     try {
-        const saved = JSON.parse(localStorage.getItem(storageKey));
+        const saved = readLayout(storageKey);
         if (!saved || !Array.isArray(saved.order) || !Array.isArray(saved.hidden)) return defaults;
         return {
             ...defaults,
@@ -57,7 +59,7 @@ export function readDashboard() {
 }
 
 export function saveDashboard(layout) {
-    try { localStorage.setItem(storageKey, JSON.stringify(layout)); } catch { /* Device storage is optional. */ }
+    writeLayout(storageKey, layout);
 }
 
 const bucketKeys = ['bookings', 'pickups', 'stock', 'excluded'];
