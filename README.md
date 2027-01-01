@@ -6,7 +6,7 @@ Mawjood is an Orange Coding Academy Masterpiece project. Find a medicine in Jord
 
 ![Mawjood home page with a medicine search and pharmacy map in Amman](docs/gallery/home-en.jpg)
 
-[Quick start](#quick-start) · [Screens](#screens) · [Development](#development) · [Testing](#testing)
+[Capstone report (PDF, 15 pages)](resources/Mawjood-Capstone.pdf) · [Quick start](#quick-start) · [Screens](#screens) · [Development](#development) · [Testing](#testing)
 
 ## From search to pickup
 
