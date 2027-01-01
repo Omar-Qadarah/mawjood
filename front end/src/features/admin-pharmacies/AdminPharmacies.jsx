@@ -1,3 +1,5 @@
+import { tableSort } from '../../components/table/tableValues.js';
+import { positiveInt } from '../../hooks/useAdminListFilters';
 import { pageSizePreference } from '../../components/pageSizePreference.js';
 import AdminSearchField from '../../components/fields/AdminSearchField';
 import ManagementFilters from '../../components/fields/ManagementFilters';
@@ -24,14 +26,9 @@ function validDate(raw) {
     return Number.isFinite(date.valueOf()) && date.toISOString().slice(0, 10) === raw ? raw : '';
 }
 
-function positiveInt(value, fallback = 0) {
-    const number = Number(value);
-    return Number.isSafeInteger(number) && number > 0 ? number : fallback;
-}
-
 const preference = pageSizePreference('admin.pharmacies');
 
-export default function AdminPharmacies({ language, theme, header, filters, updateFilters }) {
+export default function AdminPharmacies({ pending, language, theme, header, filters, updateFilters }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
     const labels = { active: t('نشطة', 'Active'), pending: t('بانتظار الموافقة', 'Pending'), suspended: t('موقوفة', 'Suspended'), rejected: t('مرفوضة', 'Rejected') };
     const status = statuses.includes(filters.status) ? filters.status : '';
@@ -43,8 +40,7 @@ export default function AdminPharmacies({ language, theme, header, filters, upda
     const id = positiveInt(filters.id);
     const page = positiveInt(filters.page, 1);
     const size = preference.read(filters.per_page);
-    const sort = sorts.includes(filters.sort) ? filters.sort : '';
-    const order = sort && filters.direction === 'desc' ? -1 : sort ? 1 : 0;
+    const { sort, direction, order } = tableSort(filters, sorts);
     const savedSearch = (filters.search ?? '').slice(0, 100);
     const [search, setSearch] = useState(savedSearch);
     const [editor, setEditor] = useState(null);
@@ -61,7 +57,7 @@ export default function AdminPharmacies({ language, theme, header, filters, upda
     const timer = useRef(null);
     const filterSnapshot = useRef(null);
     filterSnapshot.current = { governorate, status, city, from, to, search: savedSearch, sort,
-        direction: order ? order === -1 ? 'desc' : 'asc' : '', page: page > 1 ? page : '', per_page: size === 10 ? '' : size, id: id || '' };
+        direction, page: page > 1 ? page : '', per_page: size === 10 ? '' : size, id: id || '' };
 
     useEffect(() => {
         setSearch(savedSearch);
@@ -73,10 +69,10 @@ export default function AdminPharmacies({ language, theme, header, filters, upda
         search: savedSearch || undefined, governorate: governorate || undefined, status: status || undefined,
         city: city || undefined, from: from || undefined, to: to || undefined,
         sort: sort && language === 'ar' && sort === 'name' ? 'name_ar' : sort || undefined,
-        direction: order ? order > 0 ? 'asc' : 'desc' : undefined, page, per_page: size,
-    }), [savedSearch, governorate, status, city, from, to, sort, order, language, page, size]);
+        direction: direction || undefined, page, per_page: size,
+    }), [savedSearch, governorate, status, city, from, to, sort, direction, language, page, size]);
     const detail = useAdminPharmacies(id ? '/' + id : null, undefined, detailRevision);
-    const list = useAdminPharmacies('', query, listRevision);
+    const list = useAdminPharmacies('', query, listRevision, pending);
     const items = list.data?.data ?? [];
     const meta = list.data?.meta;
     const pageMeta = meta ?? pagination;

@@ -17,7 +17,7 @@ for (const mobile of [true, false]) for (const language of ['ar', 'en']) for (co
                 if (url.origin === baseURL) return route.continue();
                 if (url.hostname === 'accounts.google.com') {
                     const callback = new URL(url.searchParams.get('redirect_uri'));
-                    expect(callback.origin).toBe(baseURL);
+                    expect(callback.href).toBe(baseURL + '/auth/google/callback');
                     callback.searchParams.set('state', url.searchParams.get('state'));
                     callback.searchParams.set('error', 'access_denied');
                     return route.fulfill({ status: 302, headers: { location: callback.href } });
@@ -118,7 +118,7 @@ for (const mobile of [true, false]) for (const language of ['ar', 'en']) for (co
 }
 
 test('public directories serve concurrent reads on the isolated server', async ({ request, baseURL }) => {
-    expect(baseURL).toBe('http://127.0.0.1:8892');
+    expect(baseURL).toBe('http://127.0.0.1:8992');
     const paths = [
         '/api/v1/medicines/suggestions', '/api/v1/pharmacies/suggestions',
         '/api/v1/medicines/search?search=Paracetamol', '/api/v1/medicines/catalog?search=Panadol',

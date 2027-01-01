@@ -18,27 +18,15 @@ import { searchPrescriptionPharmacies, uploadPickupDocuments } from '../services
 import { historyCheckoutReturn } from './PickupCheckout';
 import { isReservationId, readReservationSelection } from './reservationSelection';
 import { readReservationDrafts, saveReservationDraft } from './reservationDraft';
-import ReservationDraftFeedback, { useReservationDraft } from './ReservationDraftFeedback';
-import MedicineResults from './MedicineResults';
 import CustomerSearchPage from './CustomerSearchPage';
-import { arabic, draftsCopy, language, reservationDetailsUrl } from './reservationLocale';
+import { arabic, draftsCopy, language, reservationDetailsUrl, unavailableMedicineName } from './reservationLocale';
 import useRestoreCart from './useRestoreCart.js';
 import ReservationItems from './ReservationItems.jsx';
 import BookingSummary from './BookingSummary.jsx';
 import ReservationExtras from './ReservationExtras.jsx';
 
-const LazyHistory = lazy(() => import('./MyReservations'));
-let preparedHistory;
-
-async function prepareHistory() {
-    if (preparedHistory) return;
-    try {
-        const [history, details] = await Promise.all([import('./MyReservations'), import('./CustomerReservationDetails.jsx')]);
-        preparedHistory = { History: history.default, Details: details.default };
-    } catch { /* Fall back to the normal lazy route if preloading failed. */ }
-}
-const CustomerProfile = lazy(() => import('./CustomerProfile'));
-const PrescriptionReview = lazy(() => import('./PrescriptionReview'));
+const LazyProfile = lazy(() => import('./CustomerProfile'));
+const LazyReview = lazy(() => import('./PrescriptionReview'));
 const ReservationDraftDialog = lazy(() => import('./ReservationDraftDialog'));
 const PrescriptionPharmacyResults = lazy(() => import('./PrescriptionPharmacyResults'));
 const historyUrl = '/my-reservations?lang=' + language;
@@ -48,7 +36,7 @@ function newReservationKey() {
     return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-function ReservationPage({ prescriptionPage }) {
+function ReservationPage({ prescriptionPage, PrescriptionReview = LazyReview }) {
     const navigate = useNavigate();
     const { submitReservation, duplicateDialog } = useReservationSubmission();
     const [startingQuery] = useState(() => new URLSearchParams(location.search));
@@ -79,7 +67,6 @@ function ReservationPage({ prescriptionPage }) {
     }, [cart, prescriptionPage]);
 
     const [unavailable, setUnavailable] = useState([]);
-    const searchDraft = useReservationDraft();
     const [remainingItems, setRemainingItems] = useState([]);
     const [prescriptionDraft, setPrescriptionDraft] = useState(null);
     const [otherMedicines, setOtherMedicines] = useState([]);
@@ -191,8 +178,9 @@ function ReservationPage({ prescriptionPage }) {
         setError('');
         if (cardSelection) {
             const saved = readReservationDrafts(directScope)[cardSelection.pharmacy];
+            const savedById = new Map(saved?.items.map(item => [String(item.id), item]));
             const items = next.map(({ listing, quantity }) => {
-                const previous = saved?.items.find(item => String(item.id) === String(listing.id));
+                const previous = savedById.get(String(listing.id));
                 const number = Number(quantity);
                 return {
                     id: listing.id,
@@ -277,8 +265,9 @@ function ReservationPage({ prescriptionPage }) {
             </Suspense>}
     </main>;
 
-    return <main className={'reservation-page' + (medicineSearchPage ? ' medicine-search-page' : '') + (prescriptionPage ? ' prescription-page' : '')
-        + (cardSelection ? ' reservation-booking-page' : '')}>
+    if (medicineSearchPage) return <CustomerSearchPage />;
+
+    return <main className={'reservation-page ' + (cardSelection ? 'reservation-booking-page' : 'prescription-page')}>
         {duplicateDialog}
         {cardSelection ? <header className="reservation-booking-header">
             <div className="reservation-booking-nav">
@@ -288,19 +277,13 @@ function ReservationPage({ prescriptionPage }) {
                 <a href={historyUrl}>{draftsCopy.history}</a>
             </div>
             <h1>{tr('حجز دواء', 'Reserve medicine')}</h1>
-        </header> : !medicineSearchPage && <header>
-            {!prescriptionPage && <a href="/" className="reservation-brand">Mawjood</a>}
-            <h1>{prescriptionPage
-                ? (loadingResume || continuedFromId ? (arabic ? 'ابحث عن صيدليات' : 'Search pharmacies')
-                    : (arabic ? 'قراءة الوصفة الطبية' : 'Read prescription'))
-                : 'Reserve medicine'}</h1>
+        </header> : <header>
+            <h1>{loadingResume || continuedFromId
+                ? tr('ابحث عن صيدليات', 'Search pharmacies')
+                : tr('قراءة الوصفة الطبية', 'Read prescription')}</h1>
         </header>}
         <Notice error>{error}</Notice>
-        {user === undefined && !medicineSearchPage ? <Skeleton variant="detail" label={arabic ? 'جارٍ التحميل…' : 'Loading…'} />
-            : medicineSearchPage ? <div className="medicine-search-content">
-                <MedicineResults startingSearch={startingSearch} busy={false} quantityFor={searchDraft.quantityFor} onAdd={searchDraft.add} />
-                <ReservationDraftFeedback feedback={searchDraft.feedback} onDismiss={searchDraft.dismiss} />
-            </div>
+        {user === undefined ? <Skeleton variant="detail" label={arabic ? 'جارٍ التحميل…' : 'Loading…'} />
             : user?.portal !== 'customer' ? null
             : <>
                 {prescriptionPage && loadingResume && <Skeleton variant="detail" />}
@@ -321,9 +304,9 @@ function ReservationPage({ prescriptionPage }) {
                     <h2 id="draft-unavailable">{draftsCopy.unavailable}</h2>
                     <p>{draftsCopy.removeToSend}</p>
                     <ul className="reservation-lines">{unavailable.map(item => <li key={item.id}>
-                        <span><bdi>{item.name || item.id}</bdi></span>
+                        <span><bdi>{unavailableMedicineName(item)}</bdi></span>
                         <button className="button secondary destructive-action" type="button" disabled={busy}
-                            aria-label={draftsCopy.remove + ' · ' + (item.name || item.id)}
+                            aria-label={draftsCopy.remove + ' · ' + unavailableMedicineName(item)}
                             onClick={() => updateCart(cart, [], unavailable.filter(line => line.id !== item.id))}>
                             <Icon name="delete" /><span>{draftsCopy.remove}</span>
                         </button>
@@ -361,7 +344,7 @@ function ReservationPage({ prescriptionPage }) {
                             }
                             run(async () => setReview((await quoteReservation(payload())).data));
                             // Warm the two lazy chunks while the customer reviews the total.
-                            void prepareHistory();
+                            void import('../pages/BookingHistoryPage.jsx').then(page => page.prepareDetails()).catch(() => {});
                         }
                     }}>
                         <ReservationItems {...{ review, cart, prescriptionPage, busy, updateCart, tr, reusePickupDocuments,
@@ -375,10 +358,10 @@ function ReservationPage({ prescriptionPage }) {
     </main>;
 }
 
-function ReservationApp({ mode, csrf, logout }) {
+function ReservationApp({ mode, csrf, logout, CustomerView }) {
+    const CustomerProfile = CustomerView ?? LazyProfile;
     const { user } = useAuth();
     const profilePage = mode === 'customer-profile-shell';
-    const historyPage = mode === 'customer-reservation-history-shell';
     const [address, setAddress] = useState(undefined);
     const [addressError, setAddressError] = useState(false);
     useEffect(() => {
@@ -403,21 +386,15 @@ function ReservationApp({ mode, csrf, logout }) {
                 onAddressSaved={data => { setAddress(data); setAddressError(false); }} />}
     </main>;
 
-    const { History = LazyHistory, Details } = preparedHistory ?? {};
-    if (historyPage) return <div className="customer-reservations-root">
-        {user === undefined ? <Skeleton variant="detail" label={arabic ? 'جارٍ تحميل الحجوزات…' : 'Loading reservations…'} />
-            : user?.portal === 'customer' && <History Details={Details} />}
-    </div>;
-
     if (mode !== 'customer-search-shell' && user?.portal !== 'customer') {
         return <Skeleton variant="detail" label={draftsCopy.loading} />;
     }
-    return <ReservationPage prescriptionPage={mode === 'customer-prescription-page'} />;
+    return <ReservationPage PrescriptionReview={CustomerView} prescriptionPage={mode === 'customer-prescription-page'} />;
 }
 
 const preference = pageSizePreference('customer.prescription', [3, 6, 9, 12, 18, 24], 9);
 
-export default function Reservation({ mode, csrf, logout }) {
+export default function Reservation({ mode, csrf, logout, takeSession, CustomerView }) {
     if (mode === 'customer-booking-shell' || mode === 'customer-prescription-page') {
         const query = new URLSearchParams(location.search);
         const id = query.get('reservation');
@@ -432,9 +409,9 @@ export default function Reservation({ mode, csrf, logout }) {
             return <Navigate replace to={(savedReturn || target.pathname + target.search) + location.hash} />;
         }
     }
-    return <AuthProvider checkSession={mode !== 'customer-search-shell'}>
+    return <AuthProvider takeSession={takeSession} checkSession={mode !== 'customer-search-shell'}>
         <Suspense fallback={<Skeleton variant="detail" label={draftsCopy.loading} />}>
-            <ReservationApp mode={mode} csrf={csrf} logout={logout} />
+            <ReservationApp CustomerView={CustomerView} mode={mode} csrf={csrf} logout={logout} />
         </Suspense>
     </AuthProvider>;
 }

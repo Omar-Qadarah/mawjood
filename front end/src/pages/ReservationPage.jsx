@@ -9,8 +9,8 @@ export default function ReservationPage(page) {
     if (pathname === '/read-prescription' && query.has('continue_from') && !query.has('reservation')) {
         return <Navigate replace to={'/search' + search + hash} />;
     }
-    const footer = !['customer-search-shell', 'customer-reservation-history-shell'].includes(page.bodyClass);
+    const footer = page.bodyClass !== 'customer-search-shell';
     return <CustomerLayout page={page} footer={footer}>
-        <div id="reservation-content"><Reservation mode={page.bodyClass} csrf={page.csrf} logout={page.logout} /></div>
+        <div id="reservation-content"><Reservation CustomerView={page.CustomerView} takeSession={page.takeSession} mode={page.bodyClass} csrf={page.csrf} logout={page.logout} /></div>
     </CustomerLayout>;
 }

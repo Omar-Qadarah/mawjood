@@ -157,17 +157,11 @@ const layoutStyles = `
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 298fr) minmax(0, 1223fr);
-    gap: calc(11 * var(--owner-sidebar-unit));
-    padding-inline-end: calc(12 * var(--owner-sidebar-unit));
-    --owner-content-margin: calc(12 * var(--owner-sidebar-unit));
-    --owner-content-height: calc(100dvh - 2 * var(--owner-content-margin));
+    --owner-content-height: 100dvh;
     min-block-size: 100dvh;
     overflow: clip;
-    border-radius: calc(24 * var(--owner-sidebar-unit));
-    background: var(--owner-layout-divider);
-    box-shadow: inset 0 0 0 1px var(--owner-layout-divider);
+    background: var(--owner-layout-surface);
 }
-.owner-layout[data-theme=dark] .owner-layout-frame { background: var(--owner-layout-surface); }
 .owner-layout-frame > .owner-sidebar {
     grid-column: 1;
     grid-row: 1;
@@ -181,15 +175,11 @@ const layoutStyles = `
     box-sizing: border-box;
     min-inline-size: 0;
     min-block-size: var(--owner-content-height);
-    margin-block: var(--owner-content-margin);
-    border-radius: calc(16 * var(--owner-sidebar-unit));
-    background: var(--owner-layout-surface);
-    box-shadow: inset 0 0 0 1px var(--owner-layout-divider);
 }
 .owner-layout-scroll-edges {
     position: absolute;
     inset: 0;
-    inset-inline-start: var(--owner-shadow-start, 19.5%);
+    inset-inline-start: var(--owner-shadow-start, calc(100% * 298 / 1521));
     z-index: 16;
     pointer-events: none;
 }
@@ -207,14 +197,6 @@ const layoutStyles = `
         --owner-shadow-start: 0px;
         --owner-mobile-toolbar-space: calc(72px + env(safe-area-inset-bottom, 0px));
         display: block;
-        padding: 0;
-        --owner-content-margin: 0px;
-        border-radius: 16px;
-        background: var(--owner-layout-surface);
-    }
-    .owner-layout-content {
-        margin: 0;
-        border-radius: inherit;
     }
     .owner-layout-frame > .owner-sidebar { display: none; }
     .owner-layout-frame > .owner-sidebar[data-mobile-open=true] {

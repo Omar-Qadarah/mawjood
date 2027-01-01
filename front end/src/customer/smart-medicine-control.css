@@ -2,7 +2,6 @@
 .smart-medicine-query > input { flex: 1; min-inline-size: 0; }
 .smart-medicine-stacked { display: grid; gap: 5px; min-inline-size: 0; }
 .smart-medicine-inline { border: 1px solid var(--reference-edge, var(--line, #8885)); border-radius: 9px; }
-.smart-medicine-inline:focus-within { outline: 1px solid currentColor; }
 .smart-medicine-query.smart-medicine-inline > input { border: 0; outline: 0; box-shadow: none; }
 .smart-medicine-control { display: grid; place-items: center; flex: none; align-self: stretch; position: relative; }
 .smart-medicine-control > button {
@@ -19,8 +18,6 @@
     border: 1px solid var(--reference-edge, var(--line, #8885));
     background: var(--reference-page, var(--surface, Canvas)); color: var(--reference-text, var(--text, CanvasText)); font: inherit;
 }
-.reference-hero-search .reference-query .smart-medicine-control > button { flex: none; padding: 0; background: transparent; color: inherit; }
-.reference-hero-search .reference-query .smart-medicine-control > button:hover { background: var(--reference-accent); color: var(--reference-green); }
 .owner-today-search-row .smart-medicine-control > button { justify-content: center; padding-inline: 0; }
 
 #app .smart-medicine-query .smart-medicine-control > button {

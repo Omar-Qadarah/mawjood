@@ -26,7 +26,10 @@ export async function pharmacyDetails(id, signal) {
     return { site: { ...site.data, insurer_ids: insurers.data }, review: changes.data[0] || registration.data[0], suggestions: suggestions.data };
 }
 
-export const insuranceCompanies = signal => request('/insurance-companies', { signal }).then(response => response.data);
+export const insuranceCompanies = async signal => {
+    const { readInsurers } = await import('../../state/publicApi');
+    return readInsurers(signal);
+};
 
 export function encodePharmacyPayload(fields, files, methodOverride) {
     if (!Object.values(files).some(Boolean)) return fields;

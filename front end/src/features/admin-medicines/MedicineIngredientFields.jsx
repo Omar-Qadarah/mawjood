@@ -31,7 +31,8 @@ export default function MedicineIngredientFields({ language, row, index, onChang
             <div className="smart-medicine-stacked">
                 <label htmlFor={searchId}>{t('البحث عن مادة فعالة', 'Find an active ingredient')}</label>
                 <div className="smart-medicine-query smart-medicine-inline">
-                    <input id={searchId} type="search" value={search} maxLength={150} onChange={event => setSearch(event.target.value)} />
+                    <input id={searchId} type="search" value={search} maxLength={150} onChange={event => setSearch(event.target.value)}
+                        onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }} />
                     <SmartMedicineButton language={language} value={search} onResult={setSearch} />
                 </div>
             </div>

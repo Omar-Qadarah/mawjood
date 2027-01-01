@@ -5,7 +5,8 @@ import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
 import useLiveRead from '../hooks/useLiveRead.js';
 import { Fragment, lazy, Suspense, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useLoaderData, useNavigate } from 'react-router';
+import { startDetail } from '../services/detailStartup';
 import PublicImage from './PublicImage.jsx';
 import { directoryImage } from './directoryImage.js';
 import CustomerIcon from './CustomerIcon.jsx';
@@ -27,6 +28,7 @@ const loading = t('جارٍ تحميل الحجوزات…', 'Loading reservatio
 const searchUrl = '/search?lang=' + language + '#medicine-query';
 
 const pageSizes = [3, 6, 9, 12, 18, 24];
+const preference = pageSizePreference('customer.reservations', pageSizes, 9);
 
 function PharmacyThumbnail({ src }) {
     const [failed, setFailed] = useState(null);
@@ -37,22 +39,37 @@ function PharmacyThumbnail({ src }) {
     </span>;
 }
 
+const options = {
+    newest: t('الأحدث أولًا', 'Newest first'),
+    oldest: t('الأقدم أولًا', 'Oldest first'),
+    amount_desc: t('المبلغ من الأعلى', 'Highest total'),
+    amount_asc: t('المبلغ من الأقل', 'Lowest total'),
+};
+
+function listQuery(query, legacy = false) {
+    const requested = Number(query.get('page'));
+    const page = Number.isSafeInteger(requested) && requested > 0 && requested <= 2147483647 ? requested : 1;
+    const sort = Object.hasOwn(options, query.get('sort')) ? query.get('sort') : 'newest';
+    return { status: 'all', page, ...(!legacy && { sort, per_page: preference.read(query.get('per_page')) }) };
+}
+
+export async function startHistory(params, signal) {
+    const query = listQuery(params);
+    const response = listCustomerReservations(query, signal);
+    const identity = await response.then(result => result.account, () => null);
+    const take = startDetail(() => response,
+        current => current.page === query.page && current.sort === query.sort && current.per_page === query.per_page, signal);
+    return { take, identity };
+}
+
 function ReservationList({ checkoutReturn }) {
     const [drafts, setDrafts] = useState(() => Object.entries(readReservationDrafts()));
     const navigate = useNavigate();
+    const historyStart = useLoaderData()?.historyStart;
     const query = new URLSearchParams(location.search);
-    const options = {
-        newest: t('الأحدث أولًا', 'Newest first'),
-        oldest: t('الأقدم أولًا', 'Oldest first'),
-        amount_desc: t('المبلغ من الأعلى', 'Highest total'),
-        amount_asc: t('المبلغ من الأقل', 'Lowest total'),
-    };
-    const sort = Object.hasOwn(options, query.get('sort')) ? query.get('sort') : 'newest';
     const legacyReturn = Boolean(checkoutReturn && !query.has('sort'));
-    const size = Number(query.get('per_page'));
-    const perPage = legacyReturn ? 10 : preference.read(size);
-    const requested = Number(query.get('page'));
-    const page = Number.isSafeInteger(requested) && requested > 0 && requested <= 2147483647 ? requested : 1;
+    const filters = listQuery(query, legacyReturn);
+    const { page, sort = 'newest', per_page: perPage = 10 } = filters;
     function showPage(next, order = sort, limit = legacyReturn ? 9 : perPage) {
         const params = new URLSearchParams(location.search);
         params.delete('reservation');
@@ -101,7 +118,10 @@ function ReservationList({ checkoutReturn }) {
         const controller = new AbortController();
         setBusy(true);
         setError(false);
-        listCustomerReservations({ status: 'all', page, ...(!legacyReturn && { sort, per_page: perPage }) }, controller.signal)
+        const read = () => listCustomerReservations(filters, controller.signal);
+        const request = historyStart && !revision && !checkoutReturn
+            ? historyStart.then(take => take?.(filters, controller.signal) ?? read()) : read();
+        request
             .then(data => {
                 if (controller.signal.aborted) return;
                 if (page > data.last_page) navigate('?lang=' + language + '&sort=' + sort + '&per_page=' + perPage + '&page=' + data.last_page, { replace: true });
@@ -112,15 +132,16 @@ function ReservationList({ checkoutReturn }) {
             })
             .finally(() => { if (!controller.signal.aborted) setBusy(false); });
         return () => controller.abort();
-    }, [page, revision, checkingPayment, sort, perPage, legacyReturn, navigate]);
+    }, [page, revision, checkingPayment, sort, perPage, legacyReturn, navigate, historyStart]);
 
     useEffect(() => {
         if (result && checkoutReturn) document.getElementById('pickup-' + checkoutReturn.id)?.scrollIntoView({ block: 'nearest' });
     }, [Boolean(result), checkoutReturn]);
 
     useLiveRead('reservations', !busy && !checkingPayment, JSON.stringify([page, revision, sort, perPage, legacyReturn]),
-        signal => listCustomerReservations({ status: 'all', page, ...(!legacyReturn && { sort, per_page: perPage }) }, signal),
-        data => { setResult(data); setError(false); });
+        signal => listCustomerReservations(filters, signal),
+        data => { setResult(data); setError(false); },
+        result?.data.some(row => ['pending', 'confirmed'].includes(row.status)));
 
     const refresh = () => setRevision(current => current + 1);
     const checkoutProps = { page, sort: legacyReturn ? undefined : sort, perPage: legacyReturn ? undefined : perPage, onUpdated: refresh, checkoutReturn: checkoutReturn && { ...checkoutReturn, error: checkoutError } };
@@ -211,8 +232,6 @@ function ReservationList({ checkoutReturn }) {
         </section>}
     </main>;
 }
-
-const preference = pageSizePreference('customer.reservations', pageSizes, 9);
 
 export default function MyReservations({ Details = LazyDetails }) {
     const [route] = useState(() => {

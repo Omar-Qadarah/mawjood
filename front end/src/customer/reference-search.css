@@ -7,12 +7,9 @@
 .medicine-results.reference-search-results {
     --reference-search-pad: clamp(14px,2.2vw,32px);
     --reference-search-header: 64px;
-    --search-ink: var(--reference-text);
-    --search-muted: var(--reference-muted);
-    --search-line: var(--reference-edge);
-    --search-action: var(--reference-green);
     display: block; gap: 0; min-width: 0; font: 14px/1.5 var(--mw-font); background: var(--reference-tray);
 }
+.medicine-results.reference-search-results,
 #reservation-content .medicine-results.reference-search-results {
     --search-ink: var(--reference-text);
     --search-muted: var(--reference-muted);
@@ -86,7 +83,7 @@
     min-block-size: clamp(280px, 48dvh, 480px);
 }
 .reference-search-empty :is(h2,h3,p) { margin: 0; }
-.reference-search-empty p { color: var(--reference-muted); }
+.reference-search-empty p, .reference-pack-empty p { color: var(--reference-muted); }
 .reference-search-empty a { justify-self: center; margin-block-start: 6px; color: var(--reference-green); }
 .reference-search-list.medicine-result-list { display: grid; gap: 10px; min-width: 0; grid-area: auto; padding: 0; container: search-pharmacies / inline-size; }
 .reference-search-map-frame {
@@ -241,7 +238,7 @@
 .reference-searched-pack .search-pack-reset { min-height: 44px; }
 .reference-searched-pack .reference-searched-art { display: grid; place-items: center; width: 100%; height: 112px; overflow: hidden; border-radius: 10px; background: color-mix(in srgb, var(--reference-accent) 76%, var(--reference-edge)); }
 .reference-searched-art img { background: #fff; width: 100%; height: 100%; min-height: 0; object-fit: contain; }
-.reference-searched-carton { display: grid; align-content: start; width: min(76%,148px); min-height: 55px; padding: 6px 8px 14px; border-radius: 2px; background: linear-gradient(165deg,#fafaf5 77%,#28755b 78%); color: #0f1211; transform: rotate(-8deg); box-shadow: 4px 8px 14px #0f121132; overflow-wrap: anywhere; }
+.reference-searched-carton { display: grid; align-content: start; width: min(76%,148px); min-height: 55px; padding: 6px 8px 14px; border-radius: 2px; background: #fafaf5 linear-gradient(175deg, transparent 49%, #28755b 50%) bottom / 100% 12px no-repeat; color: #0f1211; transform: rotate(-8deg); box-shadow: 4px 8px 14px #0f121132; overflow-wrap: anywhere; }
 .reference-searched-carton small { font-size: 10px; }
 .reference-results-title { display: flex; min-width: 0; align-items: center; gap: 8px; }
 .reference-results-title h2 { margin: 0; font-size: 22px; font-weight: 500; }
@@ -320,15 +317,16 @@ html:has(.offer-dialog[open]) { overflow: hidden; }
 .offer-dialog-body { padding-inline: 18px; overflow-y: auto; overscroll-behavior: contain; }
 .offer-contact { padding-block: 10px; }
 .offer-dialog .medicine-packages li { padding: 14px 0; }
-.offer-dialog .medicine-package { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 12px; }
+.offer-dialog .medicine-package { position:relative; display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 12px; }
 .offer-dialog .medicine-identity { overflow-wrap: anywhere; }
 .offer-dialog .medicine-identity h3 { margin: 0; font-size: 15px; }
 .offer-dialog .medicine-package-photo { background: white; }
-.offer-dialog .medicine-actions { flex-wrap: nowrap; }
+.offer-dialog .medicine-actions { flex-wrap: nowrap; padding-inline-end:48px; }
+.offer-dialog .medicine-actions button.mw-heart { position:absolute; inset-block-start:0; inset-inline-end:0; }
 @media (max-width: 570px) {
     .offer-dialog .medicine-package { grid-template-columns: minmax(0,1fr) auto; gap: 8px; }
-    .offer-dialog .medicine-identity { grid-column: 1 / -1; }
-    .offer-dialog .medicine-package > .medicine-actions { grid-column: 2; }
+    .offer-dialog .medicine-identity { grid-column: 1 / -1; padding-inline-end: 46px; }
+    .offer-dialog .medicine-package > .medicine-actions { grid-column: 2; padding-inline-end: 0; }
 }
 .reference-search-results :is(.medicine-package-details,.medicine-address-dialog,.medicine-location-status) {
     color: var(--reference-text); background: var(--reference-page); border-color: var(--reference-edge);
@@ -491,7 +489,6 @@ body:has(.pack-picker[open]) { overflow: hidden; }
     #app .filter-panel .reference-search-area select {
         font-size:16px; line-height:1.4; text-align:start; padding:0; padding-inline-end:20px;
     }
-    #app .filter-panel .reference-search-area:focus-within { outline:2px solid #08945e; outline-offset:2px; }
     #app .filter-panel .reference-search-area select:focus { outline:none; }
     #app .filter-panel .reference-search-area::after { inset-block-end:16px; inset-inline-end:16px; }
     #app .filter-panel .reference-explore-options .medicine-address > button,

@@ -76,7 +76,7 @@ export default function CustomerHome({ language, theme }) {
         const controller = new AbortController();
         setNetwork(null);
         request('/medicines/search', { query: {
-            group_by: 'pharmacy', browse_pharmacies: 1, radius: 'all', governorate: activeId, include_map: 1, in_stock: 0,
+            group_by: 'pharmacy', browse_pharmacies: 1, radius: 'all', governorate: activeId, map_only: 1, in_stock: 0,
         }, signal: controller.signal }).then(data => { if (!controller.signal.aborted) setNetwork({ city: activeId, data }); })
             .catch(() => { if (!controller.signal.aborted) setNetwork({ city: activeId, data: {} }); });
         return () => controller.abort();

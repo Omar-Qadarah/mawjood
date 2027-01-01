@@ -2,11 +2,15 @@ import { cityViews, regionalNames } from './customerTourViews';
 export const radians = Math.PI / 180;
 export const projectLatitude = latitude => -Math.log(Math.tan(Math.PI / 4 + latitude * radians / 2)) / radians;
 const rasterScale=1.5;
-const rad=Math.PI/180;
-const mercatorY=lat=>-Math.log(Math.tan(Math.PI/4+lat*rad/2))/rad;
-const originY=mercatorY(31);
-const place=center=>[(center[0]-35.5)*160,(mercatorY(center[1])-originY)*160];
+const originY=projectLatitude(31);
+const place=center=>[(center[0]-35.5)*160,(projectLatitude(center[1])-originY)*160];
 const bound=(v,min,max)=>Math.min(max,Math.max(min,v));
+function unpackLayer(data) {
+  if (typeof data === 'string') return unpackPath(data);
+  // Each box encloses complete polylines, including roads crossing grid boundaries.
+  return data.map(([west,north,east,south,encoded]) => ({ west,north,east,south,path:unpackPath(encoded) }));
+}
+
 function unpackPath(encoded) {
   const bytes=atob(encoded), path=new Path2D();
   let index=0,x=0,y=0;
@@ -21,8 +25,16 @@ function unpackPath(encoded) {
   }
   return path;
 }
+function decodeGeometry(encoded) {
+  if (typeof Uint8Array.fromBase64 === 'function') return Uint8Array.fromBase64(encoded);
+  const binary = atob(encoded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
 async function inflate(encoded){
-  const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
+  const bytes=decodeGeometry(encoded);
   return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
 }
 
@@ -48,10 +60,15 @@ export function loadTourGeometry() {
   return geometry;
 }
 
+export function preloadTourDistrict(code) {
+  const city = code.toLowerCase();
+  if (Object.hasOwn(cityViews, city)) loadDistrict(city).catch(() => {});
+}
+
 function loadDistrict(city) {
   if (districtPromises.has(city)) return districtPromises.get(city);
   const promise = districtImports['./tour-geography/' + city + '.json']().then(async district => {
-    const blob = new Blob([Uint8Array.from(atob(district.geometry), value => value.charCodeAt(0))]);
+    const blob = new Blob([decodeGeometry(district.geometry)]);
     const bytes = new Uint8Array(await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
     let index = 0, x = 0, y = 0;
     const buildings = [];
@@ -92,9 +109,9 @@ function loadDistrict(city) {
       path.closePath();
     }
     return {
-      buildings, names: district.names, labels: district.labels,
+      buildings, south: district.south ?? 730, names: district.names, labels: district.labels,
       paths: Object.fromEntries(['park', 'water', 'coast', 'roads', 'avenues']
-        .map(key => [key, unpackPath(district[key])])),
+        .map(key => [key, unpackLayer(district[key])])),
     };
   }).catch(error => {
     districtPromises.delete(city);
@@ -131,29 +148,48 @@ export async function createTourPainter(scene, canvas, camera, getLanguage, isAc
     palette = Object.fromEntries(['map','water','park','street','route','soft','building','building-edge','street-edge'].map(key => [key, style.getPropertyValue('--tour-' + key).trim()]));
     tiles = {};
   }
-  function drawDistrict(brush,city){
+  function drawDistrict(brush,city,view){
     const { paths, buildings } = districts.get(city);
     brush.lineCap='round';brush.lineJoin='round';
     for(const key of ['park','water']){brush.fillStyle=palette[key];brush.fill(paths[key]);}
     brush.fillStyle=palette.building;for (const path of buildings) brush.fill(path);brush.lineWidth=.32;brush.strokeStyle=palette['building-edge'];for (const path of buildings) brush.stroke(path);
     brush.strokeStyle=palette.water;brush.lineWidth=2;brush.stroke(paths.coast);
     for(const [key,width,edge] of [['roads',1.35,.48],['avenues',2.5,.7]]){
-      brush.strokeStyle=palette['street-edge'];brush.lineWidth=width+edge;brush.stroke(paths[key]);
-      brush.strokeStyle=palette[key==='roads'?'street':'route'];brush.lineWidth=width;brush.stroke(paths[key]);
+      const layer = paths[key];
+      const roads = Array.isArray(layer) ? new Path2D() : layer;
+      if (Array.isArray(layer)) {
+        for (const part of layer) {
+          if (view && (part.east < view.left || part.west > view.right ||
+              part.south < view.top || part.north > view.bottom)) continue;
+          roads.addPath(part.path);
+        }
+      }
+      brush.strokeStyle=palette['street-edge'];brush.lineWidth=width+edge;brush.stroke(roads);
+      brush.strokeStyle=palette[key==='roads'?'street':'route'];brush.lineWidth=width;brush.stroke(roads);
     }
   }
-  function makeTile(city){
-    const tile=document.createElement('canvas');tile.width=1680*rasterScale;tile.height=840*rasterScale;
-    const brush=tile.getContext('2d');brush.scale(rasterScale,rasterScale);brush.translate(290,110);drawDistrict(brush,city);return tile;
+  function makeTile(city,height){
+    // Keep the animation buffer within the original pixel budget for taller districts.
+    const scale=Math.min(rasterScale,Math.sqrt(840/height)*rasterScale);
+    const tile=document.createElement('canvas');tile.width=Math.round(1680*scale);tile.height=Math.round(height*scale);
+    const brush=tile.getContext('2d');brush.scale(tile.width/1680,tile.height/height);brush.translate(290,110);drawDistrict(brush,city);return tile;
   }
+  let lastFrame;
   function paint(){
     if (!isActive() || !scene.clientWidth) return;
     refreshColors();
     const w=scene.clientWidth,h=scene.clientHeight,dpr=Math.min(devicePixelRatio||1,2);
     const size=[Math.round(w*dpr),Math.round(h*dpr)];
+    const center=camera.getCenter(),s=512*2**camera.getZoom()/(360*160);
+    // Home camera events, layout and pin selection can request the same still frame.
+    const frame = camera.deferDistricts || camera.isEasing() ? null
+      : [w,h,dpr,center.lng,center.lat,s,paintTheme,getLanguage(),districts.size];
+    if (frame && lastFrame && frame.every((value,i) => value === lastFrame[i])
+        && canvas.width === size[0] && canvas.height === size[1]) return;
+    lastFrame = frame;
     if(canvas.width!==size[0]||canvas.height!==size[1]){canvas.width=size[0];canvas.height=size[1];}
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
-    const center=camera.getCenter(),s=512*2**camera.getZoom()/(360*160);
+
     const [cx,cy]=place([center.lng,center.lat]);
     const tx=w/2-cx*s,ty=h/2-cy*s;
     ctx.save();ctx.translate(tx,ty);ctx.scale(s,s);
@@ -186,7 +222,8 @@ export async function createTourPainter(scene, canvas, camera, getLanguage, isAc
     for(const {city,point:[x,y],ratio} of cities){
       const z=s*160/ratio;
       const left=tx+x*s-550*z,top=ty+y*s-310*z;
-      if(z<.075||left-290*z>w||top-110*z>h||left+1390*z<0||top+730*z<0)continue;
+      const south=districts.get(city)?.south ?? 1120;
+      if(z<.075||left-290*z>w||top-110*z>h||left+1390*z<0||top+south*z<0)continue;
       const district = districts.get(city);
       // Search flights cross several districts. Decode only the destination.
       if (!district) {
@@ -196,8 +233,10 @@ export async function createTourPainter(scene, canvas, camera, getLanguage, isAc
       ctx.save();
       ctx.globalAlpha=bound((z-.075)/.23,0,1);
       if(z>1&&!camera.isEasing()){
-        ctx.save();ctx.translate(left,top);ctx.scale(z,z);drawDistrict(ctx,city);ctx.restore();
-      }else ctx.drawImage(tiles[city]||=makeTile(city),left-290*z,top-110*z,1680*z,840*z);
+        ctx.save();ctx.translate(left,top);ctx.scale(z,z);drawDistrict(ctx,city,{
+          left:-left/z-2, right:(w-left)/z+2, top:-top/z-2, bottom:(h-top)/z+2,
+        });ctx.restore();
+      }else ctx.drawImage(tiles[city]||=makeTile(city,south+110),left-290*z,top-110*z,1680*z,(south+110)*z);
       ctx.globalAlpha=bound((z-.30)/.38,0,1);
       if(z>1){
         const visibleNames=[];

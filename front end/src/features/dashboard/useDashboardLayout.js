@@ -88,7 +88,11 @@ export default function useDashboardLayout(editing, rtl, config = ownerBoard, qu
     const [history, setHistory] = useState([]);
     const [future, setFuture] = useState([]);
     const [drag, setDrag] = useState(null);
-    const [measured, setMeasured] = useState({ width: 0, compact: false });
+    const [measured, setMeasured] = useState(() => {
+        // Reserve the mobile metrics row before ResizeObserver measures the board.
+        const mobile = window.matchMedia('(max-width: 730px)').matches;
+        return { width: 0, compact: mobile, mobile };
+    });
 
     useEffect(() => {
         const element = board.current;

@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { Icon } from '../admin/ui';
 import { cityLabel } from '../features/pharmacies/pharmacyData.js';
 import { MedicinePackageImage } from './CatalogCard';
-import PharmacyAvatar from './PharmacyAvatar';
+import PharmacyPhoto from './PharmacyPhoto';
 import { directoryImage } from './directoryImage';
 import { pharmacyDirectionsUrl } from './medicine-map-location';
 import { arabic, localizedName, words } from './medicineSearchLocale.js';
@@ -17,7 +17,7 @@ export function pharmacyProfileUrl(value, medicineId, search) {
     return url.pathname + url.search + '#pharmacy-medicines';
 }
 
-export default function PharmacyCard({ compact, search, dedicatedSearch, pharmacy, busy, quantityFor, onAdd, onHighlight, showProfileAction, renderPackages }) {
+export default function PharmacyCard({ search, dedicatedSearch, pharmacy, busy, quantityFor, onAdd, onHighlight, showProfileAction, renderPackages }) {
     const [details, setDetails] = useState(null);
     const dialog = useRef(null);
     const [opened, setOpened] = useState(false);
@@ -88,17 +88,20 @@ export default function PharmacyCard({ compact, search, dedicatedSearch, pharmac
             })}
         </ul>;
     const stocked = pharmacy.listings.some(item => item.available_quantity > 0);
+    const favorite = <Favorite type="pharmacy" id={pharmacy.id} name={name} names={{ ar: pharmacy.name_ar, en: pharmacy.name_en }} language={arabic ? 'ar' : 'en'} />;
     const title = <bdi>{name}</bdi>;
     return <PharmacyCardBase {...{ pharmacy, name, number, profileUrl }} language={arabic ? 'ar' : 'en'}
          data-offer-id={pharmacy.id} onPointerEnter={() => onHighlight(pharmacy.id)} onPointerLeave={() => onHighlight(null)} media={
-        <div className="reference-offer-media">
-            {compact && <Favorite type="pharmacy" id={pharmacy.id} name={name} names={{ ar: pharmacy.name_ar, en: pharmacy.name_en }} language={arabic ? 'ar' : 'en'} />}
-            <PharmacyAvatar name={name} photo={directoryImage(pharmacy.photo_url)} key={pharmacy.photo_url} deferPhoto fallback={<span className="reference-mark" />} />
+        <>
+            {favorite}
+            <div className="reference-offer-media capture-media">
+                <PharmacyPhoto cover={pharmacy.cover_url} photo={pharmacy.photo_url} />
+            </div>
             <span className="reference-offer-statuses">
                 {pharmacy.open_now != null && <span data-positive={pharmacy.open_now || undefined}>{pharmacy.open_now ? words.open : words.closed}</span>}
                 {from && <span className="reference-offer-stock" data-positive={stocked || undefined}>{stocked ? words.available : words.unavailable}</span>}
             </span>
-        </div>
+        </>
     }>
         <button type="button" className="reference-offer-packages" aria-haspopup="dialog"
             onClick={showPackages}>
@@ -123,7 +126,7 @@ export default function PharmacyCard({ compact, search, dedicatedSearch, pharmac
                     onClick={() => dialog.current.close()}>×</button>
             </div>
             <div className="offer-dialog-body">
-                <div className="offer-contact"><Favorite type="pharmacy" id={pharmacy.id} name={name} names={{ ar: pharmacy.name_ar, en: pharmacy.name_en }} language={arabic ? 'ar' : 'en'} />{actions}</div>
+                <div className="offer-contact">{favorite}{actions}</div>
                 {renderPackages && opened ? renderPackages(() => dialog.current.close()) : packages}
             </div>
         </dialog>

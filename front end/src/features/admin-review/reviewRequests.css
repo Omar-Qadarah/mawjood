@@ -4,7 +4,7 @@
     --review-details: 0fr;
     --review-inner-gap: 0px;
     --review-body: clamp(12px, calc(17 * var(--unit)), 17px);
-    grid-template-columns: minmax(0, 298fr) var(--review-gap) minmax(0, var(--review-list)) var(--review-inner-gap) minmax(0, var(--review-details));
+    grid-template-columns: minmax(0, 298fr) 0px minmax(0, var(--review-list)) var(--review-inner-gap) minmax(0, var(--review-details));
     gap: 0;
 }
 .admin-shell:has(.admin-review-list[data-detail="split"]) { --review-list: 667fr; --review-details: 556fr; --review-inner-gap: var(--review-gap); }
@@ -24,7 +24,6 @@
     border: 1px solid var(--edge);
     border-radius: 8px;
 }
-.admin-review-search:focus-within { outline: 2px solid var(--text); outline-offset: -1px; }
 .admin-review-search input {
     inline-size: 100%;
     min-inline-size: 0;
@@ -89,7 +88,7 @@ button.admin-review-row {
 .admin-review-detail-heading h2:focus { outline: none; }
 .admin-review-detail-heading .admin-review-detail-controls { gap: 6px; }
 .admin-review-detail-controls button { inline-size: max(32px, calc(38 * var(--unit))); min-block-size: max(32px, calc(38 * var(--unit))); background: var(--selection); }
-.admin-review-detail-body { display: grid; gap: 15px; padding: 14px clamp(16px, 2cqi, 30px) 18px; font-size: var(--review-body); }
+.admin-review-detail-body { display: grid; align-content: start; overflow-wrap: anywhere; gap: 12px; padding: 14px clamp(16px, 2cqi, 30px) 18px; font-size: var(--review-body); }
 .admin-review-detail-body h3 { margin: 0 0 5px; font-size: 12px; }
 .admin-review-context {
     display: grid;
@@ -122,13 +121,12 @@ button.admin-review-row {
 .admin-review-actions > div { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .admin-review-actions [role="alert"] { font-weight: 600; }
 @container (width > 1024px) {
-    .admin-review-list, .admin-review-details { block-size: calc(100dvh - 24 * var(--unit)); min-block-size: 0; }
+    .admin-review-list, .admin-review-details { block-size: 100dvh; min-block-size: 0; }
     .admin-review-list :is(.admin-header, .admin-review-columns, .owner-today-pagination) { flex: none; }
     .admin-review-rows, .admin-review-detail-body { overflow: auto; scrollbar-width: thin; overscroll-behavior: contain; }
     .admin-review-rows, .admin-review-detail-body { flex: 1 1 auto; min-block-size: 0; }
     .admin-review-rows { scrollbar-gutter: stable; }
     .admin-review-columns { overflow: hidden; scrollbar-width: thin; scrollbar-gutter: stable; }
-    .admin-review-detail-body { align-content: start; }
     .admin-review-detail-heading, .admin-review-actions { flex: none; }
     .admin-shell:has(.admin-review-list[data-detail="full"]) .admin-review-detail-body { inline-size: min(880px, 100%); margin-inline: auto; }
 }

@@ -48,13 +48,13 @@ export default function AdminMedicineDetails({ id, row, result, language, expand
         [t('السعر الرسمي', 'Official price'), price(item)],
         [t('تاريخ سريان السعر', 'Price effective date'), date(item.official_price_effective_date)],
         [t('تصنيف الصرف', 'Dispensing class'), medicinePolicy(item.dispensing_class, language)],
-    ].filter(([, value]) => value != null && value !== '') : [];
+    ].filter(([, value]) => value != null && String(value).trim() !== '') : [];
 
     return <aside className="admin-panel admin-review-details admin-medicine-details" aria-labelledby="admin-medicine-detail-title">
         <DetailPanelHeader expandClass="admin-medicine-expand" expanded={expanded} onClose={onClose}
             t={t} onExpand={onExpand}>
             <div>
-                <h2 id="admin-medicine-detail-title" ref={title} tabIndex={-1}><bdi>{identity ? medicineName(identity, language) : '#' + id}</bdi></h2>
+                <h2 id="admin-medicine-detail-title" ref={title} tabIndex={-1}><bdi>{identity ? medicineName(identity, language) : t('الدواء', 'Medicine')}</bdi></h2>
                 {catalog && <span className="admin-review-badge" data-status={catalog}>{localized(catalogVisibilities[catalog], language)}</span>}
                 {identity && <span><bdi>{packageLabel(identity, language)}</bdi></span>}
             </div>

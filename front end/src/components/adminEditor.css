@@ -1,0 +1,18 @@
+:is(.admin-customer-editor, .admin-insurer-editor) {
+    inline-size: min(420px, calc(100% - 32px));
+    max-block-size: calc(100dvh - 32px);
+    max-block-size: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    margin: auto;
+    padding: 0;
+    border-color: var(--edge);
+    box-shadow: 0 10px 48px #0005;
+    overscroll-behavior: contain;
+}
+:is(.admin-customer-editor, .admin-insurer-editor)::backdrop { background: rgb(0 0 0 / .32); backdrop-filter: blur(7px); }
+:is(.admin-customer-editor, .admin-insurer-editor) > header {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 12px 16px; border-block-end: 1px solid var(--line);
+}
+:is(.admin-customer-editor, .admin-insurer-editor) h2 { font-size: clamp(18px, 2.2cqi, 23px); line-height: 1.2; }
+:is(.admin-customer-editor, .admin-insurer-editor) form { display: grid; gap: 12px; padding: 20px; }
+:is(.admin-customer-editor, .admin-insurer-editor) .admin-dialog-actions { margin-block-start: 0; }

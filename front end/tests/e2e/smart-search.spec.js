@@ -20,8 +20,10 @@ test('smart search ignores a cancelled result and supports another search', asyn
     });
     await page.goto('/medicine-directory?lang=ar');
     const input = page.locator('.directory-hero-search input[type=search]');
+    const options = page.getByRole('button', { name: 'طرق البحث' });
     const trigger = page.getByRole('button', { name: 'البحث الذكي', exact: true });
     await input.fill('Panadol Extra');
+    await options.click();
     await trigger.click();
     const dialog = page.locator('.smart-search-dialog');
     await expect(dialog).toHaveAttribute('data-theme', 'dark');
@@ -29,9 +31,10 @@ test('smart search ignores a cancelled result and supports another search', asyn
     await expect.poll(() => requests).toBe(1);
     await dialog.getByRole('button', { name: 'إلغاء' }).click();
     await expect(dialog).toHaveCount(0);
-    await expect(trigger).toBeFocused();
+    await expect(options).toBeFocused();
     release();
     await expect(input).toHaveValue('Panadol Extra');
+    await options.click();
     await trigger.click();
     await expect(input).toHaveValue('Panadol');
     await expect(dialog).toHaveCount(0);

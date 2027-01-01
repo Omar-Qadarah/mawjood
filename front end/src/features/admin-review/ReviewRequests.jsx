@@ -9,7 +9,7 @@ import Skeleton from '../../components/Skeleton.jsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { governorates as reviewGovernorates } from '../admin-dashboard/dashboardConfig.js';
 import ReviewRequestDetails from './ReviewRequestDetails.jsx';
-import { decideReview, loadReview, loadReviews } from './reviewApi.js';
+import { decideReview, loadReview, loadReviews, loadReviewInsurers } from './reviewApi.js';
 import { reviewCopy, reviewPharmacy, reviewTypes } from './reviewCopy.js';
 import './reviewRequests.css';
 
@@ -70,6 +70,13 @@ export default function ReviewRequests({ language, header, governorate, onClearG
     const request = useReviewData(selectedId ? selectedId + ':' + detailRevision : null, fetchDetail);
     const meta = list?.data?.meta;
     const detail = decision?.id === selectedId ? decision : request?.data;
+    const changed = detail?.changed_fields?.insurer_ids;
+    const revised = detail?.resubmission?.changes?.insurer_ids;
+    const fetchInsurers = useCallback(signal => loadReviewInsurers([
+        ...(changed?.approved ?? []), ...(changed?.proposed ?? []),
+        ...(revised?.original ?? []), ...(revised?.current ?? []),
+    ].map(Number), signal), [changed, revised]);
+    const insurers = useReviewData(changed || revised ? selectedId + ':' + detailRevision : null, fetchInsurers);
 
     useEffect(() => {
         if (rows.current) rows.current.scrollTop = 0;
@@ -197,8 +204,8 @@ export default function ReviewRequests({ language, header, governorate, onClearG
                     page={filters.page} pages={pageMeta.last_page} size={filters.per_page}
                     onChange={({ size, page }) => changeFilters(size ? { per_page: preference.save(size) } : { page })} />}
             </main>
-            {selected && <ReviewRequestDetails key={selectedId} row={selected} detail={detail} expanded={expanded} labels={labels} language={language}
-                date={date} digits={digits} busy={busy} loading={!request && !detail} error={request?.error && loadError(request.error, 'detailError')}
+            {selected && <ReviewRequestDetails key={selectedId} row={selected} detail={detail} insurers={insurers} expanded={expanded} labels={labels} language={language}
+                date={date} busy={busy} loading={!request && !detail} error={(request?.error || insurers?.error) && loadError(request?.error || insurers.error, 'detailError')}
                 actionError={labels[actionError]} onToggle={() => setExpanded(previous => !previous)} onClose={() => select(null)}
                 onRetry={() => setDetailRevision(previous => previous + 1)} onSelect={select} onDecide={saveDecision} />}
         </>

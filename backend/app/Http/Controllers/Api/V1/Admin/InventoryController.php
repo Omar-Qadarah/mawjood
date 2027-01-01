@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
-use App\Actions\Inventory\RecordStockMovementAction;
+use App\Actions\Inventory\DeleteInventoryListing;
+use App\Actions\Inventory\UpdateInventoryListing;
+use App\Actions\Inventory\CreateInventoryListing;
 use App\Actions\Pharmacy\OrderOwnerPage;
 use App\Actions\Pharmacy\ReadOwnerTable;
 use App\Http\Controllers\Controller;
@@ -12,8 +14,6 @@ use App\Models\InventoryItem;
 use App\Support\AdminPageSize;
 use App\Support\AdminTableSort;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\QueryException;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -99,51 +99,23 @@ class InventoryController extends Controller
         return InventoryItemResource::collection($items->paginate(AdminPageSize::fromRequest($request, 10))->withQueryString());
     }
 
-    public function store(SaveInventoryListingRequest $request, RecordStockMovementAction $movement): JsonResponse
+    public function store(SaveInventoryListingRequest $request, CreateInventoryListing $action): JsonResponse
     {
-        try {
-            $item = DB::transaction(function () use ($request, $movement): InventoryItem {
-                $item = InventoryItem::create($request->safe()->only(['pharmacy_id', 'medicine_id', 'selling_price', 'is_listed']));
-                if ($request->validated('first_batch')) {
-                    $movement->execute($item, $request->user()->id, $request->validated('first_batch'));
-                }
-
-                return $item;
-            }, attempts: 3);
-        } catch (UniqueConstraintViolationException) {
-            abort(409, 'This pharmacy already has a listing for that medicine.');
-        }
+        $item = $action->execute($request);
 
         return $this->show($item)->response()->setStatusCode(201);
     }
 
-    public function update(SaveInventoryListingRequest $request, InventoryItem $inventoryItem): InventoryItemResource
+    public function update(SaveInventoryListingRequest $request, InventoryItem $inventoryItem, UpdateInventoryListing $action): InventoryItemResource
     {
-        $inventoryItem = DB::transaction(function () use ($request, $inventoryItem): InventoryItem {
-            $current = InventoryItem::query()->lockForUpdate()->findOrFail($inventoryItem->id);
-            if ($request->has('expected_price')) {
-                abort_if((float) $current->selling_price !== (float) $request->input('expected_price')
-                    || (bool) $current->is_listed !== $request->boolean('expected_listed'),
-                    409, 'The inventory listing has changed. Reload before saving.');
-            }
-            $current->update($request->safe()->only(['selling_price', 'is_listed']));
-            return $current;
-        });
+        $inventoryItem = $action->execute($request, $inventoryItem);
 
         return $this->show($inventoryItem);
     }
 
-    public function destroy(InventoryItem $inventoryItem): Response
+    public function destroy(InventoryItem $inventoryItem, DeleteInventoryListing $action): Response
     {
-        try {
-            $inventoryItem->delete();
-        } catch (QueryException $exception) {
-            if ((int) ($exception->errorInfo[1] ?? 0) !== 1451) {
-                throw $exception;
-            }
-
-            abort(409, 'This listing has stock or reservation history. You can unlist it instead.');
-        }
+        $action->execute($inventoryItem);
 
         return response()->noContent();
     }

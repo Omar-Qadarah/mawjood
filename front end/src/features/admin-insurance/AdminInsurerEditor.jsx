@@ -1,7 +1,7 @@
 import FormDialog from '../../components/FormDialog.jsx';
 import dismissDialog from '../../components/dismissDialog';
 import Toast from '../../components/Toast.jsx';
-import { useLayoutEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { request } from '../../services/laravel.js';
 import { insurerNames } from './insurerNames.js';
 
@@ -16,12 +16,6 @@ export default function AdminInsurerEditor({ language, insurer, onSaved, onClose
     const [saving, setSaving] = useState(false);
     const [errors, setErrors] = useState({});
     const [message, setMessage] = useState('');
-
-    useLayoutEffect(() => {
-        const element = dialog.current;
-        element.showModal();
-        return () => element.close();
-    }, []);
 
     async function save(event) {
         event.preventDefault();

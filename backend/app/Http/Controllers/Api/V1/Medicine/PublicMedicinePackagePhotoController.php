@@ -14,8 +14,14 @@ class PublicMedicinePackagePhotoController
     {
         $item = Medicine::query()->publicCatalog()->findOrFail($medicine);
         $path = $item->package_photo_path;
+        if (! $path) {
+            $photo = $item->publicPackagePhotoUrl();
+            abort_unless($photo, 404);
+
+            return redirect($photo.($request->boolean('preview') ? '?preview=1' : ''));
+        }
         $disk = Storage::disk('local');
-        abort_unless(! $item->package_photo_removed && $path && $disk->exists($path), 404);
+        abort_unless(! $item->package_photo_removed && $disk->exists($path), 404);
         if ($request->boolean('preview') && ($preview = $previews->forFile($disk->path($path), medicine: true))) {
             return $previews->response($request, $preview, 'public, no-cache');
         }

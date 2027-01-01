@@ -63,7 +63,14 @@ class BrowserPageController extends Controller
             'governorate' => is_string($governorate) && array_key_exists($governorate, config('jordan')) ? $governorate : '',
         ] + $details;
 
-        $headers = ['Cache-Control' => 'private, no-store', 'Vary' => 'X-Mawjood-Page'];
+        $headers = [
+            'Cache-Control' => 'private, no-store',
+            'Vary' => 'X-Mawjood-Page',
+            'X-Content-Type-Options' => 'nosniff',
+            'Referrer-Policy' => 'strict-origin-when-cross-origin',
+            'X-Frame-Options' => 'SAMEORIGIN',
+            'Content-Security-Policy' => "frame-ancestors 'self'",
+        ];
         if ($request->header('X-Mawjood-Page') === '1') {
             return response($data, 200, $headers);
         }

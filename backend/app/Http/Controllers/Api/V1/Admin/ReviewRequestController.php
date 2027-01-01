@@ -58,7 +58,7 @@ class ReviewRequestController extends Controller
 
     public function show(ReviewRequest $reviewRequest): ReviewRequestResource
     {
-        return ReviewRequestResource::make($reviewRequest->load(['pharmacy', 'insuranceCompany']));
+        return ReviewRequestResource::make($reviewRequest->load(['pharmacy', 'insuranceCompany', 'submitter:id,name']));
     }
 
     public function approve(Request $request, ReviewRequest $reviewRequest, DecideReviewRequestAction $action): ReviewRequestResource

@@ -35,6 +35,11 @@ class ReviewRequest extends Model
         return $this->status === self::PENDING && in_array($this->type, [self::REGISTRATION, self::UPDATE], true);
     }
 
+    public function submitter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'submitted_by')->whereNull('anonymized_at');
+    }
+
     public function pharmacy(): BelongsTo
     {
         return $this->belongsTo(Pharmacy::class);

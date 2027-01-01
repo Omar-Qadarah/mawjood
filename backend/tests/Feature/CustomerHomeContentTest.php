@@ -137,6 +137,7 @@ class CustomerHomeContentTest extends TestCase
         $this->seed(DemoMedicineSeeder::class);
         Storage::fake('local');
         $medicine = Medicine::where('name_en', 'Demo Paracetamol Tablets')->sole();
+        $this->get('/api/v1/medicines/catalog/'.$medicine->id.'/package-photo?preview=1')->assertNotFound();
         $path = 'medicine-package-photos/test.jpg';
         Storage::disk('local')->put($path, "\xff\xd8\xff\xe0");
         $medicine->forceFill(['home_featured_order' => 1, 'package_photo_path' => $path])->save();

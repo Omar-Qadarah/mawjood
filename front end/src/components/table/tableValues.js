@@ -8,6 +8,13 @@ const collators = {
     en: new Intl.Collator('en', { numeric: true }),
 };
 
+export function tableSort({ sort, direction }, fields) {
+    if (!fields.includes(sort)) return { sort: '', direction: '', order: 0 };
+    return direction === 'desc'
+        ? { sort, direction, order: -1 }
+        : { sort, direction: 'asc', order: 1 };
+}
+
 export function sortRows(items, accessor, order, language) {
     if (!order) return items;
     const collator = collators[language] ?? collators.en;

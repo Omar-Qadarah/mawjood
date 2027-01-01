@@ -60,6 +60,7 @@ export default function PickupCheckout({ reservation, page, sort, perPage, onUpd
     const [checking, setChecking] = useState(false);
     const [feedback, setFeedback] = useState(null);
     const hosted = useRef(null);
+    const [watchingCheckout, setWatchingCheckout] = useState(false);
     const starting = useRef(false);
     const releaseCheckout = useRef(null);
     const checkout = reservation.stripe_sandbox;
@@ -123,14 +124,15 @@ export default function PickupCheckout({ reservation, page, sort, perPage, onUpd
         return () => { clearTimeout(retry); controller.abort(); };
     }, [verifying, verification, details, returned, paid, checkout?.can_refresh, checkoutReturn?.outcome, reservation.id, onUpdated]);
 
-    useEffect(() => { onBusy?.(needsVerification || busy || checking || Boolean(hosted.current && !paid)); }, [needsVerification, busy, checking, onBusy, paid]);
+    useEffect(() => { onBusy?.(needsVerification || busy || checking || (watchingCheckout && !paid)); }, [needsVerification, busy, checking, onBusy, paid, watchingCheckout]);
     useEffect(() => () => releaseCheckout.current?.(), []);
 
     useEffect(() => {
-        if (!details || paid) return;
+        if (!details || paid || !watchingCheckout) return;
         function verifyOnReturn() {
             if (!hosted.current?.closed) return;
             hosted.current = null;
+            setWatchingCheckout(false);
             releaseCheckout.current?.();
             setChecking(true);
             setFeedback('checking');
@@ -150,6 +152,7 @@ export default function PickupCheckout({ reservation, page, sort, perPage, onUpd
         function checkoutReturned(event) {
             if (event.key !== historyCheckoutKey(reservation.id) || !event.newValue || !hosted.current) return;
             hosted.current = null;
+            setWatchingCheckout(false);
             releaseCheckout.current?.();
         }
         window.addEventListener('storage', checkoutReturned);
@@ -160,7 +163,7 @@ export default function PickupCheckout({ reservation, page, sort, perPage, onUpd
             window.removeEventListener('focus', verifyOnReturn);
             window.clearInterval(interval);
         };
-    }, [details, onUpdated, paid, reservation.id]);
+    }, [details, onUpdated, paid, reservation.id, watchingCheckout]);
 
     if (!details && !checkout?.can_start && !returnError && !cancellation && !declined) return null;
 
@@ -210,6 +213,7 @@ export default function PickupCheckout({ reservation, page, sort, perPage, onUpd
                     try { tab.sessionStorage.setItem(historyCheckoutKey(reservation.id), value); } catch { /* Use the default return route. */ }
                     tab.opener = null;
                     hosted.current = tab;
+                    setWatchingCheckout(true);
                     tab.location.replace(data.url);
                     onUpdated();
                     return true;

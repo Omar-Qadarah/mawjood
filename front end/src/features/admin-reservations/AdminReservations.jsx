@@ -1,3 +1,6 @@
+import { tableSort } from '../../components/table/tableValues.js';
+import useAdminRowDetails, { narrowScreen } from '../../hooks/useAdminRowDetails';
+import useAdminListFilters from '../../hooks/useAdminListFilters';
 import { pageSizePreference } from '../../components/pageSizePreference.js';
 import TableState from '../../components/table/TableState';
 import AdminSearchField from '../../components/fields/AdminSearchField';
@@ -21,18 +24,18 @@ import '../admin-review/reviewRequests.css';
 import './adminReservations.css';
 
 const endpoint = '/admin/reservations';
-const narrowScreen = () => window.matchMedia('(max-width: 1024px)').matches;
 
 const preference = pageSizePreference('admin.reservations');
 
-export default function AdminReservations({ language, header, filters, updateFilters, navigate, today = false }) {
+export default function AdminReservations({ pending, language, header, filters, updateFilters, navigate, today = false }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
     const bookers = !today && filters.view === 'bookers';
     const weekly = today && filters.period !== 'today';
     const day = weekly ? validDay(filters.day) : '';
     const time = new Intl.DateTimeFormat(t('ar-JO', 'en-GB'), { timeStyle: 'short', timeZone: 'Asia/Amman' });
     const statuses = today ? ['pending', 'confirmed', 'completed', 'expired'] : Object.keys(reservationStatuses);
-    const sortFields = bookers ? ['name', 'latest', 'count'] : ['reservation', 'pharmacy', 'booked_at', 'status', 'payment'];
+    const sortFields = bookers ? ['name', 'latest', 'count'] : ['reservation', 'pharmacy', 'booked_at', 'status'];
+    if (!today && !bookers) sortFields.push('payment');
     const status = statuses.includes(filters.status) ? filters.status : '';
     const governorate = Object.hasOwn(citiesByRegion, filters.governorate) ? filters.governorate : '';
     const pharmacyId = reservationId(filters.pharmacy_id);
@@ -43,23 +46,17 @@ export default function AdminReservations({ language, header, filters, updateFil
     const deadline = !today && filters.deadline === 'upcoming' ? 'upcoming' : '';
     const payment = today ? '' : paymentFilter(filters.payment);
     const fees = !today && filters.has_service_fee === '1';
-    const sort = (!today || filters.sort !== 'payment') && sortFields.includes(filters.sort) ? filters.sort : '';
-    const direction = sort ? filters.direction === 'desc' ? 'desc' : 'asc' : '';
+    const { sort, direction, order } = tableSort(filters, sortFields);
     const page = reservationId(filters.page) || 1;
     const size = preference.read(filters.per_page);
     const id = reservationId(filters.id);
     const savedSearch = (filters.search ?? '').slice(0, 150);
-    const [search, setSearch] = useState(savedSearch);
     const [expandedId, setExpandedId] = useState(0);
     const [listRevision, setListRevision] = useState(0);
     const [detailRevision, setDetailRevision] = useState(0);
     const [siteRevision, retrySites] = useState(0);
-    const previousPages = useRef(1);
     const rows = useRef(null);
-    const rowButtons = useRef(new Map());
     const searchInput = useRef(null);
-    const searchTimer = useRef(null);
-    const mobileScroll = useRef(0);
     const alertTrigger = useRef(null);
     const snapshot = useRef(null);
     snapshot.current = { payment, period: today && !weekly ? 'today' : '', day, search: savedSearch, status, governorate, pharmacy_id: pharmacyId || '', from, to, date_basis: dateBasis,
@@ -75,7 +72,7 @@ export default function AdminReservations({ language, header, filters, updateFil
         sort: sort === 'pharmacy' && language === 'ar' ? 'pharmacy_ar' : sort || undefined,
         direction: direction || undefined, page, per_page: size,
     }), [scope, today, day, bookers, customerId, sort, direction, language, page, size]);
-    const list = useAdminResource(endpoint, query, listRevision);
+    const list = useAdminResource(endpoint, query, listRevision, pending);
     const detail = useAdminResource(id && !bookers ? endpoint + '/' + id : null, undefined, detailRevision);
     // Prioritize the rows and skip the secondary lookup on a quick departure.
     const [loadSites, setLoadSites] = useState(Boolean(pharmacyId));
@@ -93,48 +90,17 @@ export default function AdminReservations({ language, header, filters, updateFil
     const expanded = Boolean(id && expandedId === id);
     const row = items.find(item => item.id === id);
 
-    useEffect(() => {
-        setSearch(savedSearch);
-        return () => clearTimeout(searchTimer.current);
-    }, [savedSearch]);
+    const { search, clearFilters, resetSearch, typeSearch, change, changeTable, pageCount } = useAdminListFilters({
+        preference, savedSearch, snapshot, page, pages, rows, updateFilters, setExpandedId,
+    });
 
-    useEffect(() => {
-        if (!pages) return;
-        previousPages.current = pages;
-        if (page > pages) updateFilters({ ...snapshot.current, page: pages > 1 ? pages : '' }, true);
-    }, [pages, page, updateFilters]);
-
-    function change(patch) {
-        clearTimeout(searchTimer.current);
-        setExpandedId(0);
-        if (rows.current) rows.current.scrollTop = 0;
-        updateFilters({ ...snapshot.current, search: search.trim(), page: '', id: '', ...patch }, true);
-    }
-
-    function typeSearch(value) {
-        setSearch(value);
-        clearTimeout(searchTimer.current);
-        if (value.trim() !== savedSearch) searchTimer.current = setTimeout(() => change({ search: value.trim() }), 220);
-    }
+    const { openRow: showReservation, closeDetail, rowRef } = useAdminRowDetails({
+        id, snapshot, updateFilters, resetSearch, setExpandedId, fallback: searchInput, trigger: alertTrigger,
+    });
 
     function openRow(rowId) {
-        clearTimeout(searchTimer.current);
-        setSearch(savedSearch);
-        setExpandedId(0);
         alertTrigger.current = document.activeElement?.closest('.agenda-events button');
-        if (narrowScreen()) mobileScroll.current = window.scrollY;
-        updateFilters({ ...snapshot.current, id: rowId });
-        if (narrowScreen()) window.scrollTo(0, 0);
-    }
-
-    function closeDetail() {
-        setExpandedId(0);
-        updateFilters({ ...snapshot.current, id: '' }, true);
-        requestAnimationFrame(() => {
-            if (narrowScreen()) window.scrollTo(0, mobileScroll.current);
-            const trigger = alertTrigger.current?.isConnected ? alertTrigger.current : rowButtons.current.get(id);
-            (trigger ?? searchInput.current)?.focus({ preventScroll: true });
-        });
+        showReservation(rowId);
     }
 
     function openBookerReservation(bookingId) {
@@ -191,7 +157,7 @@ export default function AdminReservations({ language, header, filters, updateFil
                             onChange={event => change({ pharmacy_id: event.target.value })}>
                             <option value="">{t('كل الصيدليات', 'All pharmacies')}</option>
                             {pharmacyId > 0 && !pharmacies.some(site => site.id === pharmacyId) &&
-                                <option value={pharmacyId}>{nameFor(selectedPharmacy, language) || '#' + pharmacyId}</option>}
+                                <option value={pharmacyId}>{nameFor(selectedPharmacy, language) || t('الصيدلية المحددة', 'Selected pharmacy')}</option>}
                             {pharmacies.map(site => <option key={site.id} value={site.id}>{nameFor(site, language)}</option>)}
                         </select>
                         <select value={governorate} aria-label={t('المحافظة', 'Governorate')} onChange={event => {
@@ -221,25 +187,18 @@ export default function AdminReservations({ language, header, filters, updateFil
                         {t('حجوزات العميل', 'Customer reservations')} <AdminIcon name="close" /></button>}
                 </div>}
             </header>
-            <OwnerTable language={language} columns={columns} state={{ page, size, sort, order: direction === 'desc' ? -1 : direction ? 1 : 0, query: savedSearch }}
-                items={items} pagination={{ pages: pages ?? Math.max(page, previousPages.current) }} rowsRef={rows}
+            <OwnerTable language={language} columns={columns} state={{ page, size, sort, order, query: savedSearch }}
+                items={items} pagination={{ pages: pageCount }} rowsRef={rows}
                 busy={list.loading} resultsLabel={t('نتائج الحجوزات', 'Reservation results')}
-                onChange={values => change({
-                    page: values.page > 1 ? values.page : '',
-                    ...(values.size ? { per_page: preference.save(values.size) } : {}),
-                    ...(values.sort ? { sort: values.order ? values.sort : '', direction: values.order > 0 ? 'asc' : values.order < 0 ? 'desc' : '' } : {}),
-                })}
+                onChange={changeTable}
                 renderRow={item => <button type="button" className="admin-review-row admin-reservation-row" key={item.id} aria-pressed={id === item.id}
-                    onClick={() => openRow(item.id)} ref={element => {
-                        if (element) rowButtons.current.set(item.id, element);
-                        else rowButtons.current.delete(item.id);
-                    }}>
+                    onClick={() => openRow(item.id)} ref={rowRef(item.id)}>
                     {bookers ? <>
-                        <span><strong><bdi>{item.anonymized ? t('عميل مجهول الهوية', 'Anonymized customer') : item.name || '#' + item.id}</bdi></strong></span>
+                        <span><strong><bdi>{item.anonymized ? t('عميل مجهول الهوية', 'Anonymized customer') : item.name || t('العميل', 'Customer')}</bdi></strong></span>
                         <span><bdi>{reservationDate(item.last_reserved_at, language)}</bdi></span>
                         <span><bdi>{number.format(item.reservation_count)}</bdi></span>
                     </> : <>
-                        <span><strong><bdi className="portal-reservation-code">#{item.id}</bdi></strong></span>
+                        <span><strong><bdi className="portal-reservation-code">{item.code || '—'}</bdi></strong></span>
                         <span><bdi>{nameFor(item.pharmacy, language) || '—'}</bdi></span>
                         <span><bdi>{today ? time.format(new Date(item.event_time)) : reservationDate(dateBasis ? item.status_changed_at : item.created_at, language)}</bdi></span>
                         <span className="reservation-status-stack">
@@ -255,10 +214,7 @@ export default function AdminReservations({ language, header, filters, updateFil
                     onRetry={() => setListRevision(value => value + 1)} retryLabel={t('إعادة المحاولة', 'Try again')}
                     emptyLabel={t('لا توجد نتائج مطابقة.', 'No results match.')}>
                     {(payment || savedSearch || status || governorate || pharmacyId || from || to || deadline || dateBasis || fees || customerId > 0) &&
-                        <button className="admin-outline" type="button" onClick={() => {
-                            setSearch('');
-                            change({ payment: '', search: '', status: '', governorate: '', pharmacy_id: '', from: '', to: '', deadline: '', date_basis: '', has_service_fee: '', customer_id: '' });
-                        }}>{t('مسح البحث وعوامل التصفية', 'Clear search and filters')}</button>}
+                        <button className="admin-outline" type="button" onClick={() => clearFilters({ payment: '', status: '', governorate: '', pharmacy_id: '', from: '', to: '', deadline: '', date_basis: '', has_service_fee: '', customer_id: '' })}>{t('مسح البحث وعوامل التصفية', 'Clear search and filters')}</button>}
                 </TableState>} />
         </main>
         {id > 0 && (bookers ? <AdminBookerDetails key={'customer-' + id} {...detailControls} scope={scope} onReservation={openBookerReservation} />

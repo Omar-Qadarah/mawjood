@@ -7,7 +7,7 @@ import { days, regionLabel } from '../pharmacies/pharmacyData.js';
 import { dateText } from './activityDates.js';
 import { auditAction, auditActor, auditField, auditSection, auditSubject, auditValue } from './activityDisplay.js';
 
-export default function AdminActivityDetails({ id, row, result, language, expanded, onExpand, onClose, onRetry, navigate }) {
+export default function AdminActivityDetails({ row, result, language, expanded, onExpand, onClose, onRetry, navigate }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
     const heading = useRef(null);
     const event = result.data?.data;
@@ -25,7 +25,7 @@ export default function AdminActivityDetails({ id, row, result, language, expand
     return <aside className="admin-panel admin-review-details admin-activity-details" aria-labelledby="admin-activity-title">
         <DetailPanelHeader expandClass="admin-activity-expand" expanded={expanded} onClose={onClose}
             t={t} onExpand={onExpand}>
-            <div><h2 id="admin-activity-title" ref={heading} tabIndex={-1}>{identity ? auditAction(identity, language) : <bdi>#{id}</bdi>}</h2>
+            <div><h2 id="admin-activity-title" ref={heading} tabIndex={-1}>{identity ? auditAction(identity, language) : t('تفاصيل النشاط', 'Activity details')}</h2>
                 {identity && <bdi>{auditSubject(identity, language)}</bdi>}
             </div>
         </DetailPanelHeader>
@@ -43,7 +43,6 @@ export default function AdminActivityDetails({ id, row, result, language, expand
                         {event.subject_available && section ? <button type="button" className="admin-review-link" onClick={() => navigate(section, { id: event.subject_id })}>
                             <bdi>{auditSubject(event, language)}</bdi></button> : <bdi>{auditSubject(event, language)}</bdi>}
                     </dd></div>
-                    <div><dt>{t('رقم الحدث', 'Event ID')}</dt><dd><bdi>#{event.id}</bdi></dd></div>
                 </dl>
                 <section>
                     <h3>{t('التغييرات', 'Changes')}</h3>

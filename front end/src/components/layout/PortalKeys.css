@@ -14,7 +14,7 @@
 .mw-keys button { cursor:pointer; }
 .mw-keys button:hover { background:#15945921; }
 .mw-keys kbd { border:1px solid #82888480; border-radius:6px; padding:.2rem .4rem; font-size:.8rem; }
-:is(.admin-root,.owner-layout) :is(a,button,select,input,textarea,[tabindex]):focus-visible {
+:is(.admin-root,.owner-layout) :is(a,button,[tabindex]):focus-visible {
     outline: 3px solid #008662; outline-offset: 2px; scroll-margin-block: 5rem;
 }
 :is(.admin-root,.owner-layout)[data-theme="dark"] :focus-visible { outline-color:#57dfb2; }

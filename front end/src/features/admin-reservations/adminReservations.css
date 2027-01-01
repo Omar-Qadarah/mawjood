@@ -12,7 +12,6 @@
 .admin-reservation-row :is(.admin-review-badge, .owner-portal-badge) { padding-inline: 5px; text-align: center; }
 #app .admin-reservation-list[data-view="reservations"] :is(.admin-reservation-row, .owner-today-columns) > :is(:nth-child(4), :nth-child(5)) { justify-self: center; }
 .admin-reservation-details .admin-review-detail-heading h2 { overflow-wrap: anywhere; }
-.admin-reservation-details .admin-review-detail-body { align-content: start; overflow-wrap: anywhere; }
 .admin-reservation-lines { margin: 0; padding: 0; list-style: none; }
 .admin-reservation-lines li, .admin-reservation-total {
     display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;

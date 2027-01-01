@@ -28,7 +28,7 @@ class ReviewReservationAction
             abort_unless($reservation->status === ReservationStatus::Pending, 409, 'Only pending reservations can be reviewed.');
             abort_if($reservation->response_deadline->lessThanOrEqualTo($now), 409, 'The response deadline has passed.');
 
-            if ($decision === ReservationStatus::Confirmed && ! $this->stock->restoreEligibleHolds($reservation, $now)) {
+            if ($decision === ReservationStatus::Confirmed && $this->stock->restoreEligibleHolds($reservation, $now) === null) {
                 $reservation->forceFill(['attention_reason' => Reservation::INSUFFICIENT_ELIGIBLE_STOCK])->save();
 
                 return $reservation;

@@ -54,6 +54,9 @@
             <link rel="preload" as="font" fetchpriority="low" type="font/woff2" crossorigin href="{{ Vite::asset('src/css/fonts/'.$font.'.woff2') }}">
         @endforeach
     @endif
+    @if ($data['mode'] === 'home' && !Vite::isRunningHot())
+        <link rel="preload" as="fetch" crossorigin fetchpriority="low" href="{{ $settings['apiBase'] }}/customer/home?shelf=1">
+    @endif
     <script type="application/json" id="portal-settings">{!! Js::encode($settings, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
     <script>
         window.mawjood = { settings: JSON.parse(document.getElementById('portal-settings').textContent), page: {{ Js::from($data) }} };

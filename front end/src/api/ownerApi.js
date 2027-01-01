@@ -1,3 +1,4 @@
+import { medicinePackFormatters } from '../customer/medicine-pack-format.js';
 import useLiveRead from '../hooks/useLiveRead.js';
 import { useEffect, useState } from 'react';
 import { request } from '../services/laravel.js';
@@ -15,13 +16,16 @@ function ammanDate(value) {
     return [parts.year, parts.month, parts.day].join('-');
 }
 
-function pack(row) {
-    return [row.strength_text, row.pack_size && [row.pack_size, row.pack_unit].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+const arabicPack = medicinePackFormatters('ar');
+const englishPack = medicinePackFormatters('en');
+
+function pack(row, { strengthFor, sizeFor }) {
+    return [strengthFor(row), sizeFor(row)].filter(Boolean).join(' · ');
 }
 
 function medicine(row) {
     const ingredient = row.ingredients || [];
-    return { id: row.id, name: label(row), pack: localized(pack(row)),
+    return { id: row.id, name: label(row), pack: localized(pack(row, arabicPack), pack(row, englishPack)),
         ingredient: localized(ingredient.map(value => value.ar || value.en).filter(Boolean).join(' · '),
             ingredient.map(value => value.en || value.ar).filter(Boolean).join(' · ')) };
 }
@@ -154,17 +158,21 @@ function useRequest(enabled, key, load, topic, unchanged) {
     return enabled && current?.key === key ? current : { data: null, error: null, loading: enabled };
 }
 
-export function useOwnedPharmacies(enabled, revision = 0) {
-    return useRequest(enabled, 'pharmacies:' + revision, async signal => (await api('/pharmacies', { signal })).data.map(row => ({
-        id: row.id, name: label(row), city: localized(row.city, row.city), region: row.governorate,
-    })), 'sites');
+export function useOwnedPharmacies(enabled, revision = 0, takeSites) {
+    return useRequest(enabled, 'pharmacies:' + revision, async signal => {
+        const { data } = await (takeSites?.(revision, signal) ?? api('/pharmacies', { signal }));
+        return data.map(row => ({
+            id: row.id, name: label(row), city: localized(row.city, row.city), region: row.governorate,
+        }));
+    }, 'sites');
 }
-
-export function useOwnerRecords({ enabled, screen, pharmacies, activePharmacy, medicineId, revision, payment, pagination }) {
+export function useOwnerRecords({ enabled, screen, pharmacies, loadingSites, activePharmacy, medicineId, revision, payment, pagination }) {
     const ids = pharmacies.filter(pharmacy => !activePharmacy || String(pharmacy.id) === String(activePharmacy)).map(site => site.id);
     const path = screen === 'inventory' ? '/inventory-items' : screen === 'stock-history' ? '/stock-movements' : '/reservations';
-    const key = JSON.stringify([screen, ids, medicineId, revision, payment, pagination]);
+    // These reads use all_owned on the server and do not need local pharmacy grouping.
     const windowed = pagination?.view === 'window';
+    const allOwned = (windowed || screen === 'stock-history') && !activePharmacy;
+    const key = JSON.stringify([screen, allOwned ? null : ids, medicineId, revision, payment, pagination]);
     const [snapshot, setSnapshot] = useState(null);
     const [generation, setGeneration] = useState(0);
     const scope = enabled && windowed && ids.length
@@ -182,7 +190,7 @@ export function useOwnerRecords({ enabled, screen, pharmacies, activePharmacy, m
         return { items: response.data.map(screen === 'inventory' ? listing : reservation),
             pages: response.meta.last_page, total: response.meta.total };
     };
-    const records = useRequest(enabled && ids.length > 0 && !complete, windowed ? key + generation : key, async signal => {
+    const records = useRequest(enabled && (ids.length > 0 || allOwned && loadingSites) && !complete, windowed ? key + generation : key, async signal => {
         if (pagination) return readPage(pagination.page, signal);
         const query = {
             ...(activePharmacy ? { pharmacy_id: activePharmacy } : { all_owned: 1 }),
@@ -265,11 +273,12 @@ export function useOwnerWeek({ enabled, activePharmacy, region, day, page, revis
     return useRequest(enabled, JSON.stringify([query, revision]), signal => api('/reservations', { query, signal }), 'reservations');
 }
 
-export function useOwnerDetail({ enabled, inventory, selected, revision }) {
+export function useOwnerDetail({ enabled, inventory, selected, revision, takeOwnerDetail }) {
     const key = JSON.stringify([inventory, selected, revision]);
     return useRequest(enabled && Boolean(selected), key, async signal => {
         const path = inventory ? '/inventory-items/' : '/reservations/';
-        const { data } = await api(path + selected, { signal });
+        const first = revision === 0 ? takeOwnerDetail?.({ inventory, selected }, signal) : undefined;
+        const { data } = await (first ?? api(path + selected, { signal }));
         return inventory ? listing(data) : reservation(data);
     }, inventory ? 'inventory' : 'reservations');
 }
@@ -284,6 +293,9 @@ export function useOwnerCatalog(enabled, pharmacyId, query) {
 const declineReasons = { stock: 'insufficient_stock', package: 'medicine_unavailable', other: 'other' };
 
 export function decideReservation(id, status, reason, pickup) {
+    if (status === 'cancelled') {
+        return api('/reservations/' + id + '/cancel', { method: 'POST' });
+    }
     if (status === 'completed') {
         return api('/reservations/' + id + '/complete', { method: 'POST', body: { pickup_code: pickup.code, originals_verified: pickup.originals } });
     }

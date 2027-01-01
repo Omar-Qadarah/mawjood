@@ -1,3 +1,9 @@
+import { pageSizePreference } from '../components/pageSizePreference.js';
+
+export const distances = [2, 5, 10, 20];
+export const pageSizes = [6, 12, 24];
+export const preference = pageSizePreference('customer.search', pageSizes, null);
+
 export default function medicineQuery({ filters, search, browsePharmacies, ignoreSavedLocation, searchPin, dedicatedSearch }) {
     const baseQuery = new URLSearchParams({ group_by: 'pharmacy', radius: filters.radius,
         in_stock: filters.inStock ? '1' : '0', open_now: filters.open ? '1' : '0' });

@@ -50,10 +50,10 @@
   :is(.owner-dashboard,.admin-dashboard) .overview-resize[data-resize=top] { inset:0 32px auto 32px; height:7px; cursor:ns-resize; }
   :is(.owner-dashboard,.admin-dashboard) .overview-resize[data-resize=bottom] { inset:auto 27px 0 27px; height:7px; cursor:ns-resize; }
   :is(.owner-dashboard,.admin-dashboard) .overview-options { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:4px; }
-  :is(.owner-dashboard,.admin-dashboard) .overview-metric { display:grid; grid-template-columns:1fr auto; gap:8px; align-content:start; min-height:110px; padding:14px; text-align:start; background:var(--white); border:1px solid var(--line); border-radius:16px; }
+  :is(.owner-dashboard,.admin-dashboard) .overview-metric { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:5px 6px; align-content:center; min-height:0; container: metric-card / inline-size; padding:14px; text-align:start; background:var(--white); border:1px solid var(--line); border-radius:16px; }
   :is(.owner-dashboard,.admin-dashboard) .overview-metric i, :is(.owner-dashboard,.admin-dashboard) .overview-metric svg { grid-column:2; grid-row:1; color:var(--soft); }
-  :is(.owner-dashboard,.admin-dashboard) .overview-metric span { grid-column:1; grid-row:1; color:var(--soft); font-size:12px; }
-  :is(.owner-dashboard,.admin-dashboard) .overview-metric strong { grid-column:1/-1; font-size:27px; font-weight:600; line-height:1.2; font-variant-numeric:tabular-nums; }
+  :is(.owner-dashboard,.admin-dashboard) .overview-metric > span { grid-column:1; grid-row:1; color:var(--soft); font-size:12px; }
+  :is(.owner-dashboard,.admin-dashboard) .overview-metric strong { grid-column:1/-1; font-size:clamp(16px,13cqi,29px); font-weight:600; line-height:1.16; font-variant-numeric:tabular-nums; }
   :is(.owner-dashboard,.admin-dashboard) button.overview-metric:hover, :is(.owner-dashboard,.admin-dashboard) .overview-entry:hover { background:var(--tray); }
   :is(.owner-dashboard,.admin-dashboard) .overview-panel { min-width:0; background:var(--white); border:1px solid var(--line); border-radius:16px; overflow:clip; }
   :is(.owner-dashboard,.admin-dashboard) .overview-panel-head { min-height:56px; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; }
@@ -144,7 +144,7 @@
 :is(.owner-dashboard,.admin-dashboard) :is(button,select) { color:inherit; font-family:inherit; }
 :is(.owner-dashboard,.admin-dashboard) button:not(:disabled) { cursor:pointer; }
 :is(.owner-dashboard,.admin-dashboard) button:disabled { opacity:.5; }
-:is(.owner-dashboard,.admin-dashboard) :is(button,select):focus-visible { outline:2px solid var(--text); outline-offset:2px; }
+:is(.owner-dashboard,.admin-dashboard) button:focus-visible { outline:2px solid var(--text); outline-offset:2px; }
 :is(.owner-dashboard,.admin-dashboard) .overview-map-layer path[data-map-region]:focus {
     outline: none;
     box-shadow: none;
@@ -220,9 +220,6 @@
 @container owner-layout (width > 1024px) {
     .owner-layout-frame:has(:is(.owner-dashboard,.admin-dashboard)) { --owner-sidebar-brand-offset:calc(58 * var(--owner-sidebar-unit)); }
 }
-.owner-layout-content:has(:is(.owner-dashboard,.admin-dashboard)) {
-    box-shadow:inset 0 0 0 1px var(--owner-layout-divider), inset 0 1px 2px #0002;
-}
 :is(.admin-root,.owner-layout) :is(.admin-dashboard,.owner-dashboard) .overview-card-shell > :is(.overview-panel,.overview-metric) {
     border-radius:22px; border-color:var(--card-edge);
     background-color:color-mix(in srgb,var(--tile,var(--dash-panel,var(--white))) 82%,transparent);
@@ -288,12 +285,8 @@
 :is(.admin-root,.owner-layout)[dir="rtl"] :is(.admin-dashboard,.owner-dashboard) .overview-resize:is([data-resize="top-start"],[data-resize="bottom-end"]) { cursor:nesw-resize; }
 
 /* Financial cards use the available card width, including after manual resizing. */
-:is(.owner-dashboard,.admin-dashboard) .overview-metric.dashboard-money {
-    container: money-card / inline-size;
-    grid-template-columns:minmax(0,1fr) auto; align-content:center; gap:5px 6px; min-height:0;
-}
 :is(.owner-dashboard,.admin-dashboard) .dashboard-money strong {
-    display:flex; align-items:baseline; gap:5px; font-size:clamp(16px,13cqi,29px); line-height:1.16;
+    display:flex; align-items:baseline; gap:5px;
 }
 :is(.owner-dashboard,.admin-dashboard) .dashboard-money strong[data-long] { font-size:clamp(13px,10cqi,24px); }
 .dashboard-money strong em, .dashboard-finance h3 small {
@@ -302,9 +295,9 @@
 :is(.owner-dashboard,.admin-dashboard) .dashboard-money small {
     grid-column:1/-1; margin:0; color:var(--soft); font-size:11px; line-height:1.25;
 }
-@container money-card (width < 152px) {
-    :is(.owner-dashboard,.admin-dashboard) .dashboard-money > span { grid-column:1/-1; font-size:11px; }
-    :is(.owner-dashboard,.admin-dashboard) .dashboard-money > svg { display:none; }
+@container metric-card (width < 152px) {
+    :is(.owner-dashboard,.admin-dashboard) .overview-metric > span { grid-column:1/-1; font-size:11px; }
+    :is(.owner-dashboard,.admin-dashboard) .overview-metric > svg { display:none; }
     :is(.owner-dashboard,.admin-dashboard) .dashboard-money strong { gap:3px; }
     .dashboard-money strong em { font-size:10px; }
 }
@@ -351,12 +344,11 @@
         min-height:0; padding:8px 10px; gap:3px 5px; align-content:center; border-radius:13px;
     }
     #app .overview-metric > span { font-size:12px; line-height:1.25; }
-    #app .overview-metric:not(.dashboard-money) strong { font-size:clamp(19px,5.6vw,24px); }
+    #app .overview-metric strong { font-size:clamp(19px,5.6vw,24px); }
     #app .overview-panel-head h3 { font-size:15px; line-height:1.35; }
 }
 
 @media (max-width:730px) {
-    #app .overview-metric strong bdi > span[aria-hidden] { font-size:inherit; color:inherit; }
     #app .overview-panel[data-card="upNext"] { overflow-y:auto; overscroll-behavior:contain; }
     #app .overview-panel .overview-trend-body { padding:0 10px 8px; }
     #app .overview-panel .overview-legend { gap:4px 10px; margin-block-end:4px; }
@@ -421,6 +413,8 @@
         #app .dashboard-insights .overview-metric strong { font-size:14px; }
     }
     #app .dashboard-insights .dashboard-amount { overflow-wrap:anywhere; }
+    #app .dashboard-insights strong .mw-placeholder--compact { width: min(3em, 65%); }
+    #app .dashboard-insights strong .mw-placeholder-shapes { padding:0; height:1lh; align-items:center; }
     #app .dashboard-insights .overview-metric strong[data-long] { font-size:13px; }
     #app .dashboard-insights .overview-metric[data-card=pending] > span { color:inherit; }
     #app .overview-map .overview-panel-head { padding:5px 8px; gap:4px; flex-wrap:nowrap; }

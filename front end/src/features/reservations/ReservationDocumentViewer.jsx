@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 const initial = { zoom: 1, x: 0, y: 0 };
 
-export default function ReservationDocumentViewer({ name, kind, language, reservationId, medicines, source, live, canReview, onClose, onReview }) {
+export default function ReservationDocumentViewer({ name, kind, language, reservationCode, medicines, source, live, canReview, onClose, onReview }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
     const dialog = useRef(null), stage = useRef(null), photo = useRef(null);
     const pointers = useRef(new Map());
@@ -113,7 +113,7 @@ export default function ReservationDocumentViewer({ name, kind, language, reserv
                 if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onClose();
             }}>
             <header className="owner-today-between"><h2>{name}</h2><button type="button" onClick={onClose} aria-label={t('إغلاق', 'Close')} data-portal-close="">×</button></header>
-            <div className="owner-today-between owner-today-document-tools"><p className="owner-today-banner"><strong>{live || source ? name : t('نموذج توضيحي', 'Sample document')}</strong><bdi>#{reservationId}</bdi></p>
+            <div className="owner-today-between owner-today-document-tools"><p className="owner-today-banner"><strong>{live || source ? name : t('نموذج توضيحي', 'Sample document')}</strong><bdi>{reservationCode}</bdi></p>
                 <div className="owner-today-document-controls">
                     <button type="button" disabled={view.zoom <= 1} aria-label={t('تصغير الصورة', 'Zoom out')} onClick={() => zoomFromButton(1 / 1.25)}>−</button>
                     <bdi>{Math.round(view.zoom * 100)}%</bdi>

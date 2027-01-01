@@ -4,14 +4,19 @@ import { getSession, signIn, signOut } from '../services/auth';
 
 const AuthContext = createContext(null);
 
-export function AuthProvider({ children, checkSession = true }) {
+export function AuthProvider({ children, checkSession = true, takeSession }) {
     const [user, setUser] = useState(() => checkSession ? undefined : null);
     const [sessionExpired, setSessionExpired] = useState(false);
 
     useEffect(() => {
         if (!checkSession || user !== undefined) return;
         const request = new AbortController();
-        const load = () => getSession(request.signal).then(({ data }) => {
+        const load = () => (takeSession?.(window.mawjood.settings.accountId, request.signal)
+            ?? getSession(request.signal)).then(({ data }) => {
+            if (takeSession && String(data?.id) !== window.mawjood.settings.accountId) {
+                if (!request.signal.aborted) window.location.reload();
+                return;
+            }
             if (!request.signal.aborted) setUser(data);
         }).catch(() => {
             if (!request.signal.aborted && !window.mawjood.settings.accountId) setUser(null);
@@ -24,7 +29,7 @@ export function AuthProvider({ children, checkSession = true }) {
             window.removeEventListener('mawjood:restored', load);
             window.removeEventListener('online', load);
         };
-    }, [checkSession, user]);
+    }, [checkSession, user, takeSession]);
 
     useEffect(() => {
         if (!user || window.mawjood.settings.accountId) return;

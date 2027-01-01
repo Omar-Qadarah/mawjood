@@ -2,10 +2,8 @@
 
 namespace App\Actions\Reservation;
 
-use App\Enums\BatchAllocationStatus;
 use App\Enums\PlatformRole;
 use App\Enums\ReservationStatus;
-use App\Models\InventoryBatch;
 use App\Models\InventoryItem;
 use App\Models\Pharmacy;
 use App\Models\Prescription;
@@ -19,6 +17,12 @@ use Illuminate\Validation\ValidationException;
 
 class CreateReservationAction
 {
+    public function __construct(
+        private readonly CheckActiveReservations $active,
+        private readonly AllocateReservationItems $allocate,
+        private readonly LockReservationBatches $batches,
+    ) {}
+
     public function execute(User $user, array $data): Reservation
     {
         $pharmacyId = (int) $data['pharmacy_id'];
@@ -74,32 +78,7 @@ class CreateReservationAction
             }
 
             $now = now();
-            $activeReservations = (clone $customerReservations)->where(fn ($active) => $active
-                ->where(fn ($pending) => $pending->where('status', ReservationStatus::Pending->value)
-                    ->where('response_deadline', '>', $now))
-                ->orWhere(fn ($confirmed) => $confirmed->where('status', ReservationStatus::Confirmed->value)
-                    ->where('pickup_deadline', '>', $now)));
-            if ($activeReservations->count() >= 3) {
-                throw new ReservationConflict('active_reservation_limit', 'You already have three active reservations.');
-            }
-
-            // Interactive clients send null first, then acknowledge the latest matching booking.
-            // Keep this under the customer lock, after idempotent retries and before stock holds.
-            if (array_key_exists('confirmed_duplicate_of', $data)) {
-                $matches = (clone $activeReservations)->where('pharmacy_id', $pharmacyId)
-                    ->with('items')->orderByDesc('id')->get();
-                $duplicate = $matches->first(fn (Reservation $booking) =>
-                    $booking->items->pluck('quantity', 'inventory_item_id')->sortKeys(SORT_NUMERIC)->all() === $quantities
-                );
-                if (!$duplicate && $data['confirmed_duplicate_of'] !== null) {
-                    throw new ReservationConflict('reservation_match_changed',
-                        'The earlier reservation is no longer active. Review your request before sending it again.');
-                }
-                if ($duplicate && (int) $data['confirmed_duplicate_of'] !== $duplicate->id) {
-                    throw new ReservationConflict('duplicate_reservation',
-                        'You already have an active reservation for these items.', ['reservation_id' => $duplicate->id]);
-                }
-            }
+            $this->active->execute($customerReservations, $now, $pharmacyId, $quantities, $data);
 
             if (! Pharmacy::query()->searchable()->sharedLock()->find($pharmacyId, ['id'])) {
                 throw ValidationException::withMessages(['pharmacy_id' => 'Choose an active pharmacy.']);
@@ -134,16 +113,7 @@ class CreateReservationAction
             }
 
             $date = $now->copy()->setTimezone('Asia/Amman')->toDateString();
-            $stock = [];
-            foreach ($items as $item) {
-                $batches = $item->batches()->eligibleOn($date)->whereColumn('quantity_on_hand', '>', 'quantity_held')
-                    ->orderBy('id')->lockForUpdate()->get();
-                $available = $batches->sum(fn (InventoryBatch $batch) => $batch->quantity_on_hand - $batch->quantity_held);
-                if ($available < $quantities[$item->id]) {
-                    throw new ReservationConflict('reservation_stock_changed', 'Insufficient available stock for '.$item->medicine->name_en.'.');
-                }
-                $stock[$item->id] = $batches->sortBy([['expiry_date', 'asc'], ['id', 'asc']]);
-            }
+            $stock = $this->batches->execute($items, $quantities, $date);
 
             $reservation = $this->createWithUniqueCode([
                 'user_id' => $customer->id,
@@ -166,35 +136,7 @@ class CreateReservationAction
                 'pricing_currency' => $pricing['currency'],
             ]);
 
-            foreach ($items as $item) {
-                $remaining = $quantities[$item->id];
-                $medicine = $item->medicine;
-                $line = $reservation->items()->create([
-                    'pharmacy_id' => $pharmacyId,
-                    'inventory_item_id' => $item->id,
-                    'medicine_name_snapshot' => Str::substr(implode(' · ', [
-                        $medicine->name_en, $medicine->strength_text, $medicine->dosage_form,
-                        $medicine->pack_size.' '.$medicine->pack_unit,
-                    ]), 0, 255),
-                    'quantity' => $remaining,
-                    'unit_price' => $item->selling_price,
-                ]);
-
-                foreach ($stock[$item->id] as $batch) {
-                    $held = min($remaining, $batch->quantity_on_hand - $batch->quantity_held);
-                    $batch->increment('quantity_held', $held);
-                    $line->allocations()->create([
-                        'inventory_item_id' => $item->id,
-                        'batch_id' => $batch->id,
-                        'quantity' => $held,
-                        'status' => BatchAllocationStatus::Held,
-                    ]);
-                    $remaining -= $held;
-                    if ($remaining === 0) {
-                        break;
-                    }
-                }
-            }
+            $this->allocate->execute($reservation, $pharmacyId, $items, $quantities, $stock);
 
             DB::table('audit_logs')->insert([
                 'actor_id' => $customer->id,

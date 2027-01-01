@@ -29,7 +29,6 @@ export default function AdminPharmacyDetails({ id, row, result, language, expand
         approveDescription: t('سيتم اعتماد الصيدلية وتفعيلها بعد التأكيد.', 'Confirming will approve and activate the pharmacy.'),
         rejectTitle: t('تأكيد رفض الصيدلية', 'Confirm pharmacy rejection'),
     };
-    const number = new Intl.NumberFormat(t('ar-JO', 'en'), { useGrouping: false });
     const date = value => value ? new Intl.DateTimeFormat(t('ar-JO', 'en-GB'), { dateStyle: 'medium', timeZone: 'Asia/Amman' }).format(new Date(value)) : '—';
     const status = { active: t('نشطة', 'Active'), pending: t('بانتظار الموافقة', 'Pending'), suspended: t('موقوفة', 'Suspended'), rejected: t('مرفوضة', 'Rejected') };
     const hours = weeklySlots(pharmacy?.opening_hours);
@@ -75,7 +74,7 @@ export default function AdminPharmacyDetails({ id, row, result, language, expand
         <DetailPanelHeader expandClass="admin-pharmacy-expand" expanded={expanded} onClose={onClose}
             t={t} onExpand={onExpand} disabled={deciding}>
             <div>
-                <h2 id="admin-pharmacy-detail-heading" ref={headingRef} tabIndex={-1}><bdi>{nameFor(identity, language) || '#' + number.format(id)}</bdi></h2>
+                <h2 id="admin-pharmacy-detail-heading" ref={headingRef} tabIndex={-1}><bdi>{nameFor(identity, language) || t('الصيدلية', 'Pharmacy')}</bdi></h2>
                 {identity?.status && <span className="admin-review-badge" data-status={pharmacyDisplayStatus(identity)}>{status[pharmacyDisplayStatus(identity)]}</span>}
                 {identity?.city && <span>{cityLabel(identity.city, language)}</span>}
             </div>

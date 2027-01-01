@@ -67,6 +67,7 @@ use App\Http\Controllers\Api\V1\Reservation\StripeReservationWebhookController;
 use App\Http\Middleware\EnsurePharmacyOwner;
 use App\Http\Middleware\EnsurePortalAccess;
 use App\Http\Middleware\RejectAnonymizedAccount;
+use App\Http\Middleware\ThrottleReservationCompletion;
 use Illuminate\Support\Facades\Route;
 
 Route::pattern('medicine', '[0-9]+');
@@ -242,7 +243,7 @@ Route::prefix('v1')
                 Route::post('inventory-items/{inventoryItem}/batches/{batch}/adjustments', [StockMovementController::class, 'adjust'])
                     ->whereNumber(['inventoryItem', 'batch'])->name('inventory-items.adjustments.store');
                 Route::post('reservations/{reservation}/complete', [AdminReservationController::class, 'complete'])
-                    ->whereNumber('reservation')->middleware('throttle:10,1')->name('reservations.complete');
+                    ->whereNumber('reservation')->middleware(ThrottleReservationCompletion::class.':reservation-completion')->name('reservations.complete');
                 Route::post('reservations/{reservation}/cancel', [AdminReservationController::class, 'cancel'])
                     ->whereNumber('reservation')->name('reservations.cancel');
                 Route::apiResource('reservations', AdminReservationController::class)->only(['index', 'show', 'update']);

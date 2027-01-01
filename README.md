@@ -4,27 +4,13 @@ Mawjood helps people in Jordan find a medicine before making a trip to the pharm
 
 Mawjood is an Orange Coding Academy Masterpiece project. The site supports Arabic and English, with light and dark themes.
 
-[Screenshots](#screenshots) · [First installation](#run-locally) · [Daily startup](#daily-startup) · [Phone and notifications](#phone-and-notifications) · [Tests](#tests)
-
-![Mawjood in Arabic with a pharmacy map of Amman and medicine search](docs/screenshots/home.jpg)
+[First installation](#run-locally) · [Daily startup](#daily-startup) · [Phone and notifications](#phone-and-notifications) · [Tests](#tests)
 
 ## How it works
 
 - **Customers** can search by medicine or active ingredient, use Smart Search for misspellings, and find nearby pharmacies on the map. They can also upload a prescription, track a reservation, and review the pharmacy after pickup.
 - **Pharmacy owners** manage stock, batches, and expiry dates. They review reservations, verify pickup codes, and track sales and gross profit.
 - **Admins** review pharmacy applications and changes, manage the medicine catalog and insurance companies, and monitor reservations and service fees.
-
-## Screenshots
-
-Search results pair available packs and pharmacy prices with a map. Set a location to sort by distance.
-
-![English desktop search results with matching medicines, pharmacy cards and map markers](docs/screenshots/search.jpg)
-
-| Medicine directory · English | Pharmacy directory · Arabic |
-| :---: | :---: |
-| <img src="docs/screenshots/medicines.jpg" width="300" alt="Mobile medicine cards with package selection and links to pharmacies"> | <img src="docs/screenshots/pharmacies.jpg" width="300" alt="Mobile pharmacy cards with opening status, location and rating"> |
-
-Captured in Chrome with the local demonstration catalog. A fresh installation uses a smaller fictional dataset. Availability and prices in these images are examples.
 
 ## Daily startup
 
@@ -34,10 +20,9 @@ Already configured? Start MySQL or MariaDB, open PowerShell at the repository ro
 | --- | --- | --- |
 | Laravel with the local payment integration when enabled | `php backend/artisan serve --host=127.0.0.1 --port=8000` | [Port 8000](http://127.0.0.1:8000) |
 | Laravel without automatic Stripe forwarding or reservation jobs | `php backend/artisan serve --without-payments` | [Port 8000](http://127.0.0.1:8000) |
-| PHP with CLI OPcache | `composer --working-dir=backend run serve:fast` | [Port 8000](http://127.0.0.1:8000) |
-| Dedicated Apache on Windows with XAMPP installed at `C:\xampp` | `.\backend\local\Start-Mawjood.cmd` | [Port 8012](http://127.0.0.1:8012) |
+| PHP with CLI OPcache | `composer --working-dir=backend run serve:fast` | [Port 8100](http://127.0.0.1:8100) |
 
-The Apache launcher starts its own loopback server and uses a separate session cookie. The standalone `serve:fast` and Apache commands do not start Stripe forwarding. Use **Ctrl+C** in the server terminal to stop it.
+For this copy, use the PHP loopback server instead of the former Apache launcher on 8012. The standalone `serve:fast` command does not forward Stripe events. Stop it with **Ctrl+C**. The separate Windows desktop launcher also uses 8100. Use one server at a time and match `APP_URL` to its origin.
 
 For a shared demo, run the Stripe test listener, optimized PHP server, private Tailscale Serve proxy and reservation worker separately. Both devices must use the same HTTPS URL, also configured as APP_URL for Stripe returns. Use test cards only. Any active customer can pay for their own eligible confirmed booking in sandbox mode.
 
@@ -47,18 +32,18 @@ For a shared demo, run the Stripe test listener, optimized PHP server, private T
 
 The Laravel 12 API lives in `backend/`. The React 19 app lives in `front end/`. Vite builds the frontend into `backend/public/build`, so both run on the same URL.
 
-You'll need PHP 8.2 or later, Composer, Node.js 22.12 or later, npm, and MySQL or MariaDB.
+You'll need PHP 8.2 or later, Composer, Node.js 22.12 or later, npm, and MySQL. The tested XAMPP MySQL service uses MariaDB 10.4.32 with PDO MySQL on 127.0.0.1:3317.
 
 ### 1. Install dependencies
 
 From the project root, run these commands in PowerShell. Continue the remaining setup steps in the same terminal inside `backend/`.
 
 ```powershell
-npm --prefix "front end" ci
-npm run build
 cd backend
-composer install
+composer run setup
 ```
+
+The setup script installs locked Composer and npm packages and builds Vite. It leaves the application key and database untouched. The desktop launcher and local uploads are separate from the repository.
 
 ### 2. Configure a separate local database
 
@@ -70,7 +55,7 @@ Copy-Item .env.example .env
 php artisan key:generate
 ```
 
-Edit the existing values in `backend/.env` and uncomment the MySQL settings. Replace the database name below if you use the optional data import. Set `DB_USERNAME` and `DB_PASSWORD` to your own local credentials.
+Edit the existing values in `backend/.env` using the MySQL settings below. Replace the database name below if you use the optional data import. Set `DB_USERNAME` and `DB_PASSWORD` to your own local credentials.
 
 ```dotenv
 APP_ENV=local
@@ -78,8 +63,10 @@ APP_DEBUG=false
 APP_URL=http://127.0.0.1:8000
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
-DB_PORT=3306
+DB_PORT=3317
 DB_DATABASE=mawjood_local
+DB_USERNAME=mawjood_local
+SANCTUM_STATEFUL_DOMAINS=127.0.0.1:8000
 SESSION_COOKIE=mawjood_local_session
 SESSION_ENCRYPT=true
 MAIL_MAILER=array
@@ -136,9 +123,11 @@ On Windows, `.\push-worker.ps1` from `backend/` also starts this worker. The sch
 
 ## Optional integrations
 
+- **Redis** is optional for search suggestions. Use a dedicated loopback instance and set `MAWJOOD_DIRECTORY_PORT` and `MAWJOOD_DIRECTORY_SECRET` together. Keep this secret empty to read directly.
+
 - **Stripe** runs in test mode. For automatic forwarding, on Windows you can place the trusted Stripe CLI executable at `backend/vendor/mawjood-tools/stripe.exe` (local only, checked first). Otherwise install Stripe CLI on PATH or set `STRIPE_CLI_PATH` in `backend/.env` to the full path of the executable, set `APP_ENV=local`, `STRIPE_RESERVATION_SANDBOX=true` and `STRIPE_RESERVATION_TEST_SECRET` in `backend/.env`, and clear any cached configuration. Run `php artisan serve` on `127.0.0.1:8000` and wait for the webhook readiness message. The command uses the CLI signing secret for this session. Restart after editing the environment. For manual forwarding, set `STRIPE_RESERVATION_TEST_WEBHOOK_SECRET` and forward events to `/api/v1/stripe/reservation-webhook`.
 - **Prescription scanning** works with Gemini or a local Ollama model. Set `GEMINI_API_KEY` for Gemini or `OLLAMA_PRESCRIPTION_MODEL` for Ollama. Customers can review and correct the results before searching.
-- **Google sign-in** uses `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `backend/.env`. Register the exact origin followed by `/auth/google/callback` for each installation.
+- **Google sign-in** uses `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `backend/.env`. For each enabled origin, register its exact redirect URI in Google Cloud under the Web application client. For example, use `http://127.0.0.1:8100/auth/google/callback` for the loopback server. Keep the client secret outside source control. The browser suite intercepts Google and never signs in to a live account.
 
 Automatic Stripe forwarding works with the ordinary Laravel server on port 8000. With the sandbox active and the listener ready, this command also checks expired reservations and refunds every minute.
 
@@ -146,15 +135,7 @@ Automatic Stripe forwarding works with the ordinary Laravel server on port 8000.
 
 Run migrations before opening an existing installation. The governorate photo migration writes verified originals under `backend/storage/app/private/governorate-photos`. Back up the private storage directory together with the database. A SQL export alone does not contain the images.
 
-With PHP GD and WebP enabled, run `php artisan directory:warm-images` from `backend` to prepare private previews. For the local XAMPP demo at `http://127.0.0.1:8000`, start Apache on port 80 and run the following command once to configure the preview folder. Repeat it after importing files directly outside the application.
-
-```powershell
-php artisan directory:warm-images --apache-root=C:/xampp/htdocs
-```
-
-After setup, saving or publishing a pharmacy or medicine photo starts a separate PHP CLI process after the transaction commits. It refreshes only the affected record. Keep PHP CLI and `proc_open` available.
-
-The dedicated `mawjood-directory` folder contains only derived directory images and requires Apache to honor its local access rules. Keep it on the demo machine. The application falls back to the original routes when Apache is offline. Never expose private storage as a web directory.
+With PHP GD and WebP enabled, run `php artisan directory:warm-images` from `backend` to prepare private previews. Keep previews in the storage of this installation. Never expose private storage as a web directory.
 
 A local installation using the matching verified demo database can also load bundled WebP copies of the public directory photos if the original files are absent. These sample images are for local demonstrations. Their credits are in `backend/database/seeders/data/local-directory/manifest.json`. Git does not include the database, user uploads, identity documents or prescriptions.
 
@@ -178,7 +159,9 @@ Keep any `?v=` version in the path and omit `preview`. Enable `CLOUDINARY_PUBLIC
 
 ## Tests
 
-Use an isolated MySQL instance and create a separate database named `mawjood_phpunit_test`. **The tests reset this database**, so keep it separate from your application data.
+Configure `backend/.env.testing` with a dedicated test user, its own application key, `DB_HOST=127.0.0.1`, `DB_PORT=3317`, `MAIL_MAILER=array` and disabled payment forwarding. Use the isolated MariaDB instance and create a separate database named `mawjoodsolidtest`. **The tests reset this database**, so keep it separate from your application data.
+
+Create the test environment from the template only if it does not already exist. Set `APP_ENV=testing`, `DB_DATABASE=mawjoodsolidtest`, and credentials restricted to that schema. Generate the test key once with `php artisan key:generate --env=testing` from backend. Keep `APP_URL=http://127.0.0.1:8000` and `SANCTUM_STATEFUL_DOMAINS=127.0.0.1:8000` paired for PHPUnit. Playwright sets its own origin and generates a test push key under ignored storage. The Redis integration test requires a separate test Redis instance and skips when its secret is absent.
 
 From the project root, run the following commands. Install Chromium once per Playwright version.
 
@@ -189,11 +172,11 @@ cd ..
 php backend/tests/run-all.php
 ```
 
-The PHP runner builds the frontend, runs the Node.js tests and PHPUnit, and starts a temporary server on port 8892 for Playwright. To use an installed Chrome browser instead of Chromium, set `$env:MAWJOOD_E2E_BROWSER_CHANNEL = "chrome"` before running it.
+The PHP runner builds the frontend, runs the Node.js tests and PHPUnit, and starts a temporary server on port 8992 for Playwright. To use an installed Chrome browser instead of Chromium, set `$env:MAWJOOD_E2E_BROWSER_CHANNEL = "chrome"` before running it.
 
 #### Dashboard demo data
 
-After building the frontend, run `php "front end/tests/e2e/serve.php" --dashboard` from the project root. This resets **only** `mawjood_phpunit_test`, seeds the dashboards, and serves the preview at `http://127.0.0.1:8892`. Open `/owner` or `/admin` using the test accounts defined in `front end/tests/e2e/serve.php`.
+After building the frontend, run `php "front end/tests/e2e/serve.php" --dashboard` from the project root. This resets **only** `mawjoodsolidtest`, seeds the dashboards, and serves the preview at `http://127.0.0.1:8992`. Open `/owner` or `/admin` using the test accounts defined in `front end/tests/e2e/serve.php`.
 
 For the four-branch preview, sign in as `demo.owner.20261206@mawjood.example.test` using the Playwright owner test password. The demo uses synthetic inventory and sales for Al Narjes, Jasmine, Olive, and Coral. Generating the full scenario can take several minutes.
 

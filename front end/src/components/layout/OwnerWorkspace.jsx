@@ -33,13 +33,13 @@ import useReservationDecisions from './useReservationDecisions.js';
 import useOwnerAccount from './useOwnerAccount.js';
 import useStockEditor from './useStockEditor.js';
 
-const OwnerProfile = lazy(() => import('../../features/profile/OwnerProfile.jsx'));
-const OwnerPharmacies = lazy(() => import('../../features/pharmacies/OwnerPharmacies.jsx'));
-const OwnerDashboard = lazy(() => import('../../features/dashboard/OwnerDashboard.jsx'));
-const TodayReservationDetails = lazy(() => import('../../features/reservations/ReservationDetails.jsx'));
-const OwnerInventoryDetails = lazy(() => import('../../features/inventory/InventoryDetails.jsx'));
-const InventoryEditor = lazy(() => import('../../features/inventory/InventoryEditor.jsx'));
-const OwnerStockMovements = lazy(() => import('../../features/stock-movements/StockMovements.jsx'));
+const LazyProfile = lazy(() => import('../../features/profile/OwnerProfile.jsx'));
+const LazyPharmacies = lazy(() => import('../../features/pharmacies/OwnerPharmacies.jsx'));
+const LazyDashboard = lazy(() => import('../../features/dashboard/OwnerDashboard.jsx'));
+const LazyReservationDetails = lazy(() => import('../../features/reservations/ReservationDetails.jsx'));
+const LazyDetails = lazy(() => import('../../features/inventory/InventoryDetails.jsx'));
+const LazyEditor = lazy(() => import('../../features/inventory/InventoryEditor.jsx'));
+const LazyStockMovements = lazy(() => import('../../features/stock-movements/StockMovements.jsx'));
 const ReservationDateFilter = lazy(() => import('../fields/ReservationDateFilter.jsx'));
 
 const blankList = ownerTableDefaults;
@@ -62,10 +62,14 @@ function readStock() {
 }
 
 export default function OwnerWorkspace({
-    initialAvatar,
+    initialAvatar, initialSection, initialView, takeSites, takeOwnerDetail,
     initialReservations = sampleReservations, pharmacies = samplePharmacies, onNavigate, screen = 'today',
     medicineId = null, pharmacyId = null, reservationId = null, restoreExpanded = false, live = false,
 }) {
+    const OwnerStockMovements = initialSection === 'stock-history' ? initialView : LazyStockMovements;
+    const OwnerDashboard = initialSection === 'dashboard' ? initialView : LazyDashboard;
+    const OwnerProfile = initialSection === 'owner-profile' ? initialView : LazyProfile;
+    const OwnerPharmacies = initialSection === 'my-pharmacies' ? initialView : LazyPharmacies;
     const accountProfile = screen === 'owner-profile';
     const myPharmacies = screen === 'my-pharmacies';
     const dashboard = screen === 'dashboard';
@@ -103,7 +107,7 @@ export default function OwnerWorkspace({
     const [archiveData, setArchiveData] = useState(archiveReservations);
     const [reservations, setReservations] = useState(initialReservations);
     const [activePharmacy, setActivePharmacy] = useState('');
-    const [selected, setSelected] = useState(null);
+    const [selected, setSelected] = useState(live && inventory ? medicineId : reservationId);
     const [issuesOnly, setIssuesOnly] = useState(false);
     const [feedback, setFeedback] = useState(null);
     const [selectedDocuments, setSelectedDocuments] = useState(null);
@@ -126,7 +130,7 @@ export default function OwnerWorkspace({
             'my-pharmacies': ['صيدلياتي', 'My pharmacies'], 'owner-profile': ['ملفي', 'My profile'] };
         document.title = [t('موجود', 'Mawjood'), t(...titles[screen])].join(' · ');
     }, [language, screen]);
-    const sites = useOwnedPharmacies(live, sitesVersion);
+    const sites = useOwnedPharmacies(live, sitesVersion, takeSites);
     const pharmacyOptions = live ? sites.data || [] : (recordView || dashboard ? archivePharmacies : pharmacies);
     const regionOptions = live ? Object.fromEntries(Object.values(governorates).map(region => [
         ({ 'Al Balqa': 'Balqa', 'Ma’an': 'Maan', "Ma'an": 'Maan', 'Tafilah': 'Tafileh' })[region.en] || region.en, region,
@@ -149,9 +153,35 @@ export default function OwnerWorkspace({
     const pagination = priorityList ? { view: 'priorities', page: priorityPage || 1, size: priorityPage ? 10 : 5 }
         : windowed ? { view: 'window', page: state.page, size: state.size, params } : null;
     const listSite = inventory ? stockFilters.pharmacy : archive ? filters.pharmacy : '';
-    const records = useOwnerRecords({ pagination, payment: filters.payment, enabled: live && !dashboard && !myPharmacies && !accountProfile, screen, pharmacies: pharmacyOptions, activePharmacy: activePharmacy || listSite, medicineId, revision });
+    const records = useOwnerRecords({ pagination, payment: filters.payment, enabled: live && !dashboard && !myPharmacies && !accountProfile, screen, pharmacies: pharmacyOptions, loadingSites: sites.loading && !sitesVersion && !selected, activePharmacy: activePharmacy || listSite, medicineId, revision });
     const paged = windowed && !records.complete;
-    const selection = useOwnerDetail({ enabled: live && !movements && !dashboard && !myPharmacies && !accountProfile, inventory, selected, revision: revision + detailRevision });
+    // Load only the view code. Keep each reservation read tied to the current selection.
+    const [TodayReservationDetails, setReservationDetails] = useState(() => initialSection === 'reservations' ? initialView : LazyReservationDetails);
+    const warmReservation = live && (archive || screen === 'today') && !selected && Boolean(records.data?.length);
+    useEffect(() => {
+        if (!warmReservation || TodayReservationDetails !== LazyReservationDetails || navigator.connection?.saveData) return;
+        let active = true;
+        import('../../features/reservations/ReservationDetails.jsx').then(view => {
+            if (active) setReservationDetails(() => view.default);
+        }).catch(() => {}); // The lazy component can retry on demand.
+        return () => { active = false; };
+    }, [warmReservation, TodayReservationDetails]);
+    const warmInventory = inventory && (!selected || Boolean(records.data?.length));
+    // Warm the editor while the list loads, but prioritize a directly opened item. The selected batch and price still come from the authenticated detail read.
+    const [inventoryViews, setInventoryViews] = useState(null);
+    useEffect(() => {
+        if (!warmInventory || inventoryViews || navigator.connection?.saveData) return;
+        let active = true;
+        Promise.all([
+            import('../../features/inventory/InventoryDetails.jsx'),
+            import('../../features/inventory/InventoryEditor.jsx'),
+        ]).then(([details, editor]) => {
+            if (active) setInventoryViews({ Details: details.default, Editor: editor.default });
+        }).catch(() => {}); // Retain the on-demand imports if warming fails.
+        return () => { active = false; };
+    }, [warmInventory, inventoryViews]);
+    const { Details: OwnerInventoryDetails = initialSection === 'inventory' ? initialView : LazyDetails, Editor: InventoryEditor = LazyEditor } = inventoryViews ?? {};
+    const selection = useOwnerDetail({ enabled: live && !movements && !dashboard && !myPharmacies && !accountProfile, inventory, selected, takeOwnerDetail, revision: revision + detailRevision });
     const apiError = sites.error || records.error;
     const busy = loading || Boolean(sites.loading || records.loading);
     const inActivePharmacy = item => !activePharmacy || String(item.pharmacyId) === String(activePharmacy);
@@ -562,7 +592,7 @@ export default function OwnerWorkspace({
                     {weekly ? <div ref={agenda} className="owner-agenda">
                         {apiError ? listFeedback : <OwnerAgenda key={[activePharmacy, todayRegion].join(':')} {...{ language, live, activePharmacy, revision }}
                             priorityList={priorityList ? { page: priorityPage, change: setPriorityPage, total: records.total, pages: records.pages } : null}
-                            region={todayRegion} enabled={pharmacyOptions.length > 0}
+                            region={todayRegion} enabled={sites.loading || pharmacyOptions.length > 0}
                             items={scoped.filter(matchesTodayRegion)} scope={activePharmacy ? pharmacyName(activePharmacy) : t('كل صيدلياتي', 'All my pharmacies')}
                             pharmacyName={activePharmacy ? undefined : pharmacyName} loading={busy}
                             onOpen={openPriority} onEvent={select} />}

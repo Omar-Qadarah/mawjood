@@ -10,7 +10,7 @@ import { getPharmacyReservationStock, quoteReservation } from '../services/reser
 import { uploadPickupDocuments } from '../services/prescriptions';
 import ReservationDraftDocument from './ReservationDraftDocument';
 import ReservationDraftLine, { draftAmount, draftMedicineName, draftPackSpec, validDraftQuantity } from './ReservationDraftLine';
-import { language } from './reservationLocale';
+import { language, unavailableMedicineName } from './reservationLocale';
 import './reservation-draft.css';
 
 const ar = language === 'ar';
@@ -50,6 +50,7 @@ export default function ReservationDraftDialog({ submitReservation, pharmacyId, 
     const dialog = useRef(null);
     const key = useRef(crypto.randomUUID());
     const lastQuote = useRef(null);
+    const edited = useRef(false);
     const upload = useRef(null);
     const [stock, setStock] = useState(null);
     const [stockFailed, setStockFailed] = useState(false);
@@ -143,7 +144,7 @@ export default function ReservationDraftDialog({ submitReservation, pharmacyId, 
                     setQuote({ key: quoteKey, error: apiError(failure, t('تعذّر تحديث إجمالي الحجز.', 'Could not update the total.')) });
                 }
             }
-        }, 280);
+        }, edited.current ? 280 : 0);
         return () => { clearTimeout(timeout); controller.abort(); };
     }, [payload, quoteKey]);
 
@@ -156,11 +157,13 @@ export default function ReservationDraftDialog({ submitReservation, pharmacyId, 
 
     const pharmacy = cart[0]?.listing.pharmacy ?? stock?.[0]?.pharmacy;
     const name = pharmacy && ((ar && pharmacy.name_ar) || pharmacy.name_en || pharmacy.name_ar);
-    const available = stock?.filter(listing => !cart.some(line => line.listing.id === listing.id)) ?? [];
+    const inCart = new Set(listingIds);
+    const available = stock?.filter(listing => !inCart.has(listing.id)) ?? [];
     const savePosition = useReviewPosition(dialog, pharmacyId, Boolean(pricing && ready));
     const canSend = Boolean(pricing && ready && (!requiresDocuments || hasDocuments) && !sending);
 
     function changeCart(next, missing = unavailable) {
+        edited.current = true;
         setNotice('');
         updateCart(next, [], missing);
     }
@@ -185,8 +188,9 @@ export default function ReservationDraftDialog({ submitReservation, pharmacyId, 
                 prescriptionId = upload.current.id;
             }
             const saved = readReservationDrafts()[pharmacyId];
+            const quantities = new Map(saved?.items.map(item => [String(item.id), item.quantity]));
             if (saved && saved.items.length === cart.length && cart.every(({ listing, quantity }) =>
-                saved.items.some(item => String(item.id) === String(listing.id) && item.quantity === Number(quantity)))) {
+                quantities.get(String(listing.id)) === Number(quantity))) {
                 saveReservationDraft(pharmacyId, saved.name, saved.items, '', key.current);
             }
             const response = await submitReservation({ ...JSON.parse(payload), idempotency_key: key.current,
@@ -247,8 +251,9 @@ export default function ReservationDraftDialog({ submitReservation, pharmacyId, 
                     {!!unavailable.length && <section aria-label={t('عبوات غير متوفرة', 'Unavailable packs')}>
                         <p className="draft-error">{t('أزل العبوات غير المتوفرة قبل الإرسال.', 'Remove unavailable packs before sending.')}</p>
                         {unavailable.map(item => <div className="draft-unavailable" key={item.id}>
-                            <bdi>{item.name || item.id}</bdi>
+                            <bdi>{unavailableMedicineName(item)}</bdi>
                             <button type="button" className="draft-secondary" disabled={sending}
+                                aria-label={t('إزالة', 'Remove') + ' · ' + unavailableMedicineName(item)}
                                 onClick={() => changeCart(cart, unavailable.filter(line => line.id !== item.id))}>{t('إزالة', 'Remove')}</button>
                         </div>)}
                     </section>}

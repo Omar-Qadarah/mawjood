@@ -25,6 +25,28 @@ for (const mobile of [false, true]) for (const language of ['en', 'ar']) for (co
             page.on('pageerror', error => expect.soft(error.message).toBe(''));
         });
 
+        test('directory submit sends the typed term', async ({ page }) => {
+            await page.goto('/about?lang=' + language);
+            await configure(page);
+            for (const [kind, term] of [['medicine', ar ? 'بانادول' : 'Panadol'], ['pharmacy', ar ? 'موجود' : 'Mawjood']]) {
+                await page.goto('/' + kind + '-directory?lang=' + language);
+                await expect(page.locator('html')).toHaveAttribute('data-customer-theme', theme);
+                const form = page.locator('.directory-hero-search');
+                const input = form.locator('input[type=search]');
+                await input.fill(term);
+                const result = page.waitForResponse(response => {
+                    const url = new URL(response.url());
+                    return kind === 'medicine'
+                        ? url.pathname.endsWith('/medicines/catalog') && url.searchParams.get('search') === term
+                        : url.pathname.endsWith('/pharmacy-directory/search') && response.request().postDataJSON()?.search === term;
+                });
+                await click(form.locator('button[type=submit]'));
+                expect((await result).ok()).toBe(true);
+                await expect(input).not.toBeFocused();
+                await expect(page.locator('.directory-grid')).toBeVisible();
+            }
+        });
+
         test('directory suggestions apply the selected name', async ({ page }) => {
             await page.goto('/about?lang=' + language);
             await configure(page);

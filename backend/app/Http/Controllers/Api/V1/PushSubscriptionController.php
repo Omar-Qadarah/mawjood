@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Actions\Notifications\DeviceSubscriptions;
 use App\Models\PushSubscription;
 use App\Support\PushKeys;
 use Illuminate\Http\Request;
@@ -10,7 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class PushSubscriptionController
 {
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request, DeviceSubscriptions $devices): Response
     {
         $user = $request->user();
         abort_unless($user->is_active && $request->hasSession(), 403);
@@ -21,21 +22,17 @@ class PushSubscriptionController
                 }
             }],
         ]);
-        $hash = hash('sha256', $data['endpoint']);
         $session = hash('sha256', $request->session()->getId());
-        $owned = PushSubscription::where('user_id', $user->id)->where('endpoint_hash', $hash);
+        $endpoint = $data['endpoint'];
         if ($request->isMethod('delete')) {
-            $owned->where('session_hash', $session)->delete();
+            $devices->remove($user, $endpoint, $session);
+
             return response()->noContent();
         }
         if ($request->isMethod('post')) {
-            $device = $owned->where('session_hash', $session)->first(['id', 'language']);
-            $language = $request->input('language');
-            if ($device && in_array($language, ['ar', 'en'], true) && $device->language !== $language) {
-                $owned->update(['language' => $language]);
-            }
+            $active = $devices->check($user, $endpoint, $session, $request->input('language'));
 
-            return response()->json(['active' => $device !== null]);
+            return response()->json(['active' => $active]);
         }
 
         abort_unless(PushKeys::read(), 503);
@@ -45,12 +42,7 @@ class PushSubscriptionController
             'keys.auth' => ['required', 'string', 'regex:/\A[A-Za-z0-9_-]{22}\z/'],
             'keys.p256dh' => ['required', 'string', 'regex:/\AB[A-Za-z0-9_-]{86}\z/'],
         ]);
-        PushSubscription::updateOrCreate(['endpoint_hash' => $hash], [
-            'user_id' => $user->id,
-            'session_hash' => $session,
-            'language' => $input['language'],
-            'subscription' => ['endpoint' => $data['endpoint'], 'keys' => $input['keys']],
-        ]);
+        $devices->subscribe($user, $endpoint, $session, $input);
         $request->session()->put('device_push', true);
 
         return response()->noContent();

@@ -12,7 +12,7 @@ export function subscribe(listener) {
     listeners.add(listener);
     return () => listeners.delete(listener);
 }
-export const installed = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+const installed = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches;
 export const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 export const canInstall = () => available && !installed() && Boolean(prompt || ios);
 export const canPush = () => worker?.active && window.mawjood.settings.pushKey && 'PushManager' in window && 'Notification' in window;

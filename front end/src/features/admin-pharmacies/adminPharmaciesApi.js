@@ -1,8 +1,8 @@
 import { request } from '../../services/laravel.js';
 import { useAdminResource } from '../../api/useAdminResource.js';
 
-export function useAdminPharmacies(path, query, revision) {
-    return useAdminResource(path === null ? null : '/admin/pharmacies' + path, query, revision);
+export function useAdminPharmacies(path, query, revision, pending) {
+    return useAdminResource(path === null ? null : '/admin/pharmacies' + path, query, revision, pending);
 }
 
 export function approveLegacyPharmacy(id) {

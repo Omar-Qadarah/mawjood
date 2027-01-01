@@ -4,28 +4,37 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { request } from '../services/laravel.js';
 
 const firstPages = new Map([
-    ['medicines', ['/admin/medicines', { view: 'table', page: 1 }]],
-    ['audit', ['/admin/activity-log', { page: 1 }]],
+    ['medicines', ['medicines', undefined, 'table']],
+    ['audit', ['activity-log', 'activity']],
+    ['insurance', ['insurance-companies', 'insurance']],
+    ['customers', ['customers']],
+    ['pharmacies', ['pharmacies']],
+    ['reservations', ['reservations']],
+    ['today', ['reservations', undefined, 'week']],
 ]);
 
-// Start only on navigation. The matching table takes ownership of this one request.
-export function useAdminTableNavigation() {
-    const pending = useRef(null);
-    useEffect(() => () => pending.current?.controller.abort(), []);
+// Only an exact query match may consume this navigation's authenticated request.
+export function startAdminTable(section) {
+    const page = firstPages.get(section);
+    if (!page) return null;
+    const [resource, list = resource, view] = page;
+    const path = '/admin/' + resource;
+    const query = { view, page: 1, per_page: pageSizePreference('admin.' + list).read() };
+    const controller = new AbortController();
+    const key = JSON.stringify([path, query, 0]);
+    const response = request(path, { query, signal: controller.signal });
+    response.catch(() => {}); // Navigation may be abandoned before mount.
+    return { key, controller, response };
+}
+
+export function useAdminTableNavigation(firstTable) {
+    const local = useRef(null);
+    const pending = firstTable ?? local;
+    useEffect(() => () => pending.current?.controller.abort(), [pending]);
 
     function start(section) {
         pending.current?.controller.abort();
-        pending.current = null;
-        const page = firstPages.get(section);
-        if (!page) return;
-        const [path, defaults] = page;
-        const list = section === 'audit' ? 'admin.activity' : 'admin.medicines';
-        const query = { ...defaults, per_page: pageSizePreference(list).read() };
-        const controller = new AbortController();
-        const key = JSON.stringify([path, query, 0]);
-        const response = request(path, { query, signal: controller.signal });
-        response.catch(() => {}); // Navigation may be abandoned before mount.
-        pending.current = { key, controller, response };
+        pending.current = startAdminTable(section);
     }
     return { pending, start };
 }

@@ -1,10 +1,13 @@
+import { tableSort } from '../../components/table/tableValues.js';
+import useAdminRowDetails from '../../hooks/useAdminRowDetails';
+import useAdminListFilters, { positiveInt } from '../../hooks/useAdminListFilters';
 import { pageSizePreference } from '../../components/pageSizePreference.js';
 import TableState from '../../components/table/TableState';
 import AdminSearchField from '../../components/fields/AdminSearchField';
 import ManagementFilters from '../../components/fields/ManagementFilters';
 import Toast from '../../components/Toast.jsx';
 import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import OwnerTable from '../../components/table/OwnerTable.jsx';
 import { useAdminResource } from '../../api/useAdminResource.js';
@@ -16,12 +19,6 @@ import './adminMedicines.css';
 const MedicineEditor = lazy(() => import('./AdminMedicineEditor.jsx'));
 const sorts = ['name', 'strength', 'package', 'status'];
 const endpoint = '/admin/medicines';
-const narrowScreen = () => window.matchMedia('(max-width: 1024px)').matches;
-
-function positiveInt(raw, fallback) {
-    const value = Number(raw);
-    return Number.isSafeInteger(value) && value > 0 ? value : fallback;
-}
 
 const preference = pageSizePreference('admin.medicines');
 
@@ -32,21 +29,15 @@ export default function AdminMedicines({ pending, language, header, filters, upd
     const form = Object.hasOwn(formGroups, filters.form_group) ? filters.form_group : '';
     const page = positiveInt(filters.page, 1);
     const size = preference.read(filters.per_page);
-    const sort = sorts.includes(filters.sort) ? filters.sort : '';
-    const direction = sort ? filters.direction === 'desc' ? 'desc' : 'asc' : '';
+    const { sort, direction, order } = tableSort(filters, sorts);
     const id = positiveInt(filters.id, 0);
-    const [search, setSearch] = useState(savedSearch);
     const [expandedId, setExpandedId] = useState(0);
     const [listRevision, setListRevision] = useState(0);
     const [detailRevision, setDetailRevision] = useState(0);
-    const [previousPageCount, setPreviousPageCount] = useState(1);
     const [editor, setEditor] = useState(null);
     const editorTrigger = useRef(null);
     const [announcement, setAnnouncement] = useState(null);
     const rowsRef = useRef(null);
-    const rowButtons = useRef(new Map());
-    const mobileScroll = useRef(0);
-    const searchTimer = useRef(null);
     const snapshot = useRef(null);
     snapshot.current = { search: savedSearch, catalog_visibility: catalog, form_group: form, sort, direction,
         id: id || '', page: page === 1 ? '' : page, per_page: size === 10 ? '' : size };
@@ -59,52 +50,16 @@ export default function AdminMedicines({ pending, language, header, filters, upd
     const list = useAdminResource(endpoint, query, listRevision, pending);
     const detail = useAdminResource(id ? endpoint + '/' + id : null, undefined, detailRevision);
     const items = list.data?.data ?? [];
-    const pageCount = list.data?.meta?.last_page;
+    const pages = list.data?.meta?.last_page;
     const expanded = Boolean(id && expandedId === id);
 
-    useEffect(() => {
-        clearTimeout(searchTimer.current);
-        setSearch(savedSearch);
-        return () => clearTimeout(searchTimer.current);
-    }, [savedSearch]);
+    const { search, clearFilters, resetSearch, typeSearch, change, changeTable, pageCount } = useAdminListFilters({
+        preference, savedSearch, snapshot, page, pages, updateFilters, setExpandedId,
+    });
 
-    useEffect(() => {
-        if (!pageCount) return;
-        setPreviousPageCount(pageCount);
-        if (page > pageCount) updateFilters({ ...snapshot.current, page: pageCount === 1 ? '' : pageCount }, true);
-    }, [pageCount, page, updateFilters]);
-
-    function change(patch) {
-        clearTimeout(searchTimer.current);
-        setExpandedId(0);
-        updateFilters({ ...snapshot.current, search: search.trim(), page: '', id: '', ...patch }, true);
-    }
-
-    function typeSearch(value) {
-        clearTimeout(searchTimer.current);
-        setSearch(value);
-        if (value.trim() !== savedSearch) {
-            searchTimer.current = setTimeout(() => change({ search: value.trim() }), 220);
-        }
-    }
-
-    const openRow = useCallback(rowId => {
-        clearTimeout(searchTimer.current);
-        setSearch(savedSearch);
-        if (narrowScreen()) mobileScroll.current = window.scrollY;
-        setExpandedId(0);
-        updateFilters({ ...snapshot.current, id: rowId });
-        if (narrowScreen()) window.scrollTo(0, 0);
-    }, [savedSearch, updateFilters]);
-
-    function closeDetail() {
-        setExpandedId(0);
-        updateFilters({ ...snapshot.current, id: '' }, true);
-        requestAnimationFrame(() => {
-            if (narrowScreen()) window.scrollTo(0, mobileScroll.current);
-            rowButtons.current.get(id)?.focus({ preventScroll: true });
-        });
-    }
+    const { openRow, closeDetail, rowRef } = useAdminRowDetails({
+        id, snapshot, updateFilters, resetSearch, setExpandedId,
+    });
 
     function openEditor(event, item) {
         editorTrigger.current = event.currentTarget;
@@ -136,16 +91,13 @@ export default function AdminMedicines({ pending, language, header, filters, upd
         const status = visibility(row);
         const names = row.ingredients?.map(ingredient => medicineName(ingredient, language)).join(' + ');
         return <button type="button" className="admin-review-row admin-medicine-row" key={row.id} aria-pressed={id === row.id}
-            onClick={() => openRow(row.id)} ref={element => {
-                if (element) rowButtons.current.set(row.id, element);
-                else rowButtons.current.delete(row.id);
-            }}>
+            onClick={() => openRow(row.id)} ref={rowRef(row.id)}>
             <span><strong><bdi>{medicineName(row, language)}</bdi></strong>{names && <small><bdi>{names}</bdi></small>}</span>
             <span><bdi>{medicineStrength(row, language)}</bdi></span>
             <span><bdi>{packageLabel(row, language)}</bdi></span>
             <span><span className="admin-review-badge" data-status={status}>{localized(catalogVisibilities[status], language)}</span></span>
         </button>;
-    }, [id, language, openRow]);
+    }, [id, language, openRow, rowRef]);
 
     const columns = [
         ['name', t('الدواء', 'Medicine')], ['strength', t('التركيز', 'Strength')],
@@ -179,21 +131,17 @@ export default function AdminMedicines({ pending, language, header, filters, upd
                     </ManagementFilters>
                 </div>
             </header>
-            <OwnerTable language={language} columns={columns} state={{ page, size, sort, order: direction === 'desc' ? -1 : direction ? 1 : 0, query: savedSearch }}
-                items={items} pagination={{ pages: pageCount ?? Math.max(page, previousPageCount) }} rowsRef={rowsRef}
+            <OwnerTable language={language} columns={columns} state={{ page, size, sort, order, query: savedSearch }}
+                items={items} pagination={{ pages: pageCount }} rowsRef={rowsRef}
                 busy={list.loading} resultsLabel={t('نتائج الأدوية', 'Medicine results')}
-                onChange={values => change({
-                    page: values.page > 1 ? values.page : '',
-                    ...(values.size ? { per_page: preference.save(values.size) } : {}),
-                    ...(values.sort ? { sort: values.order ? values.sort : '', direction: values.order > 0 ? 'asc' : values.order < 0 ? 'desc' : '' } : {}),
-                })}
+                onChange={changeTable}
                 renderRow={renderRow}
                 empty={<TableState loading={list.loading} loadingLabel={t('جارٍ تحميل الأدوية…', 'Loading medicines…')}
                     error={list.error} errorLabel={t('تعذّر تحميل الأدوية.', 'Could not load medicines.')}
                     onRetry={() => setListRevision(value => value + 1)} retryLabel={t('إعادة المحاولة', 'Try again')}
                     emptyLabel={t('لا توجد أدوية مطابقة.', 'No medicines match.')}>
                     {(savedSearch || catalog || form) &&
-                    <button type="button" className="admin-outline" onClick={() => { setSearch(''); change({ search: '', catalog_visibility: '', form_group: '' }); }}>
+                    <button type="button" className="admin-outline" onClick={() => clearFilters({ catalog_visibility: '', form_group: '' })}>
                         {t('مسح البحث وعوامل التصفية', 'Clear search and filters')}
                     </button>}
                 </TableState>} />

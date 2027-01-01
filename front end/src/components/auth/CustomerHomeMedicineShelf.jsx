@@ -1,33 +1,12 @@
 import Skeleton from '../Skeleton.jsx';
 import { useEffect, useRef, useState } from 'react';
-import PublicImage from '../../customer/PublicImage.jsx';
+import { MedicinePackageImage } from '../../customer/CatalogCard';
 import { directoryImage } from '../../customer/directoryImage';
 import { homeMedicineHref, homeMedicineName, homeMedicineSpec } from './customerHomeMedicine';
-
-// Only expand a wide photo when both outer quarters are blank.
-function fitWidePhoto({ currentTarget: image }) {
-    if (image.naturalWidth < 1.5 * image.naturalHeight || (!image.crossOrigin && new URL(image.src).origin !== location.origin)) return;
-    const sample = document.createElement('canvas');
-    sample.width = 64;
-    sample.height = 32;
-    const context = sample.getContext('2d');
-    if (!context) return;
-    context.drawImage(image, 0, 0, 64, 32);
-    try {
-        for (const x of [0, 48]) {
-            const pixels = context.getImageData(x, 0, 16, 32).data;
-            if (pixels.some(channel => channel < 245)) return;
-        }
-        image.classList.add('reference-shelf-padded-photo');
-    } catch {
-        // Keep the entire photo visible if the browser blocks canvas reads.
-    }
-}
 
 export default function CustomerHomeMedicineShelf({ language, medicines, loading }) {
     const ar = language === 'ar';
     const t = (a, b) => ar ? a : b;
-    const [failedPhotos, setFailedPhotos] = useState([]);
     const shelf = useRef(null);
     const [edges, setEdges] = useState({ start: true, end: true });
 
@@ -85,12 +64,10 @@ export default function CustomerHomeMedicineShelf({ language, medicines, loading
             const spec = homeMedicineSpec(medicine, language);
             const ingredient = t(medicine.generic_name_ar || medicine.generic_name_en,
                 medicine.generic_name_en || medicine.generic_name_ar);
-            return <a key={medicine.id} className="reference-shelf-card" href={homeMedicineHref(medicine, language)}>
-                <span className="reference-shelf-media">
-                    {medicine.photo_url && !failedPhotos.includes(medicine.id)
-                        ? <PublicImage maxWidth={480} src={directoryImage(medicine.photo_url)} alt="" onLoad={fitWidePhoto} loading="lazy" decoding="async" fetchPriority="low"
-                            onError={() => setFailedPhotos(failed => [...failed, medicine.id])} />
-                        : <span className="reference-shelf-no-photo">{t('لا تتوفر صورة للعبوة', 'No package photo available')}</span>}
+            return <a key={medicine.id} className="reference-shelf-card mw-capture" href={homeMedicineHref(medicine, language)}>
+                <span className="reference-shelf-media capture-media">
+                    <MedicinePackageImage photo={directoryImage(medicine.photo_url)} maxWidth={480} decoding="async"
+                        fetchPriority="low" alt={medicine.photo_url ? '' : t('لا تتوفر صورة للعبوة', 'No package photo available')} />
                 </span>
                 <span className="reference-shelf-body"><strong>{name}</strong>{ingredient && <small>{ingredient}</small>}
                     <span className="reference-shelf-meta">{spec && <span><bdi>{spec}</bdi></span>}

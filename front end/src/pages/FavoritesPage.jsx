@@ -1,3 +1,4 @@
+import CatalogFrame from '../customer/CatalogFrame';
 import { RecentViews } from '../customer/ProfileActions';
 import useCardMotion from '../customer/useCardMotion';
 import Skeleton from '../components/Skeleton';
@@ -10,25 +11,31 @@ import CustomerLayout from '../layouts/CustomerLayout';
 import { Favorite, useFavorites, refresh } from '../customer/Favorites';
 import '../customer/booking-theme.css';
 
-function SavedCard({ item, language }) {
+function SavedCard({ item, language, guest }) {
     const drug = item.type === 'medicine';
+    // Guest favorites keep only local metadata. Resolve images from the public catalog by ID.
+    const photo = guest
+        ? drug ? '/api/v1/medicines/catalog/' + item.id + '/package-photo' : '/pharmacies/' + item.id + '/photos/cover'
+        : item.photo;
     const name = item.names?.[language] || item.name;
     const detail = item.city ? cityLabel(item.city, language) : item.detail;
     const href = drug
         ? '/search?' + new URLSearchParams({ lang: language, medicine_id: item.id, search: name, in_stock: 1, radius: 'all' })
         : '/pharmacies/' + item.id + '?lang=' + language;
 
-    return <article className="mw-favorite-card" data-offer-id={item.id}>
+    return <CatalogFrame className="mw-favorite-card" data-offer-id={item.id}>
         <a href={href}>
-            <div className="mw-favorite-photo" data-kind={item.type}>
-                {drug ? <MedicinePackageImage photo={directoryImage(item.photo)} maxWidth={480} decoding="async" />
-                    : <PharmacyPhoto photo={item.photo} />}
+            <div className="mw-favorite-photo capture-media" data-kind={item.type}>
+                {drug ? <MedicinePackageImage photo={directoryImage(photo)} maxWidth={480} decoding="async" />
+                    : <PharmacyPhoto cover={photo} photo={guest ? '/pharmacies/' + item.id + '/photos/profile' : null} />}
             </div>
             <strong><bdi>{name}</bdi></strong>
             {detail && <small><bdi>{detail}</bdi></small>}
+            <span className="capture-action">{drug ? (language === 'ar' ? 'عرض الصيدليات' : 'Show pharmacies')
+                : (language === 'ar' ? 'عرض الصيدلية' : 'View pharmacy')}</span>
         </a>
         <Favorite {...item} name={name} language={language} />
-    </article>;
+    </CatalogFrame>;
 }
 
 export default function FavoritesPage(page) {
@@ -82,7 +89,7 @@ export default function FavoritesPage(page) {
                     <a href={'/' + selected + '-directory?lang=' + language}>{ar ? 'تصفّح الدليل' : 'Browse directory'}</a>
                 </div>
                 <div ref={grid} className="mw-favorites-grid">
-                    {groups[selected].map(item => <SavedCard key={item.type + item.id} item={item} language={language} />)}
+                    {groups[selected].map(item => <SavedCard key={item.type + item.id} item={item} language={language} guest={!page.accountId} />)}
                 </div>
                 {!groups[selected].length && <section className="mw-context-panel" role="status">
                     <strong>{selected === 'medicine' ? (ar ? 'لا توجد أدوية محفوظة' : 'No saved medicines')

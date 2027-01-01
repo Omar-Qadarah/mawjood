@@ -90,7 +90,7 @@ export default function CustomerReservationDetails({ id, checkoutOutcome }) {
             setReservation(data);
             setClock(Date.now());
             setFailure('');
-        });
+        }, active && !expired);
 
     useEffect(() => {
         if (!active || expired) return;

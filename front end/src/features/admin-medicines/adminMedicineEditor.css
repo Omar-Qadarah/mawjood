@@ -31,7 +31,7 @@
     overscroll-behavior: contain;
     scrollbar-width: thin;
 }
-.admin-medicine-editor fieldset {
+.admin-medicine-editor :is(fieldset, details) {
     min-inline-size: 0;
     margin: 0;
     padding: 10px;
@@ -39,9 +39,23 @@
     border-radius: 9px;
 }
 .admin-medicine-editor legend { padding-inline: 4px; font-weight: 600; }
-.admin-medicine-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.admin-medicine-editor details { padding-block: 0; overflow-wrap: anywhere; }
+.admin-medicine-editor summary {
+    display: flex; align-items: center; gap: 8px; min-block-size: 46px;
+    padding-block: 6px; font-weight: 600; cursor: pointer;
+}
+.admin-medicine-editor summary small { color: var(--muted); font-weight: 400; margin-inline-start: auto; }
+.admin-medicine-editor summary::after {
+    content: ''; flex: none; width: 7px; height: 7px; margin-inline: 4px;
+    border-right: 2px solid; border-bottom: 2px solid; transform: rotate(45deg) translate(-1px,-1px);
+}
+.admin-medicine-editor details[open] summary::after { transform: rotate(225deg); }
+.admin-medicine-editor details .admin-medicine-field-grid { padding-block: 4px 12px; }
+.admin-medicine-field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; overflow-wrap: anywhere; }
+.admin-medicine-field-grid textarea { field-sizing: content; resize: vertical; overflow-wrap: anywhere; }
+.admin-medicine-field-grid > label:has(input[name="barcode"]) { grid-column: 1 / -1; }
 .admin-medicine-field-grid > :is(label, div) { display: grid; align-content: start; gap: 4px; min-inline-size: 0; }
-.admin-medicine-field-grid :is(input, select) {
+.admin-medicine-field-grid :is(input, select, textarea) {
     inline-size: 100%;
     min-inline-size: 0;
     min-block-size: 37px;
@@ -52,8 +66,7 @@
     color: inherit;
     font: inherit;
 }
-.admin-medicine-field-grid :is(input, select):focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
-.admin-medicine-field-grid :is(input, select)[aria-invalid="true"] { border-color: var(--danger-border); }
+.admin-medicine-field-grid :is(input, select, textarea)[aria-invalid="true"] { border-color: var(--danger-border); }
 .admin-medicine-component { padding-block: 6px 10px; border-block-end: 1px solid var(--line); }
 .admin-medicine-component :is(button,p), .admin-medicine-editor fieldset > .admin-outline { margin-block-start: 8px; }
 .admin-medicine-photo-actions, .admin-medicine-date-control { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
@@ -65,11 +78,12 @@
 .admin-medicine-editor-error { color: var(--danger-text); overflow-wrap: anywhere; }
 @media (max-width: 480px) {
     .admin-medicine-field-grid { grid-template-columns: minmax(0, 1fr); }
+    .admin-medicine-field-grid:has(input[name="barcode"]) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
     .admin-medicine-editor[open] { max-block-size: calc(100dvh - 16px); }
     .admin-medicine-editor form, .admin-medicine-editor > header { padding-inline: 12px; }
 }
 @media (pointer: coarse) {
-    .admin-medicine-field-grid :is(input, select) { min-block-size: 44px; font-size: 16px; }
+    .admin-medicine-field-grid :is(input, select, textarea) { min-block-size: 44px; font-size: 16px; }
 }
 
 

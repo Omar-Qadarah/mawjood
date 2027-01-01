@@ -1,6 +1,6 @@
 import FormDialog from '../../components/FormDialog.jsx';
 import Toast from '../../components/Toast.jsx';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import ReservationDateFilter from '../../components/fields/ReservationDateFilter.jsx';
 import { request } from '../../services/laravel.js';
@@ -30,11 +30,15 @@ export default function AdminMedicineEditor({ language, item, onClose, onSaved }
     const title = item ? t('تعديل الدواء', 'Edit medicine') : t('إضافة دواء', 'Add medicine');
     const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Amman' }).format(new Date());
 
-    useEffect(() => {
-        const node = dialog.current;
-        node.showModal();
-        return () => node.close();
-    }, []);
+    useLayoutEffect(() => {
+        const first = Object.keys(errors)[0];
+        if (!first) return;
+        const section = form.current.querySelector('details:has(.admin-medicine-editor-error)');
+        if (section) section.open = true;
+        const field = form.current.elements.namedItem(first)
+            ?? section?.querySelector('.admin-medicine-date-field:has(small) button');
+        field?.focus?.();
+    }, [errors]);
 
     function update(key, value) {
         setFields(previous => ({ ...previous, [key]: value }));
@@ -67,8 +71,6 @@ export default function AdminMedicineEditor({ language, item, onClose, onSaved }
                 : failure.status === 422
                 ? t('راجع الحقول المحدّدة ثم أعد الحفظ.', failure.message)
                 : t('تعذّر حفظ الدواء. حاول مرة أخرى.', 'Could not save the medicine. Try again.'));
-            const firstField = Object.keys(validation)[0];
-            requestAnimationFrame(() => form.current?.elements.namedItem(firstField)?.focus?.());
         } finally {
             requestInFlight.current = false;
             setSaving(false);
@@ -96,7 +98,8 @@ export default function AdminMedicineEditor({ language, item, onClose, onSaved }
             </div>;
         }
         return <label key={key}><span>{label}</span>
-            {format === 'form' ? <select {...nod}>
+            {key === 'jfda_registration_no' ? <textarea {...nod} rows={1} dir="auto" maxLength={format} />
+                : format === 'form' ? <select {...nod}>
                 <option value="">{t('اختر الشكل الدوائي', 'Choose dosage form')}</option>
                 {value && !dosageForms.includes(value) && <option value={value}>{medicineForm(value, language)}</option>}
                 {dosageForms.map(option => <option value={option} key={option}>{option === 'other' ? t('شكل آخر', 'Other form') : medicineForm(option, language)}</option>)}
@@ -123,10 +126,17 @@ export default function AdminMedicineEditor({ language, item, onClose, onSaved }
         saving={saving} inFlight={requestInFlight} onClose={onClose} t={t}>
         <form ref={form} onSubmit={save}>
             <div className="admin-medicine-editor-scroll" inert={saving}>
-                {sections.map(([labels, fields]) => <fieldset key={labels[1]}>
-                    <legend>{localized(labels, language)}</legend>
-                    <div className="admin-medicine-field-grid">{fields.map(renderField)}</div>
-                </fieldset>)}
+                {sections.map(([labels, fields, collapsible]) => {
+                    const heading = localized(labels, language);
+                    const grid = <div className="admin-medicine-field-grid">{fields.map(renderField)}</div>;
+                    return collapsible ? <details key={labels[1]}>
+                        <summary><span>{heading}</span><small>{t('اختياري', 'Optional')}</small></summary>
+                        {grid}
+                    </details> : <fieldset key={labels[1]}>
+                        <legend>{heading}</legend>
+                        {grid}
+                    </fieldset>;
+                })}
                 <fieldset><legend>{t('المواد الفعالة والتركيزات', 'Active ingredients and strengths')}</legend>
                     {ingredients.map((row, index) => <MedicineIngredientFields key={row.key} row={row} index={index}
                         language={language} errors={errors}

@@ -38,6 +38,7 @@ for (const mobile of [false, true]) {
         const search = form.getByRole('searchbox');
         const smart = form.getByRole('button', { name: 'Smart search' });
         await search.clear();
+        await form.getByRole('button', { name: 'Search options' }).click();
         await smart.click();
         await expect(form.getByText('Enter a medicine name first.')).toBeVisible();
         await search.fill('بانادول');
@@ -47,6 +48,7 @@ for (const mobile of [false, true]) {
         }
         const request = page.waitForRequest('**/medicines/smart-search');
         const response = page.waitForResponse('**/medicines/smart-search', { timeout: 95000 });
+        await form.getByRole('button', { name: 'Search options' }).click();
         await smart.click();
         expect((await request).postDataJSON().search).toBe('بانادول');
         const result = await response;

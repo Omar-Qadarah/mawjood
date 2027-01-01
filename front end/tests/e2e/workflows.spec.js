@@ -204,32 +204,43 @@ test('medicine search stays on the homepage when blank and shows stocked and emp
     await expect(map.locator('.medicine-map-pin')).toHaveCount(0);
 });
 
-test('prescription consent resets when the selected photo or provider changes', async ({ page }) => {
-    await page.goto('/read-prescription?lang=en');
-    await signIn(page, 'customer');
-    await expect(page).toHaveURL(/\/read-prescription\?lang=en$/);
-
-    const upload = page.getByLabel('Prescription photo');
-    const scan = page.getByRole('button', { name: 'Scan', exact: true });
-    const geminiConsent = page.getByRole('checkbox', { name: /I consent to sending this photo/ });
-    await expect(page.locator('.rx-progress li')).toHaveCount(3);
-    await expect(geminiConsent).toHaveCount(0);
-    await upload.setInputFiles({ name: 'first.png', mimeType: 'image/png', buffer: photo });
-    await expect(geminiConsent).not.toBeChecked();
-    await expect(scan).toBeDisabled();
-    await geminiConsent.check();
-    await expect(scan).toBeEnabled();
-
-    await page.getByLabel('Prescription reader').selectOption('ollama');
-    const localConsent = page.getByRole('checkbox', { name: /I consent to Mawjood processing this photo locally/ });
-    await expect(localConsent).not.toBeChecked();
-    await expect(scan).toBeDisabled();
-    await localConsent.check();
-    await expect(scan).toBeEnabled();
-    await upload.setInputFiles({ name: 'replacement.png', mimeType: 'image/png', buffer: photo });
-    await expect(localConsent).not.toBeChecked();
-    await expect(scan).toBeDisabled();
-});
+for (const mobile of [true, false]) for (const language of ['ar', 'en']) for (const theme of ['light', 'dark']) {
+    test.describe(`prescription ${mobile ? 'phone' : 'desktop'} ${language} ${theme}`, () => {
+        test.use({
+            isMobile: mobile, hasTouch: mobile, serviceWorkers: 'block',
+            viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
+        });
+        test('prescription consent resets when the selected photo or provider changes', async ({ page }) => {
+            const ar = language === 'ar';
+            await page.addInitScript(prefs => localStorage.setItem('mawjood.portal.preferences.v1', JSON.stringify(prefs)), { language: 'en', theme });
+            await page.goto('/read-prescription?lang=en');
+            await signIn(page, 'customer');
+            await expect(page).toHaveURL(/\/read-prescription\?lang=en$/);
+            if (ar) await page.goto('/read-prescription?lang=ar');
+            await expect(page.locator('html')).toHaveAttribute('lang', language);
+            await expect(page.locator('html')).toHaveAttribute('data-customer-theme', theme);
+            const upload = page.getByLabel(ar ? 'صورة الوصفة' : 'Prescription photo');
+            const scan = page.getByRole('button', { name: ar ? 'مسح' : 'Scan', exact: true });
+            const geminiConsent = page.getByRole('checkbox', { name: ar ? /أوافق على إرسال هذه الصورة/ : /I consent to sending this photo/ });
+            await expect(page.locator('.rx-progress li')).toHaveCount(3);
+            await expect(geminiConsent).toHaveCount(0);
+            await upload.setInputFiles({ name: 'first.png', mimeType: 'image/png', buffer: photo });
+            await expect(geminiConsent).not.toBeChecked();
+            await expect(scan).toBeDisabled();
+            await geminiConsent.check();
+            await expect(scan).toBeEnabled();
+            await page.getByLabel(ar ? 'قارئ الوصفة' : 'Prescription reader').selectOption('ollama');
+            const localConsent = page.getByRole('checkbox', { name: ar ? /أوافق على معالجة الصورة محليًا/ : /I consent to Mawjood processing this photo locally/ });
+            await expect(localConsent).not.toBeChecked();
+            await expect(scan).toBeDisabled();
+            await localConsent.check();
+            await expect(scan).toBeEnabled();
+            await upload.setInputFiles({ name: 'replacement.png', mimeType: 'image/png', buffer: photo });
+            await expect(localConsent).not.toBeChecked();
+            await expect(scan).toBeDisabled();
+        });
+    });
+}
 
 test('partial prescription opens the selected pharmacy checkout on each click', async ({ page }) => {
     await page.route('**/prescriptions/read', route => route.fulfill({json:{data:[{name:'Enzoflam'}, {name:'PanD'}]}}));

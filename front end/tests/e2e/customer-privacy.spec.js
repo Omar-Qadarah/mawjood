@@ -1,3 +1,4 @@
+import { browserSessions, deviceVariants } from './browserSessions.js';
 import { demoListing } from './demoListing.js';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from 'playwright/test';
@@ -25,60 +26,20 @@ async function api(page, path, method = 'GET', body, status = 200) {
     return response.body;
 }
 
-const variants =
-    process.env.MAWJOOD_PRIVACY_MATRIX === '1'
-        ? [true, false].flatMap((mobile) =>
-              ['ar', 'en'].flatMap((language) => ['light', 'dark'].map((theme) => ({ mobile, language, theme }))),
-          )
-        : [
-              { mobile: true, language: 'ar', theme: 'dark' },
-              { mobile: false, language: 'en', theme: 'light' },
-          ];
-for (const { mobile, language, theme } of variants) {
+const variants = deviceVariants(process.env.MAWJOOD_PRIVACY_MATRIX);
+for (const { mobile, lang: language, theme } of variants) {
     test(
         (mobile ? 'phone' : 'desktop') + ' ' + language + ' ' + theme + ' customer privacy and account lifecycle',
         async ({ browser, baseURL }) => {
             test.setTimeout(150000);
-            const contexts = [];
-            const click = (el) => (mobile ? el.tap() : el.click());
+            const { session, visit, click, close } = browserSessions(browser, baseURL, { mobile, lang: language, theme });
+            let idle;
             const settings = '/my-profile?section=settings&lang=' + language;
             const directory = '/admin?section=customers&lang=' + language;
             async function login(email, admin = false) {
-                const context = await browser.newContext({
-                    baseURL,
-                    serviceWorkers: 'block',
-                    isMobile: mobile,
-                    hasTouch: mobile,
-                    viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
-                });
-                contexts.push(context);
-                await context.route('**/*', (r) =>
-                    r
-                        .request()
-                        .url()
-                        .startsWith(baseURL + '/')
-                        ? r.continue()
-                        : r.abort(),
-                );
-                const page = await context.newPage();
-                page.setDefaultTimeout(12000);
-                const target = admin ? '/admin' : '/my-profile';
-                await page.goto(target + '?lang=en');
-                await page.getByLabel('Email address', { exact: true }).fill(email);
-                await page.getByLabel('Password', { exact: true }).fill(password);
-                await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-                await page.waitForURL((u) => u.pathname === target);
-                await page.locator('.admin-root,.customer-profile-card').first().waitFor();
-                await page.evaluate((v) => localStorage.setItem('mawjood.portal.preferences.v1', JSON.stringify(v)), {
-                    language,
-                    theme,
-                });
-                await page.goto(admin ? directory : settings);
-                await expect(page.locator('html')).toHaveAttribute('lang', language);
-                await expect(page.locator(admin ? '.admin-root' : 'html').first()).toHaveAttribute(
-                    admin ? 'data-theme' : 'data-customer-theme',
-                    theme,
-                );
+                const role = admin ? 'admin' : 'customer';
+                const page = await session(role, admin ? '/admin' : '/my-profile', email, password);
+                await visit(page, admin ? directory : settings, !admin);
                 return page;
             }
             const submit = async (page, button, path, method, status) => {
@@ -119,8 +80,7 @@ for (const { mobile, language, theme } of variants) {
                 const user = await login(email);
                 await api(user, path, 'GET', undefined, 403);
                 await api(user, path + '/anonymize', 'POST', {}, 403);
-                const idle = await browser.newContext({ baseURL, storageState: await user.context().storageState() });
-                contexts.push(idle);
+                idle = await browser.newContext({ baseURL, storageState: await user.context().storageState() });
                 const authStatus = async () =>
                     (
                         await idle.request.get('/api/v1/auth/me', {
@@ -214,7 +174,7 @@ for (const { mobile, language, theme } of variants) {
                 for (let i = 0; i < 2; i++)
                     expect((await api(admin, anon + '/anonymize', 'POST', {})).data.email).toBeNull();
             } finally {
-                await Promise.all(contexts.map((c) => c.close()));
+                await Promise.all([close(), idle?.close()]);
             }
         },
     );

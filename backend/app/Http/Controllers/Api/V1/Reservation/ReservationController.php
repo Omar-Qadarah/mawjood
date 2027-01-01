@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers\Api\V1\Reservation;
 
+use App\Actions\Reservation\AttachPickupDocumentsAction;
 use App\Actions\Reservation\CancelReservationAction;
 use App\Actions\Reservation\CreateReservationAction;
-use App\Actions\Reservation\AttachPickupDocumentsAction;
 use App\Actions\Reservation\IssuePickupCodeAction;
 use App\Actions\Reservation\QuoteReservationAction;
+use App\Actions\Reservation\RatePharmacyAction;
 use App\Enums\PlatformRole;
 use App\Enums\ReservationStatus;
 use App\Http\Controllers\Controller;
@@ -22,7 +23,7 @@ use Illuminate\Validation\Rule;
 
 class ReservationController extends Controller
 {
-    public function ratePharmacy(Request $request, Reservation $reservation): JsonResponse
+    public function ratePharmacy(Request $request, Reservation $reservation, RatePharmacyAction $rate): JsonResponse
     {
         $user = $request->user();
         abort_unless($user->is_active && $user->platform_role === PlatformRole::Customer, 403);
@@ -33,15 +34,7 @@ class ReservationController extends Controller
             'comment' => ['nullable', 'string', 'max:500'],
         ]);
 
-        Reservation::query()->whereKey($reservation->id)->where('user_id', $user->id)
-            ->where('status', ReservationStatus::Completed->value)->whereNull('pharmacy_score')
-            ->update([
-                'pharmacy_score' => $data['score'],
-                'pharmacy_review_comment' => $data['comment'] ?? null,
-                'pharmacy_reviewed_at' => now(),
-            ]);
-
-        $reservation->refresh();
+        $rate->execute($reservation, $user, $data);
 
         return response()->json(['data' => [
             'pharmacy_score' => $reservation->pharmacy_score,

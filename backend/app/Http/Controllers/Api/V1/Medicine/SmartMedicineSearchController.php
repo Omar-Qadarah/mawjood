@@ -2,22 +2,20 @@
 
 namespace App\Http\Controllers\Api\V1\Medicine;
 
-use App\Actions\Medicine\InterpretMedicineSearchAction;
+use App\Actions\Medicine\InterpretWithFallback;
 use App\Actions\Medicine\ResolveMedicineSearchName;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\V1\Medicine\MedicineSearchResource;
 use App\Models\InventoryItem;
-use Illuminate\Http\Client\HttpClientException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
-use RuntimeException;
 
 class SmartMedicineSearchController extends Controller
 {
-    public function __invoke(Request $request, InterpretMedicineSearchAction $interpret,
+    public function __invoke(Request $request, InterpretWithFallback $interpret,
         ResolveMedicineSearchName $resolve): AnonymousResourceCollection|JsonResponse
     {
         $model = config('services.ollama.smart_search_model');
@@ -29,21 +27,7 @@ class SmartMedicineSearchController extends Controller
                 'page' => ['sometimes', 'integer', 'min:1', 'max:1000'],
             ])->validate();
 
-            $fallback = config('services.ollama.smart_search_fallback_model');
-            $match = null;
-            foreach (array_unique([$model, $fallback]) as $candidate) {
-                if (blank($candidate)) {
-                    continue;
-                }
-
-                $model = $candidate;
-                try {
-                    $match = $interpret->execute($data['search'], $model);
-                    break;
-                } catch (HttpClientException|RuntimeException) {
-                    // Only provider failures warrant another attempt. A null term is a valid reply.
-                }
-            }
+            [$model, $match] = $interpret->execute($data['search'], $model);
 
             if ($match === null) {
                 // Provider exceptions can contain response content. Record only a fixed error code.

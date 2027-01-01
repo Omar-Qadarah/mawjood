@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
-use App\Actions\Pharmacy\RecordPharmacyActivityAction;
+use App\Actions\Pharmacy\DeletePharmacyAction;
 use App\Actions\Pharmacy\SavePharmacyAction;
 use App\Actions\Pharmacy\StagePharmacyReviewPhotos;
 use App\Enums\PharmacyStatus;
@@ -14,11 +14,8 @@ use App\Models\Pharmacy;
 use App\Support\AdminPageSize;
 use App\Support\AdminTableSort;
 use App\Support\AmmanDates;
-use App\Support\AuditActivity;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -98,22 +95,9 @@ class AdminPharmacyController extends Controller
         return AdminPharmacyResource::make($updated->loadCount('memberships'));
     }
 
-    public function destroy(Request $request, Pharmacy $pharmacy, RecordPharmacyActivityAction $activity): JsonResponse
+    public function destroy(Request $request, Pharmacy $pharmacy, DeletePharmacyAction $action): JsonResponse
     {
-        try {
-            DB::transaction(function () use ($request, $pharmacy, $activity): void {
-                $pharmacy = Pharmacy::query()->lockForUpdate()->findOrFail($pharmacy->id);
-                $previous = AuditActivity::snapshot($pharmacy);
-                $pharmacy->delete();
-                $activity->execute($request->user(), $pharmacy, 'pharmacy.deleted', $previous);
-            });
-        } catch (QueryException $exception) {
-            if ((int) ($exception->errorInfo[1] ?? 0) !== 1451) {
-                throw $exception;
-            }
-
-            abort(409, 'This pharmacy has memberships or operational records. Suspend it to preserve them.');
-        }
+        $action->execute($pharmacy, $request->user());
 
         return response()->json(['message' => 'Pharmacy deleted.']);
     }

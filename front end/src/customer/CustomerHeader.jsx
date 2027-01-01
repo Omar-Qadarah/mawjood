@@ -127,6 +127,10 @@ export default function CustomerHeader({ language, mode, role, accountId, name, 
         <CustomerNavigation language={language} opened={panel === 'menu'}>{preferences}</CustomerNavigation>
         <div className="reference-header-actions">
             <div className="reference-header-quick">
+                {mode === 'home' && !role && <a className="home-favorites-link" href={'/favorites?lang=' + language}
+                    aria-label={t('المفضلة', 'Favorites')} title={t('المفضلة', 'Favorites')}>
+                    <CustomerIcon name="heart" />
+                </a>}
                 <span id="mobile-search-history" />
                 <a className="reference-search-trigger" href={'/search?lang=' + language + '#medicine-query'} aria-label={t('بحث', 'Search')}
                     onClick={event => {

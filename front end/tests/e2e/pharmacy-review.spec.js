@@ -1,91 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from 'playwright/test';
+import { api, browserSessions, deviceVariants } from './browserSessions.js';
 
-async function api(page, path, method = 'GET', data) {
-    return page.evaluate(
-        async ({ path, method, data }) => {
-            const token = document.cookie.split('; ').find((v) => v.startsWith('XSRF-TOKEN='));
-            const result = await fetch('/api/v1' + path, {
-                method,
-                body: JSON.stringify(data),
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-XSRF-TOKEN': decodeURIComponent(token?.slice(11) ?? ''),
-                },
-            });
-            const body = await result.json();
-            if (!result.ok) throw new Error(path + ' ' + result.status + ' ' + body.message);
-            return body;
-        },
-        { path, method, data },
-    );
-}
-
-const variants =
-    process.env.MAWJOOD_REVIEW_MATRIX === '1'
-        ? [true, false].flatMap((mobile) =>
-              ['ar', 'en'].flatMap((lang) => ['light', 'dark'].map((theme) => ({ mobile, lang, theme }))),
-          )
-        : [
-              { mobile: true, lang: 'ar', theme: 'dark' },
-              { mobile: false, lang: 'en', theme: 'light' },
-          ];
+const variants = deviceVariants(process.env.MAWJOOD_REVIEW_MATRIX);
 
 for (const { mobile, lang, theme } of variants) {
     test(
         (mobile ? 'phone' : 'desktop') + ' ' + lang + ' ' + theme + ' pharmacy review and publication',
         async ({ browser, baseURL }) => {
             test.setTimeout(180000);
-            const contexts = [];
-            async function session(role, target) {
-                const context = await browser.newContext({
-                    baseURL,
-                    serviceWorkers: 'block',
-                    isMobile: mobile,
-                    hasTouch: mobile,
-                    viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 },
-                });
-                contexts.push(context);
-                await context.route('**/*', (r) =>
-                    r
-                        .request()
-                        .url()
-                        .startsWith(baseURL + '/')
-                        ? r.continue()
-                        : r.abort(),
-                );
-                const page = await context.newPage();
-                page.setDefaultTimeout(12000);
-                await page.goto(target + '?lang=en');
-                await page.getByLabel('Email address', { exact: true }).fill('playwright-' + role + '@example.test');
-                await page.getByLabel('Password', { exact: true }).fill('Playwright-test1!');
-                await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-                await page.waitForURL((u) => u.pathname === target);
-                return page;
-            }
-            const click = (el) => (mobile ? el.tap() : el.click());
-            async function visit(p, path, customer = false) {
-                await p.locator('.owner-layout,.admin-root,.customer-profile-card,.pharmacy-profile').first().waitFor();
-                await p.evaluate(
-                    (settings) => localStorage.setItem('mawjood.portal.preferences.v1', JSON.stringify(settings)),
-                    { language: lang, theme },
-                );
-                const url = new URL(path, baseURL);
-                url.searchParams.set('lang', lang);
-                await p.goto(url.href, { waitUntil: 'domcontentloaded' });
-                await expect(p.locator('html')).toHaveAttribute('lang', lang);
-                await expect(p.locator(customer ? 'html' : '.owner-layout,.admin-root').first()).toHaveAttribute(
-                    customer ? 'data-customer-theme' : 'data-theme',
-                    theme,
-                );
-            }
+            const { startPortals, session, visit, click, close } = browserSessions(browser, baseURL, { mobile, lang, theme });
             try {
-                const [admin, owner, user] = await Promise.all([
-                    session('admin', '/admin'),
-                    session('owner', '/owner'),
-                    session('customer', '/my-profile'),
-                ]);
+                const { admin, owner, user } = await startPortals();
                 const key = randomUUID().slice(0, 8);
                 // Submit through the owner form. The directory already contains another owned pharmacy.
                 await visit(owner, '/owner?view=my-pharmacies');
@@ -270,7 +196,7 @@ for (const { mobile, lang, theme } of variants) {
                     }
                 }
             } finally {
-                await Promise.all(contexts.map((c) => c.close()));
+                await close();
             }
         },
     );

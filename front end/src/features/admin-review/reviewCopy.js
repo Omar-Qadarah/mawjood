@@ -22,7 +22,7 @@ export const reviewCopy = {
         saving: 'جارٍ حفظ القرار…', previous: 'السابق', next: 'التالي', page: 'رقم الصفحة', size: 'الصفوف في الصفحة', pages: 'صفحات الطلبات',
         name_ar: 'الاسم بالعربية', name_en: 'الاسم بالإنجليزية', name: 'الاسم', license_no: 'رقم الترخيص', phone: 'الهاتف',
         email: 'البريد الإلكتروني', address: 'العنوان', governorate: 'المحافظة', city: 'المدينة',
-        latitude: 'دائرة العرض', longitude: 'خط الطول', opening_hours: 'ساعات الدوام', insurer_ids: 'معرّفات شركات التأمين',
+        latitude: 'دائرة العرض', longitude: 'خط الطول', opening_hours: 'ساعات الدوام', insurer_ids: 'شركات التأمين',
         profile_photo_url: 'صورة الصيدلية', cover_photo_url: 'صورة الغلاف', removed: 'إزالة الصورة', openImage: 'عرض الصورة',
     },
     en: {
@@ -46,7 +46,7 @@ export const reviewCopy = {
         saving: 'Saving decision…', previous: 'Previous', next: 'Next', page: 'Page number', size: 'Rows per page', pages: 'Request pages',
         name_ar: 'Arabic name', name_en: 'English name', name: 'Name', license_no: 'Licence number', phone: 'Phone',
         email: 'Email', address: 'Address', governorate: 'Governorate', city: 'City',
-        latitude: 'Latitude', longitude: 'Longitude', opening_hours: 'Opening hours', insurer_ids: 'Insurer IDs',
+        latitude: 'Latitude', longitude: 'Longitude', opening_hours: 'Opening hours', insurer_ids: 'Insurance companies',
         profile_photo_url: 'Pharmacy photo', cover_photo_url: 'Cover photo', removed: 'Remove photo', openImage: 'View photo',
     },
 };

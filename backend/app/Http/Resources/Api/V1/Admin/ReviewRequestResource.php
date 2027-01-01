@@ -25,6 +25,7 @@ class ReviewRequestResource extends JsonResource
             'decided_at' => $this->decided_at?->toISOString(),
             'rejection_reason' => $this->rejection_reason,
             $this->mergeWhen($details, fn () => [
+                'submitted_by_name' => $this->submitter?->name,
                 'approved_data' => $this->approved_data === null ? null : array_diff_key($this->approved_data, $photoFields),
                 'proposed_data' => $this->proposedDetails(),
                 'changed_fields' => (object) array_diff_key($this->resource->changes(), $photoFields),

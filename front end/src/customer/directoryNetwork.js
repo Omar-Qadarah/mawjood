@@ -5,10 +5,10 @@ export function constrainedConnection() {
     return network?.saveData || ['slow-2g', '2g', '3g'].includes(network?.effectiveType);
 }
 
-// Native lazy loading can fetch several screens ahead on a slow connection.
+// Native lazy loading can fetch several screens ahead and delay the next search.
 // Keep the card geometry and badges in place while waiting for the image.
 export function useDirectoryPhoto(priority) {
-    const [near, setNear] = useState(() => !constrainedConnection() || !window.IntersectionObserver);
+    const [near, setNear] = useState(() => !window.IntersectionObserver);
     const show = priority || near;
     const ref = useCallback(node => {
         if (!node || show) return;
@@ -17,7 +17,7 @@ export function useDirectoryPhoto(priority) {
                 observer.disconnect();
                 setNear(true);
             }
-        }, { rootMargin: '450px 0px' });
+        }, { rootMargin: constrainedConnection() ? '450px 0px' : '650px 0px' });
         observer.observe(node);
         return () => observer.disconnect();
     }, [show]);

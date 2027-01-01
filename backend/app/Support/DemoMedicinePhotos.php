@@ -9,7 +9,10 @@ final class DemoMedicinePhotos
     public static function enabled(): bool
     {
         return app()->environment('local')
-            && config('database.connections.'.config('database.default').'.database') === 'mawjood_verified_20261130';
+            && in_array(config('database.connections.'.config('database.default').'.database'), [
+                'mawjoodsolidlocal',
+                'mawjood_verified_20261130',
+            ], true);
     }
 
     public static function path(Medicine $medicine, string $kind): ?string

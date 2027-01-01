@@ -1,5 +1,6 @@
 import Toast from '../components/Toast.jsx';
-import { useEffect, useLayoutEffect, useId, useRef, useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
+import useAnchoredPopover from '../hooks/useAnchoredPopover';
 
 export function Icon({ name, size = 19 }) {
     const paths = {
@@ -41,48 +42,7 @@ export function Icon({ name, size = 19 }) {
 }
 
 export function TablePopover({ icon, label, variant, onClose, triggerValue, children }) {
-    const id = useId();
-    const trigger = useRef(null);
-    const menu = useRef(null);
-    const [open, setOpen] = useState(false);
-
-    useEffect(() => {
-        if (!open) return;
-
-        const panel = menu.current;
-        function dismiss(event) {
-            if (panel.matches(':popover-open') && !panel.contains(event.target instanceof Node ? event.target : null)) {
-                panel.hidePopover();
-            }
-        }
-
-        window.addEventListener('scroll', dismiss, true);
-        window.addEventListener('resize', dismiss);
-        return () => {
-            window.removeEventListener('scroll', dismiss, true);
-            window.removeEventListener('resize', dismiss);
-        };
-    }, [open]);
-
-    function onToggle(event) {
-        const panel = event.currentTarget;
-        const shown = event.newState === 'open';
-        setOpen(shown);
-        if (!shown) {
-            onClose?.();
-            return;
-        }
-
-        const anchor = trigger.current.getBoundingClientRect();
-        const { width, height } = panel.getBoundingClientRect();
-        const below = anchor.bottom + 6;
-        const above = anchor.top - height - 6;
-        const top = below + height + 8 > window.innerHeight && above >= 8 ? above : below;
-        panel.style.top = Math.max(8, Math.min(top, window.innerHeight - height - 8)) + 'px';
-        panel.style.left = Math.max(8, Math.min(anchor.right - width, window.innerWidth - width - 8)) + 'px';
-        (panel.querySelector('button[aria-pressed="true"]') ?? panel.querySelector('button:not(:disabled)') ?? panel)
-            .focus({ preventScroll: true });
-    }
+    const { id, trigger, menu, onToggle, close } = useAnchoredPopover(onClose);
 
     return <>
         <button className={(triggerValue === undefined ? 'icon-button ' : 'button secondary small ') + variant + '-trigger'}
@@ -93,10 +53,7 @@ export function TablePopover({ icon, label, variant, onClose, triggerValue, chil
         </button>
         <div className={'table-popover ' + variant + '-menu'} id={id} ref={menu} popover="auto" onToggle={onToggle}
             role="group" aria-label={label} tabIndex={-1}>
-            {children(() => {
-                menu.current.hidePopover();
-                trigger.current?.focus({ preventScroll: true });
-            })}
+            {children(close)}
         </div>
     </>;
 }

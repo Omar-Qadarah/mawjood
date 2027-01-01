@@ -1,9 +1,9 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
+import { store, replaceFavorites, selectFavorites } from '../state/store';
 import Toast from '../components/Toast';
 
 const key = 'mawjood.favorites.v1.' + (window.mawjood.settings.accountId ?? 'guest');
-const listeners = new Set();
-let entries;
+let readers = 0;
 
 function read() {
     try {
@@ -15,7 +15,7 @@ function read() {
 }
 
 function snapshot() {
-    return entries ??= read();
+    return selectFavorites(store.getState());
 }
 
 const { accountId } = window.mawjood.settings;
@@ -26,9 +26,10 @@ let loading;
 let pending = 0;
 let stale = false;
 
-function publish() {
-    listeners.forEach(notify => notify());
+function publish(items = snapshot()) {
+    store.dispatch(replaceFavorites({ items: [...items.values()], status: state }));
 }
+publish(read());
 
 async function request(data) {
     const response = await fetch(endpoint, {
@@ -45,8 +46,7 @@ async function request(data) {
 export function refresh(event) {
     if (event?.type === 'storage' && event.key !== (accountId ? signalKey : key)) return;
     if (!accountId) {
-        entries = read();
-        publish();
+        publish(read());
         return;
     }
     if (pending) { stale = true; return; }
@@ -55,6 +55,7 @@ export function refresh(event) {
         return loading;
     }
     loading = (async () => {
+        let items;
         try {
             const old = [...read().values()].map(({ type, id }) => ({ type, id }));
             while (old.length) {
@@ -62,13 +63,13 @@ export function refresh(event) {
                 if (!old.length) localStorage.removeItem(key);
             }
             const data = await request();
-            entries = new Map(data.map(item => [item.type + item.id, item]));
+            items = new Map(data.map(item => [item.type + item.id, item]));
             state = 'ready';
         } catch {
             state = 'error';
         } finally {
             loading = null;
-            publish();
+            publish(items);
             if (stale) { stale = false; refresh(); }
         }
     })();
@@ -76,16 +77,16 @@ export function refresh(event) {
 }
 
 function subscribe(notify) {
-    if (!listeners.size) {
+    if (++readers === 1) {
         window.addEventListener('storage', refresh);
         window.addEventListener('focus', refresh);
         window.addEventListener('online', refresh);
         if (state !== 'ready' || !accountId) refresh();
     }
-    listeners.add(notify);
+    const unsubscribe = store.subscribe(notify);
     return () => {
-        listeners.delete(notify);
-        if (!listeners.size) {
+        unsubscribe();
+        if (--readers === 0) {
             window.removeEventListener('storage', refresh);
             window.removeEventListener('focus', refresh);
             window.removeEventListener('online', refresh);
@@ -95,8 +96,7 @@ function subscribe(notify) {
 
 export function useFavorites() {
     const items = useSyncExternalStore(subscribe, snapshot);
-    const status = useSyncExternalStore(subscribe, () => state);
-    useEffect(() => { if (accountId) refresh(); }, []);
+    const status = useSyncExternalStore(subscribe, () => store.getState().favorites.status);
     return { items, status };
 }
 
@@ -117,8 +117,7 @@ async function toggleItem(identity, item, active) {
     if (active) next.delete(identity);
     else next.set(identity, item);
     if (!accountId) localStorage.setItem(key, JSON.stringify([...next.values()]));
-    entries = next;
-    publish();
+    publish(next);
 }
 
 function Heart({ filled }) {
@@ -147,7 +146,7 @@ export function Favorite({ type, id, name, names, detail = '', language }) {
         try {
             const item = { type, id: Number(id), name, detail, names };
             await toggleItem(identity, item, active);
-            window.dispatchEvent(new CustomEvent('mawjood:favorite', { detail: { identity, removed: active, item } }));
+            window.dispatchEvent(new CustomEvent('mawjood:favorite', { detail: { identity, removed: active, item, undo: () => toggleItem(identity, item, false) } }));
         }
         catch { setFailed(true); }
         finally { setBusy(false); }
@@ -160,36 +159,4 @@ export function Favorite({ type, id, name, names, detail = '', language }) {
         </button>
         {failed && <Toast error onDismiss={() => setFailed(false)}>{ar ? 'تعذّر حفظ المفضلة.' : 'Could not save favorites.'}</Toast>}
     </>;
-}
-
-export function Favorites({ language }) {
-    if (accountId) return null;
-    const title = language === 'ar' ? 'المفضلة' : 'Favorites';
-    return <a className="mw-saved" href={'/favorites?lang=' + language} aria-label={title}>
-        <Heart /><span>{title}</span>
-    </a>;
-}
-
-export function FavoriteUndo({ language }) {
-    const [last, setLast] = useState(null);
-    const [failed, setFailed] = useState(false);
-    const ar = language === 'ar';
-    useEffect(() => {
-        function handle({ detail }) {
-            setLast(current => detail.removed ? detail : current?.identity === detail.identity ? null : current);
-        }
-        window.addEventListener('mawjood:favorite', handle);
-        return () => window.removeEventListener('mawjood:favorite', handle);
-    }, []);
-    async function undo() {
-        setLast(null);
-        try { await toggleItem(last.identity, last.item, false); }
-        catch { setFailed(true); }
-    }
-    if (failed) return <Toast error onDismiss={() => setFailed(false)}>{ar ? 'تعذّر استعادة العنصر' : 'Could not restore favorite'}</Toast>;
-    if (!last) return null;
-    return <Toast key={last.identity} onDismiss={() => setLast(null)} detail={<bdi>{last.item.name}</bdi>}
-        action={<button className="mw-toast-review" type="button" onClick={undo}>{ar ? 'تراجع' : 'Undo'}</button>}>
-        {ar ? 'أُزيل من المفضلة' : 'Removed from favorites'}
-    </Toast>;
 }

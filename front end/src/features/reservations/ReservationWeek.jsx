@@ -72,7 +72,7 @@ export function AgendaRows({ language, items, alerts, onOpen }) {
             const pharmacy = item.pharmacy;
             const overdue = ['pending', 'confirmed'].includes(item.status) && Date.parse(item.event_time) <= Date.now();
             return <button key={item.id} type="button" onClick={() => onOpen(item.id)}>
-                <span><strong><bdi>{alerts ? '#' + item.id : item.code || '#' + item.id}</bdi></strong>
+                <span><strong><bdi>{item.code || t('حجز', 'Reservation')}</bdi></strong>
                     <span>{language === 'ar' ? pharmacy?.name_ar || pharmacy?.name_en : pharmacy?.name_en || pharmacy?.name_ar}</span></span>
                 <span data-overdue={overdue}><span>{labels[item.status]}{overdue && t(' · انتهت', ' · Overdue')}</span>
                     <time dateTime={item.event_time}>{time.format(new Date(item.event_time))}</time></span>

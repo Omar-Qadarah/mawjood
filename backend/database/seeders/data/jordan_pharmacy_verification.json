@@ -55,15 +55,7 @@
                 ]
             },
             "location": "https://jo.near-place.com/sydlyt-alnrjs-asharat-albshyty",
-            "hours": "https://www.findhealthclinics.org/JO/Amman/112533917050009/صيدلية-النرجس----Al-Narjis-Pharmacy",
-            "photo": {
-                "file": "1-1679840633.jpg",
-                "source": "https://kartaview.org/details/6592857/625",
-                "focus": "right center",
-                "credit": "© Grab and KartaView Contributors",
-                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
-                "captured_on": "2023-01-12"
-            }
+            "hours": "https://www.findhealthclinics.org/JO/Amman/112533917050009/صيدلية-النرجس----Al-Narjis-Pharmacy"
         },
         "UNVERIFIED-MAP-AMMAN-8": {
             "name_en": "Drug Center Downtown Pharmacy",
@@ -149,14 +141,6 @@
                         "closes_at": "24:00"
                     }
                 ]
-            },
-            "photo": {
-                "file": "3-1682852841.jpg",
-                "source": "https://kartaview.org/details/6637705/4606",
-                "focus": "right center",
-                "credit": "© Grab and KartaView Contributors",
-                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
-                "captured_on": "2023-01-12"
             },
             "hours": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%B3%D9%84%D9%85%D9%89%20%D8%A7%D9%84%D9%82%D8%B3%D9%88%D8%B3%20%D8%B9%D9%85%D8%A7%D9%86%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
             "hours_verified_on": "2026-12-06"
@@ -434,18 +418,7 @@
             "location": "https://www.google.com/maps/place/Alqaraawi+Pharmacy/data=!4m5!3m4!1s0x151b655580eb80f1:0x8187132dca4bfd6e!8m2!3d32.0860755!4d36.089066",
             "hours": "https://www.google.com/maps/place/Alqaraawi+Pharmacy/data=!4m5!3m4!1s0x151b655580eb80f1:0x8187132dca4bfd6e!8m2!3d32.0860755!4d36.089066",
             "hours_verified_on": "2026-12-06",
-            "note": "The Google Maps place pin agrees with the Mecca Street branch and corrects the former coordinates.",
-            "photo": {
-                "file": "7-1685221289.jpg",
-                "source": "https://kartaview.org/details/6642793/9094",
-                "focus": "right center",
-                "credit": "© Grab and KartaView Contributors",
-                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
-                "captured_on": "2023-01-18",
-                "verified_on": "2026-12-06",
-                "visual_reference": "https://www.google.com/maps/place/Alqaraawi+Pharmacy/data=!4m5!3m4!1s0x151b655580eb80f1:0x8187132dca4bfd6e!8m2!3d32.0860755!4d36.089066",
-                "verification_note": "The green arch, number 140, storefront sign and Bank of Jordan match the Google Maps reference."
-            }
+            "note": "The Google Maps place pin agrees with the Mecca Street branch and corrects the former coordinates."
         },
         "UNVERIFIED-REGISTRY-2518": {
             "name_en": "Tareq Abu Fares Pharmacy",
@@ -529,7 +502,7 @@
             "update": {
                 "license_no": "3431",
                 "address": "Prince Hamzah Street, Housing District, Zarqa",
-                "phone": "+962775080027",
+                "phone": "0000000009",
                 "opening_hours": [
                     {
                         "day": "sunday",
@@ -718,18 +691,7 @@
             },
             "location": "https://jo.near-place.com/sydlyt-alaj-shar-aljysh-1-7-almfrq",
             "hours": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%A7%D9%84%D8%B9%D8%A7%D8%AC%20%D8%B4%D8%A7%D8%B1%D8%B9%20%D8%A7%D9%84%D8%AC%D9%8A%D8%B4%20%D8%A7%D9%84%D9%85%D9%81%D8%B1%D9%82%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
-            "hours_verified_on": "2026-12-06",
-            "photo": {
-                "file": "11-1690435289.jpg",
-                "source": "https://kartaview.org/details/6704297/4424",
-                "focus": "right center",
-                "credit": "© Grab and KartaView Contributors",
-                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
-                "captured_on": "2023-01-30",
-                "verified_on": "2026-12-06",
-                "visual_reference": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%A7%D9%84%D8%B9%D8%A7%D8%AC%20%D8%B4%D8%A7%D8%B1%D8%B9%20%D8%A7%D9%84%D8%AC%D9%8A%D8%B4%20%D8%A7%D9%84%D9%85%D9%81%D8%B1%D9%82%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
-                "verification_note": "The red Arabic Al Aaj sign and angled glass frontage match the Army Street corner shown on Google Maps."
-            }
+            "hours_verified_on": "2026-12-06"
         },
         "UNVERIFIED-REGISTRY-683": {
             "name_en": "Al Yamani Pharmacy",
@@ -1014,14 +976,6 @@
             "update": {
                 "license_no": "4038"
             },
-            "photo": {
-                "file": "18-1682093497.jpg",
-                "source": "https://kartaview.org/details/6617785/8436",
-                "focus": "left center",
-                "credit": "© Grab and KartaView Contributors",
-                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
-                "captured_on": "2023-01-16"
-            },
             "schedule_evidence": {
                 "checked_on": "2026-12-06",
                 "source": "https://moh.gov.jo/ar/jerashhd/InfoPageDaynamic/72/278",
@@ -1282,18 +1236,7 @@
             "location": "https://planjordan.com/p/o4dc33a75-17cf/",
             "note": "Google Maps confirms the Salt Ring Road location at 3P3V+4CM, the phone, and 24-hour operation.",
             "hours": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%B4%D8%A7%D8%B1%D9%8A%20%D8%B1%D8%A4%D9%88%D9%85%20%D8%A7%D9%84%D8%B3%D9%84%D8%B7%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
-            "hours_verified_on": "2026-12-06",
-            "photo": {
-                "file": "22-1687343769.jpg",
-                "source": "https://kartaview.org/details/6663465/1678",
-                "focus": "right center",
-                "credit": "© Grab and KartaView Contributors",
-                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
-                "captured_on": "2023-01-23",
-                "verified_on": "2026-12-06",
-                "visual_reference": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%A7%D9%84%D8%A7%D8%B3%D8%AA%D8%B4%D8%A7%D8%B1%D9%8A%20%D8%B1%D8%A4%D9%88%D9%85%20%D8%A7%D9%84%D8%B3%D9%84%D8%B7%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
-                "verification_note": "The pharmacy is beside the emergency entrance and MedLabs, under the matching blue-windowed facade. Its green pharmacy sign and ground-floor entrance are visible."
-            }
+            "hours_verified_on": "2026-12-06"
         },
         "UNVERIFIED-MAP-BALQA-10": {
             "name_en": "Samawi Pharmacy",
@@ -1338,14 +1281,6 @@
                 ]
             },
             "location": "https://ordonna.com/elistings/samawi-pharmacy-صيدلية-سماوي/",
-            "photo": {
-                "file": "23-1688748425.jpg",
-                "source": "https://kartaview.org/details/6684793/8679",
-                "focus": "right center",
-                "credit": "© Grab and KartaView Contributors",
-                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
-                "captured_on": "2023-01-24"
-            },
             "hours": "https://www.google.com/maps/search/?api=1&query=Samawi%20Pharmacy%20Fuheis%20Jordan&hl=en",
             "hours_verified_on": "2026-12-06"
         },
@@ -1395,18 +1330,7 @@
             "location": "https://www.accessiblejordan.com/ar/places/view?slug=happy-home-pharmacy",
             "note": "Google Maps matches the branch phone and location. Older directory schedules differ.",
             "hours": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%A7%D9%84%D8%A8%D9%8A%D8%AA%20%D8%A7%D9%84%D8%B3%D8%B9%D9%8A%D8%AF%20%D8%A7%D9%84%D9%81%D8%AD%D9%8A%D8%B5%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
-            "hours_verified_on": "2026-12-06",
-            "photo": {
-                "file": "24-1688745049.jpg",
-                "source": "https://kartaview.org/details/6684793/8468",
-                "focus": "right center",
-                "credit": "© Grab and KartaView Contributors",
-                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
-                "captured_on": "2023-01-24",
-                "verified_on": "2026-12-06",
-                "visual_reference": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%A7%D9%84%D8%A8%D9%8A%D8%AA%20%D8%A7%D9%84%D8%B3%D8%B9%D9%8A%D8%AF%20%D8%A7%D9%84%D9%81%D8%AD%D9%8A%D8%B5%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
-                "verification_note": "The pharmacy sign and glass entrance match Google Street View between the surgical medical centre and the salon at Al-Qaris Complex."
-            }
+            "hours_verified_on": "2026-12-06"
         },
         "UNVERIFIED-REGISTRY-163": {
             "name_en": "Hayat Al Karak Pharmacy",
@@ -1558,14 +1482,6 @@
                         "closes_at": "24:00"
                     }
                 ]
-            },
-            "photo": {
-                "file": "27-1683188921.jpg",
-                "source": "https://kartaview.org/details/6637785/8241",
-                "focus": "right center",
-                "credit": "© Grab and KartaView Contributors",
-                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
-                "captured_on": "2023-01-18"
             },
             "hours": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D8%B4%D9%85%D8%B3%20%D8%A7%D9%84%D9%82%D8%B5%D8%B1%20%D8%A7%D9%84%D9%82%D8%B5%D8%B1%20%D8%A7%D9%84%D9%83%D8%B1%D9%83%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
             "hours_verified_on": "2026-12-06"
@@ -1772,19 +1688,7 @@
             },
             "hours": "https://jordan.worldplaces.me/review/151266622-h2o-pharmacy.html",
             "hours_corroboration": "https://nathealth.net/en/Details?BRN_ID=0&HCP_ID=7822&PARENT_HCP_ID=7822&city=Maan",
-            "note": "The business listing's name, landline and street agree with JFDA. Its displayed map pin disagrees, so the existing Wadi Musa coordinates were kept.",
-            "photo": {
-                "file": "31-299632141645547.jpg",
-                "source": "https://www.mapillary.com/app/?pKey=299632141645547",
-                "focus": "right center",
-                "credit": "kaartcam for Kaart",
-                "author_url": "https://www.mapillary.com/app/user/kaartcam",
-                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
-                "captured_on": "2019-03-08",
-                "verified_on": "2026-12-06",
-                "visual_reference": "https://www.google.com/maps/search/?api=1&query=Pharmacy+H2O+Wadi+Musa+Jordan&hl=en",
-                "verification_note": "The pharmacy logo and Arabic and English pharmacy signs are visible on the storefront northeast of Al Wadi Restaurant, beside the stairway shown in Google Street View."
-            }
+            "note": "The business listing's name, landline and street agree with JFDA. Its displayed map pin disagrees, so the existing Wadi Musa coordinates were kept."
         },
         "UNVERIFIED-REGISTRY-1704": {
             "name_en": "Qamar Al Wadi Pharmacy",
@@ -1836,19 +1740,7 @@
             },
             "hours": "https://www.google.com/maps/search/?api=1&query=%D8%B5%D9%8A%D8%AF%D9%84%D9%8A%D8%A9%20%D9%82%D9%85%D8%B1%20%D8%A7%D9%84%D9%88%D8%A7%D8%AF%D9%8A%20%D9%88%D8%A7%D8%AF%D9%8A%20%D9%85%D9%88%D8%B3%D9%89%20%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86&hl=en",
             "hours_verified_on": "2026-12-06",
-            "note": "Google Maps presents this branch as Moon Valley Pharmacy with the same landline. Saturday closes at noon as listed.",
-            "photo": {
-                "file": "32-255406402938550.jpg",
-                "source": "https://www.mapillary.com/app/?pKey=255406402938550",
-                "focus": "right center",
-                "credit": "kaartcam for Kaart",
-                "author_url": "https://www.mapillary.com/app/user/kaartcam",
-                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
-                "captured_on": "2019-03-08",
-                "verified_on": "2026-12-06",
-                "visual_reference": "https://www.google.com/maps/place/moon+valley+pharmacy/data=!4m7!3m6!1s0x15016927c7c0aaff:0x1ad5fa1a149defa4!8m2!3d30.3199512!4d35.4813563!16s%2Fg%2F11nz3kz9gs",
-                "verification_note": "The blue bilingual Qamar Al Wadi sign, entrance, adjoining blue shutters and the stone retaining wall match the Google Maps storefront reference."
-            }
+            "note": "Google Maps presents this branch as Moon Valley Pharmacy with the same landline. Saturday closes at noon as listed."
         },
         "UNVERIFIED-REGISTRY-210": {
             "name_en": "Abu Tawileh Pharmacy",
@@ -1998,15 +1890,7 @@
                 ]
             },
             "location": "https://www.waze.com/ar/live-map/directions/jo/mhafzh-alaqbh/alaqbh/sydlyh-hya?to=place.ChIJ_6VU7TlwABURV01n-g-xVFQ",
-            "hours": "https://www.waze.com/ar/live-map/directions/jo/mhafzh-alaqbh/alaqbh/sydlyh-hya?to=place.ChIJ_6VU7TlwABURV01n-g-xVFQ",
-            "photo": {
-                "file": "34-1690312665.jpg",
-                "source": "https://kartaview.org/details/6701865/4926",
-                "focus": "right center",
-                "credit": "© Grab and KartaView Contributors",
-                "license": "https://creativecommons.org/licenses/by-sa/4.0/",
-                "captured_on": "2023-01-25"
-            }
+            "hours": "https://www.waze.com/ar/live-map/directions/jo/mhafzh-alaqbh/alaqbh/sydlyh-hya?to=place.ChIJ_6VU7TlwABURV01n-g-xVFQ"
         },
         "UNVERIFIED-REGISTRY-261": {
             "name_en": "Nader Pharmacy",

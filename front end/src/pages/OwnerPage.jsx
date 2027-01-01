@@ -37,7 +37,7 @@ function destination(screen, { medicineId, expanded, pharmacyId, reservationId }
     return url;
 }
 
-export default function OwnerPage({ avatar }) {
+export default function OwnerPage({ avatar, initialSection, initialView, takeSites, takeOwnerDetail }) {
     const go = useNavigate();
     const route = currentRoute(useLocation().search);
 
@@ -53,5 +53,5 @@ export default function OwnerPage({ avatar }) {
         window.scrollTo(0, 0);
     }
 
-    return <OwnerWorkspace live initialAvatar={avatar} {...route} onNavigate={navigate} />;
+    return <OwnerWorkspace live initialAvatar={avatar} initialSection={initialSection} initialView={initialView} takeSites={takeSites} takeOwnerDetail={takeOwnerDetail} {...route} onNavigate={navigate} />;
 }

@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
-use App\Actions\Pharmacy\OrderOwnerPage;
+use App\Http\Requests\Api\V1\Admin\ReservationFilters;
+use App\Queries\Reservation\ReservationPaymentFilter;
+use App\Queries\Reservation\ReservationListFilters;
+use App\Queries\Reservation\ReservationOrdering;
 use App\Actions\Pharmacy\ReadOwnerTable;
 use App\Actions\Reservation\CancelReservationAction;
 use App\Actions\Reservation\CompleteReservationAction;
@@ -20,39 +23,25 @@ use App\Models\AuditLog;
 use App\Models\Reservation;
 use App\Support\AdminPageSize;
 use App\Support\AdminTableSort;
-use App\Support\AmmanDates;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 
 class AdminReservationController extends Controller
 {
+    public function __construct(
+        private readonly ReservationFilters $criteria,
+        private readonly ReservationPaymentFilter $payments,
+        private readonly ReservationListFilters $filter,
+        private readonly ReservationOrdering $ordering,
+    ) {}
+
     public function index(Request $request, ReadReservationWeek $week, ReadOwnerTable $table): AnonymousResourceCollection|JsonResponse
     {
         $ownerView = $request->routeIs('api.v1.pharmacy-operations.*');
-        $filters = $request->validate([
-            'reference' => $ownerView ? ['sometimes', 'regex:/^[0-9]{1,20}$/D'] : ['prohibited'],
-            'status' => ['nullable', Rule::enum(ReservationStatus::class)],
-            'pharmacy_id' => ['nullable', 'integer', 'min:1', 'exists:pharmacies,id'],
-            'governorate' => ['nullable', Rule::in(array_keys(config('jordan')))],
-            'search' => ['nullable', 'string', 'max:150'],
-            'from' => ['nullable', 'date_format:Y-m-d'],
-            'to' => ['nullable', 'date_format:Y-m-d'],
-            'date_basis' => $ownerView ? ['prohibited'] : ['nullable', Rule::in(['created', 'completed'])],
-            'has_service_fee' => $ownerView ? ['prohibited'] : ['sometimes', 'boolean'],
-            'deadline' => ['nullable', Rule::in($ownerView ? ['upcoming', 'awaiting_response'] : ['upcoming'])],
-            'view' => ['nullable', Rule::in($ownerView ? ['week', 'pending_codes', 'priorities', 'table', 'window'] : ['bookers', 'week'])],
-            'day' => ['sometimes', 'required', 'date_format:Y-m-d'],
-            'customer_id' => $ownerView ? ['prohibited'] : ['nullable', 'integer', 'min:1'],
-            'issue' => $ownerView ? ['nullable', Rule::in(['blocked_stock'])] : ['prohibited'],
-            'payment' => ['nullable', Rule::in(['card', 'cash', 'awaiting', 'refunded', 'processing', 'review'])],
-            'include_priorities' => $ownerView ? ['sometimes', 'boolean'] : ['prohibited'],
-            'today' => $ownerView ? ['sometimes', 'boolean'] : ['prohibited'],
-        ]);
+        $filters = $this->criteria->validate($request, $ownerView);
 
         $bookers = ($filters['view'] ?? null) === 'bookers';
         $bookerSearch = $bookers || isset($filters['customer_id']);
@@ -98,86 +87,9 @@ class AdminReservationController extends Controller
                     ->where('batch_allocations.status', BatchAllocationStatus::Held->value)], 'quantity');
         }
 
-        $review = fn (Builder $payment) => $payment->whereIn('expiry_refund_status', ['partial', 'requires_action', 'failed', 'canceled']);
-        $reviewCount = ! $ownerView && ! isset($filters['view'])
-            ? (clone $reservations)->whereHas('sandboxPayment', $review)->count() : null;
-        $paid = fn (Builder $payment) => $payment->whereNotNull('paid_at');
-        match ($filters['payment'] ?? null) {
-            'card' => $reservations->whereHas('sandboxPayment', $paid),
-            'cash' => $reservations->where('status', ReservationStatus::Completed->value)
-                ->whereDoesntHave('sandboxPayment', $paid)
-                ->where(fn (Builder $q) => $q->whereNull('pickup_payment_method')->orWhere('pickup_payment_method', '!=', 'card')),
-            'awaiting' => $reservations->where('status', ReservationStatus::Confirmed->value)
-                ->where('pickup_payment_method', 'card')->where('pickup_deadline', '>', now())
-                ->whereDoesntHave('sandboxPayment', $paid),
-            'refunded' => $reservations->whereHas('sandboxPayment', fn (Builder $q) => $q->where('expiry_refund_status', 'succeeded')),
-            'processing' => $reservations->whereHas('sandboxPayment', fn (Builder $q) => $q->where('expiry_refund_status', 'pending')),
-            'review' => $reservations->whereHas('sandboxPayment', $review),
-            default => null,
-        };
+        $reviewCount = $this->payments->apply($reservations, $filters, $ownerView);
 
-        if ($request->boolean('today')) {
-            $day = CarbonImmutable::today(AmmanDates::ZONE);
-            $reservations->where(fn (Builder $open) => $open->where('status', ReservationStatus::Pending->value)
-                ->orWhere(fn (Builder $pickups) => $pickups->where('status', ReservationStatus::Confirmed->value)
-                    ->where('pickup_deadline', '>=', $day->utc())->where('pickup_deadline', '<', $day->addDay()->utc())));
-        }
-
-        if (($filters['issue'] ?? null) === 'blocked_stock') {
-            $reservations->blockedByStock();
-        }
-
-        if (isset($filters['status'])) {
-            $reservations->where('status', $filters['status']);
-        }
-
-        if (isset($filters['governorate'])) {
-            $reservations->whereHas('pharmacy', fn (Builder $query) => $query->where('governorate', $filters['governorate']));
-        }
-
-        if (($filters['deadline'] ?? null) === 'awaiting_response') {
-            $reservations->awaitingResponse()->orderBy('response_deadline');
-        } elseif (($filters['deadline'] ?? null) === 'upcoming') {
-            $reservations->nearingDeadline()
-                ->orderByRaw('CASE WHEN status = ? THEN response_deadline ELSE pickup_deadline END',
-                    [ReservationStatus::Pending->value]);
-        }
-
-        $byCompletion = ($filters['date_basis'] ?? null) === 'completed';
-        if ($byCompletion) {
-            $reservations->where('status', ReservationStatus::Completed->value);
-        }
-        if ($request->boolean('has_service_fee')) {
-            $reservations->where('status', ReservationStatus::Completed->value)
-                ->where('pricing_currency', 'JOD')->whereNotNull('service_fee');
-        }
-        AmmanDates::filter($reservations, $byCompletion ? 'status_changed_at' : 'created_at', $filters);
-
-        if (isset($filters['search'])) {
-            $pattern = '%'.strtr($filters['search'], ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
-            $id = ltrim($filters['search'], '#');
-            $reservations->where(function (Builder $query) use ($pattern, $ownerView, $id, $bookerSearch): void {
-                $query->whereRaw("code LIKE ? ESCAPE '!'", [$pattern])
-                    ->orWhereHas('pharmacy', fn (Builder $pharmacy) => $pharmacy
-                        ->whereRaw("name_en LIKE ? ESCAPE '!'", [$pattern])
-                        ->orWhereRaw("name_ar LIKE ? ESCAPE '!'", [$pattern]));
-                if (! $ownerView && ctype_digit($id) && strlen($id) <= 19) {
-                    $query->orWhere('id', (int) $id);
-                    if ($bookerSearch) {
-                        $query->orWhere('user_id', (int) $id);
-                    }
-                }
-                if ($bookerSearch) {
-                    $query->orWhereHas('user', fn (Builder $user) => $user->whereRaw("name LIKE ? ESCAPE '!'", [$pattern]));
-                }
-                if ($ownerView) {
-                    $query->orWhereHas('items', fn (Builder $item) => $item->whereRaw("medicine_name_snapshot LIKE ? ESCAPE '!'", [$pattern])
-                        ->orWhereHas('inventoryItem.medicine', fn (Builder $medicine) => $medicine
-                            ->whereRaw("name_ar LIKE ? ESCAPE '!'", [$pattern])
-                            ->orWhereRaw("name_en LIKE ? ESCAPE '!'", [$pattern])));
-                }
-            });
-        }
+        $byCompletion = $this->filter->apply($reservations, $request, $filters, $ownerView, $bookerSearch);
 
         if (($filters['view'] ?? null) === 'week') {
             return $week->execute($reservations, $request, $filters['day'] ?? null, $ownerView);
@@ -195,42 +107,7 @@ class AdminReservationController extends Controller
             $reservations->with('sandboxPayment:id,reservation_id,paid_at,expiry_refund_status,usd_cents');
         }
 
-        $reservations = AdminTableSort::apply($request, $reservations, [
-            'code' => 'code',
-            ...($ownerView ? [] : [
-                'reservation' => 'id',
-                'booked_at' => $byCompletion ? 'status_changed_at' : 'created_at',
-                'pharmacy_ar' => DB::raw('(SELECT name_ar FROM pharmacies WHERE pharmacies.id = reservations.pharmacy_id)'),
-            ]),
-            ...(!$ownerView || ($filters['view'] ?? null) === 'window' ? [
-                'payment' => DB::query()->selectRaw("COALESCE(
-                    (SELECT CASE expiry_refund_status
-                        WHEN 'succeeded' THEN 'card_refunded'
-                        WHEN 'partial' THEN 'card_partially_refunded'
-                        ELSE 'card_paid' END
-                     FROM reservation_sandbox_payments
-                     WHERE reservation_id = reservations.id AND paid_at IS NOT NULL),
-                    CASE
-                        WHEN reservations.pickup_payment_method = 'card' THEN CASE
-                            WHEN reservations.status = ? AND reservations.pickup_deadline > ? THEN 'card_pending'
-                            ELSE 'card_unpaid' END
-                        WHEN reservations.status = ? THEN 'cash_paid'
-                    END
-                )", [ReservationStatus::Confirmed->value, now(), ReservationStatus::Completed->value]),
-            ] : []),
-            'pharmacy' => \Illuminate\Support\Facades\DB::raw('(SELECT name_en FROM pharmacies WHERE pharmacies.id = reservations.pharmacy_id)'),
-            'status' => 'status',
-            'deadline' => \Illuminate\Support\Facades\DB::raw("CASE WHEN status = 'pending' OR (status = 'expired' AND pickup_deadline IS NULL) THEN response_deadline WHEN status IN ('confirmed', 'expired') THEN pickup_deadline END"),
-        ]);
-
-        if ($ownerView && ($filters['view'] ?? null) === 'window') {
-            OrderOwnerPage::apply($reservations, $request, false);
-        } elseif ($ownerView && ($filters['view'] ?? null) === 'priorities') {
-            $deadline = "CASE WHEN status = 'pending' THEN response_deadline ELSE pickup_deadline END";
-            $reservations->reorder()->orderByRaw("($deadline) IS NULL, $deadline, id");
-        } else {
-            $reservations->latest('id');
-        }
+        $reservations = $this->ordering->apply($reservations, $request, $filters, $ownerView, $byCompletion);
 
         $page = $reservations->paginate(AdminPageSize::fromRequest($request, 10))->withQueryString();
         if ($ownerView && $request->boolean('include_priorities')) {
@@ -305,7 +182,7 @@ class AdminReservationController extends Controller
         }
 
         $reservation->load([
-            $request->routeIs('api.v1.admin.reservations.show') ? 'pharmacy:id,name_en,name_ar,governorate' : 'pharmacy:id,name_en,status',
+            $request->routeIs('api.v1.admin.reservations.show') ? 'pharmacy:id,name_en,name_ar,governorate' : 'pharmacy:id,name_en,governorate,status',
             'items' => fn ($query) => $query->orderBy('id'),
             'items.allocations' => fn ($query) => $query->orderBy('id'),
             'items.allocations.batch:id,batch_no',
@@ -313,7 +190,7 @@ class AdminReservationController extends Controller
         ]);
 
         if ($request->routeIs('api.v1.pharmacy-operations.*')) {
-            $reservation->load(['pharmacy:id,name_en,governorate,status', 'sandboxPayment:id,reservation_id,paid_at,expiry_refund_status,usd_cents']);
+            $reservation->load(['sandboxPayment:id,reservation_id,paid_at,expiry_refund_status,usd_cents']);
             $reservation->setAttribute('owner_status_history', $this->statusHistory($reservation));
         }
 

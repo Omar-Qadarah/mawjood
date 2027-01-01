@@ -1,11 +1,11 @@
 import DashboardCardPicker from '../dashboard/DashboardCardPicker.jsx';
-import { groupDashboardRows } from '../dashboard/dashboardData.js';
+import { defaultPeriod } from '../../services/dashboard.js';
+import { financialSummary, groupDashboardRows } from '../dashboard/dashboardData.js';
 import DashboardPeriod from '../dashboard/DashboardPeriod.jsx';
 import Count from '../dashboard/MetricCount';
 import Toast from '../../components/Toast.jsx';
 import Skeleton from '../../components/Skeleton.jsx';
 import { FinanceChart, MoneyCard as FinanceCard } from '../dashboard/DashboardFinance.jsx';
-import { financialSummary } from '../dashboard/dashboardData.js';
 import DashboardCardEditor from '../dashboard/DashboardCardEditor.jsx';
 import { lazy, memo, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
@@ -27,25 +27,25 @@ const Circular = lazy(() => import('./AdminCircularChart.jsx'));
 const JordanMap = lazy(() => import('./AdminDashboardMap.jsx'));
 const metricIcons = { pending: 'requests', active: 'pharmacies', completed: 'checkCircle', newPharmacies: 'pharmacies', bookingCustomers: 'customers', nearDeadlines: 'clock' };
 
-export default function AdminDashboard({ header, language, filters, navigate, updateFilters, sidebarId }) {
+export default function AdminDashboard({ takeDashboard, header, language, filters, navigate, updateFilters, sidebarId }) {
     const rtl = language === 'ar';
     const t = (ar, en) => rtl ? ar : en;
     const local = pair => pair[rtl ? 0 : 1];
     const number = useMemo(() => new Intl.NumberFormat(rtl ? 'ar-JO' : 'en'), [rtl]);
-    const money = new Intl.NumberFormat(t('ar-JO', 'en-JO'), { style: 'currency', currency: 'JOD', currencyDisplay: 'code' });
-    const calendar = new Intl.DateTimeFormat(t('ar-JO', 'en-GB'), { dateStyle: 'medium', timeZone: 'UTC' });
+    const money = useMemo(() => new Intl.NumberFormat(rtl ? 'ar-JO' : 'en-JO', { style: 'currency', currency: 'JOD', currencyDisplay: 'code' }), [rtl]);
+    const calendar = useMemo(() => new Intl.DateTimeFormat(rtl ? 'ar-JO' : 'en-GB', { dateStyle: 'medium', timeZone: 'UTC' }), [rtl]);
     const day = value => calendar.format(new Date(value + 'T12:00:00Z'));
-    const submitted = new Intl.DateTimeFormat(t('ar-JO', 'en-GB'), { dateStyle: 'medium', timeZone: 'Asia/Amman' });
+    const submitted = useMemo(() => new Intl.DateTimeFormat(rtl ? 'ar-JO' : 'en-GB', { dateStyle: 'medium', timeZone: 'Asia/Amman' }), [rtl]);
     const pending = t('جارٍ تحميل بيانات لوحة المعلومات…', 'Loading dashboard data…');
     const region = Object.hasOwn(governorates, filters.governorate ?? '') ? filters.governorate : '';
     const custom = [filters.from, filters.to].every(date => /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Date.parse(date)));
-    const period = custom ? undefined : ['7', '30', 'all'].includes(filters.period) ? filters.period : '7';
+    const period = custom ? undefined : [defaultPeriod, '30', 'all'].includes(filters.period) ? filters.period : defaultPeriod;
     const group = period !== 'all' && ['week', 'month'].includes(filters.group) ? filters.group : undefined;
     const range = custom ? { from: filters.from, to: filters.to, group } : { period, group };
     const [editing, setEditing] = useState(false);
     const [mapRevenue, setMapRevenue] = useState(false);
     const [revision, setRevision] = useState(0);
-    const result = useAdminDashboard(region, range, revision);
+    const result = useAdminDashboard(region, range, revision, takeDashboard);
     const data = result.data;
     const board = useDashboardLayout(editing, rtl, adminBoard, data?.review_queue?.length);
     const { layout } = board;

@@ -1,11 +1,11 @@
-import { pageSizePreference } from '../components/pageSizePreference.js';
 import Pagination from './Pagination.jsx';
 import { RecentViews } from './ProfileActions';
 import QuickSearchOptions from './QuickSearchOptions';
 import { lastPin, rememberPin } from './searchPin';
-import { useLocation, useNavigate } from 'react-router';
+import { useLoaderData, useLocation, useNavigate } from 'react-router';
 import Skeleton from '../components/Skeleton.jsx';
-import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { DirectoryView } from './DirectoryView.js';
+import { lazy, Suspense, useContext, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { Notice } from '../admin/ui';
 import { places } from '../places';
 import { searchPrescriptionPharmacies } from '../services/prescriptions';
@@ -19,7 +19,6 @@ import ResultsPagination from './ResultsPagination.jsx';
 import SearchResultSummary from './SearchResultSummary';
 import SearchMedicineMatches from './SearchMedicineMatches';
 import { request } from '../services/laravel';
-import { distances, pageSizes } from './MedicineSearchSidebar';
 import { hasMapCoordinates } from './medicine-map-location';
 import './site.css';
 import './medicine-results.css';
@@ -28,13 +27,13 @@ import useSearchLayout from './useSearchLayout.js';
 import useSearchMap from './useSearchMap.js';
 import useResultGrid from './useResultGrid.js';
 import SearchEmptyState from './SearchEmptyState.jsx';
-import medicineQuery from './medicineQuery.js';
+import medicineQuery, { distances, pageSizes, preference } from './medicineQuery.js';
 import syncSearchUrl from './syncSearchUrl.js';
 import useLiveResults from './useLiveResults.js';
 
 const mobileLayout = window.matchMedia('(max-width: 730px)');
-const MedicineProfilePanel = lazy(() => import('./MedicineProfilePanel.jsx'));
-const MedicineDirectory = lazy(() => import('./MedicineDirectory.jsx'));
+const LazyMedicineProfilePanel = lazy(() => import('./MedicineProfilePanel.jsx'));
+
 const pageNumber = new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO');
 
 const defaultFilters = { governorate: '', city: '', radius: 20, inStock: false, open: false, sort: 'recommended' };
@@ -47,9 +46,10 @@ function SearchMapSkeleton({ label }) {
     </div>;
 }
 
-const preference = pageSizePreference('customer.search', pageSizes, null);
-
-export default function MedicineResults({ startingSearch, busy, quantityFor, onAdd, continuation }) {
+export default function MedicineResults({ startingSearch, busy, quantityFor, onAdd, continuation, searchStart }) {
+    const MedicineDirectory = useContext(DirectoryView);
+    const { DetailPanel: MedicineProfilePanel = LazyMedicineProfilePanel, takeDetail } = useLoaderData() ?? {};
+    const initialRequest = useRef(searchStart);
     const defaultPageSize = mobileLayout.matches ? 6 : 12;
     const params = new URLSearchParams(window.location.search);
     const { pathname } = useLocation();
@@ -183,7 +183,12 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
             defaultPageSize, defaultFilters, filters });
         setLoading(true);
         setError('');
-        fetchResults(query, controller.signal).catch(error => {
+        const pending = initialRequest.current;
+        initialRequest.current = null;
+        const read = pending && !continuation
+            ? pending.then(take => take?.(query, controller.signal) ?? fetchResults(query, controller.signal))
+            : fetchResults(query, controller.signal);
+        read.catch(error => {
             if (controller.signal.aborted || !query.has('include_map') || !(error.status >= 500)) throw error;
             // A map error should still leave the list usable.
             query.delete('include_map');
@@ -225,12 +230,12 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         setPerPage(preference.save(size));
     }
 
-    function submitSearch(event, query = input) {
+    function submitSearch(event, query = input, packId = null) {
         event?.preventDefault();
         const term = query.trim();
         if (continuation && term === search) setRetry(value => value + 1);
         if (term && browseMode) updateFilters({ inStock: true });
-        showSearch(term);
+        showSearch(term, packId);
     }
 
     function submitSmartSearch(term) {
@@ -313,6 +318,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         showProfile(null);
         setFilters({ ...defaultFilters, radius: 'all', inStock: !continuation });
         setResults(null);
+        setLoading(true);
         showSearch(term, String(pack.id));
         setPreferredPack(pack);
         setReturnProfile({ id: pack.id, pharmacy: profilePharmacy });
@@ -356,7 +362,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
     }
     if (profile) return <Suspense fallback={<Skeleton variant="detail" label={words.loading} />}>
         <div className="medicine-profile-page">
-            <MedicineProfilePanel imageOrigin={imageOrigin} key={profile} id={profile} language={arabic ? 'ar' : 'en'} choosePack={profileOptions.choosePack}
+            <MedicineProfilePanel takeDetail={takeDetail} imageOrigin={imageOrigin} key={profile} id={profile} language={arabic ? 'ar' : 'en'} choosePack={profileOptions.choosePack}
                 onSelect={showPackAvailability} />
         </div>
         <CustomerHomeFooter language={arabic ? 'ar' : 'en'} searchTarget={'/search?lang=' + (arabic ? 'ar' : 'en') + '#medicine-query'} />
@@ -390,7 +396,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
         </Suspense>}
     </>;
 
-    const profileLink = !awaitingSearch && showPharmacyList && returnProfile && !unavailablePack && (
+    const profileLink = !loading && !awaitingSearch && showPharmacyList && returnProfile && !unavailablePack && (
         <button type="button" className="reference-mobile-map-toggle" onClick={() => showProfile(returnProfile.id, returnProfile.pharmacy)}>
             {arabic ? 'العودة إلى تفاصيل الدواء' : 'Back to medicine details'}
         </button>
@@ -446,7 +452,7 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                             showSearch, updateFilters, browsePharmacies, corrected }}
                         inStock={filters.inStock} onChoosePack={() => showProfile(medicineId, returnProfile?.pharmacy, true)} />}
                     <div className="reference-pharmacy-grid" ref={gridRef}>
-                        {visiblePharmacies.map(pharmacy => <PharmacyCard compact={compactGrid} search={search} dedicatedSearch={dedicatedSearch} key={pharmacy.id} pharmacy={pharmacy} busy={busy}
+                        {visiblePharmacies.map(pharmacy => <PharmacyCard search={search} dedicatedSearch={dedicatedSearch} key={pharmacy.id} pharmacy={pharmacy} busy={busy}
                             {...reservationActions(pharmacy)}
                             showProfileAction={!desktop}
                             onHighlight={id => { if (desktop && matchMedia('(hover: hover)').matches) setHighlight(id); }} />)}
@@ -454,10 +460,10 @@ export default function MedicineResults({ startingSearch, busy, quantityFor, onA
                 </>}
                 {!refreshing && results?.meta.total > Math.min(defaultPageSize, perPage) && (compactGrid
                     ? <Pagination key={results.meta.current_page} busy={loading}
-                        number={pageNumber} t={(ar, en) => arabic ? ar : en}
+                        sizeLabel={words.perPage} number={pageNumber} t={(ar, en) => arabic ? ar : en}
                         current={results.meta.current_page} last={results.meta.last_page} size={perPage}
                         sizes={pageSizes} onPage={setPage} onSize={changePageSize} />
-                    : <ResultsPagination key={results.meta.current_page + ':' + results.meta.last_page}
+                    : <ResultsPagination number={pageNumber} key={results.meta.current_page + ':' + results.meta.last_page}
                     current={results.meta.current_page} last={results.meta.last_page} loading={loading} onPage={setPage}
                     perPage={perPage} onPageSize={changePageSize} />)}
             </div>}

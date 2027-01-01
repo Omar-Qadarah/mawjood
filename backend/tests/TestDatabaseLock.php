@@ -10,13 +10,13 @@ use RuntimeException;
 
 final class TestDatabaseLock
 {
-    public const DATABASE = 'mawjood_phpunit_test';
+    public const DATABASE = 'mawjoodsolidtest';
 
     public const OWNER_ENV = 'MAWJOOD_TEST_LOCK_OWNER';
 
-    private const RUN_LOCK = 'mawjood_phpunit_test:run';
+    private const RUN_LOCK = 'mawjoodsolidtest:run';
 
-    private const SUITE_LOCK = 'mawjood_phpunit_test:suite';
+    private const SUITE_LOCK = 'mawjoodsolidtest:suite';
 
     // Keeping the connection alive holds the advisory locks until this process exits.
     private static PDO $connection;
@@ -56,8 +56,10 @@ final class TestDatabaseLock
         $config = $app['config'];
         $mysql = $config->get('database.connections.mysql');
         if (! $app->environment('testing') || $config->get('database.default') !== 'mysql'
+            || $mysql['host'] !== '127.0.0.1' || (string) $mysql['port'] !== '3317'
+            || filled($mysql['unix_socket'] ?? null)
             || $mysql['database'] !== self::DATABASE || filled($mysql['url'] ?? null)) {
-            throw new RuntimeException('The test suites require the dedicated MySQL test schema '.self::DATABASE.'.');
+            throw new RuntimeException('The test suites require the local MySQL server on 127.0.0.1 port 3317 and test schema '.self::DATABASE.'.');
         }
 
         $connection = (new ConnectionFactory($app))->make($mysql, 'mysql')->getPdo();

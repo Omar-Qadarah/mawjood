@@ -8,7 +8,6 @@
 .admin-pharmacy-period svg { inline-size:14px; block-size:14px; }
 .admin-pharmacy-row .admin-review-badge { text-align:center; }
 .admin-pharmacy-row .admin-review-badge[data-status="pending"] { border-style:dashed; }
-.admin-pharmacy-details .admin-review-detail-body { overflow-wrap:anywhere; }
 .admin-pharmacy-images { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr); gap:8px; }
 .admin-pharmacy-images a:only-child { grid-column:1/-1; }
 .admin-pharmacy-images img { display:block; inline-size:100%; block-size:120px; object-fit:cover; border:1px solid var(--line); border-radius:10px; }

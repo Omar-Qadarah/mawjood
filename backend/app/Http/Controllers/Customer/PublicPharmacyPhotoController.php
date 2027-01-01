@@ -31,7 +31,7 @@ class PublicPharmacyPhotoController extends Controller
         if (! $disk->exists($path)) {
             return BundledDirectoryImage::response($path);
         }
-        if ($request->boolean('preview') && ($preview = $previews->forFile($disk->path($path)))) {
+        if ($request->boolean('preview') && ($preview = $previews->forCard($disk->path($path)))) {
             $policy = $pharmacy->status === PharmacyStatus::Active ? 'private, no-cache' : 'private, no-store';
 
             return $previews->response($request, $preview, $policy);

@@ -60,6 +60,10 @@ class AdminMedicineWriteTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.medicine_ingredients_count', 0);
         $this->deleteJson(self::INGREDIENTS.'/'.$second)->assertNoContent();
+        $this->putJson(self::MEDICINES.'/'.$id, $this->package() + [
+            'ingredients' => [$this->ingredientComponent($first, '30.125')],
+        ])->assertOk()
+            ->assertJsonPath('data.id', $id);
         $this->deleteJson(self::MEDICINES.'/'.$id)->assertNoContent();
         $this->assertDatabaseMissing('medicine_ingredients', ['medicine_id' => $id]);
         $this->assertDatabaseHas('active_ingredients', ['id' => $first]);

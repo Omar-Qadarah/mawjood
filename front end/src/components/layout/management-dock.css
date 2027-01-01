@@ -9,7 +9,7 @@
     }
     #app .admin-root { box-sizing:border-box; }
     #app .owner-layout:has(.management-dock) .owner-today-search-row .owner-stock-add { display:none; }
-    #app .owner-layout-frame { min-block-size:calc(100dvh - var(--dock-space)); --owner-content-height:calc(100dvh - var(--dock-space) - 2px); }
+    #app .owner-layout-frame { --owner-mobile-toolbar-space:var(--dock-space); --owner-content-height:calc(100dvh - var(--dock-space)); min-block-size:var(--owner-content-height); }
     #app :is(.owner-layout,.admin-root) .owner-toolbar-layer > .owner-toolbar { display:none; }
     #app :is(.owner-layout,.admin-root):has(.management-dock) { padding-block-end:var(--dock-space); background-color:var(--dock-bg); }
     #app .admin-root :is(.admin-shell, .admin-panel, .admin-review-list, .admin-review-details) {
@@ -74,8 +74,7 @@
 
 @media (max-width:730px) { .management-more section + .management-links { margin-block-start:12px; } }
 
-#app :is(.owner-layout-frame,.admin-shell,.admin-panel,.owner-sidebar,.admin-rail) { border-radius:0; }
-#app .owner-layout-frame::before { border-radius:0; }
+#app :is(.owner-sidebar,.admin-rail) { border-radius:0; }
 #app :is(.owner-layout,.admin-root) button:is(.today-theme,[aria-label="Dark mode"],[aria-label="الوضع الداكن"]) {
     display:inline-grid; place-items:center; flex:none; width:40px; height:40px; min-inline-size:40px;
     min-block-size:40px; padding:0; border-radius:50%; font-size:18px; line-height:1;

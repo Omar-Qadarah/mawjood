@@ -1,8 +1,16 @@
+import { useLayoutEffect } from 'react';
 import { isBackdropClick } from './useModalDialog';
 import AdminIcon from './layout/AdminIcon.jsx';
 
 export default function FormDialog({ dialog, className, titleId, title, saving, inFlight, onClose, t, children }) {
+    useLayoutEffect(() => {
+        const element = dialog.current;
+        element.showModal();
+        return () => element.close();
+    }, [dialog]);
+
     function cancel(event) {
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         if (!inFlight.current) onClose();
     }

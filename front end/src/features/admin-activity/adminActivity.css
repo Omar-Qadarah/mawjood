@@ -6,7 +6,6 @@
 .admin-activity-list .admin-review-badge[data-status="inactive"],
 .admin-activity-details .admin-review-badge[data-status="inactive"] { border-style: dashed; }
 .admin-activity-details .admin-review-detail-heading h2 { overflow-wrap: anywhere; }
-.admin-activity-details .admin-review-detail-body { align-content: start; overflow-wrap: anywhere; }
 .admin-activity-pharmacies {
     display: grid;
     margin: 0;

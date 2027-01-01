@@ -5,7 +5,7 @@ import CustomerTourPin from './CustomerTourPin';
 
 const flight = { duration: 2970, curve: 1.42, easing: t => t * t * (3 - 2 * t), essential: false };
 
-function cameraTarget(city, pharmacy, scene, panel, card, language) {
+function cameraTarget(city, pharmacy, pharmacies, scene, panel, card, language) {
     const map = scene.getBoundingClientRect();
     const inset = panel.getBoundingClientRect();
     const [latitude] = city.point;
@@ -13,7 +13,8 @@ function cameraTarget(city, pharmacy, scene, panel, card, language) {
     const w = scene.clientWidth;
     const h = scene.clientHeight;
     let left = 10, right = w - 10, top = 10;
-    const bottom = Math.min(h - 12, card.getBoundingClientRect().top - map.top - 6);
+    const tour = card.getBoundingClientRect();
+    const bottom = Math.min(h - 12, tour.top - map.top - 6);
     if (w <= 809) top = Math.max(top, inset.bottom - map.top + 8);
     else if (language === 'ar') right = Math.min(right, inset.left - map.left - 9);
     else left = Math.max(left, inset.right - map.left + 9);
@@ -21,8 +22,22 @@ function cameraTarget(city, pharmacy, scene, panel, card, language) {
     const spanX = compact ? .008 : east - west;
     const spanY = compact ? projectLatitude(latitude - .003) - projectLatitude(latitude + .003) : projectLatitude(south) - projectLatitude(north);
     const scale = Math.min(512 * 2 ** 14.5 / 360, Math.max(60, right - left - 50) / spanX, Math.max(65, bottom - top - 34) / spanY);
-    const longitude = pharmacy ? pharmacy.coordinates[1] : (west + east) / 2;
-    const centerY = pharmacy ? projectLatitude(pharmacy.coordinates[0]) : (projectLatitude(south) + projectLatitude(north)) / 2;
+    // Leave the tour framing intact when a pin already fits outside the overlays.
+    const middleY = (projectLatitude(south) + projectLatitude(north)) / 2;
+    const middleX = (west + east) / 2;
+    const positions = pharmacies.map(({ coordinates: [lat, lng] }) => {
+        const x = (left + right) / 2 + (lng - middleX) * scale;
+        const y = (top + bottom + 25) / 2 + (projectLatitude(lat) - middleY) * scale;
+        return { x, y };
+    });
+    const hasVisiblePin = positions.some(({ x, y }) => x >= left + 22 && x <= right - 22
+        && y >= Math.max(75, top + 22) && y <= bottom - 22);
+    const behindCard = w > 809 && positions.some(({ x, y }) =>
+        x + 22 > tour.left - map.left && x - 22 < tour.right - map.left
+        && y + 22 > tour.top - map.top && y - 22 < tour.bottom - map.top);
+    const target = pharmacy ?? (hasVisiblePin && !behindCard ? null : pharmacies[0]);
+    const longitude = target ? target.coordinates[1] : middleX;
+    const centerY = target ? projectLatitude(target.coordinates[0]) : middleY;
     const y = centerY + (h - top - bottom - 25) / (2 * scale);
     return { center: [longitude + (w - left - right) / (2 * scale), Math.atan(Math.sinh(-y * radians)) / radians],
         zoom: Math.log2(scale * 360 / 512) };
@@ -34,8 +49,13 @@ export default function CustomerHomeMap({ city, pharmacies, language, theme, pla
     const renderer = useRef(null);
     const latest = useRef({});
     const [frame, setFrame] = useState(null);
+    // Removing a focused pin during a flight can skip the browser blur event.
+    useEffect(() => {
+        if (!frame) onPinFocus(false);
+    }, [frame, onPinFocus]);
     const selected = pharmacies.find(pharmacy => pharmacy.id === selection);
-    latest.current = { city, selected, language, theme, playing, manualCity, onArrival, onError };
+    const pointsKey = pharmacies.map(item => item.coordinates.join(',')).join(';');
+    latest.current = { city, selected, pharmacies, pointsKey, language, theme, playing, manualCity, onArrival, onError };
     useEffect(() => {
         const map = scene.current;
         const hero = map.parentElement;
@@ -43,7 +63,7 @@ export default function CustomerHomeMap({ city, pharmacies, language, theme, pla
         const card = hero.querySelector('.reference-map-tour');
         const camera = new HeroCamera();
         const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
-        let disposed = false, observer, paint, goal, destination, focusedPharmacy, arrived = false, stopped = false, previousPlaying;
+        let renderedPoints, disposed = false, observer, paint, goal, destination, focusedPharmacy, arrived = false, stopped = false, previousPlaying;
         function project() {
             const center = camera.getCenter();
             const scale = 512 * 2 ** camera.getZoom() / 360;
@@ -66,9 +86,16 @@ export default function CustomerHomeMap({ city, pharmacies, language, theme, pla
             const changesCity = destination !== model.city.id;
             const changesPharmacy = focusedPharmacy !== model.selected?.id;
             if (destination && changesCity && !model.playing && !model.manualCity && !reducedMotion.matches) return;
-            if (resize || changesCity || changesPharmacy) {
-                const next = cameraTarget(model.city, model.selected, map, panel, card, model.language);
-                const animate = destination !== undefined && (changesCity || changesPharmacy) && !resize && !reducedMotion.matches;
+            if (resize || changesCity || changesPharmacy || renderedPoints !== model.pointsKey) {
+                const next = cameraTarget(model.city, model.selected, model.pharmacies, map, panel, card, model.language);
+                const sameView = goal && next.zoom === goal.zoom && next.center.every((value, i) => value === goal.center[i]);
+                renderedPoints = model.pointsKey;
+                if (sameView && !resize && !changesCity && !changesPharmacy) {
+                    paint();
+                    return;
+                }
+                const animate = destination !== undefined && !sameView && !resize && !reducedMotion.matches
+                    && (changesCity || changesPharmacy || camera.isEasing());
                 goal = null;
                 camera.stop();
                 if (resize) camera.transform.resize(map.clientWidth, map.clientHeight);
@@ -115,7 +142,7 @@ export default function CustomerHomeMap({ city, pharmacies, language, theme, pla
         };
     }, []);
     useEffect(() => { renderer.current?.(true); }, [language]);
-    useEffect(() => { renderer.current?.(); }, [city, selected, playing, manualCity, theme]);
+    useEffect(() => { renderer.current?.(); }, [city, selected, pointsKey, playing, manualCity, theme]);
 
     const pins = frame?.city === city.id ? pharmacies.flatMap(pharmacy => {
         const [latitude, longitude] = pharmacy.coordinates ?? [];
@@ -140,4 +167,3 @@ export default function CustomerHomeMap({ city, pharmacies, language, theme, pla
         </div>
     </div>;
 }
-

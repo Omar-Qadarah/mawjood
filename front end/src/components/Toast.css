@@ -126,3 +126,9 @@
     }
     @keyframes toast-check { from { stroke-dashoffset: 32; } }
 }
+
+/* Preserve access to Retry behind a transient notice without moving the notice. */
+@media (max-width: 730px) {
+    body:has(.admin-review-details) > .mw-toast-stack > .mw-toast[data-tone="error"] { pointer-events: none; }
+    body:has(.admin-review-details) > .mw-toast-stack > .mw-toast[data-tone="error"] :is(button,a) { pointer-events: auto; }
+}

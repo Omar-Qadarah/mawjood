@@ -113,15 +113,15 @@ for (const lang of ['ar', 'en']) {
         const toggle = page.locator('.reference-desktop-preferences button[aria-pressed]');
         await expect(page.locator('html')).toHaveAttribute('lang', lang);
         await expect(quantity).toBeVisible();
-        await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
-        await expect(summary).toHaveCSS('background-color', 'rgb(23, 23, 23)');
+        await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(23, 23, 23)');
+        await expect(summary).toHaveCSS('background-color', 'rgb(37, 37, 37)');
         await expect(quantity).toHaveCSS('color', 'rgb(255, 255, 255)');
         await toggle.tap();
         await expect(summary).toHaveCSS('background-color', 'rgb(255, 255, 255)');
         await toggle.tap();
         await summary.locator('.primary').tap();
         const back = summary.locator('.secondary');
-        await expect(back).toHaveCSS('background-color', 'rgb(0, 0, 0)');
+        await expect(back).toHaveCSS('background-color', 'rgb(37, 37, 37)');
         await back.tap();
         await expect(quantity).toBeVisible();
         await expectControlsToFit(summary);

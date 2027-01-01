@@ -19,12 +19,11 @@
     grid-area: 1 / 2; background: transparent; border: 0; padding: 6px; margin: 0;
     transform: none; backdrop-filter: none; overflow-wrap: anywhere;
 }
-.directory-grid[data-list] .directory-card > .mw-heart { inset-inline: 12px auto; inset-block: auto 12px; }
+.directory-grid[data-list] .directory-card-body > h3 { padding-inline-end: 44px; }
 .directory-grid[data-list] .directory-card-body select { min-width: 0; max-width: 100%; }
 .directory-grid[data-list] .directory-card-body { grid-template-columns: minmax(0,1fr); }
 @media (max-width: 500px) {
     .directory-grid[data-list] .directory-card { gap: 4px; grid-template-columns: 32% minmax(0,1fr); }
-    .directory-grid[data-list] .pharmacy-directory-hours { inset-inline-start: 2px; max-width: calc(100% - 4px); padding: 4px; font-size: 10px; }
     .directory-grid[data-list] .directory-action { font-size: 13px; padding-inline: 4px; }
     .directory-grid[data-list] .directory-medicine-name { font-size: 16px; }
 }

@@ -18,15 +18,15 @@ require 'vendor/autoload.php';
 $database = TestDatabaseLock::DATABASE;
 $environment = [
     'APP_ENV' => 'testing',
-    'APP_URL' => 'http://127.0.0.1:8892',
+    'APP_URL' => 'http://127.0.0.1:8992',
     'APP_CONFIG_CACHE' => 'bootstrap/cache/config.playwright.php',
     'DB_CONNECTION' => 'mysql',
     'DB_DATABASE' => $database,
     'DB_URL' => '',
     'BCRYPT_ROUNDS' => '4',
-    'SANCTUM_STATEFUL_DOMAINS' => '127.0.0.1:8892',
+    'SANCTUM_STATEFUL_DOMAINS' => '127.0.0.1:8992',
     'SESSION_DRIVER' => 'file',
-    'SESSION_COOKIE' => 'mawjood_playwright_session',
+    'SESSION_COOKIE' => 'solid_playwright_session',
     'SESSION_DOMAIN' => '(null)',
     'SESSION_SECURE_COOKIE' => 'false',
     'CACHE_STORE' => 'array',
@@ -34,7 +34,7 @@ $environment = [
     // Isolate push jobs from the live worker and never read the site's signing key.
     'QUEUE_CONNECTION' => 'database',
     'DB_QUEUE_CONNECTION' => 'mysql',
-    'WEB_PUSH_KEY_PATH' => __DIR__.'/push-fixture.json',
+    'WEB_PUSH_KEY_PATH' => getcwd().'/storage/framework/testing/browser-push.key',
     'STRIPE_RESERVATION_SANDBOX' => 'false',
     // The browser intercepts the OAuth prompt and returns a cancellation.
     'GOOGLE_CLIENT_ID' => 'browser-test-client',
@@ -54,8 +54,13 @@ TestDatabaseLock::acquireSuite();
 
 $app = require 'bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
+// Seed photos into the same isolated disk as the browser server.
+config(['filesystems.disks.local.root' => storage_path('framework/testing/browser/private')]);
 
 $output = new ConsoleOutput();
+if (! is_file(config('push.key_path')) && Artisan::call('push:keys', [], $output) !== 0) {
+    exit(1);
+}
 $output->writeln('Playwright database: '.$database);
 
 // Browser scenarios expect a clean reservation history on every run.
@@ -112,4 +117,11 @@ if (in_array('--dashboard', $argv, true)) {
     app(\Database\Seeders\DashboardDemoSeeder::class)->setContainer($app)->run();
 }
 
-exit(Artisan::call('serve', ['--host' => '127.0.0.1', '--port' => 8892, '--tries' => 1, '--no-reload' => true], $output));
+// Match the fast local preview in the test server without changing the system php.ini.
+// Laravel forwards $_ENV to the child when --no-reload is set.
+if (! extension_loaded('Zend OPcache') && ! php_ini_scanned_files()
+    && is_file(ini_get('extension_dir').DIRECTORY_SEPARATOR.'php_opcache.dll')) {
+    $_ENV['PHP_INI_SCAN_DIR'] = base_path('php');
+}
+
+exit(Artisan::call('serve', ['--host' => '127.0.0.1', '--port' => 8992, '--tries' => 1, '--no-reload' => true], $output));

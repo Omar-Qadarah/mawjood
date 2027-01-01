@@ -1,8 +1,8 @@
+import MedicineSearchTools from '../../customer/MedicineSearchTools.jsx';
 import DraftStatus from '../../components/DraftStatus.jsx';
 import { storeStock } from './stockInput.js';
 import Toast from '../../components/Toast.jsx';
 import FilePicker from '../../components/fields/FilePicker.jsx';
-import SmartMedicineButton from '../../customer/SmartMedicineButton.jsx';
 import { useEffect, useId, useRef, useState } from 'react';
 import ReservationDateFilter from '../../components/fields/ReservationDateFilter.jsx';
 import { ammanDate, useOwnerCatalog } from '../../api/ownerApi.js';
@@ -194,7 +194,8 @@ export default function InventoryEditor({ live, pharmacies, edit, items, photos,
                 <DraftStatus language={language} slot={'stock.' + (item ? item.pharmacyId + '.' + item.id : 'create')} />}
             {storageFailed && <p role="alert">{t('تعذّر حفظ المدخلات على الجهاز.', 'Unable to store entries on this device.')}</p>}
             {isNew && <>
-                <div className="owner-stock-form-fields">
+                <div className="owner-stock-form-fields stock-catalog-fields">
+                    <h3>{t('الدواء والعبوة', 'Medicine and pack')}</h3>
                     <label>{t('الصيدلية', 'Pharmacy')}<select required value={pharmacy} onChange={event => {
                         setPharmacy(event.target.value);
                         setSelectedMedicine('');
@@ -206,23 +207,24 @@ export default function InventoryEditor({ live, pharmacies, edit, items, photos,
                     {live && <div className="smart-medicine-stacked">
                         <label htmlFor={titleId + '-catalog'}>{t('ابحث في كتالوج الأدوية', 'Search medicine catalog')}</label>
                         <div className="smart-medicine-query smart-medicine-inline">
-                            <input id={titleId + '-catalog'} type="search" value={catalogSearch} onChange={event => updateSearch(event.target.value)} />
-                            <SmartMedicineButton language={language} value={catalogSearch} disabled={!pharmacy} onResult={updateSearch} />
+                            <input id={titleId + '-catalog'} type="search" value={catalogSearch} onChange={event => updateSearch(event.target.value)}
+                                onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }} />
+                            <MedicineSearchTools language={language} value={catalogSearch} disabled={!pharmacy}
+                                onScan={updateSearch} onResult={updateSearch} />
                         </div>
                     </div>}
-                    <label>{t('الدواء من الكتالوج', 'Medicine from catalog')}<select key={pharmacy} name="medicine" value={selectedMedicine} onChange={event => { setSelectedMedicine(event.target.value); remember({ medicine: event.target.value }); }} required>
+                    <label>{t('الدواء من الكتالوج', 'Medicine from catalog')}<select key={pharmacy} name="medicine" title={options.find(row => String(row.id) === selectedMedicine)?.pack[language]} value={selectedMedicine} onChange={event => { setSelectedMedicine(event.target.value); remember({ medicine: event.target.value }); }} required>
                         <option value="">{t('اختر دواءً', 'Select medicine')}</option>
                         {options.map(row => <option key={row.id} value={row.id}>{row.name[language]} · {row.pack[language]}</option>)}
                     </select></label>
                     {price}
-                    {live && pharmacy && catalogSearch.trim() && !catalog.error && <small role="status" className="inventory-search-result">
+                    {live && pharmacy && catalogSearch.trim() && !catalog.error && !selectedMedicine && <small role="status" className="inventory-search-result">
                         {catalog.loading ? t('جارٍ البحث…', 'Searching…') : options.length
                             ? t(`اختر العبوة من قائمة الأدوية (${options.length} متاحة للإضافة).`, `Choose a pack from the list (${options.length} available to add).`)
                             : t('لا توجد عبوات مطابقة متاحة للإضافة. تحقّق من المخزون الحالي.', 'No matching packs available to add. Check existing inventory.')}
                     </small>}
                     {catalog.error && <Toast error>{t('تعذّر تحميل الكتالوج.', 'Unable to load the catalog.')}</Toast>}
                 </div>
-                <h3>{t('أول دفعة', 'First batch')}</h3>
             </>}
             {kind === 'price' && price}
             {kind === 'status' && <label>{t('إتاحة الحجز', 'Booking availability')}
@@ -232,6 +234,7 @@ export default function InventoryEditor({ live, pharmacies, edit, items, photos,
                 </select>
             </label>}
             {isBatch && <div className="owner-stock-form-fields">
+                {isNew && <h3>{t('الدفعة الأولى', 'First batch')}</h3>}
                 <label>{t('رقم الدفعة', 'Batch number')}<input name="code" defaultValue={batch?.code ?? draft?.code} readOnly={Boolean(live && batch)} required maxLength={48} /></label>
                 <label>{t('الكمية', 'Quantity')}<input name="quantity" type="number" min={batch?.held || (isNew || live && !batch ? 1 : 0)} step="1" defaultValue={draft?.quantity ?? batch?.onHand} required /></label>
                 <label>{t('تكلفة شراء العبوة', 'Purchase cost per pack')}<input name="cost" type="number" min="0" step="0.001" defaultValue={batch?.purchaseCost ?? draft?.cost} readOnly={Boolean(live && batch)} required={!(live && batch)} /></label>
@@ -247,6 +250,7 @@ export default function InventoryEditor({ live, pharmacies, edit, items, photos,
             {kind === 'delete-photo' && <p>{t('تحذف صورة الدواء؟', 'Delete this medicine photo?')}</p>}
             {error && <Toast error onDismiss={() => setError('')}>{error}</Toast>}
             <div className="owner-stock-form-actions">
+                {isNew && <small>{t('الأسعار بالدينار الأردني', 'Prices in JOD')}</small>}
                 <button type="submit" className="owner-today-primary" aria-busy={saving} data-error={Boolean(error)} disabled={saving || reading || kind === 'photo' && !photo}>
                     {isNew ? t('إضافة للمخزون', 'Add to inventory') : kind === 'delete-photo' ? t('حذف الصورة', 'Delete photo') : t('حفظ', 'Save')}
                 </button>

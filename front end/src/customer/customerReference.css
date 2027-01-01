@@ -19,7 +19,7 @@
     --reference-green: #f1f1f1;
     --reference-accent: #383838;
 }
-:root[data-customer-theme=dark] :is(.draft-secondary, .customer-booking-button, .directory-filter-toggle):not(:hover):not(.booking-cash):not([aria-pressed=true]) {
+:root[data-customer-theme=dark] :is(.draft-secondary, .customer-booking-button, .directory-filter-toggle):not(:hover):not(.booking-cash, [aria-current=page]):not([aria-pressed=true]) {
     border-color: var(--reference-edge); background-color: var(--reference-page); color: var(--reference-text);
 }
 :root[data-customer-theme=dark] #app :is(.pharmacy-directory-rating,.reference-offer-rating):has(bdi) {
@@ -68,7 +68,7 @@ body:has([data-reference-customer-header]) :is(.medicine-results,.reservation-pa
 }
 .reference-header a { color: inherit; text-decoration: none; }
 .reference-header button { cursor: pointer; }
-.reference-header :is(button, a):focus-visible,.customer-reference-search input:focus-visible {
+.reference-header :is(button, a):focus-visible {
     outline: 2px solid var(--reference-green); outline-offset: 2px;
 }
 .reference-navigation ul { display: flex; align-items: center; justify-content: center; gap: 3px; padding: 0; margin: 0; list-style: none; }
@@ -81,6 +81,14 @@ body:has([data-reference-customer-header]) :is(.medicine-results,.reservation-pa
 .reference-navigation a:is(:hover,[aria-current]) { background: var(--reference-accent); }
 .reference-header-actions,.reference-desktop-preferences { display: flex; align-items: center; gap: 5px; }
 .reference-header-quick { display: flex; align-items: center; gap: 2px; }
+.home-favorites-link { display: none; }
+@media (min-width: 731px) {
+    .reference-header .home-favorites-link {
+        display: grid; place-items: center; min-inline-size: 40px; min-block-size: 40px;
+        border-radius: 9px; color: var(--reference-green);
+    }
+    .reference-header .home-favorites-link:is(:hover, :focus-visible) { background: var(--reference-accent); }
+}
 .reference-desktop-preferences { gap: 2px; border-inline-start: 1px solid var(--reference-edge); padding-inline-start: 4px; }
 .reference-header :is(.reference-header-actions button,.reference-search-trigger,.reference-account,.reference-menu,.reference-mobile-preferences button) {
     position: relative; display: grid; place-items: center; min-inline-size: 40px; min-block-size: 40px;
@@ -139,9 +147,6 @@ header.reference-header .reference-desktop-preferences button:not(.reference-lan
 .reference-query input {
     flex: 1; min-inline-size: 0; min-block-size: 44px; border: 0; padding: 0; background: transparent; color: var(--reference-text); font: inherit; font-size: 16px;
 }
-.reference-query a { display: grid; place-items: center; align-self: stretch; inline-size: 44px; flex: none; border-inline-start: 1px solid var(--reference-edge); color: inherit; }
-.reference-query .reference-query-scan svg { display: block; inline-size: 22px; block-size: 22px; }
-.reference-query-scan:hover { color: var(--reference-green); }
 .customer-reference-search > button {
     min-block-size: 44px; padding: 0 14px; border: 0; border-radius: 8px; color: var(--reference-page); background: var(--reference-text); font: inherit;
 }
@@ -157,15 +162,6 @@ header.reference-header .reference-desktop-preferences button:not(.reference-lan
 .reference-hero-search .reference-query input:placeholder-shown { direction: inherit; }
 .reference-hero-search .reference-query input::placeholder { color: var(--reference-muted); opacity: 1; }
 .reference-hero-search .reference-query input:focus-visible { outline: none; }
-.reference-hero-search .reference-query:focus-within { box-shadow: inset 0 0 0 2px #15995d; }
-.reference-hero-search .reference-query :is(.smart-medicine-control > button, .reference-query-scan) {
-    position: relative; inline-size: 44px; border: 0; border-radius: 8px; cursor: pointer;
-}
-.reference-hero-search .reference-query :is(.smart-medicine-control > button, .reference-query-scan)::before {
-    content: ""; position: absolute; inset-inline-start: 0; block-size: 22px; inline-size: 1px;
-    background: var(--reference-edge);
-}
-.reference-hero-search .reference-query .reference-query-scan:hover { background: var(--reference-accent); }
 .reference-hero-search > button { font-weight: 600; cursor: pointer; }
 .reference-hero-search > button:hover { background: var(--reference-green); }
 .reference-hero-search > button svg { display: none; }
@@ -245,6 +241,7 @@ header.reference-header .reference-desktop-preferences button:not(.reference-lan
     .reference-header-actions,.reference-header-quick { display: contents; }
     .reference-header .reference-menu { display: grid; grid-column: 1; grid-row: 1; }
     .reference-header .reference-search-trigger { grid-column: 2; grid-row: 1; justify-self: start; }
+    .reference-header .home-favorites-link { grid-column: 2; grid-row: 1; justify-self: end; margin-inline-end: 12px; }
     .reference-brand { grid-column: 3; grid-row: 1; justify-self: center; }
     .reference-header .reference-alert-trigger { grid-column: 4; grid-row: 1; justify-self: end; }
     .reference-header .reference-account { grid-column: 5; grid-row: 1; justify-self: end; }

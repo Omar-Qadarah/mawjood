@@ -1,3 +1,4 @@
+import CatalogFrame from './CatalogFrame';
 import { useState } from 'react';
 import MedicinePicker from './MedicinePicker';
 import { medicineForm } from '../features/admin-medicines/medicineDisplay.js';
@@ -36,17 +37,19 @@ export default function SearchMedicineMatches({ fetchResults, matches, queryKey,
                 const selected = selectedId === String(pack.id);
                 const ingredients = pack.ingredients.map(name).filter(Boolean).join(t('، ', ', '));
                 const details = [medicineForm(pack.dosage_form, t('ar', 'en')), strengthFor(pack), sizeFor(pack)].filter(Boolean).join(' · ');
-                return <button type="button" key={pack.id} className="search-pack-choice" aria-pressed={selected}
-                    onClick={() => onPick(selected ? null : pack)}
-                    aria-label={[selected ? t('إلغاء اختيار', 'Deselect') : t('عرض صيدليات', 'Show pharmacies for'), name(pack), details].filter(Boolean).join(' · ')}>
-                    <MedicinePackageImage maxWidth={96} photo={directoryImage(pack.photo_url)} width="70" height="68" decoding="async" />
-                    <span className="search-pack-info">
-                        <strong><bdi>{name(pack)}</bdi></strong>
-                        {ingredients && <small><bdi>{ingredients}</bdi></small>}
-                        {details && <bdi>{details}</bdi>}
-                    </span>
-                    <span className="search-pack-mark" aria-hidden="true">{selected ? '✓' : ''}</span>
-                </button>;
+                return <CatalogFrame key={pack.id} className="capture-match">
+                    <button type="button" className="search-pack-choice" aria-pressed={selected}
+                        onClick={() => onPick(selected ? null : pack)}
+                        aria-label={[selected ? t('إلغاء اختيار', 'Deselect') : t('عرض صيدليات', 'Show pharmacies for'), name(pack), details].filter(Boolean).join(' · ')}>
+                        <span className="capture-media"><MedicinePackageImage maxWidth={240} photo={directoryImage(pack.photo_url)} width="70" height="68" decoding="async" /></span>
+                        <span className="search-pack-info">
+                            <strong><bdi>{name(pack)}</bdi></strong>
+                            {ingredients && <small><bdi>{ingredients}</bdi></small>}
+                            {details && <bdi>{details}</bdi>}
+                        </span>
+                        <span className="search-pack-mark" aria-hidden="true">{selected ? '✓' : ''}</span>
+                    </button>
+                </CatalogFrame>;
             })}
         </div>
         {!desktop && showMore}

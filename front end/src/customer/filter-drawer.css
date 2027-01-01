@@ -35,7 +35,6 @@
         appearance:none; min-height:0; padding:0; padding-inline-end:20px; border:0;
         background:transparent; text-align:start; font-size:16px; font-weight:500; line-height:1.4;
     }
-    #app .filter-panel .directory-toolbar label:focus-within { outline:2px solid #08945e; outline-offset:2px; }
     #app .filter-panel .directory-toolbar select:focus { outline:none; }
     #app .filter-panel .directory-toolbar .directory-check {
         min-height:46px; padding:9px 12px; gap:10px; justify-content:space-between; color:var(--reference-text); font-size:14px; font-weight:500;

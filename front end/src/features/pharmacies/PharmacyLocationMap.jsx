@@ -33,6 +33,10 @@ function geocoder() {
     return googleLoader;
 }
 
+function placeTerm(text) {
+    return text.toLowerCase().replace(/[\u064b-\u065fـ]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/\s+/g, ' ').trim();
+}
+
 function includesPoint(ring, lat, lng) {
     let inside = false;
     for (let index = 0, last = ring.length - 1; index < ring.length; last = index++) {
@@ -57,6 +61,7 @@ export default function PharmacyLocationMap({ language, theme, value, onLocation
     const tiles = useRef(null);
     const latest = useRef(null);
     const request = useRef(0);
+    const searchVersion = useRef(0);
     const [query, setQuery] = useState('');
     const [options, setOptions] = useState([]);
     const [failed, setFailed] = useState(false);
@@ -108,6 +113,7 @@ export default function PharmacyLocationMap({ language, theme, value, onLocation
         const observer = new ResizeObserver(() => instance.invalidateSize({ pan: false }));
         observer.observe(host.current);
         return () => {
+            searchVersion.current++;
             request.current++;
             observer.disconnect();
             instance.remove();
@@ -125,25 +131,38 @@ export default function PharmacyLocationMap({ language, theme, value, onLocation
             .on('dragend', event => { void setPoint(event.target.getLatLng()); }).addTo(map.current);
     }, [value.latitude, value.longitude]);
 
+    function editQuery(text) {
+        searchVersion.current++;
+        setQuery(text);
+        setOptions([]);
+        setNotice('');
+        setSearching(false);
+    }
+
     async function search() {
         const term = query.trim();
-        if (!term || searching) return;
+        const normalized = placeTerm(term);
+        if (!normalized || searching) return;
+        const version = ++searchVersion.current;
         setOptions([]);
         setNotice('');
         if (hasGoogle) {
             setSearching(true);
             try {
                 const { results } = await (await geocoder()).geocode({ address: term, componentRestrictions: { country: 'JO' } });
+                if (version !== searchVersion.current) return;
                 setOptions(results.map(result => ({ label: result.formatted_address, result })));
                 return;
             } catch {
+                if (version !== searchVersion.current) return;
                 setNotice(t('تعذّر البحث بالعنوان. جرّب اسم المحافظة أو حدد النقطة على الخريطة.', 'Address search was unavailable. Try a governorate name or drop a pin.'));
-            } finally { setSearching(false); }
+            } finally {
+                if (version === searchVersion.current) setSearching(false);
+            }
         }
-        const normalized = term.toLocaleLowerCase();
         const matches = Object.entries(citiesByRegion).flatMap(([region, info]) =>
             [...new Set([region, ...info.cities])].filter(name => [name, regionLabel(name, 'ar'), cityLabel(name, 'ar')]
-                .some(label => label.toLocaleLowerCase().includes(normalized)))
+                .some(label => placeTerm(label).includes(normalized)))
                 .map(name => ({ label: cityLabel(name, language) + (name === region ? '' : ' · ' + regionLabel(region, language)), region, name, center: info.center })));
         setOptions(matches.slice(0, 8));
         if (!matches.length) setNotice(t('تعذّر العثور على المكان. حدّد نقطة على الخريطة أو أدخل الإحداثيات.', 'No place found. Drop a pin or enter the coordinates.'));
@@ -166,7 +185,7 @@ export default function PharmacyLocationMap({ language, theme, value, onLocation
     return <div className="managed-location-picker" data-theme={theme}>
         <div className="managed-place-search">
             <input type="search" value={query} aria-label={t('ابحث عن منطقة أو شارع', 'Search an area or street')} placeholder={t('ابحث عن منطقة أو شارع', 'Search an area or street')}
-                onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void search(); } }} />
+                onChange={event => editQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void search(); } }} />
             <button className="today-outline" type="button" onClick={search} disabled={searching}>{searching ? t('جارٍ البحث','Searching') : t('بحث','Search')}</button>
         </div>
         {!!options.length && <div className="managed-place-results">{options.map(option => <button type="button" key={option.label} onClick={() => choose(option)}>{option.label}</button>)}</div>}

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1\Pharmacy;
 
 use App\Http\Controllers\Controller;
 use App\Models\InventoryItem;
+use App\Rules\ImageUpload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
@@ -38,7 +39,7 @@ class OwnerInventoryPhotoController extends Controller
         }
 
         $image = $request->validate([
-            'image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:1024', 'dimensions:max_width=6000,max_height=6000'],
+            'image' => ['required', ...ImageUpload::RULES, 'max:1024', 'dimensions:max_width=6000,max_height=6000'],
         ])['image'];
         abort_unless($disk->put($path, $image->get()), 503, 'The photo could not be saved.');
 

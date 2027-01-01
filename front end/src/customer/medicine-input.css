@@ -35,3 +35,21 @@
 .medicine-hints img { width: 42px; height: 42px; object-fit: contain; background: white; border-radius: 8px; }
 .medicine-hints small { margin-inline-start: auto; max-width: 35%; flex-shrink: 0; }
 .medicine-hints button { border: 0; background: transparent; color: var(--reference-green); font: inherit; }
+.medicine-hints[data-packs] img { width: 48px; height: 50px; }
+.medicine-hints[data-packs] > div:first-child { display: flex; justify-content: space-between; }
+.medicine-hints[data-packs] [role=option] { min-height: 73px; gap: 12px; }
+.medicine-hints .medicine-hint-name { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; }
+.medicine-hints .medicine-hint-name small { display: block; max-width: none; font-weight: 500; }
+.medicine-hints .medicine-hint-size {
+    padding: 5px 10px;
+    border-radius: 9px;
+    color: var(--reference-green);
+    background: color-mix(in srgb, var(--reference-green) 9%, transparent);
+    font-size: 14px;
+    font-weight: 700;
+    max-width: 36%;
+}
+.medicine-hints[data-packs] [role=option]:is(:hover, [aria-selected=true]) {
+    background: color-mix(in srgb, var(--reference-green) 9%, var(--reference-page));
+}
+.medicine-hints [role=option]:is(:hover, [aria-selected=true]) .medicine-hint-size { background: #08764b; color: white; }

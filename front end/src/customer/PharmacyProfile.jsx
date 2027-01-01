@@ -9,7 +9,7 @@ import './medicine-results.css';
 import './reference-search.css';
 import './pharmacy-profile.css';
 
-export default function PharmacyProfile({ profile, language, medicineUrl }) {
+export default function PharmacyProfile({ profile, language, medicineUrl, takeInventory }) {
     const searchUrl = '/reserve?lang=' + language;
     const selectedId = new URLSearchParams(window.location.search).get('medicine_id');
     return <>
@@ -17,7 +17,7 @@ export default function PharmacyProfile({ profile, language, medicineUrl }) {
             <PharmacyProfileHero profile={profile} language={language} />
             <PharmacyProfileInformation profile={profile} language={language} />
             <div className="pharmacy-profile-content">
-                <PharmacyProfileInventory profile={profile} language={language} medicineUrl={medicineUrl} searchUrl={searchUrl}
+                <PharmacyProfileInventory takeInventory={takeInventory} profile={profile} language={language} medicineUrl={medicineUrl} searchUrl={searchUrl}
                     selectedId={/^[1-9]\d{0,18}$/.test(selectedId ?? '') ? selectedId : null}
                     mobileMap={<PharmacyProfileLocation profile={profile} language={language} mobile />} />
                 <PharmacyProfileLocation profile={profile} language={language} />

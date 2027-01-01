@@ -18,7 +18,7 @@ class GovernoratePhotoController
             $governorate = Governorate::query()->findOrFail($code, ['code']);
             $path = database_path('seeders/data/governorate-pharmacies/'.$governorate->code.'.jpg');
             abort_unless(is_file($path), 404);
-            if ($request->boolean('preview') && ($preview = $previews->forFile($path))) {
+            if ($request->boolean('preview') && ($preview = $previews->forCard($path))) {
                 return $previews->response($request, $preview, 'public, no-cache');
             }
             return response()->file($path, ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'public, no-cache']);
@@ -31,7 +31,7 @@ class GovernoratePhotoController
         if (! is_file($path)) {
             return BundledDirectoryImage::response($photo->photo_path);
         }
-        if ($request->boolean('preview') && ($preview = $previews->forFile($path))) {
+        if ($request->boolean('preview') && ($preview = $previews->forCard($path))) {
             return $previews->response($request, $preview, 'public, no-cache');
         }
 

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Actions\Medicine\DeleteMedicineAction;
 use App\Actions\Medicine\SaveMedicineAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\SaveMedicineRequest;
@@ -10,8 +11,6 @@ use App\Models\Medicine;
 use App\Support\AdminPageSize;
 use App\Support\AdminSearchPage;
 use App\Support\AdminTableSort;
-use App\Support\AuditActivity;
-use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -125,30 +124,9 @@ class MedicineController extends Controller
         return $this->show($action->execute($medicine, $request->validated(), $request->user()));
     }
 
-    public function destroy(Request $request, Medicine $medicine): Response
+    public function destroy(Request $request, Medicine $medicine, DeleteMedicineAction $action): Response
     {
-        try {
-            $photoPath = DB::transaction(function () use ($medicine, $request): ?string {
-                $medicine = Medicine::query()->lockForUpdate()->findOrFail($medicine->getKey());
-                abort_if($medicine->inventoryItems()->exists(), 409, 'This medicine package has pharmacy inventory. Its catalog record must be kept.');
-                $previous = AuditActivity::snapshot($medicine);
-                $medicine->ingredients()->delete();
-                $medicine->delete();
-                AuditActivity::record($request->user(), $medicine, 'medicine.deleted', $previous, null);
-
-                return $medicine->package_photo_path;
-            }, attempts: 3);
-        } catch (QueryException $exception) {
-            if (($exception->errorInfo[1] ?? null) !== 1451) {
-                throw $exception;
-            }
-
-            abort(409, 'This medicine package has related stock records. Its catalog record must be kept.');
-        }
-
-        if ($photoPath) {
-            Storage::disk('local')->delete($photoPath);
-        }
+        $action->execute($request->user(), $medicine);
 
         return response()->noContent();
     }

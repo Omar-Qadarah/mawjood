@@ -1,9 +1,11 @@
+import { useLoaderData } from 'react-router';
 import { useEffect } from 'react';
 import { getPharmacyReservationStock } from '../services/reservations';
 import { readReservationDrafts } from './reservationDraft';
 
 export default function useRestoreCart({ cardSelection, user, directScope, setRestored, setKey, persistedDraft,
     setLoadingSelection, setCart, setUnavailable, setSelectionUnavailable, setError }) {
+    const listingStart = useLoaderData()?.listingStart;
     useEffect(() => {
         if (!cardSelection || user?.portal !== 'customer') return;
         const request = new AbortController();
@@ -19,7 +21,9 @@ export default function useRestoreCart({ cardSelection, user, directScope, setRe
 
         const loadStock = async () => {
             if (!saved) {
-                const { data } = await getPharmacyReservationStock(cardSelection.pharmacy, { listing: cardSelection.listing }, request.signal);
+                const takeListing = await listingStart;
+                const { data } = await (takeListing?.(cardSelection, request.signal)
+                    ?? getPharmacyReservationStock(cardSelection.pharmacy, { listing: cardSelection.listing }, request.signal));
                 return data;
             }
 
@@ -53,5 +57,5 @@ export default function useRestoreCart({ cardSelection, user, directScope, setRe
             })
             .finally(() => { if (!request.signal.aborted) setLoadingSelection(false); });
         return () => request.abort();
-    }, [user]);
+    }, [user, listingStart]);
 }

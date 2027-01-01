@@ -1,10 +1,10 @@
+import MedicineSearchTools from './MedicineSearchTools.jsx';
 import { useState } from 'react';
 import MedicineInput from './MedicineInput';
 import RecentSearches from './RecentSearches.jsx';
 import { loadRecent, storeRecent, withSearch } from './recentSearches.js';
 import { useNavigate } from 'react-router';
 import CustomerIcon from './CustomerIcon.jsx';
-import SmartMedicineButton from './SmartMedicineButton.jsx';
 
 export default function CustomerSearchField({ language, scan = false, header = false, className = '', heroStyle = false,
     rememberSearch = true, scanHref, id, inputRef, value, onChange, onSubmit, onSmartSearch }) {
@@ -15,10 +15,12 @@ export default function CustomerSearchField({ language, scan = false, header = f
         storeRecent(next);
         setTerms(next);
     }
-    function repeat(term) {
+    function repeat(term, medicineId) {
         update(withSearch(loadRecent(), term));
-        if (onSubmit) onSubmit(null, term);
-        else navigate('/search?' + new URLSearchParams({ lang: language, search: term }));
+        if (onSubmit) return onSubmit(null, term, medicineId);
+        const params = new URLSearchParams({ lang: language, search: term });
+        if (medicineId) params.set('medicine_id', medicineId);
+        navigate('/search?' + params);
     }
     function search(event) {
         const field = event.currentTarget.elements.namedItem('search');
@@ -44,9 +46,8 @@ export default function CustomerSearchField({ language, scan = false, header = f
                 value={value} onChange={onChange} placeholder={ar ? 'اسم الدواء' : 'Medicine name'}
                 aria-label={ar ? 'اسم الدواء أو المادة الفعالة' : 'Medicine or active ingredient name'} />
             <RecentSearches terms={terms} ar={ar} onChange={update} onSearch={repeat} />
-            <SmartMedicineButton language={language} value={value} onResult={applyCorrection} />
-            {scan && <a className="reference-query-scan" href={scanHref || '/read-prescription?lang=' + language}
-                aria-label={ar ? 'اقرأ وصفة طبية' : 'Read a prescription'}><CustomerIcon name="scan" /></a>}
+            <MedicineSearchTools language={language} value={value} onScan={repeat} onResult={applyCorrection}
+                prescription={scan && (scanHref || '/read-prescription?lang=' + language)} />
         </div>
         <button type="submit" aria-label={ar ? 'بحث' : 'Search'}>
             <span>{ar ? 'بحث' : 'Search'}</span>

@@ -5,14 +5,21 @@ import CustomerCityTour from './CustomerCityTour.jsx';
 const loadMap = () => import('./CustomerHomeMap.jsx');
 const HomeMap = lazy(loadMap);
 
+// Start the shared geometry as soon as the home chunk is evaluated.
+const painter = import('./customerTourPainter');
+painter.then(({ loadTourGeometry }) => loadTourGeometry()).catch(() => {});
+
 export default function CustomerHomeHero({ language, city, nextCity, pharmacy, map, tour }) {
     const ar = language === 'ar';
     const t = (a, b) => ar ? a : b;
 
     useEffect(() => {
         loadMap().catch(() => {});
-        import('./customerTourPainter').then(({ loadTourGeometry }) => loadTourGeometry()).catch(() => {});
     }, []);
+
+    useEffect(() => {
+        if (city?.id) painter.then(({ preloadTourDistrict }) => preloadTourDistrict(city.id)).catch(() => {});
+    }, [city?.id]);
 
     return <section className="reference-home-hero">
         {city && !tour.unavailable && <Suspense fallback={null}><HomeMap {...map} city={city} language={language} /></Suspense>}

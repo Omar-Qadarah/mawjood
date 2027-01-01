@@ -1,4 +1,4 @@
-.mw-heart, .mw-saved, .mw-draft-action {
+.mw-heart, .mw-draft-action {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -18,12 +18,11 @@ button.mw-heart {
     background: var(--reference-page);
     color: var(--reference-text);
 }
-button.mw-heart[aria-pressed=true], .mw-saved:has(svg[fill=currentColor]) {
+button.mw-heart[aria-pressed=true] {
     color: #087c45;
     background: #e8f4ec;
 }
-[data-customer-theme=dark] button.mw-heart[aria-pressed=true],
-[data-customer-theme=dark] .mw-saved:has(svg[fill=currentColor]) { background: #103626; color: #75edb2; }
+[data-customer-theme=dark] button.mw-heart[aria-pressed=true] { background: #103626; color: #75edb2; }
 .directory-card > button.mw-heart {
     position: absolute;
     inset-block-start: 8px;
@@ -31,15 +30,6 @@ button.mw-heart[aria-pressed=true], .mw-saved:has(svg[fill=currentColor]) {
     z-index: 3;
 }
 .pharmacy-inventory-card-body > .mw-heart { float: inline-end; margin-inline-start: 6px; }
-.directory-result-head .mw-saved {
-    color: var(--reference-green);
-    background: var(--reference-tray);
-    border: 1px solid var(--reference-edge);
-    padding: 7px 11px;
-    min-height: 40px;
-    font-size: 14px;
-    font-weight: 600;
-}
 .directory-result-head { flex-wrap: wrap; gap: 8px; }
 .mw-saved-list { overflow: auto; max-block-size: 55dvh; margin-block: 10px 16px; }
 .mw-saved-list p, .mw-repeat p { margin: 0; font-size: 14px; color: var(--reference-muted); }
@@ -90,14 +80,14 @@ button.mw-heart[aria-pressed=true], .mw-saved:has(svg[fill=currentColor]) {
     .mw-draft-bar { padding: 7px; gap: 6px; }
     .mw-draft-action { padding-inline: 10px; font-size: 13px; }
     .offer-dialog .medicine-package .medicine-actions { flex-wrap: wrap; }
-    .directory-result-head .mw-saved span { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
     .mw-draft-bar { animation: mw-bar-rise .2s ease-out; }
     @keyframes mw-bar-rise { from { opacity: .3; translate: 0 8px; } }
 }
 
-.mw-favorites-page { margin: auto; width: min(1120px, 92%); min-height: 60vh; padding-block: 32px; color: var(--reference-text); }
+.customer-favorites-shell { min-height: 100dvh; display: flex; flex-direction: column; }
+.mw-favorites-page { flex: 1 0 auto; margin-inline: auto; width: min(1120px, 92%); padding-block: 32px; color: var(--reference-text); }
 .mw-favorites-page a:any-link { text-decoration: none; color: inherit; }
 .mw-favorites-tools, .mw-favorites-toggle, .mw-favorites-toggle button {
     display: flex;
@@ -190,6 +180,7 @@ button.mw-context-action, a.mw-context-action {
         grid-template-columns: minmax(0, 1fr) auto;
         align-content: start;
     }
+    .customer-favorites-shell .reference-home-footer { padding-bottom: 36px; }
     .mw-favorites-page > :not(h1) { grid-column: 1 / -1; }
     main.mw-favorites-page h1 { grid-area: 1 / 1; align-self: center; margin: 0; }
     .mw-favorites-page .mw-favorites-tools { display: contents; }

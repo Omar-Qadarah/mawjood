@@ -129,6 +129,10 @@ class CompleteReservationTest extends TestCase
             ->assertJsonPath('data.status', 'completed')->assertJsonPath('data.held_quantity', 0)
             ->assertJsonPath('data.items.0.allocations.0.status', 'fulfilled')
             ->assertJsonPath('data.items.0.allocations.1.status', 'fulfilled')
+            ->assertJsonCount(3, 'data.status_history')
+            ->assertJsonPath('data.status_history.0.state', 'pending')
+            ->assertJsonPath('data.status_history.1.state', 'confirmed')
+            ->assertJsonPath('data.status_history.2.state', 'completed')
             ->assertJsonMissingPath('data.pickup_code_hash');
         $this->app['auth']->forgetGuards();
         $this->actingAs($this->admin, 'web')->getJson('/api/v1/admin/pharmacy-sites')->assertOk()
@@ -246,6 +250,25 @@ class CompleteReservationTest extends TestCase
         $this->assertDatabaseMissing('audit_logs', ['action' => 'prescription.image_viewed']);
     }
 
+    public function test_pickup_uses_replacement_stock_when_a_held_batch_is_quarantined_after_confirmation(): void
+    {
+        $blocked = $this->item->batches()->where('batch_no', 'DEMO-PAR-01')->sole();
+        $replacement = $this->item->batches()->where('batch_no', 'DEMO-PAR-02')->sole();
+        $blocked->update(['status' => 'quarantined']);
+        $replacement->update(['quantity_on_hand' => 50]);
+        $code = app(IssuePickupCodeAction::class)->execute($this->reservation, $this->customer);
+        $this->actingAs($this->owner, 'web')->postJson($this->completeUrl(), ['pickup_code' => $code])->assertOk();
+
+        $this->assertSame(48, $blocked->fresh()->quantity_on_hand);
+        $this->assertSame(0, $blocked->fresh()->quantity_held);
+        $this->assertSame(0, $replacement->fresh()->quantity_on_hand);
+        $this->assertSame(0, $replacement->fresh()->quantity_held);
+        $this->assertSame(50, (int) $this->reservation->allocations()->where('status', 'fulfilled')->sum('batch_allocations.quantity'));
+        $this->assertSame(48, (int) $this->reservation->allocations()->where('status', 'released')->sum('batch_allocations.quantity'));
+        $this->assertDatabaseMissing('inventory_movements', ['batch_id' => $blocked->id, 'type' => 'dispense']);
+        $this->assertDatabaseHas('inventory_movements', ['batch_id' => $replacement->id, 'type' => 'dispense', 'quantity' => -50]);
+    }
+
     public function test_owner_profit_uses_the_cost_of_each_fulfilled_batch(): void
     {
         $this->item->batches()->where('batch_no', 'DEMO-PAR-01')->sole()->update([
@@ -283,6 +306,69 @@ class CompleteReservationTest extends TestCase
         $this->assertSame($hash, $this->reservation->refresh()->pickup_code_hash);
         $this->assertSame(5, $this->reservation->pickup_attempts);
     }
+
+    public function test_busy_owner_can_complete_distinct_pickups_without_spending_the_failure_budget(): void
+    {
+        $this->actingAs($this->owner, 'web');
+        $this->reservation->forceFill(['pickup_code_hash' => $this->reservation->hashPickupCode('000123')])->save();
+        $this->postJson($this->completeUrl(), ['pickup_code' => '000123'])->assertOk();
+        for ($i = 0; $i < 11; $i++) {
+            $pending = app(CreateReservationAction::class)->execute($this->customer, [
+                'pharmacy_id' => $this->item->pharmacy_id,
+                'idempotency_key' => 'busy-'.$i,
+                'items' => [['inventory_item_id' => $this->item->id, 'quantity' => 1]],
+            ]);
+            $this->reservation = app(ReviewReservationAction::class)->execute($pending, $this->owner, ReservationStatus::Confirmed, null);
+            $code = app(IssuePickupCodeAction::class)->execute($this->reservation, $this->customer, true);
+            $this->postJson($this->completeUrl(), ['pickup_code' => $code])->assertOk();
+        }
+
+        $this->postJson($this->completeUrl(), ['pickup_code' => $code])->assertConflict();
+        $this->assertSame(11, (int) $this->item->batches()->sum('quantity_on_hand'));
+        $this->assertSame(0, (int) $this->item->batches()->sum('quantity_held'));
+    }
+
+    public function test_owner_failures_survive_success_and_expire_after_one_minute(): void
+    {
+        $this->actingAs($this->owner, 'web');
+        $this->reservation->forceFill(['pickup_code_hash' => $this->reservation->hashPickupCode('000123')])->save();
+        for ($i = 0; $i < 9; $i++) {
+            $this->postJson($this->completeUrl(), ['pickup_code' => 'bad'])->assertUnprocessable();
+        }
+        $this->postJson($this->completeUrl(), ['pickup_code' => '000123'])->assertOk();
+        $this->reservation = app(ReviewReservationAction::class)->execute(
+            $this->newPendingPickup('next'), $this->owner, ReservationStatus::Confirmed, null
+        );
+        $this->reservation->forceFill(['pickup_code_hash' => $this->reservation->hashPickupCode('000234')])->save();
+        $this->postJson($this->completeUrl(), ['pickup_code' => '000235'])->assertConflict();
+        $this->postJson($this->completeUrl(), ['pickup_code' => '000234'])->assertTooManyRequests()->assertHeader('Retry-After');
+        $this->assertSame(1, $this->reservation->fresh()->pickup_attempts);
+
+        $this->travel(61)->seconds();
+        $this->postJson($this->completeUrl(), ['pickup_code' => '000234'])->assertOk();
+    }
+
+
+    public function test_completion_limits_are_isolated_per_owner_and_require_authentication(): void
+    {
+        $this->reservation->forceFill(['pickup_code_hash' => $this->reservation->hashPickupCode('000123')])->save();
+        $payload = ['pickup_code' => '000123'];
+        $this->postJson($this->completeUrl(), $payload)->assertUnauthorized();
+        $this->actingAs($this->customer, 'web')->postJson($this->completeUrl(), $payload)->assertForbidden();
+
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($this->owner, 'web');
+        for ($i = 0; $i < 10; $i++) {
+            $this->postJson($this->completeUrl(), [])->assertUnprocessable();
+        }
+        $this->postJson($this->completeUrl(), $payload)->assertTooManyRequests();
+
+        $other = User::factory()->create(['platform_role' => PlatformRole::Customer, 'is_active' => true]);
+        $other->pharmacies()->attach($this->item->pharmacy_id, ['role' => 'owner', 'is_active' => true]);
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($other, 'web')->postJson($this->completeUrl(), $payload)->assertOk();
+    }
+
 
     public function test_attempt_limit_and_pickup_deadline_prevent_dispense(): void
     {

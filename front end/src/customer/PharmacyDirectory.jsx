@@ -1,18 +1,18 @@
-import { pageSizePreference } from '../components/pageSizePreference.js';
+import { defaults, initialFilters, preference } from '../services/pharmacyStartup.js';
+import { searchPharmacies } from '../services/pharmacyDirectory';
 import DirectoryInput from './DirectoryInput';
 import { loadRecent, storeRecent, withSearch, pharmacyKey } from './recentSearches';
 import DirectoryMotion from './DirectoryMotion.jsx';
-import { constrainedConnection } from './directoryNetwork';
 import { useDirectoryLayout } from './DirectoryLayout';
 import { useNavigation } from 'react-router';
 import useMobileLayout from './useMobileLayout';
+import DirectorySearchForm from './DirectorySearchForm.jsx';
 import DirectoryToolbar from './DirectoryToolbar.jsx';
 import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import CustomerHomeFooter from '../components/auth/CustomerHomeFooter.jsx';
 import { cityLabel, regionLabel } from '../features/pharmacies/pharmacyData.js';
-import { searchPharmacies } from '../services/pharmacyDirectory';
 import CustomerIcon from './CustomerIcon';
 import CustomerSearchAddress from './CustomerSearchAddress';
 import PharmacyDirectoryCard from './PharmacyDirectoryCard';
@@ -23,8 +23,6 @@ import './medicine-results.css';
 import './medicine-directory.css';
 import './pharmacy-directory.css';
 
-const defaults = { governorate: '', city: '', search: '', open_now: false, sort: '' };
-
 function preparePharmacy(item, language) {
     return {
         ...item,
@@ -33,18 +31,12 @@ function preparePharmacy(item, language) {
     };
 }
 
-const preference = pageSizePreference('customer.pharmacies', [12, 24, 48, 96], null);
-
-export default function PharmacyDirectory({ language, governorate }) {
-    const [initialTheme] = useState(() => {
-        if (constrainedConnection()) {
-            return document.documentElement.dataset.customerTheme === 'dark' ? 'dark' : 'light';
-        }
-    });
+export default function PharmacyDirectory({ language, governorate, pharmacyStart }) {
+    const [initialTheme] = useState(() => document.documentElement.dataset.customerTheme === 'dark' ? 'dark' : 'light');
     const t = (ar, en) => language === 'ar' ? ar : en;
-    const number = new Intl.NumberFormat(t('ar-JO', 'en-JO'), { maximumFractionDigits: 1 });
+    const number = useMemo(() => new Intl.NumberFormat(language === 'ar' ? 'ar-JO' : 'en-JO', { maximumFractionDigits: 1 }), [language]);
     const initial = new URLSearchParams(location.search);
-    const [filters, setFilters] = useState(() => ({ ...defaults, governorate, per_page: preference.read() ?? undefined }));
+    const [filters, setFilters] = useState(() => initialFilters(governorate));
     const [input, setInput] = useState('');
     const [response, setResponse] = useState(null);
     const [pin, setPin] = useState(null);
@@ -64,12 +56,15 @@ export default function PharmacyDirectory({ language, governorate }) {
         const controller = new AbortController();
         setBusy(true);
         setError(false);
-        searchPharmacies('/pharmacy-directory/search?lang=' + language, { ...filters, ...pin, page, ignore_saved_location: ignoreSaved }, controller.signal)
+        const params = { ...filters, ...pin, page, ignore_saved_location: ignoreSaved };
+        Promise.resolve(pharmacyStart)
+            .then(take => take?.(params, controller.signal))
+            .then(data => data ?? searchPharmacies(language, params, controller.signal))
             .then(data => { if (!controller.signal.aborted) setResponse(data); })
             .catch(() => { if (!controller.signal.aborted) setError(true); })
             .finally(() => { if (!controller.signal.aborted) setBusy(false); });
         return () => controller.abort();
-    }, [filters, page, pin, ignoreSaved, retry, leaving]);
+    }, [filters, page, pin, ignoreSaved, retry, leaving, language, pharmacyStart]);
 
     function update(change) {
         setFilters(current => ({ ...current, ...change }));
@@ -81,12 +76,6 @@ export default function PharmacyDirectory({ language, governorate }) {
         setFilters({ ...defaults, per_page: filters.per_page });
         setPage(1);
     }}>{t('مسح الفلاتر', 'Clear filters')}</button>;
-
-    function submit(event) {
-        event.preventDefault();
-        event.currentTarget.querySelector('input[type="search"]')?.blur();
-        runSearch(input);
-    }
 
     function runSearch(term) {
         storeRecent(withSearch(loadRecent(pharmacyKey), term), pharmacyKey);
@@ -139,15 +128,14 @@ export default function PharmacyDirectory({ language, governorate }) {
                 <DirectoryMotion />
                 <div className="storefront-sign">
                     <h1 id="directory-title">{t('دليل الصيدليات', 'Pharmacies')}</h1>
-                    <form className="directory-hero-search" role="search" onSubmit={submit}>
+                    <DirectorySearchForm value={input} onSearch={runSearch} t={t}>
                         <div className="pharmacy-directory-query">
                             <CustomerIcon name="search" />
                             <DirectoryInput pharmacyFilters={filters} preparePharmacy={preparePharmacy} language={language} onPick={runSearch}
                                 type="search" enterKeyHint="search" dir={input ? 'auto' : undefined} placeholder={t(searchLabel, 'Name or area')} aria-label={searchLabel} autoComplete="off"
                                 maxLength={100} value={input} onChange={event => setInput(event.target.value)} />
                         </div>
-                        <button type="submit" className="directory-action">{t('بحث', 'Search')}</button>
-                    </form>
+                    </DirectorySearchForm>
                 </div>
             </header>
             <DirectoryToolbar {...{ mobile, fields, t, activeCount, language, layout, heading }}

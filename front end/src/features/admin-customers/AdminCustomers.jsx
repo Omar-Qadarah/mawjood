@@ -1,10 +1,13 @@
+import { tableSort } from '../../components/table/tableValues.js';
+import useAdminRowDetails from '../../hooks/useAdminRowDetails';
+import useAdminListFilters, { positiveInt } from '../../hooks/useAdminListFilters';
 import { pageSizePreference } from '../../components/pageSizePreference.js';
 import TableState from '../../components/table/TableState';
 import AdminSearchField from '../../components/fields/AdminSearchField';
 import ManagementFilters from '../../components/fields/ManagementFilters';
 import Toast from '../../components/Toast.jsx';
 import { displayEmail } from '../../displayEmail.js';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import OwnerTable from '../../components/table/OwnerTable.jsx';
 import { useAdminResource } from '../../api/useAdminResource.js';
@@ -15,93 +18,46 @@ import './adminCustomers.css';
 
 const CustomerEditor = lazy(() => import('./AdminCustomerEditor.jsx'));
 const endpoint = '/admin/customers';
-const narrowScreen = () => window.matchMedia('(max-width: 1024px)').matches;
-const positiveInt = (raw, fallback) => {
-    const value = Number(raw);
-    return Number.isSafeInteger(value) && value > 0 ? value : fallback;
-};
-
 const preference = pageSizePreference('admin.customers');
 
-export default function AdminCustomers({ language, header, filters, updateFilters }) {
+export default function AdminCustomers({ pending, language, header, filters, updateFilters }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
     const status = Object.hasOwn(customerStatuses, filters.status) ? filters.status : '';
-    const sort = ['name', 'email', 'joined', 'status'].includes(filters.sort) ? filters.sort : '';
-    const direction = sort ? filters.direction === 'desc' ? 'desc' : 'asc' : '';
+    const { sort, direction, order } = tableSort(filters, ['name', 'email', 'joined', 'status']);
     const page = positiveInt(filters.page, 1);
     const size = preference.read(filters.per_page);
     const id = positiveInt(filters.id, 0);
     const savedSearch = (filters.search ?? '').slice(0, 100);
-    const [search, setSearch] = useState(savedSearch);
     const [expandedId, setExpandedId] = useState(0);
     const [listRevision, setListRevision] = useState(0);
     const [detailRevision, setDetailRevision] = useState(0);
-    const [previousPages, setPreviousPages] = useState(1);
     const [editor, setEditor] = useState(null);
     const [notice, setNotice] = useState(null);
     const editorTrigger = useRef(null);
     const addTrigger = useRef(null);
     const rows = useRef(null);
-    const rowButtons = useRef(new Map());
-    const searchTimer = useRef(null);
-    const mobileScroll = useRef(0);
     const snapshot = useRef(null);
     snapshot.current = { search: savedSearch, status, sort, direction, id: id || '',
         page: page > 1 ? page : '', per_page: size === 10 ? '' : size };
 
     const query = useMemo(() => ({ search: savedSearch || undefined, status: status || undefined,
         sort: sort || undefined, direction: direction || undefined, page, per_page: size }), [savedSearch, status, sort, direction, page, size]);
-    const list = useAdminResource(endpoint, query, listRevision);
+    const list = useAdminResource(endpoint, query, listRevision, pending);
     const detail = useAdminResource(id ? endpoint + '/' + id : null, undefined, detailRevision);
     const items = list.data?.data ?? [];
     const pages = list.data?.meta?.last_page;
     const expanded = Boolean(id && expandedId === id);
 
-    useEffect(() => {
-        setSearch(savedSearch);
-        return () => clearTimeout(searchTimer.current);
-    }, [savedSearch]);
+    const { search, clearFilters, resetSearch, typeSearch, change, changeTable, pageCount } = useAdminListFilters({
+        preference, savedSearch, snapshot, page, pages, rows, updateFilters, setExpandedId,
+    });
 
-    useEffect(() => {
-        if (!pages) return;
-        setPreviousPages(pages);
-        if (page > pages) updateFilters({ ...snapshot.current, page: pages > 1 ? pages : '' }, true);
-    }, [pages, page, updateFilters]);
-
-    function change(patch) {
-        clearTimeout(searchTimer.current);
-        setExpandedId(0);
-        if (rows.current) rows.current.scrollTop = 0;
-        updateFilters({ ...snapshot.current, search: search.trim(), page: '', id: '', ...patch }, true);
-    }
-
-    function typeSearch(value) {
-        setSearch(value);
-        clearTimeout(searchTimer.current);
-        if (value.trim() !== savedSearch) searchTimer.current = setTimeout(() => change({ search: value.trim() }), 220);
-    }
-
-    function openRow(rowId) {
-        clearTimeout(searchTimer.current);
-        setSearch(savedSearch);
-        setExpandedId(0);
-        if (narrowScreen()) mobileScroll.current = window.scrollY;
-        updateFilters({ ...snapshot.current, id: rowId });
-        if (narrowScreen()) window.scrollTo(0, 0);
-    }
-
-    function closeDetail() {
-        setExpandedId(0);
-        updateFilters({ ...snapshot.current, id: '' }, true);
-        requestAnimationFrame(() => {
-            if (narrowScreen()) window.scrollTo(0, mobileScroll.current);
-            (rowButtons.current.get(id) ?? addTrigger.current)?.focus({ preventScroll: true });
-        });
-    }
+    const { openRow, closeDetail, rowRef } = useAdminRowDetails({
+        id, snapshot, updateFilters, resetSearch, setExpandedId, fallback: addTrigger,
+    });
 
     function openEditor(event, customer) {
-        clearTimeout(searchTimer.current);
-        setSearch(savedSearch);
+        resetSearch();
         editorTrigger.current = event.currentTarget;
         setNotice(null);
         setEditor({ customer });
@@ -122,11 +78,8 @@ export default function AdminCustomers({ language, header, filters, updateFilter
             return;
         }
 
-        setExpandedId(0);
-        if (narrowScreen()) mobileScroll.current = window.scrollY;
-        updateFilters({ ...snapshot.current, id: customer.id, page: '', search: '',
+        openRow(customer.id, { page: '', search: '',
             status: status && status !== customerStatus(customer) ? '' : status });
-        if (narrowScreen()) window.scrollTo(0, 0);
     }
 
     const columns = [['name', t('العميل', 'Customer')], ['email', t('البريد الإلكتروني', 'Email')],
@@ -151,19 +104,12 @@ export default function AdminCustomers({ language, header, filters, updateFilter
                     </ManagementFilters>
                 </div>
             </header>
-            <OwnerTable language={language} columns={columns} state={{ page, size, sort, order: direction === 'desc' ? -1 : direction ? 1 : 0, query: savedSearch }}
-                items={items} pagination={{ pages: pages ?? Math.max(page, previousPages) }} rowsRef={rows}
+            <OwnerTable language={language} columns={columns} state={{ page, size, sort, order, query: savedSearch }}
+                items={items} pagination={{ pages: pageCount }} rowsRef={rows}
                 busy={list.loading} resultsLabel={t('نتائج العملاء', 'Customer results')}
-                onChange={values => change({
-                    page: values.page > 1 ? values.page : '',
-                    ...(values.size ? { per_page: preference.save(values.size) } : {}),
-                    ...(values.sort ? { sort: values.order ? values.sort : '', direction: values.order > 0 ? 'asc' : values.order < 0 ? 'desc' : '' } : {}),
-                })}
+                onChange={changeTable}
                 renderRow={row => <button type="button" className="admin-review-row admin-customer-row" key={row.id} aria-pressed={id === row.id}
-                    onClick={() => openRow(row.id)} ref={element => {
-                        if (element) rowButtons.current.set(row.id, element);
-                        else rowButtons.current.delete(row.id);
-                    }}>
+                    onClick={() => openRow(row.id)} ref={rowRef(row.id)}>
                     <span><strong><bdi>{row.anonymized_at ? t('عميل مجهول الهوية', 'Anonymized customer') : row.name}</bdi></strong></span>
                     <span><bdi>{displayEmail(row.email)}</bdi></span>
                     <span><bdi>{formatCustomerDate(row.created_at, language)}</bdi></span>
@@ -173,10 +119,7 @@ export default function AdminCustomers({ language, header, filters, updateFilter
                     error={list.error} errorLabel={t('تعذّر تحميل حسابات العملاء.', 'Could not load customer accounts.')}
                     onRetry={() => setListRevision(value => value + 1)} retryLabel={t('إعادة المحاولة', 'Try again')}
                     emptyLabel={t('لا توجد حسابات عملاء مطابقة.', 'No customer accounts match.')}>
-                    {(savedSearch || status) && <button className="admin-outline" type="button" onClick={() => {
-                        setSearch('');
-                        change({ search: '', status: '' });
-                    }}>{t('مسح البحث وعوامل التصفية', 'Clear search and filters')}</button>}
+                    {(savedSearch || status) && <button className="admin-outline" type="button" onClick={() => clearFilters({ status: '' })}>{t('مسح البحث وعوامل التصفية', 'Clear search and filters')}</button>}
                 </TableState>} />
         </main>
         {id > 0 && <AdminCustomerDetails key={id} id={id} row={items.find(row => row.id === id)} result={detail}

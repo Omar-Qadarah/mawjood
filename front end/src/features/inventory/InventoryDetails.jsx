@@ -19,9 +19,11 @@ export default function InventoryDetails({ item, pharmacy, photo, language, expa
     const medicine = item.medicine || inventoryCatalog[item.medicineId];
     const { status, available, held, onHand } = stockFacts(item);
     const label = inventoryStatuses[status][language];
-    const facts = [
+    const identity = [
         [t('الصيدلية', 'Pharmacy'), pharmacy],
         [t('المادة الفعالة', 'Active ingredient'), medicine.ingredient[language]],
+    ];
+    const facts = [
         [t('المتاح للحجز', 'Available to reserve'), packCount(available)],
         [t('محجوز', 'Held'), packCount(held)],
         [t('الموجود فعليًا', 'On hand'), packCount(onHand)],
@@ -46,17 +48,7 @@ export default function InventoryDetails({ item, pharmacy, photo, language, expa
                 <button type="button" className="owner-today-close owner-today-dismiss" aria-label={t('إغلاق تفاصيل الدواء', 'Close medicine details')} onClick={onClose}>×</button>
             </div>
         </header>
-        <div className="owner-today-detail-body">
-            <div className="owner-stock-media">
-                {photo ? <button type="button" className="owner-stock-photo" aria-label={t('تكبير الصورة', 'Enlarge photo')} onClick={() => onEdit('view', item)}><img src={photo} alt={medicine.name[language]} /></button>
-                    : <div className="owner-stock-photo">{t('بدون صورة', 'No photo')}</div>}
-                <div className="owner-stock-media-actions">
-                    <button className="owner-today-primary" type="button" onClick={() => onEdit('photo', item)}>{image}{t('تعديل الصورة', 'Edit photo')}</button>
-                    <button type="button" disabled={!photo} onClick={() => onEdit('delete-photo', item)}>
-                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" /></svg>{t('حذف الصورة', 'Delete photo')}
-                    </button>
-                </div>
-            </div>
+        <div className="owner-today-detail-body owner-stock-summary">
             <section>
                 <div className="owner-stock-heading">
                     <h3>{t('معلومات المخزون', 'Stock information')}</h3>
@@ -64,7 +56,7 @@ export default function InventoryDetails({ item, pharmacy, photo, language, expa
                 </div>
                 <dl className="owner-stock-facts">{facts.map(([caption,value]) => <div key={caption}><dt>{caption}</dt><dd>{value}</dd></div>)}</dl>
             </section>
-            <section>
+            <section className="owner-batch-panel">
                 <div className="owner-stock-heading">
                     <h3>{t('دفعات المخزون', 'Stock batches')}</h3>
                     <div>
@@ -85,11 +77,25 @@ export default function InventoryDetails({ item, pharmacy, photo, language, expa
                                 {batchLabels[alert][language]}
                             </span> : <br />}
                             <span>{t('انتهاء الصلاحية', 'Expires')} · <time dateTime={batch.expiry}>{date(batch.expiry)}</time></span><br />
-                            <span>{t('تكلفة شراء العبوة', 'Purchase cost per pack')} · {money(batch.purchaseCost)}</span></div>
+                            <span>{t('تكلفة شراء العبوة', 'Purchase cost per pack')} · {batch.purchaseCost == null || batch.purchaseCost === '' ? t('غير مسجّلة', 'Not recorded') : money(batch.purchaseCost)}</span></div>
                         <div><span>{packCount(count)} {t('متاحة', 'available')}</span>
                             <button className="owner-today-primary" type="button" onClick={() => onEdit('batch', item, batch)}>{t('تعديل', 'Edit')}</button></div>
                     </li>;
                 })}</ul> : <p>{t('لا توجد دفعات مسجّلة.', 'No stock batches recorded.')}</p>}
+            </section>
+            <section className="owner-stock-identity">
+                <h3>{t('الفرع والدواء', 'Branch and medicine')}</h3>
+                <dl className="owner-reservation-meta owner-contact">{identity.map(([caption, value]) => <div key={caption}><dt>{caption}</dt><dd>{value}</dd></div>)}</dl>
+                <div className="owner-stock-media">
+                    {photo ? <button type="button" className="owner-stock-photo" aria-label={t('تكبير الصورة', 'Enlarge photo')} onClick={() => onEdit('view', item)}><img src={photo} alt={medicine.name[language]} /></button>
+                        : <div className="owner-stock-photo">{t('بدون صورة', 'No photo')}</div>}
+                    <div className="owner-stock-media-actions">
+                        <button className="owner-today-primary" type="button" onClick={() => onEdit('photo', item)}>{image}{t('تعديل الصورة', 'Edit photo')}</button>
+                        <button type="button" disabled={!photo} onClick={() => onEdit('delete-photo', item)}>
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" /></svg>{t('حذف الصورة', 'Delete photo')}
+                        </button>
+                    </div>
+                </div>
             </section>
         </div>
     </>;

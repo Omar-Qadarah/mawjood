@@ -30,7 +30,7 @@ export default function AdminCustomerDetails({ id, row, result, language, expand
             t={t} onExpand={onExpand}>
             <div>
                 <h2 id="admin-customer-title" ref={heading} tabIndex={-1}><bdi>{status === 'anonymized'
-                    ? t('عميل مجهول الهوية', 'Anonymized customer') : identity?.name ?? '#' + id}</bdi></h2>
+                    ? t('عميل مجهول الهوية', 'Anonymized customer') : identity?.name || t('العميل', 'Customer')}</bdi></h2>
                 {status && <span className="admin-review-badge" data-status={status}>{customerStatusText(status, language)}</span>}
             </div>
         </DetailPanelHeader>
@@ -65,7 +65,7 @@ export default function AdminCustomerDetails({ id, row, result, language, expand
                     </div>}
                     {reservations?.data.length ? <ul className="admin-customer-booking-list">
                         {reservations.data.map(booking => <li key={booking.id}>
-                            <div><strong><bdi>#{booking.id}</bdi></strong>
+                            <div><strong><bdi>{booking.code || '—'}</bdi></strong>
                                 <p><bdi>{booking.pharmacy?.['name_' + language] || booking.pharmacy?.name_en || booking.pharmacy?.name_ar || '—'}</bdi></p>
                             </div>
                             <time dateTime={booking.created_at}><bdi>{formatCustomerDate(booking.created_at, language, true)}</bdi></time>

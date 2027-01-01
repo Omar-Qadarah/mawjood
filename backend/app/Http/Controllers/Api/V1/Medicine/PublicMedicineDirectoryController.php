@@ -16,6 +16,7 @@ class PublicMedicineDirectoryController extends Controller
     public function __invoke(Request $request): JsonResponse
     {
         $filters = $request->validate([
+            'medicine_id' => 'nullable|integer|min:1',
             'search' => 'nullable|string|max:100',
             'form' => 'nullable|string|max:100',
             'dispensing' => ['nullable', Rule::in(['prescription', 'otc'])],
@@ -30,6 +31,7 @@ class PublicMedicineDirectoryController extends Controller
         $forms = (clone $catalog)->whereNotNull('dosage_form')->distinct()->orderBy('dosage_form')->pluck('dosage_form');
         $date = today('Asia/Amman')->toDateString();
         $matches = $catalog
+            ->when($filters['medicine_id'] ?? null, fn (Builder $query, int $id) => $query->whereKey($id))
             ->when($filters['search'] ?? null, fn (Builder $query, string $search) => $query->matchingCatalogSearch($search))
             ->when($filters['form'] ?? null, fn (Builder $query, string $form) => $query->where('dosage_form', $form))
             ->when($filters['dispensing'] ?? null, fn (Builder $query, string $type) => $query->where('dispensing_class', $type === 'otc' ? '!=' : '=', 'prescription'))
@@ -72,7 +74,10 @@ class PublicMedicineDirectoryController extends Controller
         $last = max(1, (int) ceil($total / $size));
         $page = min($last, $requested);
         $models = Medicine::query()->publicCatalog()->whereKey(array_merge(...array_column($visible, 'ids')))
-            ->get()->keyBy('id');
+            ->get([
+                'id', 'name_ar', 'name_en', 'dosage_form', 'strength_text', 'pack_size', 'pack_unit',
+                'catalog_status', 'package_photo_path', 'package_photo_removed', 'demo_photos',
+            ])->keyBy('id');
         $ingredientIds = array_unique(array_merge(...array_column($visible, 'ingredients')));
         $names = ActiveIngredient::query()->whereKey($ingredientIds)->get(['id', 'name_ar', 'name_en'])->keyBy('id');
 

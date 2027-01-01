@@ -2,6 +2,7 @@
 
 namespace App\Actions\Pharmacy;
 
+use App\Rules\ImageUpload;
 use Closure;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -11,7 +12,7 @@ class StagePharmacyReviewPhotos
 {
     public static function rules(): array
     {
-        $image = ['sometimes', 'required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120', 'dimensions:max_width=6000,max_height=6000'];
+        $image = ['sometimes', 'required', ...ImageUpload::RULES, 'max:5120', 'dimensions:max_width=6000,max_height=6000'];
 
         return [
             'profile_photo' => $image,

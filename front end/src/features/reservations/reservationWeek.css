@@ -51,7 +51,7 @@ h1 .schedule-period select {
 .reservation-week .agenda-days button:is(:hover, [aria-current=date]) { border-color: var(--week-accent); }
 .reservation-week .agenda-days button[aria-pressed=true] { background: var(--week-accent); color: var(--week-paper); }
 .reservation-week .agenda-days button[aria-pressed=true] strong { color: inherit; }
-.reservation-week .agenda-days button[aria-pressed=true] small { background: color-mix(in srgb, currentColor 16%, transparent); }
+.reservation-week .agenda-days button[aria-pressed=true] small { background: color-mix(in srgb, currentColor 8%, transparent); }
 .agenda-summary { margin-block: 19px 20px; }
 .agenda-summary > div > span, .reservation-week .agenda-summary button { font-size: 12px; color: var(--week-accent); font-weight: 600; }
 .reservation-week .agenda-summary button { padding: 3px 10px; }

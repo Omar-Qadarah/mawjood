@@ -42,13 +42,15 @@ export default function DirectoryInput({ language, pharmacyFilters, preparePharm
     const ready = Boolean(field && (pharmacyFilters || query.length >= 2));
     useEffect(() => {
         if (!ready) {
+            // Warm the public index without sending any text. Matching still starts at two.
+            if (field && !pharmacyFilters && query.length === 1) void catalog(kind);
             if (Date.now() >= catalogs.get(kind)?.expires && items.length) setItems([]);
             return;
         }
         let live = true;
         catalog(kind).then(data => { if (live) setItems(data); });
         return () => { live = false; };
-    }, [ready, kind]);
+    }, [ready, kind, field, history]);
     const { governorate, city, open_now } = pharmacyFilters || {};
     const candidates = useMemo(() => {
         if (!preparePharmacy) return items;
@@ -58,6 +60,7 @@ export default function DirectoryInput({ language, pharmacyFilters, preparePharm
     }, [items, language, governorate, city, open_now, preparePharmacy]);
     const rows = !field ? [] : history ? recent.map(term => ({ term })) : medicineMatches(candidates, query, language);
     const open = rows.length > 0;
+    const packs = !history && !pharmacyFilters;
     useLayoutEffect(() => {
         if (!open) return;
         const viewport = window.visualViewport;
@@ -103,15 +106,16 @@ export default function DirectoryInput({ language, pharmacyFilters, preparePharm
         setText(event.currentTarget.value);
         setActive(-1);
     }
-    function pick(term) {
+    function pick({ term, id }) {
         field.blur();
-        onPick(term);
+        if (!pharmacyFilters && id) onPick(term, String(id));
+        else onPick(term);
     }
     function keyDown(event) {
         if (!open || event.nativeEvent.isComposing) return;
         const key = event.key;
         if (key === 'Escape') setField(null);
-        else if (key === 'Enter' && rows[active]) pick(rows[active].term);
+        else if (key === 'Enter' && rows[active]) pick(rows[active]);
         else if (key === 'ArrowDown') setActive((active + 1) % rows.length);
         else if (key === 'ArrowUp') setActive(active <= 0 ? rows.length - 1 : active - 1);
         else return;
@@ -119,7 +123,7 @@ export default function DirectoryInput({ language, pharmacyFilters, preparePharm
     }
     const label = history ? (ar ? 'آخر عمليات البحث' : 'Recent searches')
         : rows[0]?.rank === 2 ? (ar ? 'هل تقصد؟' : 'Did you mean?')
-            : pharmacyFilters ? (ar ? 'الصيدليات' : 'Pharmacies') : (ar ? 'الأدوية' : 'Medicines');
+            : pharmacyFilters ? (ar ? 'الصيدليات' : 'Pharmacies') : (ar ? 'اختر العبوة' : 'Choose a pack');
     if (!enabled) return <input {...props} ref={inputRef} onChange={onChange} />;
     return <>
         <input {...props} ref={inputRef} autoComplete="off" role="combobox" aria-autocomplete="list"
@@ -129,14 +133,18 @@ export default function DirectoryInput({ language, pharmacyFilters, preparePharm
                 if (!panel.current?.contains(event.relatedTarget)) setField(null);
             }} onKeyDown={keyDown}
             onChange={event => { focus(event); setText(event.target.value); setActive(-1); onChange?.(event); }} />
-        {open && createPortal(<div className="medicine-hints" ref={panel} dir={ar ? 'rtl' : 'ltr'}
+        {open && createPortal(<div className="medicine-hints" data-packs={packs || undefined} ref={panel} dir={ar ? 'rtl' : 'ltr'}
             onMouseDown={event => event.preventDefault()}>
-            <div>{label}</div>
+            <div>{label}
+                {packs && <span>{ar ? (rows.length === 1 ? 'نتيجة واحدة' : rows.length === 2 ? 'نتيجتان' : rows.length.toLocaleString('ar-JO') + ' نتائج')
+                    : rows.length === 1 ? '1 result' : rows.length + ' results'}</span>}
+            </div>
             <div role="listbox" id={id} aria-label={label}>
-                {rows.map(({ term, photo, strength, place }, i) => <div key={term + i} id={id + i} role="option"
-                    aria-selected={active === i} onClick={() => pick(term)}>
-                    {!history && <Preview photo={photo} />}
-                    <bdi>{term}</bdi>{place && <small>{place}</small>}{strength && <small dir="ltr">{strength}</small>}
+                {rows.map(({ term, photo, place }, i) => <div key={term + i} id={id + i} role="option"
+                    aria-selected={active === i} onClick={() => pick(rows[i])}>
+                    {history ? <bdi>{term}</bdi> : pharmacyFilters ? <>
+                        <Preview photo={photo} /><bdi>{term}</bdi>{place && <small>{place}</small>}
+                    </> : <Preview item={rows[i]} language={language} />}
                 </div>)}
             </div>
             {history && <button type="button" onBlur={event => {

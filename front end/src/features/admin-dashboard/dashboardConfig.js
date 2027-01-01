@@ -72,16 +72,6 @@ export const adminBoard = {
     },
 };
 
-const calendar = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Amman', dateStyle: 'short' });
-
-export function dashboardQuery(governorate, period) {
-    const to = calendar.format(new Date());
-    if (period === 'all') return { governorate: governorate || undefined, period, to };
-    const first = new Date(to + 'T12:00:00Z');
-    first.setUTCDate(first.getUTCDate() - period + 1);
-    return { governorate: governorate || undefined, from: first.toISOString().slice(0, 10), to };
-}
-
 export function destinationFilters(key, scope, id) {
     const province = { governorate: scope.governorate || undefined };
     const window = { ...province, from: scope.from || undefined, to: scope.to };

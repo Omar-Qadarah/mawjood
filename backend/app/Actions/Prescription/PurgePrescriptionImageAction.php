@@ -20,6 +20,10 @@ class PurgePrescriptionImageAction
         DB::afterCommit(function () use ($reservation): void {
             rescue(function () use ($reservation): void {
                 $ids = $this->history->group($reservation)->pluck('prescription_id')->filter()->unique();
+                if ($ids->isEmpty()) {
+                    return;
+                }
+
                 $documents = Prescription::query()->where('user_id', $reservation->user_id)
                     ->whereKey($ids->all())->whereNotNull('picker_id_path')->pluck('id');
 

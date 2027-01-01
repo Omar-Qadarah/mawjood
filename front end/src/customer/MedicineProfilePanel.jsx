@@ -12,7 +12,7 @@ import { medicinePackFormatters } from './medicine-pack-format';
 import './medicine-profile.css';
 import './medicine-guide.css';
 
-export default function MedicineProfilePanel({ imageOrigin, id, language, onSelect, choosePack }) {
+export default function MedicineProfilePanel({ takeDetail, imageOrigin, id, language, onSelect, choosePack }) {
     const ar = language === 'ar';
     const t = (arabic, english) => ar ? arabic : english;
     const { strengthFor, sizeFor } = medicinePackFormatters(language);
@@ -24,11 +24,12 @@ export default function MedicineProfilePanel({ imageOrigin, id, language, onSele
 
     useEffect(() => {
         const controller = new AbortController();
-        request('/medicines/catalog/' + id, { signal: controller.signal })
+        const read = takeDetail?.(id, controller.signal) ?? request('/medicines/catalog/' + id, { signal: controller.signal });
+        read
             .then(response => { if (!controller.signal.aborted) setResult({ item: response.data }); })
             .catch(() => { if (!controller.signal.aborted) setResult({ error: true }); });
         return () => controller.abort();
-    }, [id, revision]);
+    }, [id, revision, takeDetail]);
 
     const item = result?.item;
     useEffect(() => {

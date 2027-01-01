@@ -3,10 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Enums\PlatformRole;
+use App\Integrations\Google\GoogleIdentityClient;
 use App\Models\User;
 use App\Support\PortalAccess;
 use Illuminate\Database\UniqueConstraintViolationException;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -43,7 +43,7 @@ final class GoogleLoginController extends Controller
         ]))->header('Cache-Control', 'no-store');
     }
 
-    public function callback(Request $request): RedirectResponse|\Illuminate\Http\Response
+    public function callback(Request $request, GoogleIdentityClient $identity): RedirectResponse|\Illuminate\Http\Response
     {
         $flow = $request->session()->pull('google_login');
         $lang = $flow['language'] ?? 'ar';
@@ -63,28 +63,8 @@ final class GoogleLoginController extends Controller
             return $fail();
         }
 
-        try {
-            $token = Http::withoutRedirecting()->timeout(12)->asForm()->post('https://oauth2.googleapis.com/token', [
-                'client_id' => config('services.google.client_id'),
-                'client_secret' => config('services.google.client_secret'),
-                'redirect_uri' => route('google.callback'),
-                'grant_type' => 'authorization_code',
-                'code_verifier' => $flow['verifier'],
-                'code' => $code,
-            ]);
-            if (! $token->successful() || ! is_string($token['access_token']) || blank($token['access_token'])) {
-                return $fail();
-            }
-            $profile = Http::withoutRedirecting()->timeout(10)->withToken($token['access_token'])
-                ->get('https://openidconnect.googleapis.com/v1/userinfo');
-        } catch (ConnectionException) {
-            return $fail();
-        }
-
-        if (! $profile->successful() || $profile['email_verified'] !== true
-            || ! is_string($profile['sub']) || ! preg_match('/^[0-9]{1,64}$/D', $profile['sub'])
-            || ! is_string($profile['email']) || strlen($profile['email']) > 190
-            || ! filter_var($profile['email'], FILTER_VALIDATE_EMAIL)) {
+        $profile = $identity->verifiedProfile($code, $flow['verifier']);
+        if ($profile === null) {
             return $fail();
         }
 
@@ -103,7 +83,7 @@ final class GoogleLoginController extends Controller
                 }
                 return $fail('existing');
             }
-            $name = is_string($profile['name']) ? trim($profile['name']) : '';
+            $name = is_string($profile['name'] ?? null) ? trim($profile['name']) : '';
             try {
                 $user = User::forceCreate([
                     'name' => Str::substr($name ?: Str::before($email, '@'), 0, 150),

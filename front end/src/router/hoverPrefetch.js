@@ -56,6 +56,13 @@ export function listenForIntent(resolve) {
         if (pending && !pending.contains(event.relatedTarget)) cancel();
     }
 
+    function prepareSearch(event) {
+        if (location.pathname !== '/' || blocked() || !event.target.matches('.reference-hero-search input[name=search]')
+            || event.target.value.trim().length < 2) return;
+        hints.routes['/search']?.slice(0, 10).forEach(warm);
+        if (!window.mawjood.settings.accountId) void import('../customer/startMedicineSearch.js').catch(() => {});
+    }
+
     function press(event) {
         cancel();
         if (event.pointerType !== 'touch' || blocked()) return;
@@ -64,11 +71,13 @@ export function listenForIntent(resolve) {
         hints.routes['/pharmacies/:pharmacy']?.slice(0, 4).forEach(warm);
     }
 
+    document.addEventListener('input', prepareSearch);
     document.addEventListener('pointerover', enter);
     document.addEventListener('pointerout', leave);
     document.addEventListener('pointerdown', press, true);
     return () => {
         cancel();
+        document.removeEventListener('input', prepareSearch);
         document.removeEventListener('pointerover', enter);
         document.removeEventListener('pointerout', leave);
         document.removeEventListener('pointerdown', press, true);

@@ -2,21 +2,22 @@
 
 namespace App\Http\Controllers\Api\V1\Admin;
 
+use App\Actions\Insurance\SaveInsuranceCompany;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\V1\Admin\SaveInsuranceCompanyRequest;
 use App\Models\InsuranceCompany;
-use App\Models\User;
-use App\Support\AuditActivity;
 use App\Support\AdminPageSize;
 use App\Support\AdminTableSort;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class InsuranceCompanyController extends Controller
 {
+    public function __construct(
+        private readonly SaveInsuranceCompany $companies,
+    ) {}
+
     public function index(Request $request): JsonResponse
     {
         $filters = $request->validate([
@@ -65,41 +66,13 @@ class InsuranceCompanyController extends Controller
 
     public function store(SaveInsuranceCompanyRequest $request): JsonResponse
     {
-        $insurer = $this->save(new InsuranceCompany, $request->validated(), $request->user());
+        $insurer = $this->companies->save(new InsuranceCompany, $request->validated(), $request->user());
 
         return response()->json(['data' => $insurer], 201);
     }
 
     public function update(SaveInsuranceCompanyRequest $request, InsuranceCompany $insurer): JsonResponse
     {
-        return response()->json(['data' => $this->save($insurer, $request->validated(), $request->user())]);
-    }
-
-    private function save(InsuranceCompany $insurer, array $fields, User $actor): InsuranceCompany
-    {
-        try {
-            return DB::transaction(function () use ($insurer, $fields, $actor): InsuranceCompany {
-                if ($insurer->exists) {
-                    $insurer = InsuranceCompany::query()->lockForUpdate()->findOrFail($insurer->getKey());
-                }
-                $previous = $insurer->exists ? AuditActivity::snapshot($insurer) : null;
-                if (isset($fields['name_ar'], $fields['name_en'])) {
-                    $canonical = preg_match('/\p{Arabic}/u', $insurer->name ?? '') ? 'name_ar' : 'name_en';
-                    $fields['name'] = $fields[$canonical];
-                } elseif (isset($fields['name']) && ($insurer->name_ar || $insurer->name_en)) {
-                    $language = preg_match('/\p{Arabic}/u', $fields['name']) ? 'name_ar' : 'name_en';
-                    $fields[$language] = $fields['name'];
-                }
-
-                $insurer->fill($fields)->save();
-                $insurer->refresh();
-                AuditActivity::record($actor, $insurer, $previous === null ? 'insurance_company.created' : 'insurance_company.updated',
-                    $previous, AuditActivity::snapshot($insurer));
-
-                return $insurer;
-            }, attempts: 3);
-        } catch (UniqueConstraintViolationException) {
-            throw ValidationException::withMessages(['name' => 'An insurance company is already registered under this name.']);
-        }
+        return response()->json(['data' => $this->companies->save($insurer, $request->validated(), $request->user())]);
     }
 }

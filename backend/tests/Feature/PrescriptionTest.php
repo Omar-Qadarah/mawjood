@@ -108,6 +108,11 @@ class PrescriptionTest extends TestCase
         $this->post('/api/v1/prescriptions', [
             'image' => UploadedFile::fake()->createWithContent('fake.png', 'not an image'),
         ], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors('image');
+        $png = fn (string $name) => UploadedFile::fake()->createWithContent($name, base64_decode(self::PNG))->mimeType('image/png');
+        $this->post('/api/v1/prescriptions', [
+            'image' => $png('prescription.png.pdf'),
+            'picker_id' => $png('identity'),
+        ], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors(['image', 'picker_id']);
         $this->assertDatabaseCount('prescriptions', 0);
         $this->assertSame([], Storage::disk('prescriptions')->allFiles());
     }

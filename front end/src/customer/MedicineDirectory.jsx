@@ -1,28 +1,32 @@
-import { pageSizePreference } from '../components/pageSizePreference.js';
+import MedicineSearchTools from './MedicineSearchTools.jsx';
+import { catalogSize as preference } from '../state/catalogStartup';
 import Pagination from './Pagination.jsx';
 import DirectoryMotion from './DirectoryMotion.jsx';
 import { useDirectoryLayout } from './DirectoryLayout';
 import useMobileLayout from './useMobileLayout';
+import DirectorySearchForm from './DirectorySearchForm.jsx';
 import DirectoryToolbar from './DirectoryToolbar.jsx';
 import Toast from '../components/Toast.jsx';
 import Skeleton from '../components/Skeleton.jsx';
-import SmartMedicineButton from './SmartMedicineButton.jsx';
 import { useEffect, useRef, useState } from 'react';
 import CustomerHomeFooter from '../components/auth/CustomerHomeFooter.jsx';
-import { request } from '../services/laravel';
+import { Provider } from 'react-redux';
+import { store } from '../state/store';
+import { publicApi } from '../state/publicApi';
 import MedicineDirectoryCard from './MedicineDirectoryCard';
 import MedicineInput from './MedicineInput';
 import { loadRecent, storeRecent, withSearch } from './recentSearches';
-import PrescriptionSearchField from './PrescriptionSearchField';
 import CustomerIcon from './CustomerIcon';
 import { medicineForm } from '../features/admin-medicines/medicineDisplay.js';
 import './medicine-directory.css';
 
 const defaults = { form: '', dispensing: '', in_stock: false, sort: '' };
 
-const preference = pageSizePreference('customer.medicines', [12, 24, 48, 96], null);
+export default function MedicineDirectory(props) {
+    return <Provider store={store}><Directory {...props} /></Provider>;
+}
 
-export default function MedicineDirectory({ language, prescriptionUrl, onOpenMedicine }) {
+function Directory({ language, prescriptionUrl, onOpenMedicine }) {
     const ar = language === 'ar';
     const t = (arabic, english) => ar ? arabic : english;
     const [compact, setCompact] = useState(() => matchMedia('(max-width: 870px)').matches);
@@ -33,45 +37,24 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
         return () => media.removeEventListener('change', resize);
     }, []);
     const [input, setInput] = useState('');
-    const [search, setSearch] = useState('');
+    const [search, setSearch] = useState(null);
     const [filters, setFilters] = useState(defaults);
-    const [response, setResponse] = useState(null);
     const [suggestion, setSuggestion] = useState('');
     const [page, setPage] = useState(1);
     const [size, setSize] = useState(() => preference.read());
-    const [retry, setRetry] = useState(0);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(false);
     const layout = useDirectoryLayout();
     const mobile = useMobileLayout();
     const heading = useRef(null);
 
-    useEffect(() => {
-        const controller = new AbortController();
-        const query = new URLSearchParams({ lang: language, page });
-        if (size) query.set('per_page', size);
-        for (const [key, value] of Object.entries(filters)) {
-            if (value) query.set(key, value === true ? '1' : value);
-        }
-
-        async function loadDirectory() {
-            setLoading(true);
-            setError(false);
-            try {
-                const load = term => request('/medicines/catalog', { query: { ...Object.fromEntries(query), search: term || undefined }, signal: controller.signal });
-                const result = await load(search);
-                if (controller.signal.aborted) return;
-                setResponse(result);
-            } catch {
-                if (!controller.signal.aborted) { setError(true); setResponse(null); }
-            } finally {
-                if (!controller.signal.aborted) setLoading(false);
-            }
-        }
-
-        loadDirectory();
-        return () => controller.abort();
-    }, [filters, language, page, retry, search, size]);
+    const query = { lang: language, page: String(page) };
+    if (size) query.per_page = String(size);
+    for (const [key, value] of Object.entries(filters)) {
+        if (value) query[key] = value === true ? '1' : value;
+    }
+    if (search?.id) query.medicine_id = search.id;
+    else if (search?.term) query.search = search.term;
+    const { data, isFetching: loading, isError: error, refetch } = publicApi.useCatalogQuery(query);
+    const response = error ? null : data;
 
     function filter(name, value) {
         setFilters(current => ({ ...current, [name]: value }));
@@ -79,20 +62,14 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
     }
 
     const clearFilters = <button className="directory-secondary" type="button" onClick={() => {
-        setInput(''); setSearch(''); setSuggestion(''); setFilters(defaults); setPage(1);
+        setInput(''); setSearch(null); setSuggestion(''); setFilters(defaults); setPage(1);
     }}>{t('مسح الفلاتر', 'Clear filters')}</button>;
 
-    function submit(event) {
-        event.preventDefault();
-        event.currentTarget.querySelector('input[type="search"]')?.blur();
-        runSearch(input);
-    }
-
-    function runSearch(term) {
+    function runSearch(term, id) {
         storeRecent(withSearch(loadRecent(), term));
         setSuggestion('');
         setInput(term);
-        setSearch(term.trim());
+        setSearch(term.trim() ? { term: term.trim(), id } : null);
         setPage(1);
         heading.current?.scrollIntoView({ block: 'start' });
     }
@@ -134,18 +111,17 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
                 <DirectoryMotion />
                 <div className="directory-intro">
                     <h1 id="medicine-directory-title">{t('دليل الأدوية', 'Medicines')}</h1>
-                    <form className="directory-hero-search" role="search" onSubmit={submit}>
-                        <PrescriptionSearchField href={prescriptionUrl}>
+                    <DirectorySearchForm value={input} onSearch={runSearch} t={t}>
+                        <div className="medicine-prescription-field">
                             <span className="directory-query-icon" aria-hidden="true"><CustomerIcon name="search" /></span>
                             <MedicineInput language={language} onPick={runSearch} type="search" enterKeyHint="search" aria-label={t('ابحث في دليل الأدوية', 'Search the medicine directory')}
                                 placeholder={compact ? t('اسم الدواء', 'Medicine') : t('اسم الدواء أو المادة الفعّالة', 'Medicine or active ingredient')} maxLength={100}
                                 value={input} onChange={event => { setSuggestion(''); setInput(event.target.value); }} />
-                            <SmartMedicineButton language={language} value={input} onResult={term => {
-                                setSuggestion(term); setInput(term); setSearch(term); setPage(1);
-                            }} />
-                        </PrescriptionSearchField>
-                        <button className="directory-action" type="submit">{t('بحث', 'Search')}</button>
-                    </form>
+                        </div>
+                        <MedicineSearchTools language={language} prescription={prescriptionUrl} onScan={runSearch} value={input} onResult={term => {
+                            setSuggestion(term); setInput(term); setSearch({ term }); setPage(1);
+                        }} />
+                    </DirectorySearchForm>
                 </div>
             </header>
             <DirectoryToolbar {...{ mobile, fields, t, activeCount, language, layout, heading }}
@@ -155,7 +131,7 @@ export default function MedicineDirectory({ language, prescriptionUrl, onOpenMed
                 {loading ? <Skeleton variant="product" count={8} label={t('جارٍ تحميل الأدوية…', 'Loading medicines…')} />
                     : error ? <div className="directory-status">
                         <Toast error>{t('تعذّر تحميل دليل الأدوية.', 'The medicine directory could not be loaded.')}</Toast>
-                        <button className="directory-secondary" type="button" onClick={() => setRetry(value => value + 1)}>{t('إعادة المحاولة', 'Try again')}</button>
+                        <button className="directory-secondary" type="button" onClick={() => refetch()}>{t('إعادة المحاولة', 'Try again')}</button>
                     </div>
                     : response?.data.length ? response.data.map((medicine, index) => <MedicineDirectoryCard priority={index < 2} key={medicine.id} {...{ medicine, language, onOpenMedicine }} />)
                     : <div className="directory-status"><p>{t('لا توجد أدوية تطابق البحث والفلاتر.', 'No medicines match your search and filters.')}</p>

@@ -6,7 +6,6 @@
 .admin-medicine-row .admin-review-badge { text-align: center; }
 .admin-medicine-list .admin-review-badge[data-status="unlisted"], .admin-medicine-details .admin-review-badge[data-status="unlisted"] { border-style: dashed; }
 .admin-medicine-details .admin-review-detail-heading h2 { overflow-wrap: anywhere; }
-.admin-medicine-details .admin-review-detail-body { overflow-wrap: anywhere; align-content: start; }
 .admin-medicine-details .admin-review-context dd { margin-block-start: 2px; font-weight: 500; }
 .admin-medicine-photo, .admin-medicine-no-photo {
     display: grid;

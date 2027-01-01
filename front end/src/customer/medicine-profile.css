@@ -49,10 +49,11 @@
 .medicine-profile-packs { display: grid; gap: 12px; margin-top: 22px; }
 .medicine-profile-packs h2 { font-size: 1.4em; scroll-margin-top: 90px; }
 .medicine-profile-pack-row {
-    display: grid; grid-template-columns: auto minmax(0,1fr) fit-content(45%); align-items: center; gap: 12px;
+    position: relative; display: grid; align-content: center; text-align: center; gap: 3px;
     padding: 12px 14px; border: 1px solid var(--reference-edge); border-radius: 13px; background: var(--reference-page); cursor: pointer;
 }
-.medicine-profile-pack-row input { margin: 0; width: 19px; height: 19px; accent-color: var(--pack-color); cursor: pointer; }
+.medicine-profile-pack-row input { position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.medicine-profile-pack-row:has(:focus-visible) { outline: 2px solid var(--pack-color); outline-offset: 2px; }
 .medicine-profile-pack-row:has(:checked) { border-color: #19b566; background: var(--pack-bg); color: var(--pack-color); }
 .medicine-profile-pack-row:hover { border-color: var(--pack-color); }
 .medicine-profile-pack-row strong { font-size: 1.12em; }

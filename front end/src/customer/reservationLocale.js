@@ -48,7 +48,9 @@ export function displayPrice(unitPrice, quantity = 1) {
     if (!Number.isSafeInteger(packages) || packages < 1 || !/^\d+(\.\d{1,3})?$/.test(unitPrice)) return '—';
     const [whole, fraction = ''] = String(unitPrice).split('.');
     const mills = BigInt(whole + fraction.padEnd(3, '0')) * BigInt(packages);
-    const cents = (mills + 5n) / 10n;
+    // Preserve a non-zero third decimal so the amount matches the JOD quote.
+    if (mills % 10n) return (mills / 1000n) + '.' + String(mills % 1000n).padStart(3, '0');
+    const cents = mills / 10n;
     return (cents / 100n) + '.' + String(cents % 100n).padStart(2, '0');
 }
 
@@ -65,6 +67,11 @@ export function reservationPrice(currency, amount, quantity = 1) {
     return new Intl.NumberFormat(arabic ? 'ar-JO' : 'en-JO', {
         style: 'currency', currency, maximumFractionDigits: 3,
     }).format(Number(amount) * quantity);
+}
+
+export function unavailableMedicineName(item) {
+    const name = item.name?.trim();
+    return name && name !== String(item.id) ? name : (arabic ? 'دواء غير متوفر' : 'Unavailable medicine');
 }
 
 export const draftsCopy = arabic ? {

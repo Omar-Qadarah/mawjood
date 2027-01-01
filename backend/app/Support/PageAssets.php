@@ -11,10 +11,12 @@ final class PageAssets
         'AboutPage' => ['/about'],
         'PharmacyPartnerPage' => ['/for-pharmacies'],
         'PharmacyDirectory' => ['/pharmacy-directory'],
-        'CustomerSearchPage' => ['/search'],
+        'FavoritesPage' => ['/favorites'],
+        'CustomerSearchPage' => ['/search', '/medicine-directory'],
         'OwnerPage' => ['/owner'],
         'AdminPage' => ['/admin'],
-        'ReservationPage' => ['/reserve', '/medicine-directory', '/read-prescription', '/my-profile', '/my-reservations'],
+        'ReservationPage' => ['/reserve', '/read-prescription', '/my-profile'],
+        'BookingHistoryPage' => ['/my-reservations'],
         'PharmacyProfile' => ['/pharmacies/:pharmacy'],
         'AuthLayout' => ['/login', '/signup', '/forgot-password', '/admin/login', '/admin/forgot-password'],
     ];
@@ -63,6 +65,11 @@ final class PageAssets
                     $dashboardAssets += self::assets($manifest, $dependency, $entry);
                 }
             }
+        }
+
+        // Start the selected owner dashboard alongside the shell, without preloading charts or maps.
+        if ($route === '/owner') {
+            $initial += $dashboardAssets;
         }
 
         // The directory is a nested lazy view. Start its assets with the parent route.

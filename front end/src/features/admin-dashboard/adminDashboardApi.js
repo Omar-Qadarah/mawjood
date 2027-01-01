@@ -1,19 +1,19 @@
 import useLiveRead from '../../hooks/useLiveRead.js';
 import { useEffect, useMemo, useState } from 'react';
-import { request } from '../../services/laravel.js';
-import { dashboardQuery } from './dashboardConfig.js';
+import { dashboardQuery, getAdminSummary } from '../../services/dashboard.js';
 
 // A fresh observation time alone does not change any displayed metric.
 function visibleSummary(data) {
     return JSON.stringify(data, (key, value) => key === 'as_of' ? undefined : value);
 }
 
-export default function useAdminDashboard(governorate, { period, from, to }, revision) {
+export default function useAdminDashboard(governorate, { period, from, to }, revision, takeDashboard) {
     const query = useMemo(() => from ? { governorate: governorate || undefined, from, to } : dashboardQuery(governorate, period), [governorate, period, from, to, revision]);
     const [result, setResult] = useState(null);
     useEffect(() => {
         const controller = new AbortController();
-        request('/admin/dashboard/summary', { query, signal: controller.signal })
+        const first = takeDashboard?.(query, controller.signal);
+        (first ?? getAdminSummary(query, controller.signal))
             .then(data => { if (!controller.signal.aborted) setResult({ query, period, data }); })
             .catch(error => {
                 if (controller.signal.aborted) return;
@@ -23,10 +23,10 @@ export default function useAdminDashboard(governorate, { period, from, to }, rev
                 }));
             });
         return () => controller.abort();
-    }, [query]);
+    }, [query, takeDashboard]);
 
     useLiveRead('dashboard', result?.query === query, query,
-        signal => request('/admin/dashboard/summary', { query, signal }), data => {
+        signal => getAdminSummary(query, signal), data => {
             if (result.error || visibleSummary(data) !== visibleSummary(result.data)) setResult({ query, period, data });
         });
 

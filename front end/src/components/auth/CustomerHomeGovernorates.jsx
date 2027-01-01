@@ -52,7 +52,8 @@ export default function CustomerHomeGovernorates({ language, governorates, activ
             <Skeleton variant="product" count={compact ? 2 : cardsPerPage} />
         </div>}
         {visible.length > 0 && <div ref={gallery} className="reference-city-deck">
-            {visible.map(governorate => {
+            {visible.map((governorate, index) => {
+                const leading = compact && index < 2;
                 const name = ar ? governorate.name_ar : governorate.name_en;
                 const pharmacy = governorate.pharmacy;
                 const pharmacyName = pharmacy && (ar ? pharmacy.name_ar || pharmacy.name_en : pharmacy.name_en || pharmacy.name_ar);
@@ -60,7 +61,7 @@ export default function CustomerHomeGovernorates({ language, governorates, activ
                 const action = pharmacy ? { href: pharmacy.url + '?lang=' + language }
                     : { type: 'button', 'aria-pressed': active === governorate.id, onClick: () => onSelect(governorate.id) };
                 return <Card className="reference-city-card" key={governorate.id} {...action}>
-                    {loadPhotos && governorate.photo_url && <PublicImage maxWidth={480} src={directoryImage(governorate.photo_url)} alt="" loading="lazy" decoding="async" fetchPriority="low" />}
+                    {(leading || loadPhotos) && governorate.photo_url && <PublicImage maxWidth={480} src={directoryImage(governorate.photo_url)} alt="" loading={leading ? "eager" : "lazy"} decoding="async" fetchPriority={leading ? "auto" : "low"} />}
                     <span className="reference-city-detail">
                         <small>{name}</small>
                         <strong dir="auto">{pharmacyName || t('عرض على الخريطة', 'View on map')}</strong>

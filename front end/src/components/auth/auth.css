@@ -33,7 +33,7 @@ body:has(.account-shell) { margin:0; }
 .account-shell *, .account-shell *::before, .account-shell *::after { box-sizing:border-box; }
 .account-shell :is(h1,h2,h3,p,ul) { margin:0; }
 .account-shell :is(input,select,button) { font:inherit; color:inherit; }
-.account-shell :is(a,button,input,select):focus-visible { outline:2px solid var(--account-accent); outline-offset:2px; }
+.account-shell :is(a,button):focus-visible { outline:2px solid var(--account-accent); outline-offset:2px; }
 .account-shell button:not(:disabled) { cursor:pointer; }
 .account-shell button:disabled { opacity:.56; }
 .account-home-results button {

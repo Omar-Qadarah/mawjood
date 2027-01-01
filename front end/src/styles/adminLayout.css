@@ -34,7 +34,7 @@
 .admin-root[data-theme=dark] :is(.admin-review-search,.table-search,.smart-medicine-query) input::placeholder {
     color: #c9d2e2; opacity: 1;
 }
-.admin-root[data-theme=dark] .admin-outline:not(:hover):not([aria-pressed=true]):not([aria-expanded=true]) {
+.admin-root[data-theme=dark] .admin-outline:not(.admin-primary):not(:hover):not([aria-pressed=true]):not([aria-expanded=true]) {
     background-color:#303a4d; border-color:#8292ab;
 }
 
@@ -48,16 +48,8 @@
 .admin-shell {
     display: grid;
     grid-template-columns: minmax(0, 298fr) minmax(0, 1223fr);
-    gap: calc(11 * var(--unit));
     min-block-size: 100dvh;
-    padding-inline-end: calc(12 * var(--unit));
-    border-radius: calc(24 * var(--unit));
-    background: var(--line);
-}
-
-.admin-root[data-theme="dark"] .admin-shell {
     background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--line);
 }
 
 .admin-rail {
@@ -135,12 +127,8 @@
     display: flex;
     flex-direction: column;
     min-inline-size: 0;
-    min-block-size: calc(100dvh - 24 * var(--unit));
-    margin-block: calc(12 * var(--unit));
-    border: 1px solid rgb(var(--glass) / .27);
-    border-radius: calc(16 * var(--unit));
+    min-block-size: 100dvh;
     background: var(--surface);
-    box-shadow: inset 0 0 0 1px rgb(var(--glass) / .055), inset 0 1px rgb(var(--glass) / .12), 0 1px 8px rgb(var(--glass) / .06);
 }
 .admin-header { padding: clamp(14px, 2cqi, 26px) var(--section-padding) 12px; }
 .admin-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px 10px; }
@@ -224,7 +212,6 @@
 @container admin-shell (width <= 1024px) {
     .admin-shell { display: block; padding: 0; border: 0; }
     .admin-rail { display: none; }
-    .admin-panel { min-block-size: 100dvh; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
     .admin-title {
         display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 8px; min-block-size: 44px;
     }

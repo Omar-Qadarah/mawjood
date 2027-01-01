@@ -5,6 +5,8 @@
 *.html diff=html
 *.md diff=markdown
 *.php diff=php
+*.cmd text eol=crlf
+*.bat text eol=crlf
 
 /.github export-ignore
 CHANGELOG.md export-ignore

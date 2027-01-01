@@ -1,3 +1,4 @@
+import { adminViews } from '../../router/adminViews.js';
 import { AdminDrawerContext } from './AdminAccount.jsx';
 import { adminLabels as labels } from './portalNavigation';
 import PortalKeys from './PortalKeys.jsx';
@@ -14,15 +15,7 @@ import AdminSectionMenu from './AdminSectionMenu.jsx';
 import OwnerFloatingToolbar from './OwnerFloatingToolbar.jsx';
 import '../../styles/adminLayout.css';
 
-const Dashboard = lazy(() => import('../../features/admin-dashboard/AdminDashboard.jsx'));
-const Pharmacies = lazy(() => import('../../features/admin-pharmacies/AdminPharmacies.jsx'));
-const Medicines = lazy(() => import('../../features/admin-medicines/AdminMedicines.jsx'));
-const Insurance = lazy(() => import('../../features/admin-insurance/AdminInsurance.jsx'));
-const Customers = lazy(() => import('../../features/admin-customers/AdminCustomers.jsx'));
-const Reservations = lazy(() => import('../../features/admin-reservations/AdminReservations.jsx'));
-const Activity = lazy(() => import('../../features/admin-activity/AdminActivity.jsx'));
-const Profile = lazy(() => import('../../features/admin-profile/AdminProfile.jsx'));
-const ReviewRequests = lazy(() => import('../../features/admin-review/ReviewRequests.jsx'));
+const lazyViews = Object.fromEntries(Object.entries(adminViews).map(([section, load]) => [section, lazy(load)]));
 
 const shortcuts = {
     addPharmacy: '.admin-pharmacy-add',
@@ -36,10 +29,10 @@ function readLocation(search) {
     const params = new URLSearchParams(search);
     params.delete('lang');
     const { section, ...filters } = Object.fromEntries(params);
-    return { section: Object.hasOwn(labels.en, section) && ['dashboard', 'today', 'requests', 'pharmacies', 'medicines', 'insurance', 'customers', 'reservations', 'audit', 'profile'].includes(section) ? section : 'dashboard', filters };
+    return { section: Object.hasOwn(labels.en, section) && Object.hasOwn(adminViews, section) ? section : 'dashboard', filters };
 }
 
-export default function AdminLayout({ accountName, accountAvatar, loginUrl, logoutUrl, children }) {
+export default function AdminLayout({ takeDashboard, firstTable, initialSection, initialView, accountName, accountAvatar, loginUrl, logoutUrl, children }) {
     const { language, setLanguage, theme, setTheme } = usePortalPreferences({
         defaultLanguage: 'ar',
         defaultTheme: 'dark',
@@ -49,9 +42,10 @@ export default function AdminLayout({ accountName, accountAvatar, loginUrl, logo
     const [updatedAccount, setUpdatedAccount] = useState(null);
     const [profileEditor, setProfileEditor] = useState(null);
     const go = useNavigate();
-    const { pending, start } = useAdminTableNavigation();
+    const { pending, start } = useAdminTableNavigation(firstTable);
     const { search } = useLocation();
     const { section, filters } = useMemo(() => readLocation(search), [search]);
+    const View = section === initialSection && initialView ? initialView : lazyViews[section];
 
     useEffect(() => {
         if (section !== 'profile') setProfileEditor(null);
@@ -131,30 +125,18 @@ export default function AdminLayout({ accountName, accountAvatar, loginUrl, logo
                     <Skeleton variant={section === 'dashboard' ? 'chart' : 'table'} />
                 </main>}>
                     {section === 'dashboard' ? (
-                        <Dashboard header={header} language={language} filters={filters} navigate={navigate}
+                        <View takeDashboard={takeDashboard} header={header} language={language} filters={filters} navigate={navigate}
                                 sidebarId={menuId} updateFilters={values => navigate('dashboard', values, true)} />
-                    ) : section === 'pharmacies' ? (
-                        <Pharmacies header={header()} language={language} theme={theme} filters={filters}
-                                updateFilters={(values, replace) => navigate('pharmacies', values, replace)} />
-                    ) : section === 'medicines' ? (
-                        <Medicines pending={pending} header={header()} language={language} filters={filters}
-                                updateFilters={(values, replace) => navigate('medicines', values, replace)} />
-                    ) : section === 'insurance' ? (
-                        <Insurance header={header()} language={language} filters={filters}
-                                updateFilters={(values, replace) => navigate('insurance', values, replace)} />
-                    ) : section === 'customers' ? (
-                        <Customers header={header()} language={language} filters={filters}
-                                updateFilters={(values, replace) => navigate('customers', values, replace)} />
-                    ) : section === 'reservations' || section === 'today' ? (
-                        <Reservations key={section} today={section === 'today'} header={header} language={language} filters={filters}
+                    ) : ['pharmacies', 'medicines', 'insurance', 'customers', 'audit'].includes(section) ? (
+                        <View pending={pending} header={header()} language={language} theme={theme} filters={filters}
                                 updateFilters={(values, replace) => navigate(section, values, replace)} navigate={navigate} />
-                    ) : section === 'audit' ? (
-                        <Activity pending={pending} header={header()} language={language} filters={filters}
-                                updateFilters={(values, replace) => navigate('audit', values, replace)} navigate={navigate} />
+                    ) : section === 'reservations' || section === 'today' ? (
+                        <View pending={pending} key={section} today={section === 'today'} header={header} language={language} filters={filters}
+                                updateFilters={(values, replace) => navigate(section, values, replace)} navigate={navigate} />
                     ) : section === 'profile' ? (
-                        <Profile editing={profileEditor} setEditing={setProfileEditor} header={header()} language={language} onProfileSaved={setUpdatedAccount} />
+                        <View editing={profileEditor} setEditing={setProfileEditor} header={header()} language={language} onProfileSaved={setUpdatedAccount} />
                     ) : section === 'requests' ? (
-                        <ReviewRequests key={JSON.stringify(filters)} language={language} header={header()} governorate={filters.governorate}
+                        <View key={JSON.stringify(filters)} language={language} header={header()} governorate={filters.governorate}
                                 onClearGovernorate={status => navigate('requests', { status }, true)}
                                 initialStatus={filters.status} initialId={filters.id} />
                     ) : (

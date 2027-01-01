@@ -6,7 +6,7 @@ export default function CardMedia({ priority, favorite, link, children, badge })
     return <>
         <Favorite {...favorite} />
         {link}
-        <div className="directory-photo" ref={photoRef}>
+        <div className="directory-photo capture-media" ref={photoRef}>
             {showPhoto && children}
             {badge}
         </div>

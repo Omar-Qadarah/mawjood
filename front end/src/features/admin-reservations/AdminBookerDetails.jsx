@@ -22,7 +22,7 @@ export default function AdminBookerDetails({ id, row, scope, language, expanded,
         <DetailPanelHeader expandClass="admin-reservation-expand" expanded={expanded} onClose={onClose}
             t={t} onExpand={onExpand}>
             <div><h2 id="admin-booker-title" ref={heading} tabIndex={-1}><bdi>{row?.anonymized
-                ? t('عميل مجهول الهوية', 'Anonymized customer') : row?.name || t('العميل', 'Customer') + ' #' + id}</bdi></h2></div>
+                ? t('عميل مجهول الهوية', 'Anonymized customer') : row?.name || t('العميل', 'Customer')}</bdi></h2></div>
         </DetailPanelHeader>
         <div className="admin-review-detail-body" aria-busy={result.loading || undefined}>
             <section><h3>{t('الحجوزات ضمن النطاق المحدّد', 'Reservations within the selected scope')}</h3>
@@ -34,7 +34,7 @@ export default function AdminBookerDetails({ id, row, scope, language, expanded,
                 {result.data?.data.length ? <ul className="admin-reservation-lines admin-booker-lines">
                     {result.data.data.map(booking => <li key={booking.id}>
                         <button type="button" onClick={() => onReservation(booking.id)}>
-                            <span><strong><bdi>#{booking.id}</bdi></strong><small><bdi>{nameFor(booking.pharmacy, language)}</bdi></small></span>
+                            <span><strong><bdi>{booking.code || '—'}</bdi></strong><small><bdi>{nameFor(booking.pharmacy, language)}</bdi></small></span>
                             <time dateTime={booking.created_at}><bdi>{reservationDate(booking.created_at, language, true)}</bdi></time>
                             <span className="admin-review-badge" data-status={booking.status}>{reservationStatusText(booking.status, language)}</span>
                         </button>

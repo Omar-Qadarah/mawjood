@@ -1,9 +1,10 @@
 import Toast from '../../components/Toast.jsx';
 import { useState } from 'react';
-import { cityLabel, days, nameFor, pharmacyStatus, regionLabel, weeklySlots } from './pharmacyData.js';
+import { cityLabel, nameFor, pharmacyStatus, regionLabel, weeklySlots } from './pharmacyData.js';
+import { OpeningHours, InsuranceProviders } from '../../components/PharmacyInformation';
 import PharmacyIcon from './PharmacyIcon.jsx';
 
-import { insurerDisplayName } from '../admin-insurance/insurerNames';
+import { insurerNameMap } from '../admin-insurance/insurerNames';
 
 export default function PharmacyDetails({ language, details, companies, onEdit, onSuggest, onRefresh }) {
     const i = language === 'ar' ? 0 : 1;
@@ -18,9 +19,7 @@ export default function PharmacyDetails({ language, details, companies, onEdit, 
     const proposed = review?.proposed_data;
     const registration = review?.type === 'pharmacy_registration' && site.status === 'pending';
     const status = pending ? 'pending' : rejected ? 'rejected' : site.status;
-    const time = new Intl.DateTimeFormat(i ? 'en' : 'ar-JO', { hour:'numeric', minute:'numeric', timeZone:'UTC' });
-    const formatTime = value => value === '24:00' ? t('منتصف الليل','Midnight') : time.format(new Date('2000-01-01T' + value + ':00Z'));
-    const companyById = new Map(companies.map(item => [item.id, insurerDisplayName(item, language)]));
+    const companyById = insurerNameMap(companies, language);
 
     function summary(info) {
         const values = [
@@ -39,13 +38,9 @@ export default function PharmacyDetails({ language, details, companies, onEdit, 
                 <section><h3>{t('اسم الصيدلية والموقع','Pharmacy name and location')}</h3>
                     <dl>{values.map(([label,value]) => <div key={label}><dt>{label}</dt><dd><bdi>{value || '—'}</bdi></dd></div>)}</dl></section>
                 <section><h3>{t('أوقات الدوام','Opening hours')}</h3>
-                    <dl>{Object.entries(days).map(([key,label]) => {
-                        const slots = weeklySlots(info.opening_hours).filter(slot => slot.day === key);
-                        return <div key={key}><dt>{label[i]}</dt><dd>{slots.length ? slots.map(slot =>
-                            <bdi key={slot.opens_at}>{formatTime(slot.opens_at)} – {formatTime(slot.closes_at)}</bdi>)
-                            : t('مغلق','Closed')}</dd></div>;
-                    })}</dl></section>
-                <section><h3>{t('شركات التأمين','Insurance companies')}</h3><p>{(info.insurer_ids || []).map(id => companyById.get(id)).filter(Boolean).join(t('، ', ', ')) || '—'}</p></section>
+                    <OpeningHours hours={weeklySlots(info.opening_hours)} ar={!i} />
+                </section>
+                <InsuranceProviders key={info.id} ar={!i} insurers={(info.insurer_ids || []).map(id => companyById.get(id)).filter(Boolean)} />
             </div>
         </>;
     }
@@ -77,16 +72,15 @@ export default function PharmacyDetails({ language, details, companies, onEdit, 
             {pending ? <button type="button" className="today-outline" onClick={onRefresh}>{t('تحديث الحالة','Refresh status')}</button>
                 : <button type="button" className="today-primary" onClick={onEdit}>{rejected && review.can_resubmit ? t('تعديل وإعادة الإرسال','Edit and resubmit') : t('تعديل البيانات','Edit details')}</button>}
         </div>
-        {review && <div className="managed-request" role="status" data-rejected={rejected || undefined} data-approved={approved || undefined} data-feedback={rejected ? 'danger' : undefined}>
-            {approved && <strong className="managed-status" data-review="approved">{t('مقبول', 'Approved')}</strong>}
+        {approved && <Toast key={review.id}>{t('وافق مسؤول النظام على الطلب. البيانات المعتمدة سارية.', 'The admin approved the request. The approved details are active.')}</Toast>}
+        {review && (pending || rejected) && <div className="managed-request" role="status" data-rejected={rejected || undefined} data-feedback={rejected ? 'danger' : undefined}>
             <p>{pending ? t('الطلب في انتظار موافقة مسؤول النظام.', 'The request is awaiting admin approval.')
-                : rejected ? t('الطلب مرفوض.', 'The request was rejected.')
-                    : t('وافق مسؤول النظام على الطلب. البيانات المعتمدة سارية.', 'The admin approved the request. The approved details are active.')}</p>
+                : t('الطلب مرفوض.', 'The request was rejected.')}</p>
             {rejected && review.rejection_reason && <div className="managed-rejection-reason">
                 <strong>{t('سبب الرفض', 'Reason for rejection')}</strong>
                 <p dir="auto">{review.rejection_reason}</p>
             </div>}
-            {!registration && proposed && (pending || rejected) && <details><summary>{t('عرض البيانات المرسلة','View submitted details')}</summary>{summary({ ...site, ...proposed })}</details>}
+            {!registration && proposed && <details><summary>{t('عرض البيانات المرسلة','View submitted details')}</summary>{summary({ ...site, ...proposed })}</details>}
         </div>}
         {(pending || rejected) && <h3>{registration ? t('البيانات المرسلة','Submitted details') : t('البيانات المعتمدة','Approved details')}</h3>}
         {summary(registration && proposed ? { ...site, ...proposed } : site)}

@@ -41,11 +41,13 @@ export default function ReservationDetails({
         if (live && document && !source) setDocument(null);
     }, [live, document, source]);
 
+    const [cancelId, setCancelId] = useState(null);
     const [declining, setDeclining] = useState(false);
     const [pickup, setPickup] = useState(blankPickup);
     useEffect(() => {
         heading.current?.focus({ preventScroll: true });
         setDocument(null);
+        setCancelId(null);
         setDeclining(false);
         setPickup(blankPickup);
     }, [item?.id]);
@@ -55,6 +57,11 @@ export default function ReservationDetails({
     const digits = value => new Intl.NumberFormat(language === 'ar' ? 'ar-JO' : 'en', { useGrouping: false }).format(value);
     const packs = value => t(value === 0 ? '٠ عبوات' : value === 1 ? 'عبوة واحدة' : value === 2 ? 'عبوتان' : digits(value) + ' عبوات',
         value + (value === 1 ? ' pack' : ' packs'));
+    const cancellable = live && item.state === 'confirmed' && !item.paymentStatus && !item.refundStatus && !item.cardCents;
+    const expired = item.state === 'expired' || item.state === 'pickupExpired';
+    const completed = item.state === 'completed';
+    const total = <div className="owner-today-between"><span>{t('إجمالي الحجز', 'Reservation total')}</span>
+                    <strong><bdi>{item.total}</bdi> {t('د.أ', 'JOD')}</strong></div>;
     const status = reservationStatuses[item.state][language];
     const formatDate = (value, withTime = false) => {
         const date = value == null || value === '' ? null : new Date(value);
@@ -85,6 +92,7 @@ export default function ReservationDetails({
     const message = ({
         confirmed: t('تم تأكيد الحجز', 'Reservation confirmed'),
         rejected: t('تم حفظ قرار الرفض', 'Decline saved'),
+        cancelled: t('تم إلغاء الحجز', 'Reservation cancelled'),
         completed: t('تم تأكيد الاستلام', 'Pickup confirmed'),
         expired: t('انتهت مهلة الرد على هذا الحجز.', 'The response deadline has passed.'),
         pickupExpired: t('انتهت مهلة الاستلام.', 'The pickup deadline has passed.'),
@@ -110,8 +118,9 @@ export default function ReservationDetails({
     return <>
         <header className="owner-today-detail-header">
             <div className="owner-today-detail-heading">
-                <h2 ref={heading} tabIndex={-1}>{t('حجز', 'Reservation')} <bdi>{item.code || '#' + item.id}</bdi></h2>
+                <h2 ref={heading} tabIndex={-1}>{t('حجز', 'Reservation')} <bdi>{item.code}</bdi></h2>
                 <span className="owner-today-status owner-portal-badge" data-status={item.state}>{item.state === 'confirmed' && <span className="owner-today-dot" />}{status}</span>
+                {expired && total}
                 {region && <span className="owner-reservation-cell">{region}</span>}
             </div>
             <div className="owner-reservation-detail-controls">
@@ -125,7 +134,7 @@ export default function ReservationDetails({
             </button>}
             </div>
         </header>
-        <div className="owner-today-detail-body">
+        <div className="owner-today-detail-body" data-summary={completed ? 'receipt' : expired ? 'expired' : undefined}>
             {message && <Toast error={['expired', 'pickupExpired'].includes(result)}>{message}</Toast>}
             {['pending', 'confirmed'].includes(item.state) && <p className="owner-today-banner">
                 <span className="owner-today-banner-label">
@@ -140,7 +149,7 @@ export default function ReservationDetails({
                     ? t(digits(item.minutes) + ' دقيقة', item.minutes + ' min') : item.pickup[language]}</strong>
             </p>}
             <section className="owner-today-medicines">
-                <div className="owner-today-between"><h3>{t('الأدوية المطلوبة', 'Reserved medicines')}</h3>
+                <div className="owner-today-between"><h3>{completed ? t('الأدوية المستلَمة', 'Picked-up medicines') : t('الأدوية المطلوبة', 'Reserved medicines')}</h3>
                     <small>{t(item.medicines.length === 1 ? 'دواء واحد' : item.medicines.length === 2 ? 'دواءان' : digits(item.medicines.length) + ' أدوية',
                         item.medicines.length + (item.medicines.length === 1 ? ' medicine' : ' medicines'))}</small></div>
                 <div>{item.medicines.map(medicine => (
@@ -149,12 +158,11 @@ export default function ReservationDetails({
                             {medicine.requiresPrescription && <span className="owner-today-med-badge">{t('يحتاج وصفة', 'Prescription required')}</span>}
                             {activeHold && medicine.held < medicine.wanted && <span className="owner-today-med-badge" data-short>{t('كمية ناقصة', 'Quantity short')}</span>}
                         </div>
-                        <dl><div><dt>{t('المطلوب', 'Requested')}</dt><dd>{packs(medicine.wanted)}</dd></div>
+                        <dl><div><dt>{completed ? t('الكمية', 'Quantity') : t('المطلوب', 'Requested')}</dt><dd>{packs(medicine.wanted)}</dd></div>
                             {activeHold && <div><dt>{t('المحجوز', 'Held')}</dt><dd>{packs(medicine.held)}</dd></div>}</dl>
                     </div>
                 ))}</div>
-                <div className="owner-today-between"><span>{t('إجمالي الحجز', 'Reservation total')}</span>
-                    <strong><bdi>{item.total}</bdi> {t('د.أ', 'JOD')}</strong></div>
+                {!expired && total}
                 {item.paymentStatus && <div className="owner-today-between">
                     <span>{item.paymentStatus === 'cash_paid' ? t('نقدًا عند الاستلام', 'Cash at pickup') : t('الدفع عبر Stripe', 'Stripe payment')}</span>
                     <ReservationPaymentBadge status={item.paymentStatus} refund={item.refundStatus} cents={item.cardCents} language={language} />
@@ -193,7 +201,7 @@ export default function ReservationDetails({
                     <div><dt>{t('الصيدلية', 'Pharmacy')}</dt><dd>{pharmacy}</dd></div>
                     <div><dt>{t('تاريخ الحجز', 'Reservation date')}</dt><dd><time dateTime={item.dateKey}>{formatDate(item.placedAt)}</time></dd></div>
                 </dl>
-                <section>
+                <section className="owner-history-panel">
                     <h3>{t('سجل تغيّر الحالة', 'Status history')}</h3>
                     <ol className="owner-reservation-history">
                         {item.history.map(({ state, at }, index) => <li key={at + '-' + index}>
@@ -228,7 +236,22 @@ export default function ReservationDetails({
             <button type="button" className="destructive-action" onClick={() => setDeclining(true)}>{t('رفض الحجز', 'Decline')}</button>
             {approvalProblem && <p className="owner-today-warning" id={id + '-approval'}>{approvalProblem}</p>}
         </div>)}
-        {item.state === 'confirmed' && (['succeeded', 'partial', 'pending', 'requires_action'].includes(item.refundStatus) ?
+        {cancellable
+            && result !== 'cancelled' && result !== 'completed' && (
+            cancelId === item.id ? <div role="group" aria-labelledby={id + '-cancel'}>
+                <p className="owner-today-warning" id={id + '-cancel'}>{t(
+                    'هل تريد إلغاء الحجز؟ ستتحرّر الكميات المحجوزة ولن يعود رمز الاستلام صالحًا.',
+                    'Cancel this reservation? This releases the held stock and invalidates the pickup code.',
+                )}</p>
+                <div className="owner-today-actions">
+                    <button type="button" autoFocus onClick={() => setCancelId(null)}>{t('الاحتفاظ بالحجز', 'Keep reservation')}</button>
+                    <button type="button" className="destructive-action" onClick={() => onDecision('cancelled')}>{t('تأكيد الإلغاء', 'Confirm cancellation')}</button>
+                </div>
+            </div> : <div className="owner-today-actions">
+                <button type="button" className="destructive-action" onClick={() => setCancelId(item.id)}>{t('إلغاء الحجز', 'Cancel reservation')}</button>
+            </div>
+        )}
+        {item.state === 'confirmed' && (!cancellable || cancelId !== item.id) && result !== 'cancelled' && (['succeeded', 'partial', 'pending', 'requires_action'].includes(item.refundStatus) ?
             <p role="alert" className="owner-today-warning">{t('التسليم متوقف بسبب استرداد دفعة البطاقة.', 'Pickup is blocked because of a card refund.')}</p> : missing.length ?
             <p className="owner-today-pickup">{awaitingDocuments} {t('تحقّق من وصول المستندات قبل تأكيد الاستلام.', 'Check for the missing documents before confirming pickup.')}</p> :
             <form className="owner-today-pickup" onSubmit={completePickup} noValidate>
@@ -245,7 +268,7 @@ export default function ReservationDetails({
             </form>)}
 
         {document && activeHold && canView && (!live || source) && <Suspense fallback={null}><TodayDocumentViewer name={documentName(document)} language={language} kind={document} live={live}
-            reservationId={item.id} medicines={item.medicines.filter(medicine => medicine.requiresPrescription)}
+            reservationCode={item.code} medicines={item.medicines.filter(medicine => medicine.requiresPrescription)}
             source={source}
             canReview={item.state === 'pending' && item.documents[document] === 'received'} onClose={() => setDocument(null)}
             onReview={() => { onUpdate({ documents: { ...item.documents, [document]: 'reviewed' } }); setDocument(null); }} /></Suspense>}

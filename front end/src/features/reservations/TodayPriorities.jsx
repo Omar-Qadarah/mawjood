@@ -64,7 +64,7 @@ export default function TodayPriorities({ items, language, live, scope, pharmacy
                         <ol id={listId}>
                             {(showAll ? rows : rows.slice(0, initialCount)).map(({ item, due }) => {
                                 const { text, blocked } = followUp(item);
-                                const code = item.code || '#' + item.id;
+                                const code = item.code || t('حجز', 'Reservation');
                                 const pharmacy = pharmacyName?.(item.pharmacyId);
                                 const expired = live && Number.isFinite(due) && due <= now;
                                 return <li key={item.id}>

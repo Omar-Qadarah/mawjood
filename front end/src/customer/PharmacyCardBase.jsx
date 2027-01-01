@@ -1,3 +1,4 @@
+import CatalogFrame from './CatalogFrame';
 import { cityLabel } from '../features/pharmacies/pharmacyData.js';
 import RatingBadge from './RatingBadge';
 
@@ -6,7 +7,7 @@ export default function PharmacyCardBase({ pharmacy, name, language, number, pro
     const Body = offer ? 'header' : 'div';
     const Location = offer ? 'span' : 'p';
     const title = <bdi>{name}</bdi>;
-    return <article className={offer ? 'medicine-pharmacy reference-offer' : 'directory-card pharmacy-directory-card'} {...articleProps}>
+    return <CatalogFrame className={offer ? 'medicine-pharmacy reference-offer' : 'directory-card pharmacy-directory-card'} {...articleProps}>
         {media}
         <Body className={offer ? 'reference-offer-identity' : 'directory-card-body pharmacy-directory-info'}>
             <div className={offer ? undefined : 'pharmacy-directory-name'}>
@@ -22,7 +23,8 @@ export default function PharmacyCardBase({ pharmacy, name, language, number, pro
             {!offer && pharmacy.distance_km != null && <span className="pharmacy-directory-distance">
                 {number.format(pharmacy.distance_km)} {language === 'ar' ? 'كم' : 'km'}
             </span>}
+            {!offer && <span className="capture-action" aria-hidden="true">{language === 'ar' ? 'عرض الصيدلية' : 'View pharmacy'}</span>}
         </Body>
         {children}
-    </article>;
+    </CatalogFrame>;
 }

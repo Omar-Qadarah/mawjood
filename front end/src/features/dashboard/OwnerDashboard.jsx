@@ -33,8 +33,8 @@ export default function OwnerDashboard({
     const [retried, retry] = useState(0);
     const picker = useRef(null);
     const map = useRef(null);
-    const result = useDashboardApi(live, pharmacies, activePharmacy, !sitesLoading && !sitesError, revision + retried, range);
     const availableSites = pharmacies.filter(site => !activePharmacy || String(site.id) === String(activePharmacy));
+    const result = useDashboardApi(live && !sitesError, availableSites, activePharmacy, sitesLoading, revision + retried, range);
     const previewRows = useMemo(() => live ? [] : pharmacies.map(site => {
         const items = records.filter(item => String(item.pharmacyId) === String(site.id));
         const series = Array.from({ length: 14 }, (_, index) => {
@@ -108,7 +108,7 @@ export default function OwnerDashboard({
         if (key === 'upNext') return <section className="overview-panel" data-card={key} aria-label={title}>
             <div className="overview-panel-head"><h3>{title}</h3><button className="today-outline" type="button" onClick={() => onToday('pending', undefined, region)}>{t('اليوم', 'Today')}</button></div>
             {data.queue.length ? data.queue.map(item => <button type="button" className="overview-entry" key={item.id} onClick={() => onToday(item.status, item.id, region)}>
-                <span><strong><bdi>{item.code || '#' + item.id}</bdi>{item.medicine?.[language] && ' ' + item.medicine[language]}</strong>
+                <span><strong><bdi>{item.code || t('حجز', 'Reservation')}</bdi>{item.medicine?.[language] && ' ' + item.medicine[language]}</strong>
                     <small>{item.status === 'pending' ? t('بانتظار الرد', 'Awaiting response') : t('مؤكد', 'Confirmed')}</small></span>
                 <span>{item.stock_blocked ? t('مشكلة مخزون', 'Stock issue') : dateTime.format(new Date(item.deadline))}</span>
             </button>) : <p className="overview-empty">{loading ? <Skeleton variant="notification" count={2} label={loadingLabel} /> : error ? t('تعذّر تحميل الحجوزات.', 'Reservations could not load.') : t('لا توجد حجوزات قادمة.', 'No upcoming reservations.')}</p>}

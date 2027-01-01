@@ -9,6 +9,10 @@ export function insurerNames(insurer) {
     return { name_ar: '', name_en: '' };
 }
 
+export function insurerNameMap(companies, language) {
+    return new Map(companies.map(item => [item.id, insurerDisplayName(item, language)]));
+}
+
 export function insurerDisplayName(insurer, language) {
     return insurerNames(insurer)['name_' + language] || insurer.name;
 }

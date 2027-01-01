@@ -18,6 +18,23 @@ class GoogleLoginTest extends TestCase
         Http::preventStrayRequests();
     }
 
+    public function test_google_redirect_uses_the_current_origin_including_nonstandard_port(): void
+    {
+        config(['services.google.client_id' => 'browser-test-client']);
+        foreach (['http://127.0.0.1:8100', 'https://preview.example.test:9443', 'https://preview.example.test:8443'] as $origin) {
+            $response = $this->get($origin.'/auth/google?lang=ar');
+            $response->assertRedirect();
+            $target = parse_url($response->headers->get('Location'));
+            $this->assertSame('https', $target['scheme']);
+            $this->assertSame('accounts.google.com', $target['host']);
+            parse_str($target['query'], $query);
+            $this->assertSame($origin.'/auth/google/callback', $query['redirect_uri']);
+            $this->assertSame('browser-test-client', $query['client_id']);
+            $this->assertSame('S256', $query['code_challenge_method']);
+            $this->assertArrayNotHasKey('client_secret', $query);
+        }
+    }
+
     private function callbackUrl(bool $verified = true): string
     {
         Http::fake([

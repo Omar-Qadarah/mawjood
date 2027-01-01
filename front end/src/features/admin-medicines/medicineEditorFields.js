@@ -13,15 +13,17 @@ export const sections = [
         ['dispensing_class','تصنيف الصرف','Dispensing class',30,true],
         ['catalog_status','حالة الإدراج','Catalog status','status',true],
     ]],
-    [['التسجيل والتسعير','Registration and pricing'], [
+    [['الباركود والسعر','Barcode and price'], [
         ['barcode','الرمز الشريطي','Barcode',64],
-        ['jfda_registration_no','رقم التسجيل لدى المؤسسة العامة للغذاء والدواء','JFDA registration number',100],
-        ['registration_status','حالة التسجيل','Registration status',30],
-        ['registration_expiry','تاريخ انتهاء التسجيل','Registration expiry','date'],
         ['official_price','السعر الرسمي','Official price','amount'],
         ['currency','العملة','Currency',3,true],
-        ['official_price_effective_date','تاريخ سريان السعر','Price effective date','date'],
     ]],
+    [['بيانات التسجيل الرسمية','Official registration details'], [
+        ['jfda_registration_no','رقم التسجيل لدى المؤسسة','JFDA registration number',100],
+        ['registration_status','حالة التسجيل','Registration status',30],
+        ['registration_expiry','تاريخ انتهاء التسجيل','Registration expiry','date'],
+        ['official_price_effective_date','تاريخ سريان السعر','Price effective date','date'],
+    ], true],
 ];
 export const dosageForms = ['tablet','chewable tablet','capsule','liquid','suspension','solution','syrup','drops','nasal spray','inhaler','spray','cream','gel','ointment','shampoo','lozenge','injection','suppository','other'];
 export const componentFields = [

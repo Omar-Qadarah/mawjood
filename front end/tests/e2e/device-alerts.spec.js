@@ -1,3 +1,4 @@
+import { api } from './browserSessions.js';
 import { randomUUID } from 'node:crypto';
 import { expect, test } from 'playwright/test';
 
@@ -130,26 +131,6 @@ async function checkDevice(page, role, mobile, language, baseURL) {
     });
 }
 
-async function api(page, path, method = 'GET', data) {
-    return page.evaluate(
-        async ({ path, method, data }) => {
-            const token = document.cookie.split('; ').find((v) => v.startsWith('XSRF-TOKEN='));
-            const result = await fetch('/api/v1' + path, {
-                method,
-                body: JSON.stringify(data),
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-XSRF-TOKEN': decodeURIComponent(token?.slice(11) ?? ''),
-                },
-            });
-            const body = await result.json();
-            if (!result.ok) throw new Error(path + ' ' + result.status + ' ' + body.message);
-            return body;
-        },
-        { path, method, data },
-    );
-}
 async function delivery(page, baseURL, payload, expected) {
     const cdp = await page.context().newCDPSession(page);
     let registration;

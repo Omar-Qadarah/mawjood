@@ -1,0 +1,117 @@
+/* The image moves within the measured card. Leave list rows, map popups and dialogs alone. */
+.directory-grid[data-list] .capture-action { display:none }
+#app .mw-capture:not(.directory-grid[data-list] *) {
+    --photo-space:clamp(148px,14vw,216px);
+    --inset:14px;
+    --ink:white;
+    --shade:#e3ede8;
+    position:relative; isolation:isolate; box-sizing:border-box; min-width:0; width:100%;
+    display:flex; flex-direction:column; justify-content:flex-end; align-items:stretch;
+    gap:0; aspect-ratio:auto; overflow:hidden; overflow-wrap:anywhere;
+    min-height:calc(var(--photo-space) + 186px); padding:var(--photo-space) 0 0; scroll-margin-block:92px;
+    border:1px solid var(--reference-edge); border-radius:18px; background:#0b201a;
+    color:var(--ink);
+}
+#app .mw-capture:not(.directory-grid[data-list] *) .capture-media {
+    position:absolute; inset:0; z-index:-1; width:auto; height:var(--photo-space); min-height:0;
+    padding:0; margin:0; border:0; border-radius:inherit; aspect-ratio:auto;
+    display:grid; place-items:center; overflow:hidden; background:var(--reference-tray);
+}
+#app .mw-capture:not(.directory-grid[data-list] *) .capture-media img {
+    inset:0; width:100%; height:100%; max-height:none; object-fit:contain; transform:none;
+}
+#app .mw-capture:not(.directory-grid[data-list] *) :is(.directory-photo,.mw-favorite-photo,.pharmacy-inventory-media,.reference-shelf-media,.search-pack-choice .capture-media) img {
+    position:absolute; object-position:center; background:white;
+}
+#app .mw-capture:not(.directory-grid[data-list] *) :is(.directory-photo,.mw-favorite-photo[data-kind=pharmacy],.reference-offer-media) img {
+    object-fit:cover; background:transparent;
+}
+#app .mw-capture:not(.directory-grid[data-list] *) :is(.pharmacy-inventory-media,.mw-favorite-photo[data-kind=medicine],.search-pack-choice .capture-media) img {
+    box-sizing:border-box; padding:6px 52px;
+}
+#app .mw-capture:not(.directory-grid[data-list] *) :is(.directory-photo,.mw-favorite-photo[data-kind=pharmacy],.reference-offer-media)::after {
+    content:''; position:absolute; inset:0; pointer-events:none;
+    background:linear-gradient(transparent calc(var(--photo-space) - 36px),#0b201a var(--photo-space));
+}
+#app .directory-card.mw-capture:not(.directory-grid[data-list] *) .directory-photo {
+    height:100%;
+}
+#app .directory-card.mw-capture:not(.directory-grid[data-list] *) .directory-photo::after {
+    background:linear-gradient(transparent 20%,#061a1250 38%,#051b15ed min(61%,var(--photo-space)),#051810fa);
+}
+#app .mw-capture:not(.directory-grid[data-list] *) > button.mw-heart {
+    position:absolute; inset:auto; top:10px; z-index:4; margin:0; border-radius:50%;
+    display:grid; place-items:center; width:40px; height:40px; min-width:40px; min-height:40px;
+    padding:0; color:white; background:#0a1716df; cursor:pointer; border:1px solid #ffffff55;
+}
+#app .mw-capture:not(.directory-grid[data-list] *) > button.mw-heart { inset-inline-end:10px }
+#app .mw-capture:not(.directory-grid[data-list] *) > button.mw-heart[aria-pressed=true] {color:#69f5b1}
+#app .mw-capture:not(.directory-grid[data-list] *) > button.mw-heart:hover {background-color:#056342}
+#app .mw-capture:not(.directory-grid[data-list] *) :is(.directory-card-body,.pharmacy-inventory-card-body,.reference-offer-identity,.reference-shelf-body) {
+    position:static; padding:var(--inset); margin:0; background:none; border:0; backdrop-filter:none;
+    transform:none; color:inherit; gap:7px; flex:none; transition:none; min-width:0;
+}
+#app .mw-capture:not(.directory-grid[data-list] *) :is(.directory-card-body,.pharmacy-inventory-card-body,.reference-offer-identity,.reference-shelf-body) :is(h3,a:not(.directory-action,.pharmacy-directory-rating),.directory-medicine-name,strong) {color:var(--ink)}
+#app .mw-capture:not(.directory-grid[data-list] *) :is(.directory-card-body,.pharmacy-inventory-card-body,.reference-shelf-body,.reference-offer-identity) :is(p,small,.medicine-meta,label) {color:var(--shade)}
+#app .mw-capture:not(.directory-grid[data-list] *) :is(.directory-action,.capture-action,.pharmacy-profile-primary,.reference-offer-packages) {
+    display:flex; align-items:center; justify-content:center; box-sizing:border-box;
+    min-height:44px; padding:6px 10px; border:0; background:#07734c; color:white;
+    font-size:14px; font-weight:700; text-align:center; border-radius:12px;
+}
+#app .mw-capture:not(.directory-grid[data-list] *) :is(.directory-action,.pharmacy-profile-primary,.reference-offer-packages):hover {background:#035b3d}
+#app .mw-capture:not(.directory-grid[data-list] *) :is(.directory-card-body select,.mobile-pack-value) {background:var(--reference-page);color:var(--reference-text);max-width:100%;width:100%;box-sizing:border-box}
+#app .mw-capture:not(.directory-grid[data-list] *) .directory-card-body label {margin:0}
+#app .mw-capture:not(.directory-grid[data-list] *) .directory-card-body label:has(option:only-child) .mobile-pack-value {background:none;color:inherit}
+#app .mw-capture:not(.directory-grid[data-list] *) .pharmacy-directory-hours {inset:56px auto auto;inset-inline-start:12px}
+#app .mw-capture:not(.directory-grid[data-list] *) .pharmacy-directory-name {align-items:center}
+#app .mw-capture:not(.directory-grid[data-list] *) .capture-action {margin-top:8px}
+#app .mw-capture.reference-offer {align-self:start}
+#app .mw-capture .reference-offer-statuses {position:static;align-items:center;flex-flow:row wrap;padding:0 var(--inset)}
+#app .mw-capture .reference-offer-packages {margin:0 var(--inset) var(--inset);gap:6px;flex-wrap:wrap}
+#app .mw-capture .reference-offer-packages :is(strong,.search-price-prefix) {color:white}
+#app .mw-capture .reference-offer-identity > div {display:flex;flex-wrap:wrap;justify-content:space-between}
+#app .mw-capture.mw-favorite-card > a {padding:var(--inset);height:auto;display:block;color:var(--ink)}
+#app .mw-capture.mw-favorite-card :is(strong,small) {padding:0;margin-top:5px;color:inherit}
+#app .mw-capture.mw-favorite-card small {color:var(--shade)}
+#app .mw-capture.reference-shelf-card:not(.directory-grid[data-list] *) {--photo-space:154px;--inset:11px;min-height:300px}
+#app .mw-capture.capture-match:not(.directory-grid[data-list] *) {--photo-space:104px;--inset:10px;min-height:206px;flex:0 0 clamp(190px,60vw,248px);scroll-snap-align:start}
+#app .mw-capture .search-pack-choice {display:block;position:static;flex:none;text-align:start;background:none;color:inherit;padding:10px;border:none}
+#app .mw-capture .search-pack-info :is(small,bdi) {color:var(--ink)}
+#app .mw-capture .search-pack-mark {position:absolute;inset-block-start:14px;inset-inline-end:14px;width:26px;height:26px}
+#app .mw-capture:has(> .search-pack-choice[aria-pressed=true]) {outline:2px solid var(--reference-green);outline-offset:-2px}
+#app .mw-capture[data-expanded=true]:not(.directory-grid[data-list] *) {--ink:var(--reference-text);--shade:var(--reference-muted);background:var(--reference-page)}
+#app .mw-capture[data-expanded=true]:not(.directory-grid[data-list] *) .capture-media {
+    inset:8px 8px auto; height:calc(var(--photo-space) - 8px); border-radius:12px;
+    box-shadow:0 0 0 2px #18b973;
+}
+#app .mw-capture[data-expanded=true]:not(.directory-grid[data-list] *) .capture-media::after {opacity:0}
+#app .mw-capture[data-expanded=true]:not(.directory-grid[data-list] *) .pharmacy-directory-hours {top:auto;bottom:8px}
+
+@media (prefers-reduced-motion:no-preference) {
+    #app article.mw-capture:not(.directory-grid[data-list] *) .capture-media {
+        transition:height .32s ease,inset .32s ease,border-radius .32s ease;
+    }
+    .mw-capture .capture-media::after {transition:opacity .22s}
+    #app article.directory-card.mw-capture[data-expanded=true]:not(.directory-grid[data-list] *) .directory-photo {
+        transition:height .32s cubic-bezier(.2,.67,.26,1),inset .32s ease,border-radius .32s ease,box-shadow .06s .26s;
+        clip-path:inset(-2px -2px max(-2px,100% - var(--photo-space)) -2px);
+    }
+}
+@media (max-width:730px) {
+    #app :is(.directory-grid:not([data-list]),.mw-favorites-grid,.reference-pharmacy-grid,.pharmacy-inventory-grid) {
+        grid-template-columns:repeat(auto-fill,minmax(min(100%,265px),1fr));gap:14px;
+    }
+    #app .mw-capture:not(.directory-grid[data-list] *) {--photo-space:clamp(165px,53vw,222px)}
+    #app .mw-capture.reference-shelf-card:not(.directory-grid[data-list] *) {--photo-space:112px;min-height:258px}
+    #app .mw-capture.capture-match:not(.directory-grid[data-list] *) {--photo-space:100px}
+}
+#app .mw-capture .reference-searched-carton {position:absolute;top:calc(var(--photo-space) * .22)}
+#app .mw-capture .reference-offer-rating {background:var(--reference-tray);color:var(--reference-text)}
+#app .mw-capture .reference-offer-identity .medicine-profile-link {white-space:normal;overflow-wrap:anywhere}
+#app .mw-capture .search-pack-choice::after {content:'';position:absolute;inset:0}
+#app .mw-capture .search-pack-choice:focus-visible::after {outline:3px solid var(--reference-green);outline-offset:-4px;border-radius:16px}
+#app .mw-capture:not(.directory-grid[data-list] *) :is(.directory-medicine-name,h3,.medicine-profile-link) {height:auto;line-height:1.4;font-size:18px}
+#app .mw-capture:not(.directory-grid[data-list] *) .pharmacy-directory-info {grid-template-columns:minmax(0,1fr)}
+#app .mw-capture .capture-media:focus-visible {outline:3px solid var(--reference-green);outline-offset:-4px}
+#app .mw-capture .reference-shelf-meta span:last-child {color:#09442e;background:#c5f2df}
+

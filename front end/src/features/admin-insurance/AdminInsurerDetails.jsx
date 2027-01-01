@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 import AdminIcon from '../../components/layout/AdminIcon.jsx';
 import { insurerDisplayName, insurerNames } from './insurerNames.js';
 
-export default function AdminInsurerDetails({ id, row, result, language, expanded, onClose, onExpand, onRetry, statusLabel, onEdit }) {
+export default function AdminInsurerDetails({ row, result, language, expanded, onClose, onExpand, onRetry, statusLabel, onEdit }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
     const heading = useRef(null);
     const insurer = result.data?.data;
@@ -18,7 +18,7 @@ export default function AdminInsurerDetails({ id, row, result, language, expande
         <DetailPanelHeader expandClass="admin-insurance-expand" expanded={expanded} onClose={onClose}
             t={t} onExpand={onExpand}>
             <div>
-                <h2 id="admin-insurer-title" ref={heading} tabIndex={-1}><bdi>{identity ? insurerDisplayName(identity, language) : '#' + id}</bdi></h2>
+                <h2 id="admin-insurer-title" ref={heading} tabIndex={-1}><bdi>{identity ? insurerDisplayName(identity, language) : t('شركة التأمين', 'Insurer')}</bdi></h2>
                 {identity && <span className="admin-review-badge" data-status={identity.is_active ? 'active' : 'inactive'}>{statusLabel(identity)}</span>}
             </div>
         </DetailPanelHeader>

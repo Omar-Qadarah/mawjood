@@ -41,7 +41,7 @@
 .owner-sidebar [hidden] { display: none !important; }
 .owner-sidebar button, .owner-sidebar select { font: inherit; color: inherit; }
 .owner-sidebar button { cursor: pointer; }
-.owner-sidebar :is(button, select):focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.owner-sidebar button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
 .owner-sidebar-brand {
     display: flex; align-items: center; gap: 8px; flex: none;

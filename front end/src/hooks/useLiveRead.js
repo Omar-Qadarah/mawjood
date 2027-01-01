@@ -5,14 +5,19 @@ const readers = new Set();
 let timer, pending;
 let delay = 4000;
 
-function schedule(ms) {
+// The version request is shared. Only visible, active bookings need shorter checks.
+function interval() {
+    return delay === 4000 && [...readers].some(reader => reader.activeBooking) ? 2200 : delay;
+}
+
+function schedule(ms, bootstrap = false) {
     clearTimeout(timer);
     if (readers.size && !document.hidden && navigator.onLine && !pending) {
-        timer = setTimeout(check, ms);
+        timer = setTimeout(check, ms, bootstrap);
     }
 }
 
-async function check() {
+async function check(bootstrap) {
     if (pending || document.hidden || !navigator.onLine || document.querySelector('[data-session-lock][open]')) return;
     const controller = new AbortController();
     pending = controller;
@@ -24,13 +29,13 @@ async function check() {
             return;
         }
         delay = 4000;
-        for (const reader of readers) reader.refresh(versions[reader.topic]);
+        for (const reader of readers) reader.refresh(versions[reader.topic], bootstrap);
     } catch {
         if (!controller.signal.aborted) delay = Math.min(60000, delay * 2);
     } finally {
         if (pending === controller) {
             pending = null;
-            schedule(delay);
+            schedule(interval());
         }
     }
 }
@@ -81,7 +86,7 @@ export function useLiveStock(enabled, key, read, apply) {
 
 // One version check per visible tab. Each reader owns its abortable GET and
 // acknowledges a version only after that query has successfully completed.
-export default function useLiveRead(topic, enabled, key, read, apply) {
+export default function useLiveRead(topic, enabled, key, read, apply, activeBooking = false) {
     const load = useEffectEvent(read);
     const commit = useEffectEvent(apply);
     useEffect(() => {
@@ -89,11 +94,14 @@ export default function useLiveRead(topic, enabled, key, read, apply) {
         const started = Date.now();
         let current, version, refreshed = 0, retryAt = 0, backoff = 2000;
         const reader = {
-            topic,
-            async refresh(next) {
+            topic, activeBooking,
+            async refresh(next, bootstrap) {
                 if (current || Date.now() < retryAt) return;
                 // A version-only subscriber is already loading its initial page.
-                if (!read && !refreshed && Date.now() - started < 2000) {
+                if (!refreshed && Date.now() - started < 2000 && (!read || bootstrap)) {
+                    // Leave freshly fetched data alone during a table's initial
+                    // version probe. The next normal poll still checks for changes.
+                    if (read) return;
                     version = next;
                     refreshed = Date.now();
                     return;
@@ -121,9 +129,11 @@ export default function useLiveRead(topic, enabled, key, read, apply) {
             window.addEventListener('online', resume);
             window.addEventListener('focus', resume);
             window.addEventListener('mawjood:restored', resume);
-            schedule(4000);
+            schedule(interval());
+        } else if (activeBooking && delay === 4000) {
+            schedule(interval());
         }
-        if (!read) schedule(0);
+        if (!read) schedule(0, true);
         return () => {
             current?.abort();
             readers.delete(reader);
@@ -138,5 +148,5 @@ export default function useLiveRead(topic, enabled, key, read, apply) {
                 delay = 4000;
             }
         };
-    }, [topic, enabled, key]);
+    }, [topic, enabled, key, activeBooking]);
 }

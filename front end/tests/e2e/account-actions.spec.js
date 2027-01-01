@@ -22,7 +22,7 @@ async function openPassword(page, role, language, theme) {
     else {
         await expect(page.locator('.owner-layout, .admin-root').first()).toHaveAttribute('data-theme', theme);
         const scope = role === 'admin' && page.viewportSize().width >= 1024 && theme === 'dark'
-            ? page.getByRole('toolbar') : role === 'admin' ? page.locator('main') : page;
+            ? page.getByRole('toolbar') : page.locator('main');
         await scope.getByRole('button', { name: language === 'ar' ? 'تغيير كلمة السر' : 'Change password', exact: true }).click();
     }
     const form = page.locator('form:has(input[name=password_confirmation])');

@@ -4,12 +4,6 @@
     display: grid;
     gap: 1rem;
 }
-.reservation-brand {
-    display: inline-block;
-    margin-bottom: .5rem;
-    color: var(--accent);
-    font-weight: 750;
-}
 .reservation-panel {
     display: grid;
     gap: .75rem;

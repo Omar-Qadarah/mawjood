@@ -9,15 +9,22 @@ final class DirectoryImagePreview
 {
     private const MAX_EDGE = 640;
     private const QUALITY = 88;
+    private const CARD_EDGE = 480;
+    private const CARD_QUALITY = 82;
 
-    public function forFile(string $source, int $edge = self::MAX_EDGE, bool $medicine = false): ?string
+    public function forCard(string $source): ?string
+    {
+        return $this->forFile($source, self::CARD_EDGE, quality: self::CARD_QUALITY);
+    }
+
+    public function forFile(string $source, int $edge = self::MAX_EDGE, bool $medicine = false, int $quality = self::QUALITY): ?string
     {
         $size = is_file($source) ? filesize($source) : false;
         if ($size === false || $size <= 0 || $size > 12000000) {
             return null;
         }
 
-        $key = hash_file('sha256', $source).'|'.$edge.'|'.self::QUALITY.($medicine ? '|package-v1' : '');
+        $key = hash_file('sha256', $source).'|'.$edge.'|'.$quality.($medicine ? '|package-v1' : '');
 
         return $this->cached($key, static function () use ($source): string|false {
             if (function_exists('exif_read_data') && preg_match('/\.jpe?g$/i', $source)) {
@@ -28,7 +35,7 @@ final class DirectoryImagePreview
             }
 
             return @file_get_contents($source);
-        }, $edge, $medicine);
+        }, $edge, $medicine, $quality);
     }
 
     public function response(Request $request, string $path, string $cacheControl = 'private, no-cache'): BinaryFileResponse
@@ -46,7 +53,7 @@ final class DirectoryImagePreview
         return $response;
     }
 
-    private function cached(string $key, callable $source, int $edge, bool $medicine): ?string
+    private function cached(string $key, callable $source, int $edge, bool $medicine, int $quality): ?string
     {
         $folder = storage_path('app/private/directory-previews');
         $path = $folder.'/'.hash('sha256', 'v1|'.$key).'.webp';
@@ -105,7 +112,7 @@ final class DirectoryImagePreview
         }
 
         try {
-            if (@imagewebp($preview, $temporary, self::QUALITY)) {
+            if (@imagewebp($preview, $temporary, $quality)) {
                 $length = filesize($temporary);
                 if ($length > 0 && ($length < strlen($bytes) || $padding > 0) && @rename($temporary, $path)) {
                     clearstatcache(true, $path);

@@ -30,7 +30,7 @@
     color: var(--accent);
 }
 
-[data-customer-theme=dark] .prescription-page :is(.prescription-medicine-line[data-selected=true], .reservation-remaining, .button.secondary:hover) {
+[data-customer-theme=dark] .prescription-page :is(.prescription-medicine-line[data-selected=true], .reservation-remaining, .button.secondary:hover, .text-button:hover) {
     background: var(--accent-soft);
 }
 

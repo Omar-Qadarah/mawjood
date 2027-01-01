@@ -46,7 +46,8 @@ class ReservationStock
         $this->release($held, $batches, $reason, $now);
     }
 
-    public function restoreEligibleHolds(Reservation $reservation, CarbonInterface $now): bool
+    /** @return array{held: Collection, batches: Collection}|null Locked until the caller ends its transaction. */
+    public function restoreEligibleHolds(Reservation $reservation, CarbonInterface $now): ?array
     {
         $items = $reservation->items()->get();
         $batches = $this->lockBatches($items->pluck('inventory_item_id')->all());
@@ -62,7 +63,8 @@ class ReservationStock
 
         $invalid = $held->reject(fn (BatchAllocation $allocation) => $eligible->has($allocation->batch_id));
         $this->release($invalid, $batches, 'ineligible_batch', $now);
-        $validByLine = $held->diff($invalid)->groupBy('reservation_item_id');
+        $valid = $held->diff($invalid);
+        $validByLine = $valid->groupBy('reservation_item_id');
 
         $complete = $items->isNotEmpty();
         foreach ($items as $item) {
@@ -77,22 +79,27 @@ class ReservationStock
                 }
 
                 $batch->increment('quantity_held', $quantity);
-                $item->allocations()->create([
+                $allocation = $item->allocations()->create([
                     'inventory_item_id' => $item->inventory_item_id,
                     'batch_id' => $batch->id,
                     'quantity' => $quantity,
                     'status' => BatchAllocationStatus::Held,
                 ]);
+                $valid->push($allocation);
                 $remaining -= $quantity;
             }
             $complete = $complete && $remaining === 0;
         }
 
-        return $complete;
+        return $complete ? ['held' => $valid, 'batches' => $batches] : null;
     }
 
     private function release(Collection $held, Collection $batches, string $reason, CarbonInterface $now): void
     {
+        if ($held->isEmpty()) {
+            return;
+        }
+
         foreach ($held->groupBy('batch_id') as $batchId => $allocations) {
             $batch = $batches[$batchId];
             $quantity = $allocations->sum('quantity');

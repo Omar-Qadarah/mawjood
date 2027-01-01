@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
 import { nameFor, regionLabel } from '../pharmacies/pharmacyData.js';
 import { reservationDate, reservationStatusText } from './reservationDisplay.js';
 
-export default function AdminReservationDetails({ id, row, result, language, expanded, onClose, onExpand, onRetry, onCustomer }) {
+export default function AdminReservationDetails({ row, result, language, expanded, onClose, onExpand, onRetry, onCustomer }) {
     const t = (ar, en) => language === 'ar' ? ar : en;
     const heading = useRef(null);
     const booking = result.data?.data;
@@ -25,7 +25,7 @@ export default function AdminReservationDetails({ id, row, result, language, exp
         <DetailPanelHeader expandClass="admin-reservation-expand" expanded={expanded} onClose={onClose}
             t={t} onExpand={onExpand}>
             <div>
-                <h2 id="admin-reservation-title" ref={heading} tabIndex={-1}>{t('حجز', 'Reservation')} <bdi>#{id}</bdi></h2>
+                <h2 id="admin-reservation-title" ref={heading} tabIndex={-1}>{t('حجز', 'Reservation')} <bdi>{record?.code}</bdi></h2>
                 {record && <span className="admin-review-badge" data-status={record.status}>{reservationStatusText(record.status, language)}</span>}
                 {record?.pharmacy?.governorate && <span>{regionLabel(record.pharmacy.governorate, language)}</span>}
             </div>
@@ -44,7 +44,6 @@ export default function AdminReservationDetails({ id, row, result, language, exp
                     <div><dt>{t('الصيدلية', 'Pharmacy')}</dt><dd><bdi>{nameFor(booking.pharmacy, language) || '—'}</bdi></dd></div>
                     <div><dt>{t('المحافظة', 'Governorate')}</dt><dd>{regionLabel(booking.pharmacy?.governorate, language)}</dd></div>
                     <div><dt>{t('تاريخ الحجز', 'Reservation date')}</dt><dd><bdi>{reservationDate(booking.created_at, language, true)}</bdi></dd></div>
-                    {booking.code && <div><dt>{t('رمز الحجز', 'Reservation code')}</dt><dd><bdi>{booking.code}</bdi></dd></div>}
                     {booking.payment_status && <div><dt>{t('الدفع', 'Payment')}</dt><dd>
                         <ReservationPaymentBadge status={booking.payment_status} refund={booking.refund_status} cents={booking.card_amount_cents} language={language} />
                     </dd></div>}

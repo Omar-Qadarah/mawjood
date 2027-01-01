@@ -1,37 +1,10 @@
 {
-    "020eee5931233af895a8edbc859d5734d56ffeee3ad9d9129f17d6fb10186b29": {
-        "image": "e4cc9579fa9e63b5f896e1422c024a8a",
-        "credit": {
-            "source": "https://jomaps.com/qasabat-madaba/pharmacy/sydlya-bhja",
-            "credit": "Published by Jomaps",
-            "focus": "center",
-            "demo_only": true
-        }
-    },
     "02e7c7f8149f5d0889e6e3455ab75448cb5c57b04bde55dd15a8f5b1cabab75d": {
         "image": "0e17ee461d7d642d0a5a53718d5ff3c1",
         "credit": {
             "generated": true,
             "demo_only": true,
             "focus": "center"
-        }
-    },
-    "0591b4cceba0380e594d39d2d13d80d070f33e05eab67d6024ddcf795f484343": {
-        "image": "44bb771f6fa118b2be49ebabfb613007",
-        "credit": {
-            "source": "https://www.facebook.com/photo/",
-            "credit": "Hayat Al Karak Pharmacy",
-            "focus": "center",
-            "demo_only": true
-        }
-    },
-    "06a39c5a72d8fb927aea08049c08aed8af21ce976c64f13e6e1904d68aace522": {
-        "image": "6a8faaa69593e691ff290682d51b6bd4",
-        "credit": {
-            "source": "https://irbid-now.com/provider/صيدلية-توليب-pharmacies",
-            "credit": "Tulip Pharmacy (via Irbid Now)",
-            "focus": "center",
-            "demo_only": true
         }
     },
     "08f2cf7de80ccd8ca08daf2dc4ded52e405912a2454bef5db2c5232b57ac706b": {
@@ -57,25 +30,11 @@
             "focus": "center"
         }
     },
-    "1288494c48f5f12334e2bb82c4fef099e3c6efeee70f889b8a784e97bbf02135": {
-        "image": "e273cfeb8bb7547e6bfa77f8db29bf05",
-        "credit": {
-            "source": "https://kartaview.org/details/6701865/4926",
-            "focus": "right center"
-        }
-    },
     "12fda070cab35beebe3bdea8f9ac4720a4d1661daaff21800b3497ed5fbdfde8": {
         "image": "315d3a841bf5016ad3c82ac584d7243f",
         "credit": {
             "source": "https://kuludonline.com/products/amoxil-forte-powder-for-oral-suspension-250-mg-100-ml",
             "credit": "Kulud Pharmacy"
-        }
-    },
-    "14d068b21d156f24d6a70c584056f0e12ba1e1bf4a3d0482992aceaa3f30236d": {
-        "image": "f047bbedcabbab389ce612293ed24b4b",
-        "credit": {
-            "source": "https://kartaview.org/details/6577625/6886",
-            "focus": "right center"
         }
     },
     "15ef0ca4d698e7513cbaf478d250e3817d54a4197ec5478ceb1be76d591db025": {
@@ -92,49 +51,11 @@
             "credit": "Buymed"
         }
     },
-    "174aff81d6c0d5364c8ec0fa00d439d409e9b04f761738edbbfbd6239b384356": {
-        "image": "f47a084ab4f5144e6600e897997db75d",
-        "credit": {
-            "source": "https://www.facebook.com/2269879256588619",
-            "author": "Aqaba Pharmacy",
-            "author_url": null,
-            "license": null,
-            "demo_only": true,
-            "generated": false
-        }
-    },
-    "17da2c22eb79d94a5755af07ed15d724c2ce1f9db40ce71023cdb536fbd099a9": {
-        "image": "9efe63fd8f7575e12d468d9156819435",
-        "credit": {
-            "source": "https://www.facebook.com/110438377461949",
-            "credit": "Umm Al Qura Pharmacy",
-            "demo_only": true,
-            "focus": "center"
-        }
-    },
     "19d753ea84852c2deca0075498a70dd20c4cb69e835a1d56f60b4a1a6ae30a9b": {
         "image": "035c5ab823281656c3fbafface8b1fec",
         "credit": {
             "source": "https://www.nasrin.tj/products/buskopan-10mg-tab-20",
             "credit": "nasrin.tj"
-        }
-    },
-    "1defc9f39810076bb7107089b551532cb1f8f3b6ec2a90069274532d47be6ffc": {
-        "image": "92baff163b1ce28ff84b61f289d99d89",
-        "credit": {
-            "source": "https://alosrapharmacy.com/en/alosra-pharmacies-al-iskan-branch/",
-            "author": "Al-Osra Pharmacy",
-            "author_url": null,
-            "license": null,
-            "demo_only": true,
-            "generated": false
-        }
-    },
-    "22a7d7bc7f88d6ed4b5981eaad3df01ef20439521dc14f1888f0158ad18f7cb0": {
-        "image": "49e800ad306c9d4947ef1ca4aa45092d",
-        "credit": {
-            "source": "https://kartaview.org/details/6617785/8436",
-            "focus": "left center"
         }
     },
     "2309b20f58f8e9c69b1098dba99bdb85e347c4e31be20bb7271cee87bed0906c": {
@@ -155,15 +76,6 @@
         "image": "5b941592ef26551baca94d4f53d3f4f5",
         "credit": {
             "generated": true
-        }
-    },
-    "34c8958c43807dd51c7ecc35979b2bc52c4cb11bdffc457d88bda34b8b66cdcb": {
-        "image": "92baff163b1ce28ff84b61f289d99d89",
-        "credit": {
-            "source": "https://alosrapharmacy.com/en/alosra-pharmacies-al-iskan-branch/",
-            "focus": "center",
-            "credit": "Al-Osra Pharmacy",
-            "demo_only": true
         }
     },
     "383b903b4efad21259412c37160dd454478b2f2d12538642ce5eedc10e138ff2": {
@@ -229,36 +141,6 @@
             "credit": "Khatun International"
         }
     },
-    "4fac4613a023d94c7ee3adc6dea8e956e1b40f5d468b11eb5d6495dc70b5bcbc": {
-        "image": "e669c73aba5561c313139dc523bbbf80",
-        "credit": {
-            "source": "https://www.mapillary.com/app/",
-            "focus": "right center",
-            "credit": "kaartcam for Kaart",
-            "license": "https://creativecommons.org/licenses/by-sa/4.0/",
-            "author_url": "https://www.mapillary.com/app/user/kaartcam"
-        }
-    },
-    "511d095080152e5f7e11425f6de551d6c312c453fd5e481113ddf98cfe200293": {
-        "image": "9efe63fd8f7575e12d468d9156819435",
-        "credit": {
-            "source": "https://www.facebook.com/110438377461949",
-            "author": "Umm Al Qura Pharmacy",
-            "author_url": null,
-            "license": null,
-            "demo_only": true,
-            "generated": false
-        }
-    },
-    "5631a27c37ccca3f93689167e138c2aaa18dd6a7dde14288e448d1ab49950d88": {
-        "image": "71cf719957fd7b725dad360fbfaa23de",
-        "credit": {
-            "source": "https://www.facebook.com/photo/",
-            "credit": "Tareq Abu Fares Pharmacy",
-            "demo_only": true,
-            "focus": "center"
-        }
-    },
     "5711a58d805bfc3fe640421ad7a94172245776b1031b41ebcbaf902979f27e30": {
         "image": "0ee8f1e52eeb6e60c24627213e3a7860",
         "credit": {
@@ -273,37 +155,12 @@
             "credit": "Nexa+"
         }
     },
-    "5a8b6a203249efa054ee4ff2619499eb64d325b6174892dfae6b2a64e694736c": {
-        "image": "e4cc9579fa9e63b5f896e1422c024a8a",
-        "credit": {
-            "source": "https://jomaps.com/qasabat-madaba/pharmacy/sydlya-bhja",
-            "author": "Published by Jomaps",
-            "author_url": null,
-            "license": null,
-            "demo_only": true,
-            "generated": false
-        }
-    },
     "5b05a21d667eada3ae8f3a9b2a9940f48f510b0d694e8758ad97b7fdc8f1dca3": {
         "image": "9d51bbd9d3720184e5233a403d0bff45",
         "credit": {
             "generated": true,
             "demo_only": true,
             "focus": "center"
-        }
-    },
-    "5bae8282d0346a4c22a2ecb1c7976dc8da2a86390530d893d0f4548dd2f8a265": {
-        "image": "792db844395ec742f86c4f1f3c24bfd6",
-        "credit": {
-            "source": "https://kartaview.org/details/6684793/8468",
-            "focus": "right center"
-        }
-    },
-    "5ca694775f831cb58517180549ccc6847ab8957f793b423152201dca766aff75": {
-        "image": "4ef9efad8f4bd42402c79c296876cda1",
-        "credit": {
-            "source": "https://kartaview.org/details/6642793/9094",
-            "focus": "right center"
         }
     },
     "61446146d6a463ef8aa6e6b05ac0bdee8f3f943545370097b022436ae8de71d7": {
@@ -320,13 +177,6 @@
             "credit": "zimseller.co.uk"
         }
     },
-    "617c2d9c011629b10cf8123771b654df5757da95ab86c93f2afef9808b712822": {
-        "image": "8f7aa7762d56b9659de0cd7158d228cd",
-        "credit": {
-            "source": "https://kartaview.org/details/6592857/959",
-            "focus": "right center"
-        }
-    },
     "663ed4d75f87a4eeb1cacbfd97d79c7fc091912a8a485f69feaf45689420b42f": {
         "image": "5950007b95a2ceb2cb2322fe725d697b",
         "credit": {
@@ -336,38 +186,11 @@
             "credit": "Mawjood"
         }
     },
-    "6f61dd160d4a6a7c2fe1b7de14b50eee7d5aa32514a9998a5c6368114a05ab65": {
-        "image": "371577e562cd346873bfb30f23e608d4",
-        "credit": {
-            "source": "https://www.facebook.com/photo/",
-            "author": "Qalb Ajloun Pharmacy",
-            "author_url": null,
-            "license": null,
-            "demo_only": true,
-            "generated": false
-        }
-    },
-    "756c556c8a5bb09f65e9b90be534fe7fc9c1dbd7e91c644fd27c92a01a9dec2a": {
-        "image": "7132b191cd8debfb0f8d11cbc2c7bd72",
-        "credit": {
-            "source": "https://kartaview.org/details/6592857/1377",
-            "focus": "left center"
-        }
-    },
     "77fc8e2e7186efc80e6fa44d1a375e1ecccd0680c9099cc5ebd79e312c1d2c34": {
         "image": "2b50f0a13702c1070bae24033c2acd87",
         "credit": {
             "source": "https://drsamerpharmacy.com/ar/product/digestion/controloc-40-mg-14-tablets",
             "credit": "Dr. Samer Pharmacy"
-        }
-    },
-    "78ffeff05bdf227889c0c0c4f1f12001c5d807338f1fa1b23238771f1d0fefa5": {
-        "image": "f064322495acd3dc8d229043ce5f12a7",
-        "credit": {
-            "source": "https://www.facebook.com/photo/",
-            "credit": "Noor Al Iman Pharmacy",
-            "demo_only": true,
-            "focus": "center"
         }
     },
     "7a2d14f09cde3baaac8ee6658742a7a43dc93d7ba2956894e4bce9775ded9a6d": {
@@ -399,27 +222,11 @@
             "credit": "Mumzworld Jordan"
         }
     },
-    "7f7cc0abbc1c6cccefcd102d558f0d945acc2cee73e3be32872711e565bf5e57": {
-        "image": "025cd0d0d7f368170ad67f5298fcfb40",
-        "credit": {
-            "source": "https://kartaview.org/details/6637785/8241",
-            "focus": "right center"
-        }
-    },
     "847a8c1d0d390210e59c8c82c7c69ada2afb46f43b8b569992ba42a4ea9a62dd": {
         "image": "3519b6d712a1ea1b0c84c8b71ff7b427",
         "credit": {
             "source": "https://www.medigoapp.com/product/thuoc-khang-sinh-zinnat-tablets-500mg-hop-10-vien.html",
             "credit": "medigoapp.com"
-        }
-    },
-    "85aab5ead364adaa7eecd06293fe8f100cca5ac71745362b3b801f25b097a08d": {
-        "image": "371577e562cd346873bfb30f23e608d4",
-        "credit": {
-            "source": "https://www.facebook.com/photo/",
-            "credit": "Qalb Ajloun Pharmacy",
-            "demo_only": true,
-            "focus": "center"
         }
     },
     "87444c4f30269d82b49559a7310798f3621c47e347176ca169265f2cf9051228": {
@@ -436,27 +243,11 @@
             "credit": "Mumzworld Jordan"
         }
     },
-    "8b7cc786eb41e5acfdf17c7900702d9ff0ff3364ca661a317346ad9ebabf1f9e": {
-        "image": "169739ee5094db3df63ecb8a333a7873",
-        "credit": {
-            "source": "https://www.facebook.com/photo/",
-            "credit": "Al Junaid Pharmacy",
-            "demo_only": true,
-            "focus": "center"
-        }
-    },
     "8e2343f7da0f943b388f3481b28b6da8442a06cb043178edae1f29671deb3476": {
         "image": "b9e722dd075b749d60e3f90e8100a564",
         "credit": {
             "source": "https://ananinja.com/sa/en/pharmacy/product/lacine-50mg-30tabs-19354136",
             "credit": "Ninja"
-        }
-    },
-    "9101577ae5af09f67ddba2a4cea37ba37e91dd75e4671ce7cd993c0a0c672c1c": {
-        "image": "d90163e9a6584ef5c893fe492dfa15dc",
-        "credit": {
-            "source": "https://kartaview.org/details/6649849/6465",
-            "focus": "left center"
         }
     },
     "910670ae6e8c929366c3d92d10836b2c9b624f1e5986ea526d98e47f9b6163f7": {
@@ -536,13 +327,6 @@
             "credit": "truthcarepharmacy.com"
         }
     },
-    "b1b3507d0694123058116b05e6dc45a68f8a63628a5e6e52c946d909d1097e27": {
-        "image": "61d662ccb1bbe7969237c3125f47aca4",
-        "credit": {
-            "source": "https://kartaview.org/details/6684793/8679",
-            "focus": "right center"
-        }
-    },
     "b3216c568af45db0358490e63baa0a991a81e343be2b056af4f3dfd4634528e8": {
         "image": "7aa08789491af55a7f429aa6d220ac84",
         "credit": {
@@ -556,35 +340,6 @@
             "generated": true,
             "demo_only": true,
             "focus": "center"
-        }
-    },
-    "b55f110122a0fdf8dae4d82fc06698948707189142b203a9c36965e3003b884d": {
-        "image": "6a8faaa69593e691ff290682d51b6bd4",
-        "credit": {
-            "source": "https://irbid-now.com/provider/صيدلية-توليب-pharmacies",
-            "author": "Tulip Pharmacy (via Irbid Now)",
-            "author_url": null,
-            "license": null,
-            "demo_only": true,
-            "generated": false
-        }
-    },
-    "b79f19dc98c0c85d67baf97d93ef317f6589fb5f3f13ed2212c2a79fd76b48bc": {
-        "image": "7c0f7938e917c87efcc23a9b524b448a",
-        "credit": {
-            "source": "https://www.facebook.com/photo/",
-            "credit": "Mazar Gate Pharmacy",
-            "focus": "center",
-            "demo_only": true
-        }
-    },
-    "bd091a164e8752b2ab3efac3a3cde80772a81122a33d456ef39bd30050296efc": {
-        "image": "f47a084ab4f5144e6600e897997db75d",
-        "credit": {
-            "source": "https://www.facebook.com/2269879256588619",
-            "credit": "Aqaba Pharmacy",
-            "focus": "center",
-            "demo_only": true
         }
     },
     "bd79edbdddb2367950e86c364f0ae2ebd76c9c949b573dc84700182d6bc6ee68": {
@@ -639,35 +394,11 @@
             "focus": "center"
         }
     },
-    "d05e267a353f1c962c38679826adc1973d1caa177540cf051e68dad1f33a5409": {
-        "image": "e71933ac56302f9ae784db214b9054f1",
-        "credit": {
-            "source": "https://kartaview.org/details/6663465/1678",
-            "focus": "right center"
-        }
-    },
-    "d102a9ef096ccd7a0fbca29e191615f444afc6b1b11a30056cda65594147f819": {
-        "image": "7152fc86837e31f4b73bedbe0ce662c7",
-        "credit": {
-            "source": "https://kartaview.org/details/6637705/4606",
-            "focus": "right center"
-        }
-    },
     "d14d91a8969c216e243d06bd8aabde0cfe6fd77b89543549c1cf898a0e2b6c28": {
         "image": "5314228d646c03722369aacbc0456a20",
         "credit": {
             "source": "https://ibrand.com.sa/otrivin-nasal-spray-10-ml/p1334368034",
             "credit": "ibrand.com.sa"
-        }
-    },
-    "d571b4749bf9810e9f58ef7c9df486c27326092ccf523b1267832763baaa39e9": {
-        "image": "d436e100af836a338210e92f94c48a45",
-        "credit": {
-            "source": "https://www.mapillary.com/app/",
-            "focus": "right center",
-            "credit": "kaartcam for Kaart",
-            "license": "https://creativecommons.org/licenses/by-sa/4.0/",
-            "author_url": "https://www.mapillary.com/app/user/kaartcam"
         }
     },
     "d6e84c1dabc193e9d1ed64e47990bedf40769b7f459b8c9cd5f7f7b9cc44ea3a": {
@@ -704,45 +435,6 @@
             "credit": "Dawayati"
         }
     },
-    "df11a95a7052263fdb785e45989ab89e4b82237368d8ec0e0498a8338b515630": {
-        "image": "7387916908b21b0a53ceaeecf6de1f8f",
-        "credit": {
-            "source": "https://www.facebook.com/photo/",
-            "credit": "Dalil Al Shifa Pharmacy",
-            "focus": "center",
-            "demo_only": true
-        }
-    },
-    "e4171d3e1545a5a244c97292f98d67c6a1ef99e11a77179690b40895f6895c98": {
-        "image": "7c0f7938e917c87efcc23a9b524b448a",
-        "credit": {
-            "source": "https://www.facebook.com/photo/",
-            "author": "Mazar Gate Pharmacy",
-            "author_url": null,
-            "license": null,
-            "demo_only": true,
-            "generated": false
-        }
-    },
-    "e6fd45eab9d13c4ef1e87ff0f162835c10f563fd3cfe82ff02ed7b3fc911f496": {
-        "image": "412c3069e4abb7c84fd9d55b311ad48d",
-        "credit": {
-            "generated": true,
-            "demo_only": true,
-            "focus": "center"
-        }
-    },
-    "ead1e1a8efb4ff75d94335db2c6d19074737e38dd974874732566a9447e9c229": {
-        "image": "da00deb2d550dda47059534746aadecd",
-        "credit": {
-            "source": "https://www.facebook.com/photo.php",
-            "author": "Al Jabal Al Aswad Pharmacy",
-            "author_url": null,
-            "license": null,
-            "demo_only": true,
-            "generated": false
-        }
-    },
     "eee7f45ef85612c02aa14c3a84829a7d720d418dbf531e431cfce955d3f13e2c": {
         "image": "a70221c88885de70519a5a67b21a4aac",
         "credit": {
@@ -755,15 +447,6 @@
         "credit": {
             "source": "https://www.ibnrushdpharmacy.com/product-page/zovirax-cream-10g",
             "credit": "ibnrushdpharmacy.com"
-        }
-    },
-    "f1a2da85dbd30afb3cecb93611b9d4afb28901ef23932b0345542db49aa790e6": {
-        "image": "da00deb2d550dda47059534746aadecd",
-        "credit": {
-            "source": "https://www.facebook.com/photo.php",
-            "credit": "Al Jabal Al Aswad Pharmacy",
-            "focus": "center",
-            "demo_only": true
         }
     },
     "f38167c2684c592da4bbbdb19b1d3b363f6f1db09fcdc9cea799e34ec2b56a92": {
@@ -797,22 +480,6 @@
         "image": "8a3d13077e509ccf1f42539481d6ab1c",
         "credit": {
             "generated": true
-        }
-    },
-    "f91fb049158e4da068c322fe538715dde11a8971edf60809055c8748499745a9": {
-        "image": "5357939cfc9a406d635f53700be279d9",
-        "credit": {
-            "source": "https://kartaview.org/details/6592857/625",
-            "focus": "right center"
-        }
-    },
-    "fc08ffba12d4800ad32c5522eba7802febabdc256262b09717f19019a10cfa3f": {
-        "image": "e5437f4468cece9db45c1d71091025c5",
-        "credit": {
-            "source": "https://jomaps.com/qasabat-madaba/pharmacy/sydlya-sbyl-rshad",
-            "focus": "center",
-            "credit": "Sabeel Al Rashad Pharmacy",
-            "demo_only": true
         }
     }
 }

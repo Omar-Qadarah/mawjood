@@ -1,4 +1,4 @@
-import { pageSizePreference } from '../components/pageSizePreference.js';
+import { defaults, preference, pageSizes } from '../services/inventoryStartup.js';
 import Pagination from './Pagination.jsx';
 import DirectoryFilters from './DirectoryFilters.jsx';
 import useMobileLayout from './useMobileLayout';
@@ -11,12 +11,7 @@ import { listPharmacyMedicines } from '../services/pharmacyDirectory';
 import PharmacyInventoryCard from './PharmacyInventoryCard.jsx';
 import ReservationDraftFeedback, { useReservationDraft } from './ReservationDraftFeedback';
 
-const defaults = { search: '', page: 1, per_page: 10, in_stock: 0, dispensing: '', sort: 'asc' };
-const pageSizes = [10, 20, 50, 100];
-
-const preference = pageSizePreference('customer.inventory', pageSizes);
-
-export default function PharmacyProfileInventory({ profile, language, medicineUrl, searchUrl, mobileMap, selectedId }) {
+export default function PharmacyProfileInventory({ profile, language, medicineUrl, searchUrl, mobileMap, selectedId, takeInventory }) {
     const ar = language === 'ar';
     const t = (arabic, english) => ar ? arabic : english;
     const number = new Intl.NumberFormat(ar ? 'ar-JO' : 'en-JO');
@@ -68,7 +63,9 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
         const controller = new AbortController();
         setBusy(true);
         setError(false);
-        listPharmacyMedicines(medicineUrl, { ...filters, catalog: 1, lang: language }, controller.signal)
+        const read = takeInventory?.(filters, controller.signal)
+            ?? listPharmacyMedicines(medicineUrl, { ...filters, catalog: 1, lang: language }, controller.signal);
+        read
             .then(result => {
                 if (controller.signal.aborted) return;
                 setResult(result);
@@ -76,7 +73,7 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
             .catch(() => { if (!controller.signal.aborted) setError(true); })
             .finally(() => { if (!controller.signal.aborted) setBusy(false); });
         return () => controller.abort();
-    }, [medicineUrl, language, filters]);
+    }, [medicineUrl, language, filters, takeInventory]);
 
     useLiveStock(!busy && !error && !!result, JSON.stringify([medicineUrl, language, filters, selectedId]),
         signal => Promise.all([
@@ -134,6 +131,7 @@ export default function PharmacyProfileInventory({ profile, language, medicineUr
             <MedicineSearchInput language={language} enterKeyHint="search" value={input} maxLength={150}
                 placeholder={t('ابحث عن دواء', 'Search medicines')} aria-label={t('ابحث عن دواء', 'Search medicines')}
                 onChange={event => { setCorrected(''); setInput(event.target.value); }}
+                onScan={term => { setCorrected(''); setInput(term); filter({ search: term }); }}
                 onResult={term => {
                     setCorrected(term); setInput(term); filter({ search: term });
                 }} />

@@ -1,3 +1,5 @@
+@import '../../components/adminEditor.css';
+
 .admin-customer-list { --admin-table-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, .85fr) minmax(0, .65fr); }
 .admin-customer-filters { margin-block-start: 12px; }
 .admin-customer-filters select { flex: 0 1 auto; }
@@ -5,7 +7,6 @@
 .admin-customer-list .admin-review-badge[data-status="inactive"],
 .admin-customer-details .admin-review-badge[data-status="inactive"] { border-style: dashed; }
 .admin-customer-details .admin-review-detail-heading h2 { overflow-wrap: anywhere; }
-.admin-customer-details .admin-review-detail-body { align-content: start; overflow-wrap: anywhere; }
 .admin-customer-pharmacies {
     display: grid;
     margin: 0;
@@ -45,24 +46,6 @@
 .admin-customer-announcement { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 .admin-customer-add { inline-size: 37px; min-block-size: 37px; padding: 0; border-radius: 8px; }
 .admin-root button.admin-customer-save:not(:disabled) { background: var(--text); color: var(--surface); border-color: var(--text); }
-.admin-customer-editor {
-    inline-size: min(420px, calc(100% - 32px));
-    max-block-size: calc(100dvh - 32px);
-    max-block-size: calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-    margin: auto;
-    padding: 0;
-    border-color: var(--edge);
-    box-shadow: 0 10px 48px #0005;
-    overscroll-behavior: contain;
-}
-.admin-customer-editor::backdrop { background: rgb(0 0 0 / .32); backdrop-filter: blur(7px); }
-.admin-customer-editor > header {
-    display: flex; justify-content: space-between; align-items: center; gap: 8px;
-    padding: 12px 16px; border-block-end: 1px solid var(--line);
-}
-.admin-customer-editor h2 { font-size: clamp(18px, 2.2cqi, 23px); line-height: 1.2; }
-.admin-customer-editor form { display: grid; gap: 12px; padding: 20px; }
-.admin-customer-editor .admin-dialog-actions { margin-block-start: 0; }
 .admin-customer-editor-fields { display: grid; gap: 10px; }
 .admin-customer-editor-fields label { display: grid; gap: 4px; }
 .admin-customer-editor-fields :is(input, select) {
@@ -70,7 +53,6 @@
     background: var(--selection); color: inherit; font: inherit; padding: 6px 8px;
 }
 .admin-root[data-theme="dark"] .admin-customer-editor-fields :is(input, select) { background: var(--surface); }
-.admin-customer-editor-fields :is(input, select):focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
 .admin-customer-editor-fields [aria-invalid="true"] { border-color: var(--danger-border); }
 .admin-customer-validation { color: var(--danger-text); }
 

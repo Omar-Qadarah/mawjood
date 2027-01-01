@@ -1,8 +1,8 @@
 import { expect, test } from 'playwright/test';
 
 for (const [directory, endpoint, language, theme, width, columns] of [
-    ['medicine', '/api/v1/medicines/catalog', 'ar', 'dark', 390, 2],
-    ['medicine', '/api/v1/medicines/catalog', 'en', 'light', 430, 2],
+    ['medicine', '/api/v1/medicines/catalog', 'ar', 'dark', 390, 1],
+    ['medicine', '/api/v1/medicines/catalog', 'en', 'light', 430, 1],
     ['pharmacy', '/pharmacy-directory/search', 'en', 'light', 1440, 4],
     ['medicine', '/api/v1/medicines/catalog', 'en', 'dark', 768, 2],
 ]) {
@@ -28,16 +28,17 @@ for (const [directory, endpoint, language, theme, width, columns] of [
             const first = placeholders.first().locator('.mw-placeholder-shapes');
             await expect(first).toHaveCSS('animation-name', 'mw-loading-pulse');
             await expect(grid).toHaveCSS('direction', language === 'ar' ? 'rtl' : 'ltr');
-            const layout = await grid.evaluate(node => ({
+            const layout = () => grid.evaluate(node => ({
                 columns: getComputedStyle(node).gridTemplateColumns.split(' ').length,
                 overflow: node.scrollWidth - node.clientWidth,
             }));
-            expect(layout).toEqual({ columns, overflow: 0 });
+            expect(await layout()).toEqual({ columns, overflow: 0 });
             await page.emulateMedia({ reducedMotion: 'reduce' });
             await expect(first).toHaveCSS('animation-name', 'none');
             release();
             await expect(placeholders).toHaveCount(0);
             await expect(grid.locator('.directory-card').first()).toBeVisible();
+            expect(await layout()).toEqual({ columns, overflow: 0 });
         } finally {
             release();
         }

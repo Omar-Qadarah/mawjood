@@ -9,7 +9,7 @@ export function parsePage(value, last) {
     return /^\d+$/.test(digits) && Number.isSafeInteger(page) && page >= 1 && page <= last ? page : null;
 }
 
-export default function Pagination({ label, simple = false, className = '', buttonClass = 'directory-secondary', busy, number, t, current, last, size, sizes, onPage, onSize }) {
+export default function Pagination({ label, sizeLabel, simple = false, className = '', buttonClass = 'directory-secondary', busy, number, t, current, last, size, sizes, onPage, onSize }) {
     const [input, setInput] = useState(() => number.format(current));
 
     useEffect(() => {
@@ -21,7 +21,7 @@ export default function Pagination({ label, simple = false, className = '', butt
 
     const Container = simple ? 'div' : 'nav';
     return <Container className={className ? "directory-pagination " + className : "directory-pagination"} aria-label={simple ? undefined : label ?? t('صفحات النتائج', 'Result pages')}>
-        <PageSizeField label={<><span>{t('النتائج في الصفحة', 'Results per page')}</span><span hidden>{t('لكل صفحة', 'Per page')}</span></>}
+        <PageSizeField label={sizeLabel ?? <><span>{t('النتائج في الصفحة', 'Results per page')}</span><span hidden>{t('لكل صفحة', 'Per page')}</span></>}
             value={size} disabled={!simple && busy} sizes={sizes} format={number.format} onChange={onSize} />
         <PageControls {...{ current, last, busy, onPage, buttonClass }}
             previous={<span>{t('السابق', 'Previous')}</span>} next={<span>{t('التالي', 'Next')}</span>}>

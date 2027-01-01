@@ -3,7 +3,7 @@ export const weekdays = [
     ['thursday', 'Thursday'], ['friday', 'Friday'], ['saturday', 'Saturday'],
 ];
 
-export function formatHours(hours, labels = {}) {
+function formatHours(hours, labels = {}) {
     if (!hours) return null;
     if (!Array.isArray(hours)) return Object.entries(hours).map(([day, value]) => (labels.days?.[day] ?? day) + ' · ' + String(value)).join('\n');
 

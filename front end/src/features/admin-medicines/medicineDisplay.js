@@ -43,7 +43,7 @@ const quantityOptions = { useGrouping: false, maximumFractionDigits: 4 };
 const arabicQuantity = new Intl.NumberFormat('ar-JO', quantityOptions);
 const englishQuantity = new Intl.NumberFormat('en', quantityOptions);
 
-export function quantity(value, language) {
+function quantity(value, language) {
     return (language === 'ar' ? arabicQuantity : englishQuantity).format(value);
 }
 

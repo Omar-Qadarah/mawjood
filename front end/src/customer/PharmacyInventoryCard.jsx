@@ -16,7 +16,7 @@ export default function PharmacyInventoryCard({ medicine, language, profile, dra
     return <MedicineCardBase inventory featured={featured} favorite={{
         type: 'medicine', id: medicine.id, name, language, names: { ar: medicine.name_ar, en: medicine.name_en },
         detail: spec
-    }} media={!featured && <a className="pharmacy-inventory-media" href={detailsUrl}
+    }} media={!featured && <a className="pharmacy-inventory-media capture-media" href={detailsUrl}
             aria-label={t('تفاصيل الدواء', 'Medicine details') + ' · ' + name}>
             {medicine.photo_url ? <MedicinePackageImage photo={medicine.photo_url} />
                 : <span className="reference-searched-carton" aria-hidden="true"><strong><bdi>{name}</bdi></strong><small><bdi>{spec}</bdi></small></span>}

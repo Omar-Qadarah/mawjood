@@ -1,0 +1,10 @@
+/* Shared by the page and dialogs mounted directly under body. */
+:root { --field-focus-line: inset 0 -2px #09855f; }
+[data-theme="dark"], [data-customer-theme="dark"] { --field-focus-line: inset 0 -2px #57dfb2; }
+
+:is(#app, body) :is(select, textarea, input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"], [type="button"], [type="submit"], [type="reset"])):focus {
+    outline: 2px solid transparent;
+    outline-offset: -2px;
+    box-shadow: var(--field-focus-line);
+    scroll-margin-block: 5rem;
+}

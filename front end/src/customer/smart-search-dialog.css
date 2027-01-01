@@ -37,6 +37,7 @@ dialog.smart-search-dialog[data-theme="dark"] {
     justify-content: space-between;
     color: white;
 }
+.smart-pulse-bar[data-camera] { position: static; background: #032920; padding: 10px 18px; }
 .smart-pulse-bar span { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: #d3ffe6; }
 .smart-search-dialog button {
     cursor: pointer;

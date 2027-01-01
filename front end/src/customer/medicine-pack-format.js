@@ -9,7 +9,7 @@ export function medicinePackFormatters(language) {
         if (pack?.strength_text) return ar
             ? pack.strength_text.replace(/(\d+(?:\.\d+)?)\s*(mcg|mg|ml|g)\b/gi, (_, value, measure) =>
                 value.replace(/\d/g, digit => '٠١٢٣٤٥٦٧٨٩'[digit]).replace('.', '٫') + ' ' + unit(measure))
-                .replace(/\bper\s+(tablet|capsule|dose|lozenge|g|ml)\b/gi, (_, form) => 'لكل ' + unit(form))
+                .replace(/\bper\s+(?:(tablet|capsule|dose|lozenge|g|ml)\b|(?=[٠-٩]))/gi, (_, form) => 'لكل ' + unit(form))
             : pack.strength_text;
         return (pack?.ingredients ?? []).filter(ingredient => ingredient.strength_value != null).map(ingredient => {
             const dose = [number.format(Number(ingredient.strength_value)), unit(ingredient.strength_unit)].filter(Boolean).join(' ');

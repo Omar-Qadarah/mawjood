@@ -233,6 +233,12 @@ class PublicPharmacyProfileTest extends TestCase
 
         $this->app['auth']->forgetGuards();
         $this->actingAs($other, 'web')->get($public.'profile')->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->deleteJson($url.'profile')->assertForbidden();
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($owner, 'web')->deleteJson($url.'profile')->assertCreated()
+            ->assertJsonPath('data.status', 'pending');
+        $this->app['auth']->forgetGuards();
+        $this->actingAs($other, 'web')->get($public.'profile')->assertOk();
         $site->forceFill(['status' => PharmacyStatus::Suspended])->save();
         $this->get($public.'profile')->assertNotFound();
         $this->app['auth']->forgetGuards();

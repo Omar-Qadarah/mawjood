@@ -42,17 +42,14 @@ class CompleteReservationAction
                 return 'The pickup code is incorrect.';
             }
 
-            if (! $this->stock->restoreEligibleHolds($reservation, $now)) {
+            $stock = $this->stock->restoreEligibleHolds($reservation, $now);
+            if ($stock === null) {
                 $reservation->forceFill(['attention_reason' => Reservation::INSUFFICIENT_ELIGIBLE_STOCK])->save();
 
                 return 'There is not enough eligible stock to complete this reservation.';
             }
 
-            $held = $this->stock->heldAllocations($reservation);
-            $batches = $this->stock->lockBatches(
-                $held->pluck('inventory_item_id')->unique()->all(),
-                $held->pluck('batch_id')->unique()->all(),
-            );
+            ['held' => $held, 'batches' => $batches] = $stock;
             abort_unless($reservation->pickup_deadline->isFuture(), 409, 'The pickup deadline has passed.');
             $costOfGoods = $held->isNotEmpty() && $reservation->pricing_currency !== null ? BigDecimal::zero() : null;
             foreach ($held->groupBy('batch_id') as $batchId => $allocations) {
@@ -78,7 +75,7 @@ class CompleteReservationAction
             BatchAllocation::query()->whereKey($held->modelKeys())->update(['status' => BatchAllocationStatus::Fulfilled->value]);
             $reservation->forceFill([
                 'status' => ReservationStatus::Completed,
-                'pickup_payment_method' => $reservation->sandboxPayment?->paid_at ? 'card' : 'cash',
+                'pickup_payment_method' => $payment?->paid_at ? 'card' : 'cash',
                 'status_changed_at' => now(),
                 'handled_by' => $admin->id,
                 'cost_of_goods' => $costOfGoods === null ? null : (string) $costOfGoods->toScale(3),

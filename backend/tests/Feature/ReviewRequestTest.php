@@ -66,6 +66,7 @@ class ReviewRequestTest extends TestCase
         $this->postJson(self::ADMIN.'/'.$review.'/approve')->assertConflict();
         $this->postJson(self::ADMIN.'/'.$review.'/reject', ['reason' => 'Duplicate decision'])->assertConflict();
         $this->getJson(self::ADMIN.'/'.$review)->assertOk()->assertJsonPath('data.status', 'approved')
+            ->assertJsonPath('data.submitted_by_name', $owner->name)
             ->assertJsonPath('data.decided_by', $admin->id)->assertJsonPath('data.current_approved_data.license_no', 'NEW-01')
             ->assertJsonStructure(['data' => ['submitted_at', 'decided_at']]);
         $this->assertTrue(Pharmacy::query()->searchable()->whereKey($id)->exists());
