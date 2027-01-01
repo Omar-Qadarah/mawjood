@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\ActiveIngredient;
 use App\Models\Medicine;
 use App\Models\Pharmacy;
+use App\Support\DirectoryData;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -14,11 +15,7 @@ class JordanDirectorySeeder extends Seeder
 {
     public function run(): void
     {
-        $directory = json_decode(
-            file_get_contents(__DIR__.'/data/jordan_directory.json'),
-            true,
-            flags: JSON_THROW_ON_ERROR,
-        );
+        $directory = DirectoryData::read('jordan_directory.json');
 
         DB::transaction(function () use ($directory): void {
             $this->seedPharmacies($directory['pharmacies']);
@@ -29,7 +26,7 @@ class JordanDirectorySeeder extends Seeder
 
     public function importMedicinePackages(array $barcodes): void
     {
-        $directory = json_decode(file_get_contents(__DIR__.'/data/jordan_directory.json'), true, flags: JSON_THROW_ON_ERROR);
+        $directory = DirectoryData::read('jordan_directory.json');
         $medicines = array_filter($directory['medicines'], fn (array $entry) => in_array($entry['record']['barcode'], $barcodes, true));
 
         DB::transaction(fn () => $this->seedMedicines($medicines));
@@ -65,14 +62,14 @@ class JordanDirectorySeeder extends Seeder
 
     public function refreshVerifiedPharmacies(): void
     {
-        $directory = json_decode(file_get_contents(__DIR__.'/data/jordan_directory.json'), true, flags: JSON_THROW_ON_ERROR);
+        $directory = DirectoryData::read('jordan_directory.json');
 
         DB::transaction(fn () => $this->seedPharmacies($directory['pharmacies'], existingOnly: true), attempts: 3);
     }
 
     private function seedPharmacies(array $pharmacies, bool $existingOnly = false): void
     {
-        $evidence = json_decode(file_get_contents(__DIR__.'/data/jordan_pharmacy_verification.json'), true, flags: JSON_THROW_ON_ERROR);
+        $evidence = DirectoryData::read('jordan_pharmacy_verification.json');
         foreach ($pharmacies as $entry) {
             $record = $entry['record'];
             $legacyNumber = $record['license_no'];

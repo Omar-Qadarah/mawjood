@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Pharmacy;
+use App\Support\DirectoryData;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
@@ -10,7 +11,7 @@ final class DirectoryStorefrontPhoto
 {
     public static function attach(Pharmacy $pharmacy, array $photo): void
     {
-        $source = __DIR__.'/data/verified-pharmacy-photos/'.$photo['file'];
+        $source = DirectoryData::path('verified-pharmacy-photos/'.basename($photo['file']));
         $bytes = file_get_contents($source);
         if ($bytes === false || (getimagesizefromstring($bytes)['mime'] ?? null) !== 'image/jpeg') {
             throw new RuntimeException('The storefront photo is missing or invalid: '.$source);

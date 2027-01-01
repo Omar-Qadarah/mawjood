@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Enums\PharmacyStatus;
 use App\Models\Pharmacy;
+use App\Support\DirectoryData;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -18,8 +19,7 @@ class MawjoodVerifiedPharmacySeeder extends Seeder
             throw new RuntimeException('Run this pharmacy directory import on a local demo database.');
         }
 
-        $file = __DIR__.'/data/verified_pharmacies.json';
-        $directory = json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
+        $directory = DirectoryData::read('verified_pharmacies.json');
 
         DB::transaction(function () use ($directory): void {
             foreach ($directory['pharmacies'] as $record) {

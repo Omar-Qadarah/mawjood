@@ -7,7 +7,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 final class BundledDirectoryImage
 {
-    private const DIRECTORY = 'seeders/data/local-directory/';
+    private const DIRECTORY = 'local-directory/';
 
     private static function entry(string $path): ?array
     {
@@ -16,7 +16,7 @@ final class BundledDirectoryImage
         }
 
         static $manifest;
-        $manifest ??= json_decode(file_get_contents(database_path(self::DIRECTORY.'manifest.json')), true, flags: JSON_THROW_ON_ERROR);
+        $manifest ??= DirectoryData::read(self::DIRECTORY.'manifest.json');
 
         return $manifest[hash('sha256', $path)] ?? null;
     }
@@ -35,7 +35,7 @@ final class BundledDirectoryImage
 
         $id = self::entry($path)['image'] ?? '';
         return preg_match('/\A[a-f0-9]{32}\z/', $id)
-            ? database_path(self::DIRECTORY.$id.'.webp') : $original;
+            ? DirectoryData::path(self::DIRECTORY.$id.'.webp') : $original;
     }
 
     public static function response(string $path): BinaryFileResponse

@@ -133,6 +133,11 @@ Automatic Stripe forwarding works with the ordinary Laravel server on port 8000.
 
 ## Local directory images
 
+A clean install uses the bundled public data. For a local-only directory, put overrides under
+`backend/database/seeders/data/private/` using the same relative paths as the public JSON
+and images. Only the local environment reads these files. Missing files fall back to the
+public copies. Keep the private folder out of deployments and Git.
+
 Run migrations before opening an existing installation. The governorate photo migration writes verified originals under `backend/storage/app/private/governorate-photos`. Back up the private storage directory together with the database. A SQL export alone does not contain the images.
 
 With PHP GD and WebP enabled, run `php artisan directory:warm-images` from `backend` to prepare private previews. Keep previews in the storage of this installation. Never expose private storage as a web directory.

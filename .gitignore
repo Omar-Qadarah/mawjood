@@ -59,3 +59,11 @@ Homestead.yaml
 *.p7b
 *.ppk
 .npmrc
+
+# Local directory data, private images and presentation materials
+/backend/database/seeders/data/private/
+/backend/database/seeders/data/verified-pharmacy-photos/
+/docs/screenshots/
+/docs/social-preview.png
+/resources/Figma/Mockup/
+/resources/Presentation/
